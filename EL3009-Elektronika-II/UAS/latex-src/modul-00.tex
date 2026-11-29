@@ -1,0 +1,929 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3009-sedra}
+\usepackage{el3009-circuits}
+\elsetchapterseq{0}
+
+\begin{document}
+
+\makeelheader{MOD-00}{Prasyarat dan Fondasi}{Model Fisik Transistor MOSFET, BJT, dan Dasar Konverter Daya}{Referensi Utama: Sedra \& Smith, \textit{Microelectronic Circuits} Ed.\ 7/8, Bab 5--7 dan Hart, \textit{Power Electronics} Bab 6}
+
+Paruh kedua mata kuliah EL3009 Elektronika II mencakup dua domain rekayasa elektronika yang sekilas tampak terpisah: konverter daya DC-DC bersaklar (\textit{switching power converter}) pada Topik~1 serta rangkaian terpadu analog berbasis transistor MOSFET dan BJT pada Topik~2 hingga Topik~5. Apabila seluruh topologi dipelajari secara terpisah melalui hafalan rumus akhir, jumlah persamaan yang harus diingat menjadi sangat besar dan rentan tertukar. Sebaliknya, kelima topik tersebut sesungguhnya bertumpu pada dua metode analisis fisik yang seragam. Pada elektronika daya, perilaku konverter \textit{steady-state} periodik diturunkan langsung dari kekekalan fluks magnetik induktor dan kekekalan muatan listrik kapasitor sepanjang satu periode pensaklaran. Pada rangkaian terpadu analog, penguat nonlinear terlebih dahulu ditetapkan titik kerja DC (\textit{quiescent operating point}) melalui syarat saturasi atau daerah aktif maju, kemudian dilinearisasi di sekitar titik kerja tersebut menjadi model sinyal kecil \textit{hybrid-$\pi$} maupun \textit{model-T} dan dievaluasi menggunakan hukum Kirchhoff serta metode sumber uji Th\'evenin. Modul fondasi ini menutup setiap celah antara hukum fisika dasar dan teknik analisis rangkaian tingkat lanjut sebelum memasuki Modul~01 hingga Modul~05.
+
+\section{Fisika Daerah Operasi MOSFET dan Efek Early}
+
+Transistor efek medan semikonduktor oksida-logam atau \textit{metal-oxide-semiconductor field-effect transistor} (MOSFET) merupakan komponen penyusun utama rangkaian terpadu analog modern. Pemahaman yang akurat mengenai batas daerah operasi dan pergeseran parameter geometri menjadi syarat mutlak sebelum menganalisis jaringan bias cermin arus, penguat kaskoda, maupun penguat operasional CMOS.
+
+\subsection{Struktur Fisik, Kanal Inversi, dan Konvensi NMOS versus PMOS}
+
+Pada struktur dasar sebuah transistor NMOS tipe-\textit{enhancement}, dua wilayah difusi bertipe-$n^+$ dengan konsentrasi tinggi dibentuk di atas substrat silikon bertipe-$p$ yang disebut \textit{body} atau \textit{bulk} ($B$). Kedua wilayah $n^+$ tersebut berperan sebagai terminal \textit{source} ($S$) dan \textit{drain} ($D$) yang dipisahkan oleh jarak fisik sepanjang panjang kanal $L$ serta memiliki kedalaman bidang tegak lurus sebesar lebar kanal $W$. Di atas permukaan silikon di antara $S$ dan $D$, tumbuh lapisan isolator silikon dioksida ($\text{SiO}_2$) sangat tipis berketebalan $t_{\text{ox}}$, yang di atasnya diletakkan elektroda konduktif \textit{gate} ($G$). Karena lapisan oksida merupakan isolator listrik, arus DC yang memasuki terminal \textit{gate} praktis bernilai nol ($I_G = 0$), sehingga MOSFET memberikan impedansi masukan DC yang idealnya tak hingga.
+
+Apabila terminal \textit{source} dan \textit{body} diikat ke potensial referensi ($0\text{ V}$) sementara tegangan \textit{gate}-ke-\textit{source} $v_{GS}$ dinaikkan ke arah positif, medan listrik vertikal menembus lapisan $\text{SiO}_2$ akan menolak pembawa muatan mayoritas lubang (\textit{hole}) menjauhi permukaan silikon tipe-$p$ dan membentuk daerah pengosongan bermuatan ion akseptor tetap. Ketika $v_{GS}$ melampaui tegangan ambang (\textit{threshold voltage}) $V_{tn} > 0$, medan listrik vertikal cukup kuat untuk menarik elektron bebas menuju permukaan tepat di bawah oksida sehingga terbentuk lapisan inversi bertipe-$n$ yang menjembatani $S$ dan $D$. Selisih tegangan \textit{gate}-ke-\textit{source} di atas nilai ambang tersebut menentukan kerapatan elektron bebas di dalam kanal dan didefinisikan sebagai tegangan \textit{overdrive} $V_{OV}$:
+\begin{equation}
+V_{OV} = V_{GS} - V_{tn} \quad (\text{NMOS}), \qquad |V_{OV}| = V_{SG} - |V_{tp}| \quad (\text{PMOS}). \label{eq:vov_def}
+\end{equation}
+Pada transistor PMOS yang dibentuk di dalam sumur tipe-$n$ dengan wilayah difusi $p^+$, pembawa muatan utama di kanal adalah lubang dan seluruh polaritas tegangan serta arah arus DC berlawanan terhadap NMOS. Oleh karena $V_{tp}$ bernilai negatif (lazimnya $-0{,}4\text{ V}$ hingga $-0{,}7\text{ V}$), penulisan syarat operasi menggunakan besaran positif $|V_{tp}|$, $V_{SG} = V_S - V_G$, dan $V_{SD} = V_S - V_D$ mencegah kesalahan tanda aljabar saat menentukan titik kerja DC.
+
+\begin{sedrafig}
+\subcaptionbox{Simbol NMOS standar Sedra.\label{fig:nmos_sym}}[0.23\linewidth]{%
+\begin{circuitikz}[scale=0.95, transform shape]
+  \draw (0, 0) node[nmos] (Q) {};
+  \node[right=4pt, sedra label] at (Q.D) {$D$};
+  \node[above=2pt, sedra label] at (Q.G) {$G$};
+  \node[right=4pt, sedra label] at (Q.S) {$S$};
+  \draw[dc arrow] (-0.25, 0.95) -- (-0.25, 0.35) node[midway, left=1pt, dc label]{$I_D$};
+  \draw[dc arrow] (-0.25, -0.35) -- (-0.25, -0.95) node[midway, left=1pt, dc label]{$I_D$};
+  \node[below=2pt, dc label] at (0, -1.05) {$V_D > V_S$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Simbol PMOS standar Sedra.\label{fig:pmos_sym}}[0.23\linewidth]{%
+\begin{circuitikz}[scale=0.95, transform shape]
+  \draw (0, 0) node[pmos] (Q) {};
+  \node[right=4pt, sedra label] at (Q.S) {$S$};
+  \node[above=2pt, sedra label] at (Q.G) {$G$};
+  \node[right=4pt, sedra label] at (Q.D) {$D$};
+  \draw[dc arrow] (-0.25, 0.95) -- (-0.25, 0.35) node[midway, left=1pt, dc label]{$I_D$};
+  \draw[dc arrow] (-0.25, -0.35) -- (-0.25, -0.95) node[midway, left=1pt, dc label]{$I_D$};
+  \node[below=2pt, dc label] at (0, -1.05) {$V_S > V_D$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Profil kanal daerah triode ($v_{DS} < V_{OV}$).\label{fig:ch_triode}}[0.25\linewidth]{%
+\begin{tikzpicture}[scale=0.88]
+  \draw[fill=SedraSubtle, draw=SedraSlate, line width=0.5pt] (0,0) rectangle (3.1, 1.5);
+  \fill[SedraBlue!30, draw=SedraDarkBlue, line width=0.55pt] (0.55,1.5) -- (0.55,1.05) -- (2.55,1.25) -- (2.55,1.5) -- cycle;
+  \draw[fill=white, draw=SedraInk, line width=0.5pt] (0.15,1.15) rectangle (0.55,1.5);
+  \draw[fill=white, draw=SedraInk, line width=0.5pt] (2.55,1.15) rectangle (2.95,1.5);
+  \node[font=\scriptsize, text=SedraInk] at (0.35, 1.32) {$n^+$};
+  \node[font=\scriptsize, text=SedraInk] at (2.75, 1.32) {$n^+$};
+  \draw[fill=SedraInk!12, draw=SedraInk, line width=0.5pt] (0.52,1.5) rectangle (2.58,1.72);
+  \draw[fill=SedraInk, draw=SedraInk] (0.62,1.72) rectangle (2.48,1.88);
+  \node[above=1pt, sedra label] at (1.55,1.88) {$G$};
+  \node[above=1pt, sedra label] at (0.35,1.5) {$S$};
+  \node[above=1pt, sedra label] at (2.75,1.5) {$D$};
+  \node[font=\scriptsize, text=SedraDarkBlue] at (1.55, 0.52) {Kanal bersambung};
+  \node[font=\scriptsize, text=SedraSlate] at (1.55, 0.22) {Substrat-$p$ ($B$)};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Kondisi \textit{pinch-off} dan saturasi ($v_{DS} \ge V_{OV}$).\label{fig:ch_sat}}[0.25\linewidth]{%
+\begin{tikzpicture}[scale=0.88]
+  \draw[fill=SedraSubtle, draw=SedraSlate, line width=0.5pt] (0,0) rectangle (3.1, 1.5);
+  \fill[SedraBlue!30, draw=SedraDarkBlue, line width=0.55pt] (0.55,1.5) -- (0.55,1.05) -- (2.25,1.5) -- cycle;
+  \draw[fill=white, draw=SedraInk, line width=0.5pt] (0.15,1.15) rectangle (0.55,1.5);
+  \draw[fill=white, draw=SedraInk, line width=0.5pt] (2.55,1.15) rectangle (2.95,1.5);
+  \node[font=\scriptsize, text=SedraInk] at (0.35, 1.32) {$n^+$};
+  \node[font=\scriptsize, text=SedraInk] at (2.75, 1.32) {$n^+$};
+  \draw[fill=SedraInk!12, draw=SedraInk, line width=0.5pt] (0.52,1.5) rectangle (2.58,1.72);
+  \draw[fill=SedraInk, draw=SedraInk] (0.62,1.72) rectangle (2.48,1.88);
+  \node[above=1pt, sedra label] at (1.55,1.88) {$G$};
+  \node[above=1pt, sedra label] at (0.35,1.5) {$S$};
+  \node[above=1pt, sedra label] at (2.75,1.5) {$D$};
+  \draw[<->, dc arrow] (2.25,1.38) -- (2.55,1.38);
+  \node[font=\scriptsize, text=SedraBlue] at (2.25, 0.85) {$\Delta L$};
+  \node[font=\scriptsize, text=SedraDarkBlue] at (1.35, 0.52) {\textit{Pinch-off} di $D$};
+  \node[font=\scriptsize, text=SedraSlate] at (1.55, 0.22) {Substrat-$p$ ($B$)};
+\end{tikzpicture}%
+}
+\caption{Konvensi simbol rangkaian dan profil penampang fisik MOSFET: (a) simbol NMOS dengan panah terminal \textit{source} mengarah keluar searah $I_D$; (b) simbol PMOS dengan panah terminal \textit{source} mengarah masuk searah $I_D$; (c) penampang kanal meruncing pada daerah triode ($v_{DS} < V_{OV}$); (d) terjadinya \textit{pinch-off} serta pergeseran panjang kanal efektif $L-\Delta L$ pada daerah saturasi ($v_{DS} \ge V_{OV}$).}
+\label{fig:mosfet_physics}
+\end{sedrafig}
+
+Konvensi simbol rangkaian menurut Sedra dan Smith ditunjukkan pada Gambar~\ref{fig:mosfet_physics}(a) dan Gambar~\ref{fig:mosfet_physics}(b). Panah selalu ditempatkan pada terminal \textit{source} dan menunjukkan arah aliran arus DC konvensional $I_D$: mengarah keluar dari simbol untuk NMOS dan mengarah masuk ke simbol untuk PMOS. Dalam gambar skematik vertikal, terminal \textit{source} NMOS umumnya berada di sisi bawah dekat potensial terendah ($-V_{SS}$ atau \textit{ground}), sedangkan terminal \textit{source} PMOS ditempatkan di sisi atas dekat suplai positif ($+V_{DD}$) sehingga seluruh arus DC mengalir dari atas ke bawah.
+
+\subsection{Daerah Cutoff, Triode, Saturasi, dan Efek Modulasi Panjang Kanal}
+
+Ketika kanal inversi telah terbentuk ($v_{GS} > V_{tn}$) dan tegangan \textit{drain}-ke-\textit{source} $v_{DS} > 0$ diterapkan, profil ketebalan kanal tidak lagi seragam sepanjang jarak $x \in [0, L]$ dari \textit{source} ke \textit{drain}. Di ujung \textit{source} ($x = 0$), tegangan efektif antara \textit{gate} dan kanal bernilai penuh sebesar $v_{GS} - V_{tn} = V_{OV}$. Sebaliknya, di ujung \textit{drain} ($x = L$), potensial kanal telah naik sebesar $v_{DS}$, sehingga beda tegangan lokal terhadap \textit{gate} menyusut menjadi $v_{GD} - V_{tn} = v_{GS} - v_{DS} - V_{tn} = V_{OV} - v_{DS}$. Ketidakseragaman potensial ini membuat ketebalan lapisan inversi meruncing dari \textit{source} ke \textit{drain}, seperti tampak pada Gambar~\ref{fig:mosfet_physics}(c), dan membagi perilaku transistor menjadi tiga daerah operasi yang tegas:
+
+\begin{enumerate}
+\item \textbf{Daerah \textit{Cutoff} ($v_{GS} < V_{tn}$ untuk NMOS; $v_{SG} < |V_{tp}|$ untuk PMOS):} Lapisan inversi belum terbentuk sehingga tidak tersedia jembatan elektron atau lubang antara \textit{source} dan \textit{drain}, dan arus kanal bernilai nol ($i_D = 0$).
+
+\item \textbf{Daerah Triode ($v_{GS} \ge V_{tn}$ dan $v_{DS} < V_{OV}$):} Tegangan lokal di ujung \textit{drain} masih melampaui tegangan ambang ($v_{GD} > V_{tn}$), sehingga kanal konduktif bersambung utuh dari \textit{source} hingga \textit{drain}. Pengintegralan rapat muatan bergerak di sepanjang kanal menghasilkan persamaan arus daerah triode:
+\begin{equation}
+i_D = k_n'\left(\frac{W}{L}\right)\left[\left(v_{GS} - V_{tn}\right)v_{DS} - \frac{1}{2}v_{DS}^2\right] \qquad (v_{DS} < V_{OV}), \label{eq:mos_triode}
+\end{equation}
+dengan $k_n' = \mu_n C_{\text{ox}}$ adalah parameter transkonduktansi proses ($\text{A/V}^2$ atau $\mu\text{A/V}^2$), hasil kali mobilitas elektron $\mu_n$ dengan kapasitansi oksida per satuan luas $C_{\text{ox}} = \varepsilon_{\text{ox}}/t_{\text{ox}}$. Untuk PMOS, simbol $k_n', v_{GS}, V_{tn}, v_{DS}$ digantikan oleh $k_p' = \mu_p C_{\text{ox}}, v_{SG}, |V_{tp}|, v_{SD}$. Apabila $v_{DS} \ll 2V_{OV}$, suku kuadratik $\frac{1}{2}v_{DS}^2$ dapat diabaikan sehingga MOSFET berperilaku sebagai resistor terkendali tegangan $r_{DS(\text{on})} = [k_n'(W/L)V_{OV}]^{-1}$, sifat yang dimanfaatkan saat MOSFET dioperasikan sebagai saklar tertutup pada konverter daya DC-DC.
+
+\item \textbf{Daerah Saturasi ($v_{GS} \ge V_{tn}$ dan $v_{DS} \ge V_{OV}$):} Tepat saat $v_{DS} = V_{OV}$ (setara dengan $v_{GD} = V_{tn}$), kedalaman kanal di ujung \textit{drain} menyusut hingga nol, mencapai titik kritis yang disebut \textit{pinch-off} pada Gambar~\ref{fig:mosfet_physics}(d). Kenaikan $v_{DS}$ lebih lanjut di atas $V_{OV}$ menjatuhkan kelebihan tegangan $(v_{DS} - V_{OV})$ melintasi daerah pengosongan sempit di sekitar \textit{drain}, sementara potensial di titik \textit{pinch-off} tetap terkunci pada $V_{OV}$. Elektron yang tiba di ujung titik \textit{pinch-off} langsung disapu oleh medan listrik kuat menuju elektroda \textit{drain}. Pada kasus ideal tanpa penyusutan panjang kanal, substitusi $v_{DS} = V_{OV}$ ke Persamaan~\eqref{eq:mos_triode} memberikan persamaan arus saturasi ideal:
+\begin{equation}
+I_D = \frac{1}{2}k_n'\left(\frac{W}{L}\right)(V_{GS} - V_{tn})^2 = \frac{1}{2}k_n'\left(\frac{W}{L}\right)V_{OV}^2 \qquad (v_{DS} \ge V_{OV}). \label{eq:mos_sat_ideal}
+\end{equation}
+\end{enumerate}
+
+Pada transistor berpanjang kanal terbatas $L$, pelebaran daerah pengosongan di dekat \textit{drain} saat $v_{DS} > V_{OV}$ menggeser titik \textit{pinch-off} sedikit ke arah \textit{source}, sehingga panjang kanal efektif menyusut menjadi $L - \Delta L$ dengan $\Delta L \propto v_{DS}$. Karena arus berbanding terbalik terhadap panjang kanal efektif, fenomena yang dikenal sebagai modulasi panjang kanal (\textit{channel-length modulation}) ini memunculkan ketergantungan linear arus saturasi terhadap $v_{DS}$:
+\begin{equation}
+i_D = \frac{1}{2}k_n'\left(\frac{W}{L}\right)V_{OV}^2 \left(1 + \lambda v_{DS}\right) = \frac{1}{2}k_n'\left(\frac{W}{L}\right)V_{OV}^2 \left(1 + \frac{v_{DS}}{V_A}\right), \label{eq:mos_sat_clm}
+\end{equation}
+di mana $\lambda$ adalah koefisien modulasi panjang kanal ($\text{V}^{-1}$) dan $V_A = 1/\lambda$ adalah tegangan Early ($\text{V}$). Jika garis-garis lurus karakteristik $i_D$--$v_{DS}$ di daerah saturasi diperpanjang ke arah sumbu $v_{DS}$ negatif, seluruh garis untuk berbagai nilai $V_{OV}$ berpotongan di satu titik yang sama pada $v_{DS} = -V_A$, sebagaimana diperlihatkan pada Gambar~\ref{fig:mos_iv_early}.
+
+\begin{sedrafig}
+\begin{tikzpicture}
+  \begin{axis}[
+    sedra plot,
+    width=0.84\linewidth, height=5.5cm,
+    xmin=-4.8, xmax=3.2,
+    ymin=0, ymax=1.25,
+    xtick={-4.0, -3.0, -2.0, -1.0, 0, 0.2, 0.4, 0.6, 0.8, 1.0, 2.0, 3.0},
+    xticklabels={$-V_A$, , , , $0$, , , , , $1{,}0$, $2{,}0$, $3{,}0$},
+    ytick={0, 0.25, 0.50, 0.75, 1.00},
+    xlabel={$v_{DS}\text{ (V)}$},
+    ylabel={$i_D\text{ (mA)}$},
+    axis x line=bottom,
+    axis y line=center,
+    enlargelimits=false,
+    clip=false
+  ]
+    % Boundary parabola vDS = Vov: Id = 0.5 * kn'(W/L) * vDS^2 with kn'(W/L)=2.5 mA/V^2 -> 1.25 * vDS^2
+    % Let kn'(W/L) = 3.2 mA/V^2 -> Id_sat(Vov=0.7) = 0.5*3.2*0.49 = 0.784 mA
+    % Let VA = 4.0 V (illustrative scale so -VA fits clearly on same plot) -> lambda = 0.25 V^-1
+    % Extrapolations to -VA = -4.0 V
+    \addplot[dashed, color=SedraSlate, line width=0.6pt, domain=-4.0:0.3] {0.144*(1 + 0.25*x)};
+    \addplot[dashed, color=SedraSlate, line width=0.6pt, domain=-4.0:0.5] {0.400*(1 + 0.25*x)};
+    \addplot[dashed, color=SedraSlate, line width=0.6pt, domain=-4.0:0.7] {0.784*(1 + 0.25*x)};
+
+    % Curve 1: Vov = 0.3 V (Id0 = 0.144 mA)
+    \addplot[color=SedraBlue, line width=1.15pt, domain=0:0.3, samples=20] {3.2*(0.3*x - 0.5*x^2)};
+    \addplot[color=SedraBlue, line width=1.15pt, domain=0.3:3.0, samples=10] {0.144*(1 + 0.25*x)};
+    \node[right, sedra label] at (axis cs:3.02, 0.252) {$V_{OV}=0{,}3\text{ V}$};
+
+    % Curve 2: Vov = 0.5 V (Id0 = 0.400 mA)
+    \addplot[color=SedraBlue, line width=1.15pt, domain=0:0.5, samples=25] {3.2*(0.5*x - 0.5*x^2)};
+    \addplot[color=SedraBlue, line width=1.15pt, domain=0.5:3.0, samples=10] {0.400*(1 + 0.25*x)};
+    \node[right, sedra label] at (axis cs:3.02, 0.700) {$V_{OV}=0{,}5\text{ V}$};
+
+    % Curve 3: Vov = 0.7 V (Id0 = 0.784 mA)
+    \addplot[color=SedraBlue, line width=1.15pt, domain=0:0.7, samples=30] {3.2*(0.7*x - 0.5*x^2)};
+    \addplot[color=SedraBlue, line width=1.15pt, domain=0.7:3.0, samples=10] {0.784*(1 + 0.25*x)};
+    \node[right, sedra label] at (axis cs:3.02, 1.372) {$V_{OV}=0{,}7\text{ V}$};
+
+    % Boundary curve vDS = Vov -> iD = 1.6 * vDS^2 * (1 + 0.25*vDS)
+    \addplot[dotted, color=SedraDarkBlue, line width=1.15pt, domain=0:0.78, samples=40] {1.6*(x^2)*(1 + 0.25*x)};
+    \node[right, dc label, fill=white, inner sep=1pt] at (axis cs:0.76, 1.00) {$v_{DS} = V_{OV}$};
+
+    % Slope triangle for 1/ro on Curve 2
+    \draw[color=SedraInk, line width=0.65pt] (axis cs:1.4, 0.54) -- (axis cs:2.4, 0.54) -- (axis cs:2.4, 0.64);
+    \node[below, font=\scriptsize, text=SedraInk] at (axis cs:1.9, 0.53) {$\Delta v_{DS}$};
+    \node[right, font=\scriptsize, text=SedraInk] at (axis cs:2.43, 0.59) {$\Delta i_D$};
+    \node[above, font=\scriptsize, text=SedraDarkBlue] at (axis cs:1.85, 0.68) {Kemiringan $= 1/r_o$};
+
+    % Region labels
+    \node[font=\footnotesize\sffamily\bfseries, text=SedraDarkBlue, anchor=east] at (axis cs:-0.15, 1.05) {Triode};
+    \node[font=\footnotesize\sffamily\bfseries, text=SedraDarkBlue] at (axis cs:2.15, 1.15) {Saturasi};
+
+    % Early point marker
+    \fill[SedraBlue] (axis cs:-4.0, 0) circle (2.2pt);
+  \end{axis}
+\end{tikzpicture}
+\caption{Kurva karakteristik $i_D$--$v_{DS}$ MOSFET dengan kurva batas parabolik $v_{DS} = V_{OV}$ yang memisahkan daerah triode dan daerah saturasi. Perpanjangan garis linear daerah saturasi bertemu pada tegangan Early $-V_A = -1/\lambda$ dan memiliki kemiringan konstan $1/r_o$.}
+\label{fig:mos_iv_early}
+\end{sedrafig}
+
+Pada perancangan rangkaian terpadu analog, nilai tegangan Early tidak tetap melainkan berbanding lurus terhadap panjang kanal fisik $L$ yang dipilih perancang:
+\begin{equation}
+V_A = V_A'\cdot L \qquad \Longleftrightarrow \qquad \lambda = \frac{1}{V_A'\cdot L}, \label{eq:va_length}
+\end{equation}
+dengan $V_A'$ adalah konstanta teknologi proses ($\text{V}/\mu\text{m}$, umumnya $5$ hingga $20\text{ V}/\mu\text{m}$). Secara fisis, apabila panjang kanal $L$ diperbesar sementara rasio $W/L$ dijaga tetap dengan ikut memperlebar $W$, fraksi penyusutan panjang kanal $\Delta L / L$ mengecil secara proporsional sehingga $V_A$ dan resistansi keluaran $r_o$ meningkat. Dalam perhitungan titik kerja DC dan penentuan ukuran $W/L$, suku $(1 + \lambda V_{DS})$ lazim diabaikan kecuali diminta mengevaluasi ketidakcocokan arus pada cermin arus; sebaliknya, pada analisis sinyal kecil, efek $\lambda$ selalu dipertahankan karena menentukan resistansi keluaran transistor.
+
+\subsection{Batas Saturasi dan Ringkasan Persamaan DC NMOS serta PMOS}
+
+Penentuan kondisi saturasi pada skematik bertumpuk seperti cermin arus \textit{cascode} atau penguat diferensial menjadi sangat cepat apabila syarat $V_{DS} \ge V_{OV}$ dinyatakan langsung sebagai ketidaksamaan tegangan simpul \textit{gate} dan \textit{drain}. Untuk NMOS, substitusi $V_{DS} = V_D - V_S$ dan $V_{OV} = V_G - V_S - V_{tn}$ ke syarat $V_{DS} \ge V_{OV}$ melenyapkan $V_S$ dan menghasilkan $V_D \ge V_G - V_{tn}$ (atau $V_{GD} \le V_{tn}$). Untuk PMOS, syarat $V_{SD} \ge |V_{OV}|$ setara dengan $V_D \le V_G + |V_{tp}|$ (atau $V_{DG} \le |V_{tp}|$). Konsekuensi penting dari relasi tersebut muncul ketika sebuah transistor dirangkai secara \textit{diode-connected} dengan menghubungkan terminal \textit{gate} langsung ke \textit{drain} ($V_G = V_D$): selama arus positif mengalir, $V_{DS} = V_{GS} = V_{tn} + V_{OV} > V_{OV}$ untuk NMOS (dan $V_{SD} = V_{SG} = |V_{tp}| + |V_{OV}| > |V_{OV}|$ untuk PMOS), sehingga transistor \textit{diode-connected} selalu terjamin berada di daerah saturasi. Ringkasan lengkap persamaan DC kedua jenis transistor disajikan pada Tabel~\ref{tab:mos_dc_summary}.
+
+\begin{table}[htbp]
+\centering
+\caption{Ringkasan syarat batas daerah operasi dan persamaan arus DC MOSFET (NMOS dan PMOS).}
+\label{tab:mos_dc_summary}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Parameter / Kondisi} & \textbf{NMOS (Kanal-$n$, $V_{tn} > 0$)} & \textbf{PMOS (Kanal-$p$, $V_{tp} < 0$)} \\
+\midrule
+Arah arus DC konvensional $I_D$ & Dari \textit{drain} ke \textit{source} ($V_D > V_S$) & Dari \textit{source} ke \textit{drain} ($V_S > V_D$) \\
+Tegangan \textit{overdrive} & $V_{OV} = V_{GS} - V_{tn} > 0$ & $|V_{OV}| = V_{SG} - |V_{tp}| > 0$ \\
+Syarat daerah \textit{cutoff} & $V_{GS} < V_{tn}$ ($I_D = 0$) & $V_{SG} < |V_{tp}|$ ($I_D = 0$) \\
+Syarat daerah triode & $V_{DS} < V_{OV}$ ($V_D < V_G - V_{tn}$) & $V_{SD} < |V_{OV}|$ ($V_D > V_G + |V_{tp}|$) \\
+Syarat daerah saturasi & $V_{DS} \ge V_{OV}$ ($V_D \ge V_G - V_{tn}$) & $V_{SD} \ge |V_{OV}|$ ($V_D \le V_G + |V_{tp}|$) \\
+Arus saturasi ($\lambda \neq 0$) & $I_D = \frac{1}{2}k_n'\left(\frac{W}{L}\right)V_{OV}^2\left(1 + \frac{V_{DS}}{V_A}\right)$ & $I_D = \frac{1}{2}k_p'\left(\frac{W}{L}\right)|V_{OV}|^2\left(1 + \frac{V_{SD}}{|V_A|}\right)$ \\
+Transistor \textit{diode-connected} & $V_{DS} = V_{GS} = V_{tn} + V_{OV} > V_{OV}$ & $V_{SD} = V_{SG} = |V_{tp}| + |V_{OV}| > |V_{OV}|$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Efek Substrat (\textit{Body Effect}) dan Transkonduktansi Bodi}
+
+Pada teknologi IC CMOS sumur tunggal, seluruh transistor NMOS berbagi substrat tipe-$p$ yang diikat ke rel catu paling negatif ($-V_{SS}$ atau \textit{ground}). Apabila terminal \textit{source} sebuah NMOS tidak terhubung ke $-V_{SS}$ melainkan memiliki potensial lebih tinggi (misalnya pada penguat \textit{common-gate}, \textit{source follower}, atau transistor atas rangkaian \textit{cascode}), muncul tegangan bias mundur \textit{source}-ke-\textit{body} $V_{SB} > 0$. Kenaikan $V_{SB}$ memperlebar daerah pengosongan di bawah kanal sehingga menambah muatan ion akseptor tetap yang harus dikompensasi oleh medan listrik \textit{gate} sebelum inversi tercapai. Akibatnya, tegangan ambang naik mengikuti persamaan:
+\begin{equation}
+V_t = V_{t0} + \gamma\left(\sqrt{2\phi_f + V_{SB}} - \sqrt{2\phi_f}\right), \label{eq:body_vt}
+\end{equation}
+dengan $V_{t0}$ adalah tegangan ambang saat $V_{SB} = 0$, $\gamma$ adalah parameter efek bodi ($\text{V}^{1/2}$), dan $2\phi_f$ adalah potensial permukaan Fermi ($\sim 0{,}6\text{--}0{,}7\text{ V}$).
+
+Selain menggeser titik kerja DC, variasi sinyal pada simpul \textit{source} membuat $v_{bs} = -v_s$ berubah terhadap waktu apabila \textit{body} terikat ke \textit{AC ground}. Modulasi tegangan ambang oleh $v_{bs}$ bekerja layaknya gerbang kedua (\textit{back-gate}) yang menghasilkan sumber arus sinyal kecil tambahan $g_{mb}v_{bs}$ paralel terhadap sumber arus utama $g_m v_{gs}$. Dengan menerapkan aturan rantai turunan parsial terhadap $i_D = \frac{1}{2}k_n'(W/L)(v_{GS} - V_t(v_{SB}))^2$:
+\begin{equation}
+g_{mb} = \left.\frac{\partial i_D}{\partial v_{BS}}\right|_Q = -\left.\frac{\partial i_D}{\partial V_{SB}}\right|_Q = k_n'\left(\frac{W}{L}\right)V_{OV}\cdot\frac{\partial V_t}{\partial V_{SB}} = \chi g_m, \qquad \chi = \frac{\gamma}{2\sqrt{2\phi_f + V_{SB}}}. \label{eq:gmb_chi}
+\end{equation}
+Rasio $\chi = g_{mb}/g_m$ lazim berada pada kisaran $0{,}10$ hingga $0{,}30$. Nilai $\chi$ ini bernilai nol apabila \textit{source} diikat langsung ke \textit{body} ($V_{SB} = 0$ dalam sumur terisolasi) atau saat kedua terminal sama-sama berada pada \textit{AC ground}.
+
+\begin{sedraexample}{0.1}{Penentuan Dimensi Transistor, Parameter Sinyal Kecil, dan \textit{Body Effect}}
+Sebuah transistor NMOS dibuat dalam proses CMOS dengan parameter $k_n' = 250\,\mu\text{A/V}^2$, $V_{t0} = 0{,}45\text{ V}$, $V_A' = 12\text{ V}/\mu\text{m}$, $\gamma = 0{,}40\text{ V}^{1/2}$, dan $2\phi_f = 0{,}70\text{ V}$. Transistor harus dibias di daerah saturasi pada arus tenang $I_D = 200\,\mu\text{A}$ dengan tegangan \textit{overdrive} $V_{OV} = 0{,}20\text{ V}$ dan menghasilkan resistansi keluaran sinyal kecil $r_o = 60\text{ k}\Omega$.
+\begin{enumerate}
+\item[(a)] Tentukan tegangan Early $V_A$, koefisien $\lambda$, dimensi fisik $L$ dan $W$ transistor, transkonduktansi $g_m$, serta penguatan intrinsik $A_0$.
+\item[(b)] Jika pada kondisi rangkaian berbeda terminal \textit{source} naik sehingga $V_{SB} = 0{,}90\text{ V}$ sementara $I_D$ dan $V_{OV}$ dipertahankan tetap, hitung tegangan ambang baru $V_t$, tegangan bias $V_{GS}$ yang dibutuhkan, rasio $\chi$, dan transkonduktansi bodi $g_{mb}$.
+\end{enumerate}
+
+\needspace{3\baselineskip}
+\sedrasolution
+\textbf{Bagian (a): Dimensi Fisik dan Parameter Intrinsik.}
+Resistansi keluaran $r_o = V_A / I_D$ menentukan tegangan Early minimum yang diperlukan:
+\begin{align*}
+V_A &= I_D r_o = (0{,}20\text{ mA})(60\text{ k}\Omega) = 12{,}0\text{ V}, \qquad \lambda = \frac{1}{V_A} = \frac{1}{12{,}0\text{ V}} = 0{,}0833\text{ V}^{-1}.
+\end{align*}
+Dari hubungan teknologi $V_A = V_A'\cdot L$ pada Persamaan~\eqref{eq:va_length}, panjang kanal fisik harus dipilih sebesar:
+\begin{equation*}
+L = \frac{V_A}{V_A'} = \frac{12{,}0\text{ V}}{12\text{ V}/\mu\text{m}} = 1{,}0\,\mu\text{m}.
+\end{equation*}
+Selanjutnya, rasio aspek $W/L$ dihitung dari persamaan arus saturasi Persamaan~\eqref{eq:mos_sat_ideal} (mengabaikan koreksi $\lambda V_{DS}$ pada penetapan ukuran DC):
+\begin{equation*}
+\frac{W}{L} = \frac{2 I_D}{k_n' V_{OV}^2} = \frac{2(200\,\mu\text{A})}{(250\,\mu\text{A/V}^2)(0{,}20\text{ V})^2} = \frac{400}{10} = 40 \implies W = 40 \times 1{,}0\,\mu\text{m} = 40\,\mu\text{m}.
+\end{equation*}
+Dengan $I_D = 0{,}20\text{ mA}$ dan $V_{OV} = 0{,}20\text{ V}$, transkonduktansi $g_m$ dan penguatan intrinsik $A_0 = g_m r_o$ bernilai:
+\begin{align*}
+g_m &= \frac{2I_D}{V_{OV}} = \frac{2(0{,}20\text{ mA})}{0{,}20\text{ V}} = 2{,}00\text{ mA/V}, \\
+A_0 &= g_m r_o = (2{,}00\text{ mA/V})(60\text{ k}\Omega) = 120\text{ V/V} \quad (41{,}58\text{ dB}).
+\end{align*}
+
+\textbf{Bagian (b): Pergeseran Ambang dan Transkonduktansi Bodi pada $V_{SB} = 0{,}90\text{ V}$.}
+Substitusi $V_{SB} = 0{,}90\text{ V}$ ke Persamaan~\eqref{eq:body_vt} dan Persamaan~\eqref{eq:gmb_chi} menghasilkan:
+\begin{align*}
+V_t &= 0{,}45 + 0{,}40\left(\sqrt{0{,}70 + 0{,}90} - \sqrt{0{,}70}\right) = 0{,}45 + 0{,}40(1{,}2649 - 0{,}8367) = 0{,}6213\text{ V}, \\
+V_{GS} &= V_t + V_{OV} = 0{,}6213 + 0{,}20 = 0{,}8213\text{ V}.
+\end{align*}
+Karena $I_D$ dan $V_{OV}$ dipertahankan tetap, $g_m = 2{,}00\text{ mA/V}$ tidak berubah, sedangkan faktor efek bodi $\chi$ dan $g_{mb}$ bernilai:
+\begin{align*}
+\chi &= \frac{\gamma}{2\sqrt{2\phi_f + V_{SB}}} = \frac{0{,}40}{2\sqrt{1{,}60}} = \frac{0{,}40}{2{,}5298} = 0{,}1581, \\
+g_{mb} &= \chi g_m = (0{,}1581)(2{,}00\text{ mA/V}) = 0{,}3162\text{ mA/V}.
+\end{align*}
+Kenaikan tegangan ambang sebesar $+171{,}3\text{ mV}$ ini mengurangi sisa ruang tegangan di jalur rangkaian bertumpuk sehingga wajib diperiksa pada verifikasi batas saturasi \textit{cascode} dan pasangan diferensial.
+\end{sedraexample}
+
+\begin{sedraexercise}{0.1}
+Sebuah transistor PMOS memiliki parameter proses $k_p' = 80\,\mu\text{A/V}^2$, $|V_{tp}| = 0{,}50\text{ V}$, dan $V_A' = 10\text{ V}/\mu\text{m}$, dengan dimensi $W = 40\,\mu\text{m}$ dan $L = 0{,}8\,\mu\text{m}$. Terminal \textit{source} terhubung ke catu $+1{,}8\text{ V}$ dan transistor mengalirkan arus tenang $I_D = 100\,\mu\text{A}$ (mengabaikan $\lambda$ untuk titik kerja DC). Tentukan tegangan \textit{overdrive} $|V_{OV}|$, tegangan bias gerbang $V_G$, batas maksimum tegangan \textit{drain} $V_{D,\max}$ agar tetap saturasi, serta nilai $g_m$, $r_o$, dan $A_0$.
+\sedraanswer{$|V_{OV}| = 0{,}2236\text{ V}$, $V_G = 1{,}076\text{ V}$, $V_{D,\max} = 1{,}576\text{ V}$, $g_m = 0{,}8944\text{ mA/V}$, $r_o = 80{,}0\text{ k}\Omega$, dan $A_0 = 71{,}55\text{ V/V}$.}
+\end{sedraexercise}
+
+\section{Linearisasi Sinyal Kecil: Model Hybrid-\texorpdfstring{$\pi$}{pi} dan Model-T}
+
+Sebagian besar rangkaian penguat analog menggunakan transistor di daerah saturasi untuk menguatkan perubahan tegangan atau arus yang kecil di sekitar titik kerja DC. Linearisasi sinyal kecil mengubah hubungan kuadratik nonlinear menjadi jaringan linear setara sehingga superposisi dan teorema rangkaian linear berlaku eksak.
+
+\subsection{Ekspansi Taylor, Transkonduktansi \texorpdfstring{$g_m$}{gm}, dan Penguatan Intrinsik \texorpdfstring{$A_0$}{A0}}
+
+Misalkan sebuah transistor NMOS telah ditetapkan titik kerja DC-nya di daerah saturasi pada tegangan gerbang-ke-sumber $V_{GS}$ dan arus tenang $I_D$, lalu disuperposisikan sinyal masukan kecil bervariasi terhadap waktu $v_{gs}(t)$ sehingga tegangan totalnya menjadi $v_{GS}(t) = V_{GS} + v_{gs}(t)$. Substitusi tegangan total tersebut ke Persamaan~\eqref{eq:mos_sat_ideal} dan penjabaran aljabar suku kuadrat menghasilkan:
+\begin{align}
+i_D(t) &= \frac{1}{2}k_n'\left(\frac{W}{L}\right)\left(V_{GS} + v_{gs} - V_{tn}\right)^2 = \frac{1}{2}k_n'\left(\frac{W}{L}\right)\left(V_{OV} + v_{gs}\right)^2 \nonumber \\
+&= \underbrace{\frac{1}{2}k_n'\left(\frac{W}{L}\right)V_{OV}^2}_{\text{Arus DC } I_D} + \underbrace{k_n'\left(\frac{W}{L}\right)V_{OV}\,v_{gs}}_{\text{Komponen linear } i_d} + \underbrace{\frac{1}{2}k_n'\left(\frac{W}{L}\right)v_{gs}^2}_{\text{Distorsi kuadratik}}. \label{eq:taylor_mos}
+\end{align}
+Persamaan~\eqref{eq:taylor_mos} identik dengan deret Taylor di sekitar titik kerja $Q$: suku nol orde adalah arus tenang DC $I_D$, suku orde pertama merupakan arus sinyal kecil linear $i_d = g_m v_{gs}$, dan suku orde kedua merepresentasikan distorsi harmonik nonlinear. Agar suku distorsi jauh lebih kecil daripada suku linear sehingga perilaku rangkaian tetap linear, wajib dipenuhi syarat pendekatan sinyal kecil:
+\begin{equation}
+\frac{1}{2}k_n'\left(\frac{W}{L}\right)v_{gs}^2 \ll k_n'\left(\frac{W}{L}\right)V_{OV}|v_{gs}| \qquad \Longleftrightarrow \qquad |v_{gs}| \ll 2V_{OV}. \label{eq:small_signal_cond}
+\end{equation}
+Secara praktis di laboratorium maupun ujian, batas $|v_{gs}| \le 0{,}2\,V_{OV}$ menjaga cacat nonlinear di bawah $5\%$. Koefisien turunan pertama $\partial i_D / \partial v_{GS}|_Q$ merupakan transkonduktansi MOSFET $g_m$. Dengan memanfaatkan identitas arus saturasi $I_D = \frac{1}{2}k_n'(W/L)V_{OV}^2$ untuk mengeliminasi secara bergantian $I_D$, $V_{OV}$, atau faktor proses $k_n'(W/L)$, diperoleh tiga bentuk ekuivalen $g_m$:
+\begin{equation}
+g_m = k_n'\left(\frac{W}{L}\right)V_{OV} = \sqrt{2k_n'\left(\frac{W}{L}\right)I_D} = \frac{2I_D}{V_{OV}}. \label{eq:gm_three_forms}
+\end{equation}
+Ketiga bentuk pada Persamaan~\eqref{eq:gm_three_forms} memiliki fungsi perancangan yang berbeda. Bentuk $g_m = k_n'(W/L)V_{OV}$ berguna saat geometri $W/L$ terkunci dan $V_{OV}$ divariasikan; bentuk $g_m = \sqrt{2k_n'(W/L)I_D}$ menunjukkan bahwa pada arus DC tetap, menaikkan rasio $W/L$ sebesar empat kali lipat menaikkan $g_m$ dua kali lipat; sedangkan bentuk $g_m = 2I_D / V_{OV}$ tidak bergantung pada jenis kanal (NMOS maupun PMOS) maupun parameter proses, sehingga menjadi rumus tercepat apabila titik kerja $(I_D, V_{OV})$ diketahui.
+
+Pada saat yang sama, turunan parsial arus \textit{drain} terhadap $v_{DS}$ dari Persamaan~\eqref{eq:mos_sat_clm} pada $v_{GS}$ konstan mendefinisikan konduktansi keluaran $g_{ds} = 1/r_o$:
+\begin{equation}
+r_o = \left(\left.\frac{\partial i_D}{\partial v_{DS}}\right|_Q\right)^{-1} = \left[\frac{1}{2}k_n'\left(\frac{W}{L}\right)V_{OV}^2 \lambda\right]^{-1} = \frac{1}{\lambda I_D} = \frac{|V_A|}{I_D} = \frac{|V_A'|\cdot L}{I_D}, \label{eq:ro_def}
+\end{equation}
+di mana arus tenang pada penyebut umumnya memakai nilai DC ideal $I_D$ tanpa koreksi $(1+\lambda V_{DS})$ sebagai pendekatan standar tingkat pertama. Hasil kali $g_m$ dan $r_o$ menghasilkan penguatan tegangan maksimum yang dapat dicapai oleh satu transistor tunggal (ketika dibebani sumber arus ideal berimpedansi tak hingga), yang disebut penguatan intrinsik (\textit{intrinsic gain}) $A_0$:
+\begin{equation}
+A_0 = g_m r_o = \left(\frac{2I_D}{V_{OV}}\right)\left(\frac{|V_A|}{I_D}\right) = \frac{2|V_A|}{V_{OV}} = \frac{2|V_A'|\cdot L}{V_{OV}}. \label{eq:A0_mos}
+\end{equation}
+Dalam Persamaan~\eqref{eq:A0_mos}, variabel arus bias $I_D$ saling meniadakan, sehingga untuk teknologi dengan $L$ tetap, penguatan intrinsik satu tahap hanya ditentukan oleh tegangan \textit{overdrive} $V_{OV}$. Memperkecil $V_{OV}$ menaikkan $A_0$, namun harus dibayar dengan menyempitnya rentang sinyal kecil linear pada Persamaan~\eqref{eq:small_signal_cond} dan membesarnya ukuran lebar $W$.
+
+\subsection{Kesetaraan Topologi Hybrid-\texorpdfstring{$\pi$}{pi} dan Model-T dengan Efek Bodi}
+
+Berdasarkan definisi $g_m, g_{mb},$ dan $r_o$, perilaku terminal sinyal kecil sembarang MOSFET di daerah saturasi ($i_d = g_m v_{gs} + g_{mb} v_{bs} + v_{ds}/r_o$ dan $i_g = 0$) dapat direpresentasikan secara eksak oleh dua model rangkaian ekuivalen: model \textit{hybrid-$\pi$} pada Gambar~\ref{fig:mos_pi_vs_t}(a) dan \textit{model-T} pada Gambar~\ref{fig:mos_pi_vs_t}(b). Kedua model tersebut merepresentasikan persamaan terminal yang sama persis, meskipun memiliki keunggulan penyederhanaan berbeda bergantung pada kondisi simpul \textit{source}.
+
+\begin{sedrafig}
+\subcaptionbox{Model \textit{hybrid-$\pi$} lengkap dengan $g_{mb}v_{bs}$ dan $r_o$.\label{fig:mos_pi_full}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.86, transform shape]
+  % Gate and Source on left (open voltage from G down to S)
+  \draw (0, 1.45) node[term dot]{} node[left, sedra label]{$G$} -- (1.1, 1.45) coordinate (Gtop);
+  \draw (Gtop) to[open, v_=$v_{gs}$] (1.1, -0.55) coordinate (Sleft);
+  \node[above=2pt, font=\scriptsize, text=SedraSlate] at (0.55, 1.45) {$i_g=0$};
+
+  % Controlled sources gm*vgs and gmb*vbs with generous horizontal spacing
+  \draw (2.95, 1.45) coordinate (D1) to[cI, l_=$g_m v_{gs}$] (2.95, -0.55) coordinate (S1);
+  \draw (D1) -- (5.05, 1.45) coordinate (D2) to[cI, l_=$g_{mb} v_{bs}$] (5.05, -0.55) coordinate (S2);
+
+  % Output resistance ro
+  \draw (D2) -- (6.35, 1.45) coordinate (D3) to[R, l=$r_o$] (6.35, -0.55) coordinate (S3);
+  \draw (D3) -- (7.0, 1.45) node[term dot]{} node[right, sedra label]{$D$};
+
+  % Shared Source rail
+  \draw (Sleft) -- (S1) -- (S2) -- (S3);
+  \node[node dot] at (S1) {};
+  \node[node dot] at (S2) {};
+  \node[node dot] at (D1) {};
+  \node[node dot] at (D2) {};
+  \node[node dot] at (D3) {};
+  \draw (4.0, -0.55) node[node dot]{} -- (4.0, -1.25) node[term dot]{} node[below, sedra label]{$S$};
+
+  % Body terminal at bottom left with vbs reference
+  \draw (0, -1.35) node[term dot]{} node[left, sedra label]{$B$} -- (1.95, -1.35) coordinate (Bref);
+  \draw[dc arrow] (Bref) -- (1.95, -0.62) node[midway, right=1pt, dc label]{$v_{bs}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{\textit{Model-T} ekuivalen ($1/g_m \parallel 1/g_{mb}$ ke $B$ pada \textit{AC ground}).\label{fig:mos_t_full}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.86, transform shape]
+  % Gate input
+  \draw (0, 0.35) node[term dot]{} node[left, sedra label]{$G$} -- (1.45, 0.35) coordinate (Xleft);
+  \node[above=2pt, font=\scriptsize, text=SedraSlate] at (0.72, 0.35) {$i_g=0$};
+
+  % Top Drain rail with dependent current source i and ro
+  \draw (3.25, 2.05) coordinate (Dtop) to[cI, l_=$i_s$] (3.25, 0.35) coordinate (Xnode);
+  \draw (Xleft) -- (Xnode);
+  \node[node dot] at (Xnode) {};
+  \draw (Dtop) -- (5.3, 2.05) coordinate (Dro) to[R, l=$r_o$] (5.3, -1.25) coordinate (Sro);
+  \draw (Dtop) node[node dot]{} -- (5.95, 2.05) node[term dot]{} node[right, sedra label]{$D$};
+
+  % Parallel 1/gm and 1/gmb (when B at AC ground) or single 1/(gm+gmb)
+  \draw (Xnode) -- (2.25, 0.35) to[R, l_=$\frac{1}{g_m}$] (2.25, -1.25) coordinate (Sleft);
+  \draw (Xnode) -- (4.15, 0.35) to[R, l=$\frac{1}{g_{mb}}$] (4.15, -1.25) coordinate (Sright);
+  \draw (4.15, 0.35) -- (4.55, 0.35) node[term dot]{} node[right, dc label]{$B$};
+  \draw (Sleft) -- (Sright) -- (Sro);
+  \node[node dot] at (3.25, -1.25) {};
+  \draw (3.25, -1.25) -- (3.25, -1.75) node[term dot]{} node[below, sedra label]{$S$};
+  \draw[ac arrow] (2.95, 0.1) -- (2.95, -0.75) node[midway, right=1pt, dc label]{$i_s$};
+\end{circuitikz}%
+}
+\caption{Dua model sinyal kecil MOSFET yang setara secara eksak: (a) model \textit{hybrid-$\pi$} dengan gerbang terisolasi, sumber arus terkendali $g_m v_{gs}$ dan $g_{mb}v_{bs}$, serta $r_o$; (b) \textit{model-T} yang memperlihatkan resistansi $1/g_m$ dan penyerapan efek bodi $1/g_{mb}$ ketika terminal \textit{body} ($B$) dan \textit{gate} ($G$) berada pada acuan sinyal yang sama.}
+\label{fig:mos_pi_vs_t}
+\end{sedrafig}
+
+Pembuktian aljabar kesetaraan kedua model dilakukan dengan menguji arus di ketiga terminal pada kondisi \textit{body} diikat ke \textit{AC ground} dan mengabaikan sementara cabang $r_o$ (yang dalam kedua model tetap terhubung identik di antara $D$ dan $S$). Pada model \textit{hybrid-$\pi$} (Gambar~\ref{fig:mos_pi_vs_t}(a)), arus memasuki simpul \textit{drain} sebesar $i_d = g_m v_{gs} + g_{mb} v_{bs}$, arus \textit{gate} bernilai $i_g = 0$, dan KCL di simpul \textit{source} memaksa arus keluar dari \textit{source} sebesar $i_s = g_m v_{gs} + g_{mb} v_{bs}$. Sekarang perhatikan \textit{model-T} (Gambar~\ref{fig:mos_pi_vs_t}(b)) ketika \textit{gate} $G$ terhubung ke simpul tengah $X$ dan terminal $B$ berada pada \textit{AC ground} ($v_b = 0$, sehingga $v_x = v_g$ terukur terhadap $S$ sebesar $v_{gs}$ dan $v_{bs} = -v_s$). Arus yang mengalir ke bawah melalui cabang resistansi $1/g_m$ bernilai $v_{gs}/(1/g_m) = g_m v_{gs}$, sedangkan arus yang mengalir melalui cabang $1/g_{mb}$ ke simpul $S$ bernilai $v_{bs}/(1/g_{mb}) = g_{mb}v_{bs}$, sehingga arus total di kaki \textit{source} adalah $i_s = g_m v_{gs} + g_{mb} v_{bs}$. Karena sumber arus terkendali pada kaki \textit{drain} dipaksa menyalin arus yang sama persis ($i_d = i_s$), penerapan KCL pada simpul tengah $X$ memberikan $i_g = i_s - i_d = 0$. Ketiga arus terminal ($i_g, i_d, i_s$) identik secara matematis antara kedua model. Apabila baik \textit{gate} maupun \textit{body} berada pada \textit{AC ground}, kedua resistansi $1/g_m$ dan $1/g_{mb}$ berada tepat paralel di antara \textit{source} dan \textit{AC ground} sehingga tersederhanakan menjadi satu resistansi tunggal $1/(g_m + g_{mb})$.
+
+Pemilihan di antara model \textit{hybrid-$\pi$} dan \textit{model-T} mengikuti dua aturan praktis berikut:
+\begin{itemize}
+\item \textbf{Model \textit{hybrid-$\pi$} lebih cepat} apabila terminal \textit{source} terhubung langsung ke \textit{AC ground} (seperti penguat \textit{common-source} tanpa degenerasi atau \textit{differential half-circuit}) serta setiap kali resistansi keluaran $R_o$ pada simpul \textit{drain} diturunkan dengan menyertakan $r_o$ dan degenerasi $R_S$, karena cabang $r_o$ dan sumber arus $g_m v_{gs}$ paralel langsung sehingga pembagian arus terbaca seketika.
+\item \textbf{\textit{Model-T} lebih cepat} apabila terdapat resistor atau jaringan di kaki \textit{source} (seperti degenerasi $R_S$ saat mencari penguatan $A_v$ dengan $r_o \to \infty$, penguat \textit{common-gate}, \textit{source follower}, atau mode \textit{common-mode} dengan $2R_{SS}$), karena $1/g_m$ tersusun seri langsung dengan resistor kaki \textit{source} dan arus sinyal langsung diperoleh melalui satu langkah hukum Ohm seri.
+\end{itemize}
+
+\subsection{Transformasi Empat Tahap: Rangkaian Utuh Menuju Analisis Sinyal Kecil}
+
+Proses menganalisis rangkaian penguat analog dari gambar skematik lengkap hingga menghasilkan fungsi transfer sinyal kecil selalu mengikuti empat langkah terstruktur. Gambar~\ref{fig:cs_4stage_pipeline} memvisualisasikan seluruh transformasi tersebut pada penguat \textit{common-source} berbeban sumber arus aktif PMOS $Q_2$.
+
+\begin{sedrafig}
+\subcaptionbox{Rangkaian lengkap.\label{fig:pipe_1}}[0.215\linewidth]{%
+\begin{circuitikz}[scale=0.68, transform shape]
+  \draw (-1.0, 3.85) -- (1.0, 3.85);
+  \node[above=2pt, sedra label] at (0, 3.85) {$+V_{DD}$};
+  \draw (0, 3.85) -- (0, 3.45) node[pmos, anchor=S] (Q2) {};
+  \node[right=2pt, sedra label] at (Q2.center) {$Q_2$};
+  \draw (Q2.G) -- ++(-0.42, 0) node[term dot]{} node[left, dc label]{$V_{\text{BIAS}}$};
+  \draw (Q2.D) -- (0, 1.75) coordinate (Dnode) -- (0, 1.35) node[nmos, anchor=D] (Q1) {};
+  \node[right=2pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (Dnode) node[node dot]{} -- ++(0.85, 0) node[term dot]{} node[right, sedra label]{$v_O$};
+  \draw (Q1.S) -- (0, -0.15) node[ground]{};
+  \draw (Q1.G) -- ++(-0.2, 0) to[C, l_=$C_C$] (-1.6, 0.58) coordinate (Vin);
+  \draw (Vin) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
+  \draw (-0.8, 0.58) node[node dot]{} to[R, l=$R_G$] (-0.8, -0.15) node[ground]{};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Reduksi analisis DC.\label{fig:pipe_2}}[0.225\linewidth]{%
+\begin{circuitikz}[scale=0.68, transform shape]
+  \draw (-1.0, 3.85) -- (1.0, 3.85);
+  \node[above=2pt, sedra label] at (0, 3.85) {$+V_{DD}$};
+  \draw (0, 3.85) -- (0, 3.45) node[pmos, anchor=S] (Q2) {};
+  \node[right=2pt, sedra label] at (Q2.center) {$Q_2$};
+  \draw (Q2.G) -- ++(-0.42, 0) node[term dot]{} node[left, dc label]{$V_{\text{BIAS}}$};
+  \draw (Q2.D) -- (0, 1.75) coordinate (Dnode) -- (0, 1.35) node[nmos, anchor=D] (Q1) {};
+  \node[right=2pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw[dc arrow] (0.52, 2.55) -- (0.52, 1.95) node[midway, right=1pt, dc label]{$I_D$};
+  \draw (Dnode) node[node dot]{} -- ++(0.75, 0) node[right, dc label]{$V_D$};
+  \draw (Q1.S) -- (0, -0.15) node[ground]{};
+  \draw (Q1.G) -- (-0.8, 0.58) to[R, l=$R_G$] (-0.8, -0.15) node[ground]{};
+  \node[left, dc label] at (-0.9, 0.58) {$V_G$};
+  \draw[dashed, color=SedraSlate] (-1.1, 0.85) -- (-1.5, 0.85) node[left, font=\scriptsize, text=SedraSlate]{$C_C$ buka};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Reduksi \textit{AC ground}.\label{fig:pipe_3}}[0.215\linewidth]{%
+\begin{circuitikz}[scale=0.68, transform shape]
+  \draw (0, 3.45) node[ground, yscale=-1]{} to[R, l=$r_{o2}$] (0, 1.85) coordinate (Dnode);
+  \node[right=3pt, dc label] at (0.1, 3.15) {$v_{sg2}=0$};
+  \draw (Dnode) -- (0, 1.35) node[nmos, anchor=D] (Q1) {};
+  \node[right=2pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (Dnode) node[node dot]{} -- ++(0.85, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+  \draw (Q1.S) -- (0, -0.15) node[ground]{};
+  \draw (Q1.G) -- (-1.2, 0.58) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
+  \draw (-0.7, 0.58) node[node dot]{} to[R, l=$R_G$] (-0.7, -0.15) node[ground]{};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Model \textit{hybrid-$\pi$} \& KCL.\label{fig:pipe_4}}[0.30\linewidth]{%
+\begin{circuitikz}[scale=0.68, transform shape]
+  \draw (0, 1.45) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$} -- (0.65, 1.45) node[term dot]{};
+  \draw (0.65, 1.45) to[open, v_=$v_{gs1}$] (0.65, -0.45) node[ground]{};
+  \draw (2.9, 1.45) coordinate (D1) to[cI, l_=$g_{m1}v_{gs1}$] (2.9, -0.45) node[ground]{};
+  \draw (D1) -- (4.05, 1.45) coordinate (D2) to[R, l=$r_{o1}$] (4.05, -0.45) node[ground]{};
+  \draw (D2) -- (5.05, 1.45) coordinate (D3) to[R, l=$r_{o2}$] (5.05, -0.45) node[ground]{};
+  \node[node dot] at (D1) {};
+  \node[node dot] at (D2) {};
+  \draw (D3) node[node dot]{} -- (5.55, 1.45) node[term dot]{} node[right, sedra label]{$v_o$};
+  \draw[ac arrow] (2.7, 1.9) -- (3.4, 1.9) node[midway, above=1pt, dc label]{KCL di $D$};
+\end{circuitikz}%
+}
+\caption{Alur transformasi empat tahap pada penguat \textit{common-source} berbeban sumber arus aktif PMOS: (a) rangkaian lengkap dengan kopling kapasitif dan bias DC; (b) pembukaan kapasitor dan pemadaman sinyal AC untuk verifikasi titik kerja DC ($I_D, V_D, g_{m1}, r_{o1}, r_{o2}$); (c) reduksi rel tetap $+V_{DD}$ dan bias $V_{\text{BIAS}}$ menjadi \textit{AC ground} sehingga $Q_2$ menyusut menjadi $r_{o2}$; (d) substitusi model \textit{hybrid-$\pi$} untuk menyusun KCL di simpul keluaran.}
+\label{fig:cs_4stage_pipeline}
+\end{sedrafig}
+
+Keempat langkah tersebut dijalankan berurutan tanpa pengecualian:
+\begin{enumerate}
+\item \textbf{Penentuan Titik Kerja DC (Gambar~\ref{fig:cs_4stage_pipeline}(b)):} Seluruh sumber sinyal AC dimatikan ($v_{\text{in}} = 0$) dan seluruh kapasitor kopling atau kompensasi diperlakukan sebagai rangkaian terbuka karena impedansinya $1/(j\omega C) \to \infty$ pada frekuensi nol. Dari rangkaian DC murni ini dihitung arus bias $I_D$ dan tegangan simpul $V_D$, diverifikasi bahwa $Q_1$ dan $Q_2$ sama-sama memenuhi syarat saturasi, lalu dihitung parameter sinyal kecil $g_m = 2I_D/V_{OV}$ dan $r_o = |V_A|/I_D$.
+\item \textbf{Reduksi \textit{AC Ground} dan Beban Aktif (Gambar~\ref{fig:cs_4stage_pipeline}(c)):} Pada analisis sinyal kecil, yang ditinjau hanyalah perubahan ($\Delta v, \Delta i$) di sekitar titik kerja DC. Karena tegangan catu daya $+V_{DD}$ dan tegangan bias gerbang $V_{\text{BIAS}}$ dijaga konstan oleh rangkaian pembias ($\Delta V_{DD} = 0$, $\Delta V_{\text{BIAS}} = 0$), seluruh simpul catu tetap tersebut menjadi \textit{AC ground}. Pada transistor beban aktif $Q_2$, baik terminal \textit{source} ($+V_{DD}$) maupun terminal \textit{gate} ($V_{\text{BIAS}}$) sama-sama berada di \textit{AC ground}, sehingga $v_{sg2} = 0$. Akibatnya sumber arus terkendali $g_{m2}v_{sg2}$ bernilai tepat nol dan $Q_2$ tereduksi menjadi resistansi tunggal $r_{o2}$ menuju \textit{AC ground}. Sebaliknya, sebuah sumber arus DC ideal ($\Delta I = 0$) menjadi rangkaian terbuka pada analisis AC.
+\item \textbf{Substitusi Model Sinyal Kecil (Gambar~\ref{fig:cs_4stage_pipeline}(d)):} Kapasitor kopling $C_C$ pada pita frekuensi tengah (\textit{midband}) memiliki impedansi sangat kecil ($1/\omega C_C \approx 0$) sehingga diganti oleh hubung singkat. Transistor penguat $Q_1$ diganti oleh model \textit{hybrid-$\pi$} dengan $v_{gs1} = v_{\text{in}}$.
+\item \textbf{Penerapan KCL untuk Penguatan Tegangan:} Pada simpul keluaran $v_o$, sumber arus $g_{m1}v_{gs1}$ menarik arus ke bawah menuju \textit{ground}, sehingga arus tersebut harus ditarik dari \textit{ground} melewati cabang paralel $r_{o1} \pLl r_{o2}$ ke simpul keluaran. Arah aliran dari \textit{ground} ke simpul $v_o$ menyebabkan potensial keluaran berfasa terbalik terhadap masukan. Hukum arus Kirchhoff di simpul $v_o$ memberikan:
+\begin{equation}
+g_{m1}v_{\text{in}} + \frac{v_o}{r_{o1}} + \frac{v_o}{r_{o2}} = 0 \qquad \implies \qquad A_v = \frac{v_o}{v_{\text{in}}} = -g_{m1}\left(r_{o1} \pLl r_{o2}\right). \label{eq:cs_active_av}
+\end{equation}
+\end{enumerate}
+
+\section{Metode Sumber Uji Th\'evenin dan Penguat Satu-Transistor}
+
+Ketika suatu simpul rangkaian memuat sumber arus terkendali ($g_m v_{gs}$ atau $g_{mb}v_{bs}$), resistansi masukan $R_{\text{in}}$ atau resistansi keluaran $R_{\text{out}}$ tidak dapat dihitung dengan sekadar memparalelkan komponen pasif secara langsung. Aturan baku analisis rangkaian sinyal kecil menuntut tiga langkah sistematis: seluruh sumber independen dimatikan terlebih dahulu ($v_{\text{in}} = 0$ dihubung singkat, sumber arus independen dibuka), sebuah sumber tegangan uji imajiner $v_x$ dipasang pada terminal yang diukur dengan arah arus uji $i_x$ keluar dari terminal positif $v_x$ memasuki rangkaian, kemudian hukum Kirchhoff diselesaikan untuk memperoleh $R = v_x / i_x$.
+
+\subsection{Resistansi Keluaran Penguat \textit{Common-Source} dengan dan tanpa Degenerasi \texorpdfstring{$R_S$}{RS}}
+
+Gambar~\ref{fig:test_source_ro} memperlihatkan penerapan metode sumber uji Th\'evenin pada penguat \textit{common-source} ketika masukan $v_{\text{in}} = 0$ sehingga terminal \textit{gate} berada pada \textit{AC ground} ($v_g = 0$).
+
+\begin{sedrafig}
+\subcaptionbox{Tanpa degenerasi ($R_S = 0$): $v_{gs}=0$ sehingga $R_o = r_o$.\label{fig:ro_cs_basic}}[0.47\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  \draw (0, 1.55) node[ground]{} -- (0.8, 1.55) node[above=2pt, sedra label]{$G$} node[term dot]{};
+  \draw (0.8, 1.55) to[open, v_=$v_{gs}$] (0.8, -0.45) node[ground]{};
+  \node[below=10pt, dc label] at (0.8, -0.65) {$v_{gs} = 0$};
+
+  \draw (3.25, 1.55) coordinate (D1) to[cI, l_=$g_m v_{gs}$] (3.25, -0.45) node[ground]{};
+  \node[below=10pt, dc label] at (3.25, -0.65) {($=0$, terbuka)};
+  \draw (D1) -- (4.75, 1.55) coordinate (D2) to[R, l=$r_o$] (4.75, -0.45) node[ground]{};
+  \node[node dot] at (D1) {};
+  \node[node dot] at (D2) {};
+
+  \draw (D2) -- (6.05, 1.55) coordinate (Vxtop) to[V, l=$v_x$] (6.05, -0.45) node[ground]{};
+  \draw[dc arrow] (5.95, 1.8) -- (5.25, 1.8) node[midway, above=1pt, dc label]{$i_x$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Dengan degenerasi $R_S$ (dan efek bodi): $R_o = r_o + R_S[1+(g_m+g_{mb})r_o]$.\label{fig:ro_cs_degen}}[0.50\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \draw (0, 1.75) node[ground]{} -- (0.7, 1.75) node[above=2pt, sedra label]{$G$} node[term dot]{};
+  \draw (0.7, 1.75) to[open, v_=$v_{gs}$] (0.7, 0.05) coordinate (Sref);
+  \draw[dashed, color=SedraSlate] (Sref) -- (2.7, 0.05);
+
+  % Controlled source + ro from D down to S (2.4cm separation between cI sources)
+  \draw (2.7, 1.75) coordinate (D1) to[cI, l_=$g_m v_{gs}$] (2.7, 0.05) coordinate (S1);
+  \draw (D1) -- (5.1, 1.75) coordinate (D2) to[cI, l_=$g_{mb} v_{bs}$] (5.1, 0.05) coordinate (S2);
+  \draw (D2) -- (6.45, 1.75) coordinate (D3) to[R, l=$r_o$] (6.45, 0.05) coordinate (S3);
+  \draw (S1) -- (S2) -- (S3);
+  \node[node dot] at (D1) {};
+  \node[node dot] at (D2) {};
+  \node[node dot] at (D3) {};
+  \node[node dot] at (S2) {};
+
+  % Source resistor RS from S2 down to ground
+  \draw (S2) to[R, l=$R_S$] (5.1, -1.65) node[ground]{};
+  \node[above left=1pt and 2pt, sedra label] at (S2) {$S$};
+  \draw[ac arrow] (4.65, -0.35) -- (4.65, -1.25) node[midway, left=1pt, dc label]{$i_x$};
+
+  % Test source vx at drain
+  \draw (D3) -- (7.65, 1.75) to[V, l=$v_x$] (7.65, -1.65) node[ground]{};
+  \draw[dc arrow] (7.55, 2.0) -- (6.75, 2.0) node[midway, above=1pt, dc label]{$i_x$};
+  \node[below=2pt, dc label] at (1.5, 0.05) {$v_s = i_x R_S$};
+\end{circuitikz}%
+}
+\caption{Penentuan resistansi keluaran $R_o$ pada terminal \textit{drain} dengan sumber uji $(v_x, i_x)$ dan $v_g = 0$: (a) kasus tanpa degenerasi menghasilkan $R_o = r_o$; (b) degenerasi resistor $R_S$ di terminal \textit{source} menaikkan potensial $v_s = i_x R_S$, menghasilkan $v_{gs} = v_{bs} = -i_x R_S$ yang melawan arus uji dan melipatgandakan $R_o$.}
+\label{fig:test_source_ro}
+\end{sedrafig}
+
+Pada kasus dasar $R_S = 0$ (Gambar~\ref{fig:test_source_ro}(a)), kedua terminal \textit{gate} dan \textit{source} sama-sama terhubung ke \textit{ground}, sehingga $v_{gs} = 0 - 0 = 0$. Karena sumber arus terkendali $g_m v_{gs} = 0$ menjadi rangkaian terbuka, seluruh arus uji $i_x$ mengalir melewati $r_o$ dan resistansi keluaran transistor dasar bernilai tepat $R_o = r_o$.
+
+Sebaliknya, ketika resistor $R_S$ disisipkan di kaki \textit{source} (Gambar~\ref{fig:test_source_ro}(b)) dan terminal \textit{body} terhubung ke \textit{AC ground}, penurunan KCL dan KVL berlangsung secara eksak dalam empat langkah berikut:
+\begin{enumerate}
+\item Karena arus \textit{gate} nol ($i_g = 0$) dan seluruh cabang di antara \textit{drain} dan \textit{source} bermuara di simpul $S$, KCL mengelilingi transistor memaksa seluruh arus uji $i_x$ yang masuk melalui terminal \textit{drain} mengalir turun melalui $R_S$ menuju \textit{ground}. Akibatnya, tegangan pada simpul \textit{source} adalah:
+\begin{equation}
+v_s = i_x R_S. \label{eq:vs_degen_ro}
+\end{equation}
+\item Dengan $v_g = 0$ dan $v_b = 0$, tegangan pengendali pada kedua sumber arus bernilai negatif dan sama besar:
+\begin{equation}
+v_{gs} = v_g - v_s = -i_x R_S, \qquad v_{bs} = v_b - v_s = -i_x R_S. \label{eq:vgs_vbs_degen}
+\end{equation}
+\item KCL pada simpul \textit{drain} menyatakan bahwa arus uji $i_x$ terbagi menuju kedua sumber arus terkendali dan resistor $r_o$, sehingga arus yang melewati $r_o$ dari atas ke bawah adalah:
+\begin{equation}
+i_{r_o} = i_x - g_m v_{gs} - g_{mb}v_{bs} = i_x + (g_m + g_{mb}) i_x R_S = i_x\left[1 + (g_m + g_{mb})R_S\right]. \label{eq:iro_degen}
+\end{equation}
+\item KVL dari terminal positif sumber uji $v_x$ menuju \textit{ground} melalui $r_o$ dan $R_S$ memberikan:
+\begin{align}
+v_x &= i_{r_o} r_o + v_s = i_x\left[1 + (g_m + g_{mb})R_S\right]r_o + i_x R_S \nonumber \\
+\implies R_o &= \frac{v_x}{i_x} = r_o + R_S\left[1 + (g_m + g_{mb})r_o\right] = r_o + R_S + (g_m + g_{mb})r_o R_S. \label{eq:Ro_degen_exact}
+\end{align}
+\end{enumerate}
+Apabila efek bodi dapat diabaikan ($\chi = 0$, misalnya saat \textit{source} dan \textit{body} dihubungkan dalam sumur lokal), Persamaan~\eqref{eq:Ro_degen_exact} menyederhana menjadi $R_o = r_o + R_S(1 + g_m r_o) \approx g_m r_o R_S$. Hasil fundamental ini menjadi landasan langsung analisis penguat \textit{cascode} dan cermin arus \textit{cascode} pada Modul~02: apabila $R_S$ merupakan resistansi keluaran $r_{o1}$ dari transistor bawah, transistor atas menggandakan resistansi keluaran total menjadi $(g_{m2} + g_{mb2})r_{o2} r_{o1}$.
+
+\subsection{Tiga Konfigurasi Penguat Satu-Transistor: CS, CG, dan \textit{Source Follower}}
+
+Penurunan serupa menggunakan metode sumber uji dan \textit{model-T} (atau \textit{hybrid-$\pi$}) langsung menghasilkan persamaan masukan, keluaran, dan penguatan untuk seluruh konfigurasi penguat satu-transistor MOSFET seperti digambarkan pada Gambar~\ref{fig:single_mos_amps}.
+
+\begin{sedrafig}
+\subcaptionbox{CS dengan degenerasi $R_S$.\label{fig:amp_cs}}[0.31\linewidth]{%
+\begin{circuitikz}[scale=0.82, transform shape]
+  \draw (0, 3.2) node[ground, yscale=-1]{} to[R, l_=$R_D$] (0, 1.95) coordinate (D);
+  \draw (D) node[node dot]{} -- (0.85, 1.95) node[term dot]{} node[right, sedra label]{$v_o$};
+  \draw (D) -- (0, 1.65) node[nmos, anchor=D] (Q) {};
+  \node[right=2pt, sedra label] at (Q.center) {$Q_1$};
+  \draw (Q.G) -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
+  \draw (Q.S) to[R, l_=$R_S$] (0, -1.25) node[ground]{};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{\textit{Common-Gate} (CG).\label{fig:amp_cg}}[0.33\linewidth]{%
+\begin{circuitikz}[scale=0.82, transform shape]
+  \draw (0, 3.2) node[ground, yscale=-1]{} to[R, l_=$R_D$] (0, 1.95) coordinate (D);
+  \draw (D) node[node dot]{} -- (0.85, 1.95) node[term dot]{} node[right, sedra label]{$v_o$};
+  \draw (D) -- (0, 1.65) node[nmos, anchor=D] (Q) {};
+  \node[right=2pt, sedra label] at (Q.center) {$Q_1$};
+  \draw (Q.G) -- ++(-0.55, 0) node[ground]{};
+  \draw (Q.S) -- (0, -0.15) coordinate (Snode) to[R, l=$R_S$] (0, -1.35) node[ground]{};
+  \draw (Snode) node[node dot]{} -- ++(-0.95, 0) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
+  \draw[dc arrow] (-1.05, 0.2) -- (-0.4, 0.2) node[midway, above=1pt, dc label]{$R_{\text{in}}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{\textit{Source Follower} (CD).\label{fig:amp_cd}}[0.33\linewidth]{%
+\begin{circuitikz}[scale=0.82, transform shape]
+  \draw (0, 3.0) node[ground, yscale=-1]{} -- (0, 2.15) node[nmos, anchor=D] (Q) {};
+  \node[right=2pt, sedra label] at (Q.center) {$Q_1$};
+  \draw (Q.G) -- ++(-0.65, 0) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
+  \draw (Q.S) -- (0, 0.2) coordinate (Snode) to[R, l_=$R_L$] (0, -1.15) node[ground]{};
+  \draw (Snode) node[node dot]{} -- (0.85, 0.2) node[term dot]{} node[right, sedra label]{$v_o$};
+  \draw[dc arrow] (0.95, -0.35) -- (0.3, -0.35) node[midway, below=2pt, dc label]{$R_{\text{out}}$};
+\end{circuitikz}%
+}
+\caption{Rangkaian ekuivalen AC tiga konfigurasi penguat satu-transistor MOSFET: (a) \textit{common-source} (CS) dengan degenerasi $R_S$; (b) \textit{common-gate} (CG) berimpedansi masukan rendah; (c) \textit{common-drain} atau \textit{source follower} (CD) sebagai penyangga tegangan berimpedansi keluaran rendah.}
+\label{fig:single_mos_amps}
+\end{sedrafig}
+
+Pada penguat \textit{common-gate} (CG, Gambar~\ref{fig:single_mos_amps}(b)), sinyal masukan masuk melalui terminal \textit{source} sementara \textit{gate} dan \textit{body} berada pada \textit{AC ground}, sehingga $v_{gs} = v_{bs} = -v_x$ bekerja searah dengan total transkonduktansi efektif $g_m' = g_m + g_{mb}$. Apabila sumber uji $(v_x, i_x)$ dipasang di terminal \textit{source} dengan beban $R_D$ di terminal \textit{drain} (mematikan arus masuk $i_s = i_x$), tegangan di terminal \textit{drain} menjadi $v_d = i_x R_D$. Arus yang mengalir melalui $r_o$ adalah $(v_x - i_x R_D)/r_o$ dan harus bersama arus terkendali memenuhi KCL:
+\begin{equation}
+i_x = g_m' v_x + \frac{v_x - i_x R_D}{r_o} \implies i_x\left(1 + \frac{R_D}{r_o}\right) = v_x\left(g_m' + \frac{1}{r_o}\right) \implies R_{\text{in},\text{CG}} = \frac{r_o + R_D}{1 + (g_m + g_{mb})r_o}. \label{eq:rin_cg_exact}
+\end{equation}
+Persamaan~\eqref{eq:rin_cg_exact} memperlihatkan sebuah hasil penting yang sering disalahpahami: pendekatan $R_{\text{in},\text{CG}} \approx 1/(g_m + g_{mb})$ hanya berlaku apabila $R_D \ll r_o$. Jika beban di terminal \textit{drain} berupa sumber arus aktif PMOS dengan resistansi $R_D = r_{op} \approx r_o$, maka $R_{\text{in},\text{CG}} \approx 2r_o / (g_m' r_o) = 2/(g_m + g_{mb})$, yaitu dua kali lipat lebih besar dari $1/(g_m + g_{mb})$.
+
+Pada penguat \textit{source follower} atau \textit{common-drain} (CD, Gambar~\ref{fig:single_mos_amps}(c)), \textit{drain} terhubung ke \textit{AC ground}, \textit{gate} menerima masukan $v_{\text{in}}$, dan keluaran $v_o$ diambil di terminal \textit{source} yang memikul beban $R_L$ (dengan \textit{body} tetap di \textit{AC ground}, sehingga $v_{bs} = -v_o$). Dengan model \textit{hybrid-$\pi$}, KCL pada simpul \textit{source} menghubungkan tiga cabang menuju \textit{AC ground} ($R_L$, $r_o$, dan sumber arus $g_{mb}v_{bs} = -g_{mb}v_o$ ke \textit{ground}) dengan arus masukan $g_m(v_{\text{in}} - v_o)$:
+\begin{align}
+g_m(v_{\text{in}} - v_o) &= \frac{v_o}{R_L} + \frac{v_o}{r_o} + g_{mb}v_o \nonumber \\
+\implies A_{v,\text{CD}} &= \frac{v_o}{v_{\text{in}}} = \frac{g_m}{g_m + g_{mb} + \frac{1}{r_o} + \frac{1}{R_L}} = \frac{R_L \pLl r_o \pLl (1/g_{mb})}{(1/g_m) + [R_L \pLl r_o \pLl (1/g_{mb})]}. \label{eq:av_cd_exact}
+\end{align}
+Terlihat langsung bahwa efek bodi menurunkan penguatan \textit{source follower} dari ideal mendekati satu menjadi batas maksimum $g_m/(g_m + g_{mb}) = 1/(1+\chi)$ saat $R_L \to \infty$, serta resistansi keluaran melihat ke terminal \textit{source} tanpa $R_L$ bernilai $(1/g_m) \pLl (1/g_{mb}) \pLl r_o$. Ringkasan parameter ketiga konfigurasi disajikan pada Tabel~\ref{tab:single_amp_summary}.
+
+\begin{table}[htbp]
+\centering
+\caption{Ringkasan resistansi masukan, resistansi keluaran melihat ke transistor, dan penguatan tegangan konfigurasi dasar MOSFET (dengan efek bodi $\chi = g_{mb}/g_m$).}
+\label{tab:single_amp_summary}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Konfigurasi} & \textbf{$R_{\text{in}}$} & \textbf{$R_{\text{out}}$ (tanpa $R_D$)} & \textbf{Penguatan Tegangan $A_v$} \\
+\midrule
+CS dasar ($R_S=0$) & $\infty$ & $r_o$ & $-g_m(r_o \pLl R_D)$ \\
+CS degenerasi $R_S$ & $\infty$ & $r_o + R_S[1+(g_m+g_{mb})r_o]$ & $-\dfrac{g_m r_o R_D}{R_D + r_o + R_S[1+(g_m+g_{mb})r_o]} \approx -\dfrac{g_m R_D}{1+(g_m+g_{mb})R_S}$ \\
+\textit{Common-Gate} (CG) & $\dfrac{r_o + R_D}{1 + (g_m+g_{mb})r_o}$ & $r_o + R_{\text{sig}}[1+(g_m+g_{mb})r_o]$ & $+\dfrac{(1+(g_m+g_{mb})r_o)R_D}{r_o + R_D}$ (untuk $R_{\text{sig}}=0$) \\
+\textit{Source Follower} (CD) & $\infty$ & $\dfrac{1}{g_m} \pLl \dfrac{1}{g_{mb}} \pLl r_o$ & $\dfrac{g_m}{g_m + g_{mb} + 1/r_o + 1/R_L} < 1$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{sedraexample}{0.2}{Penguatan Eksak dan Resistansi Keluaran CS Degenerasi $R_S$ dengan Efek Bodi}
+Sebuah penguat \textit{common-source} NMOS dengan degenerasi resistor \textit{source} $R_S = 5{,}0\text{ k}\Omega$ dan resistor beban \textit{drain} $R_D = 40\text{ k}\Omega$ dibias pada arus $I_D = 0{,}25\text{ mA}$, tegangan \textit{overdrive} $V_{OV} = 0{,}25\text{ V}$, tegangan Early $V_A = 15\text{ V}$, dan rasio efek bodi $\chi = g_{mb}/g_m = 0{,}20$.
+\begin{enumerate}
+\item[(a)] Hitung parameter sinyal kecil $g_m$, $g_{mb}$, dan $r_o$.
+\item[(b)] Hitung resistansi keluaran melihat ke \textit{drain} transistor $R_{od}$ (baik tanpa maupun dengan memperhitungkan efek bodi) serta resistansi keluaran total penguat $R_{\text{out}} = R_{od} \pLl R_D$.
+\item[(c)] Hitung penguatan tegangan sinyal kecil $A_v = v_o / v_{\text{in}}$ secara eksak (menyertakan $r_o$ dan $g_{mb}$) melalui transkonduktansi hubung singkat $G_m$ dan bandingkan dengan pendekatan tanpa $r_o$ serta tanpa efek bodi.
+\end{enumerate}
+
+\sedrasolution
+\textbf{Bagian (a): Parameter Sinyal Kecil.}
+Dengan $I_D = 0{,}25\text{ mA}$, $V_{OV} = 0{,}25\text{ V}$, dan $V_A = 15\text{ V}$:
+\begin{align*}
+g_m &= \frac{2I_D}{V_{OV}} = \frac{2(0{,}25\text{ mA})}{0{,}25\text{ V}} = 2{,}00\text{ mA/V}, \qquad g_{mb} = \chi g_m = 0{,}20(2{,}00) = 0{,}40\text{ mA/V}, \\
+r_o &= \frac{V_A}{I_D} = \frac{15\text{ V}}{0{,}25\text{ mA}} = 60{,}0\text{ k}\Omega.
+\end{align*}
+
+\textbf{Bagian (b): Resistansi Keluaran $R_{od}$ dan $R_{\text{out}}$.}
+Substitusi ke Persamaan~\eqref{eq:Ro_degen_exact} tanpa efek bodi ($\chi = 0$) dan dengan efek bodi ($\chi = 0{,}20$):
+\begin{align*}
+R_{od,\text{ideal}} &= r_o + R_S(1 + g_m r_o) = 60{,}0 + 5{,}0\left[1 + (2{,}00)(60{,}0)\right] = 60{,}0 + 605{,}0 = 665{,}0\text{ k}\Omega, \\
+R_{od} &= r_o + R_S\left[1 + (g_m + g_{mb})r_o\right] = 60{,}0 + 5{,}0\left[1 + (2{,}40)(60{,}0)\right] = 60{,}0 + 725{,}0 = 785{,}0\text{ k}\Omega.
+\end{align*}
+Resistansi keluaran total termasuk beban $R_D = 40\text{ k}\Omega$ adalah:
+\begin{equation*}
+R_{\text{out}} = R_{od} \pLl R_D = \frac{785{,}0 \times 40{,}0}{785{,}0 + 40{,}0} = 38{,}06\text{ k}\Omega.
+\end{equation*}
+
+\textbf{Bagian (c): Penguatan Tegangan Eksak via $A_v = -G_m R_{\text{out}}$.}
+Untuk memperoleh transkonduktansi hubung singkat $G_m = i_{o,\text{sc}}/v_{\text{in}}$, simpul keluaran $D$ dihubung singkat ke \textit{AC ground} ($v_o = 0$). KCL di simpul $S$ memberikan $(g_m + g_{mb})(0 - v_s) + g_m v_{\text{in}} + (0 - v_s)/r_o = v_s / R_S$, sehingga tegangan sumber saat keluaran terhubung singkat adalah:
+\begin{equation*}
+v_s = \frac{g_m v_{\text{in}}}{\frac{1}{R_S} + \frac{1}{r_o} + g_m + g_{mb}}, \qquad G_m = \frac{i_{o,\text{sc}}}{v_{\text{in}}} = \frac{v_s / R_S}{v_{\text{in}}} = \frac{g_m}{1 + (g_m + g_{mb})R_S + R_S/r_o}.
+\end{equation*}
+Substitusi numerik menghasilkan:
+\begin{align*}
+G_m &= \frac{2{,}00\text{ mA/V}}{1 + (2{,}40\text{ mA/V})(5{,}0\text{ k}\Omega) + 5{,}0/60{,}0} = \frac{2{,}00}{1 + 12{,}0 + 0{,}0833} = \frac{2{,}00}{13{,}0833} = 0{,}1529\text{ mA/V}, \\
+A_v &= -G_m R_{\text{out}} = -(0{,}1529\text{ mA/V})(38{,}06\text{ k}\Omega) = -5{,}818\text{ V/V}.
+\end{align*}
+Sebagai verifikasi, rumus pendekatan tanpa $r_o$ dan tanpa efek bodi hanya memberikan $A_{v,\text{pend}} = -g_m R_D / (1 + g_m R_S) = -80 / 11 = -7{,}273\text{ V/V}$, yang menyimpang $+25\%$ karena mengabaikan efek bodi pada simpul \textit{source}.
+\end{sedraexample}
+
+\begin{sedraexercise}{0.2}
+Sebuah transistor NMOS berparameter $g_m = 2{,}0\text{ mA/V}$, $\chi = g_{mb}/g_m = 0{,}25$, dan $r_o = 50\text{ k}\Omega$ (\textit{body} terhubung ke \textit{AC ground}) digunakan dalam dua rangkaian terpisah: (a) sebagai \textit{source follower} (CD) dengan beban $R_L = 5{,}0\text{ k}\Omega$; dan (b) sebagai penguat \textit{common-gate} (CG) yang diberi beban aktif PMOS dengan resistansi keluaran $R_D = r_{op} = 50\text{ k}\Omega$. Hitung $A_v$ dan $R_{\text{out}}$ untuk konfigurasi (a), serta $R_{\text{in},\text{CG}}$ eksak untuk konfigurasi (b) dibandingkan dengan pendekatan $1/g_m$.
+\sedraanswer{(a) $A_{v,\text{CD}} = 0{,}7353\text{ V/V}$ dan $R_{\text{out},\text{CD}} = 396{,}8\,\Omega$; (b) $R_{\text{in},\text{CG}} = 793{,}7\,\Omega$, jauh lebih besar daripada nilai pendekatan $1/g_m = 500\,\Omega$.}
+\end{sedraexercise}
+
+\section{Fondasi BJT dan Perbandingan Langsung dengan MOSFET}
+
+Meskipun desain rangkaian terpadu modern didominasi oleh CMOS, transistor dwikutub atau \textit{bipolar junction transistor} (BJT) tetap menjadi komponen penting pada arsitektur penguat presisi tinggi, cermin arus Widlar dan Wilson, serta referensi penguat operasional klasik seperti $\mu\text{A}741$. Penguasaan kesetaraan dan perbedaan fisik antara BJT dan MOSFET memungkinkan analisis paralel pada penguat diferensial dan blok pembangun IC.
+
+\subsection{Fisika Sambungan \textit{pn}, Hubungan Eksponensial, dan Parameter Sinyal Kecil BJT}
+
+BJT tersusun atas dua sambungan semikonduktor \textit{pn} yang saling berdekatan: sambungan emitor-basis (\textit{emitter-base junction}, EBJ) dan sambungan kolektor-basis (\textit{collector-base junction}, CBJ). Pada simbol BJT standar Sedra dan Smith (Gambar~\ref{fig:bjt_models}(a)), panah selalu berada pada terminal \textit{emitter} ($E$) dan mengarah keluar untuk transistor NPN atau masuk untuk transistor PNP. Untuk beroperasi sebagai penguat linear di daerah aktif maju (\textit{forward-active mode}), EBJ harus diberi bias maju ($V_{BE} \approx 0{,}7\text{ V}$ pada silikon) dan CBJ diberi bias mundur ($V_{CB} \ge 0$, yang menjamin $V_{CE} \ge V_{CE,\text{sat}} \approx 0{,}2\text{--}0{,}3\text{ V}$).
+
+Berbeda dengan MOSFET yang dikendalikan medan listrik melalui oksida isolator, arus kolektor BJT berasal dari difusi pembawa minoritas melintasi lapisan basis yang sangat tipis, menghasilkan hukum karakteristik eksponensial dengan efek Early:
+\begin{equation}
+i_C = I_S\,e^{v_{BE}/V_T}\left(1 + \frac{v_{CE}}{V_A}\right), \qquad I_B = \frac{I_C}{\beta}, \qquad I_E = I_C + I_B = \left(\frac{\beta + 1}{\beta}\right)I_C = \frac{I_C}{\alpha}, \label{eq:bjt_dc}
+\end{equation}
+di mana $I_S$ adalah arus saturasi skala yang berbanding lurus dengan luas sambungan emitor $A_E$, $V_T = kT/q \approx 25\text{ mV}$ pada suhu ruang $300\text{ K}$ adalah tegangan termal, $\beta$ adalah penguatan arus basis-ke-kolektor (umumnya $50$ hingga $200$), $\alpha = \beta/(\beta + 1)$, dan $V_A$ adalah tegangan Early BJT (lazimnya $50\text{ V}$ hingga $150\text{ V}$). Tidak seperti MOSFET ($I_G = 0$), BJT menarik arus basis DC berhingga $I_B = I_C/\beta$.
+
+Linearisasi Persamaan~\eqref{eq:bjt_dc} di sekitar titik kerja DC $(I_C, V_{BE}, V_{CE})$ untuk sinyal kecil $|v_{be}| \ll V_T$ (praktis $|v_{be}| \le 5\text{ mV}$) menghasilkan parameter model \textit{hybrid-$\pi$} (Gambar~\ref{fig:bjt_models}(b)) dan \textit{model-T} (Gambar~\ref{fig:bjt_models}(c)):
+\begin{align}
+g_m &= \left.\frac{\partial i_C}{\partial v_{BE}}\right|_Q = \frac{I_C}{V_T}, \qquad r_\pi = \frac{v_{be}}{i_b} = \frac{\beta}{g_m} = \frac{\beta V_T}{I_C}, \label{eq:bjt_gm_rpi} \\
+r_e &= \frac{v_{be}}{i_e} = \frac{\alpha}{g_m} = \frac{V_T}{I_E} = \frac{r_\pi}{\beta + 1}, \qquad r_o = \frac{V_A}{I_C}, \qquad A_0 = g_m r_o = \frac{V_A}{V_T}. \label{eq:bjt_re_ro}
+\end{align}
+
+\begin{sedrafig}
+\subcaptionbox{Simbol NPN dan PNP.\label{fig:bjt_sym}}[0.26\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  \draw (0, 1.35) node[npn] (Q1) {};
+  \node[right=3pt, sedra label] at (Q1.C) {$C$};
+  \node[above=1pt, sedra label] at (Q1.B) {$B$};
+  \node[right=3pt, sedra label] at (Q1.E) {$E$};
+  \node[left=4pt, dc label] at (-0.65, 1.35) {NPN};
+
+  \draw (0, -1.15) node[pnp] (Q2) {};
+  \node[right=3pt, sedra label] at (Q2.E) {$E$};
+  \node[above=1pt, sedra label] at (Q2.B) {$B$};
+  \node[right=3pt, sedra label] at (Q2.C) {$C$};
+  \node[left=4pt, dc label] at (-0.65, -1.15) {PNP};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Model \textit{hybrid-$\pi$} BJT.\label{fig:bjt_pi}}[0.36\linewidth]{%
+\begin{circuitikz}[scale=0.81, transform shape]
+  \draw (0, 1.35) node[term dot]{} node[left, sedra label]{$B$} -- (1.15, 1.35) coordinate (B1);
+  \draw (B1) to[R, l_=$r_\pi$, v^=$v_\pi$] (1.15, -0.55) coordinate (E1);
+  \draw[dc arrow] (0.2, 1.62) -- (0.95, 1.62) node[midway, above=1pt, dc label]{$i_b$};
+
+  \draw (3.65, 1.35) coordinate (C1) to[cI, l_=$g_m v_\pi$] (3.65, -0.55) coordinate (E2);
+  \draw (C1) -- (4.95, 1.35) coordinate (C2) to[R, l=$r_o$] (4.95, -0.55) coordinate (E3);
+  \node[node dot] at (C1) {};
+  \draw (C2) node[node dot]{} -- (5.6, 1.35) node[term dot]{} node[right, sedra label]{$C$};
+
+  \draw (E1) -- (E2) -- (E3);
+  \node[node dot] at (E2) {};
+  \draw (3.65, -0.55) -- (3.65, -1.2) node[term dot]{} node[below, sedra label]{$E$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{\textit{Model-T} BJT ($r_e = \alpha / g_m$).\label{fig:bjt_t}}[0.34\linewidth]{%
+\begin{circuitikz}[scale=0.81, transform shape]
+  \draw (0, 0.25) node[term dot]{} node[left, sedra label]{$B$} -- (1.65, 0.25) coordinate (X);
+  \draw[dc arrow] (0.2, 0.5) -- (1.05, 0.5) node[midway, above=1pt, dc label]{$i_b$};
+
+  \draw (2.5, 1.85) coordinate (C1) to[cI, l_=$\alpha i_e$] (2.5, 0.25) -- (X);
+  \node[node dot] at (2.5, 0.25) {};
+  \draw (2.5, 0.25) to[R, l_=$r_e$] (2.5, -1.25) coordinate (E1);
+  \draw[ac arrow] (3.0, 0.0) -- (3.0, -0.85) node[midway, right=1pt, dc label]{$i_e$};
+
+  \draw (C1) -- (4.05, 1.85) coordinate (C2) to[R, l=$r_o$] (4.05, -1.25) coordinate (E2);
+  \node[node dot] at (C1) {};
+  \draw (C2) node[node dot]{} -- (4.75, 1.85) node[term dot]{} node[right, sedra label]{$C$};
+  \draw (E1) -- (E2);
+  \draw (3.25, -1.25) node[node dot]{} -- (3.25, -1.75) node[term dot]{} node[below, sedra label]{$E$};
+\end{circuitikz}%
+}
+\caption{Konvensi simbol dan model sinyal kecil BJT: (a) simbol NPN dan PNP dengan panah selalu pada terminal \textit{emitter}; (b) model \textit{hybrid-$\pi$} dengan resistansi masukan basis $r_\pi = \beta/g_m$; (c) \textit{model-T} dengan resistansi emitor $r_e = V_T/I_E = r_\pi/(\beta+1)$.}
+\label{fig:bjt_models}
+\end{sedrafig}
+
+Karena arus basis $i_b = i_e / (\beta + 1)$ sementara arus emitor $i_e = (\beta + 1)i_b$, berlaku aturan refleksi resistansi (\textit{resistance reflection rule}) yang sangat efisien saat memindahkan elemen di antara sisi basis dan emitor: setiap resistansi total di sisi emitor tampak $(\beta + 1)$ kali lebih besar apabila dilihat dari terminal basis ($R_{\text{basis}} = (\beta + 1)R_{\text{emitor}}$), dan sebaliknya setiap resistansi seri di terminal basis tampak terbagi $(\beta + 1)$ apabila dilihat dari terminal emitor ($R_{\text{emitor}} = R_{\text{basis}}/(\beta + 1)$).
+
+\subsection{Degenerasi Emitor BJT, Batas \texorpdfstring{$\beta r_o$}{beta ro}, dan Komparasi BJT terhadap MOSFET}
+
+Apabila metode sumber uji $(v_x, i_x)$ diterapkan pada terminal kolektor BJT dengan resistansi degenerasi $R_E$ di terminal emitor dan basis terhubung ke \textit{AC ground} ($R_B = 0$), terdapat perbedaan mendasar dibandingkan MOSFET pada Persamaan~\eqref{eq:Ro_degen_exact}. Pada BJT, terminal basis yang berada di \textit{AC ground} menghubungkan resistor $r_\pi$ secara paralel langsung terhadap $R_E$ di simpul emitor. Oleh sebab itu, KCL di simpul emitor memberikan $v_e(1/R_E + 1/r_\pi) = i_x \implies v_e = i_x (R_E \pLl r_\pi)$. Mengikuti alur identik KCL dan KVL pada Persamaan~\eqref{eq:iro_degen}--\eqref{eq:Ro_degen_exact}, diperoleh resistansi keluaran BJT dengan degenerasi emitor:
+\begin{equation}
+R_{o,\text{BJT}} = r_o + \left(R_E \pLl r_\pi\right)\left(1 + g_m r_o\right). \label{eq:Ro_bjt_degen}
+\end{equation}
+Implikasi Persamaan~\eqref{eq:Ro_bjt_degen} sangat menentukan dalam perancangan penguat \textit{cascode}: sebesar apa pun resistansi degenerasi $R_E$ diperbesar (bahkan jika $R_E \to \infty$), nilai paralel $(R_E \pLl r_\pi)$ tidak pernah dapat melampaui $r_\pi$. Oleh sebab itu, pengali resistansi keluaran \textit{cascode} BJT terhenti pada batas fundamental:
+\begin{equation}
+R_{o,\max,\text{BJT}} = r_o + r_\pi(1 + g_m r_o) = r_o(1 + \beta) + r_\pi \approx \left(\beta + 1\right)r_o \approx \beta r_o, \label{eq:Ro_bjt_max}
+\end{equation}
+sedangkan pada MOSFET ($r_\pi = \infty$) faktor pengalinya dapat mencapai penuh $g_m r_o$ tanpa terbatasi arus basis. Tabel~\ref{tab:mos_vs_bjt} merangkum seluruh perbandingan kuantitatif antara MOSFET dan BJT untuk analisis paralel pada modul-modul berikutnya.
+
+\begin{table}[htbp]
+\centering
+\caption{Perbandingan langsung parameter DC dan sinyal kecil antara MOSFET dan BJT.}
+\label{tab:mos_vs_bjt}
+\small
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Aspek Perbandingan} & \textbf{MOSFET (NMOS / PMOS)} & \textbf{BJT (NPN / PNP)} \\
+\midrule
+Hukum arus aktif/saturasi & Kuadratik: $I_D = \frac{1}{2}k'(W/L)V_{OV}^2$ & Eksponensial: $I_C = I_S e^{V_{BE}/V_T}$ \\
+Parameter penskalaan geometri & Rasio aspek kanal $W/L$ & Luas sambungan emitor $A_E$ (skala $I_S$) \\
+Batas tegangan operasi linear & $V_{DS} \ge V_{OV}$ (atau $V_{SD} \ge |V_{OV}|$) & $V_{CE} \ge V_{CE,\text{sat}} \approx 0{,}2\text{--}0{,}3\text{ V}$ \\
+Arus masukan DC & $I_G = 0$ (ideal nol) & $I_B = I_C / \beta \neq 0$ (menimbulkan galat bias) \\
+Transkonduktansi $g_m$ & $g_m = 2I_D / V_{OV}$ & $g_m = I_C / V_T$ ($4\times$--$10\times$ lebih besar pada arus sama) \\
+Resistansi masukan \textit{gate/base} & $R_{\text{in},G} = \infty$ & $r_\pi = \beta / g_m = \beta V_T / I_C$ \\
+Resistansi melihat ke \textit{source/emitter} & $1/(g_m + g_{mb})$ & $r_e = \alpha / g_m = V_T / I_E = r_\pi / (\beta + 1)$ \\
+Resistansi keluaran $r_o$ & $r_o = |V_A| / I_D = |V_A'|L / I_D$ & $r_o = V_A / I_C$ (tipikal $V_A \approx 50\text{--}150\text{ V}$) \\
+Penguatan intrinsik $A_0 = g_m r_o$ & $2|V_A| / V_{OV}$ (tipikal $20\text{--}150\text{ V/V}$) & $V_A / V_T$ (tipikal $1.000\text{--}4.000\text{ V/V}$) \\
+Batas maksimum $R_o$ degenerasi & $r_o + R_S[1+(g_m+g_{mb})r_o] \to (g_m+g_{mb})r_o^2$ & $r_o + (R_E\pLl r_\pi)(1+g_m r_o) \to (\beta + 1)r_o$ \\
+Rentang sinyal kecil linear & $|v_{gs}| \ll 2V_{OV}$ (dapat diatur lewat $V_{OV}$) & $|v_{be}| \ll V_T = 25\text{ mV}$ (sangat sempit) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{sedraexample}{0.3}{Komparasi Penguatan Intrinsik dan Degenerasi Emitor pada BJT vs MOSFET}
+Sebuah transistor BJT NPN beroperasi di daerah aktif maju dengan $I_C = 0{,}50\text{ mA}$, $\beta = 100$, $V_A = 100\text{ V}$, dan $V_T = 25\text{ mV}$.
+\begin{enumerate}
+\item[(a)] Hitung parameter sinyal kecil $g_m$, $r_\pi$, $r_e$, $r_o$, serta penguatan intrinsik $A_{0,\text{BJT}}$ dalam V/V dan dB. Bandingkan nilai $g_m$ dan $A_0$ tersebut dengan sebuah MOSFET yang dibias pada arus $I_D = 0{,}50\text{ mA}$ dengan $V_{OV} = 0{,}25\text{ V}$ dan $V_A = 15\text{ V}$.
+\item[(b)] Jika pada terminal emitor BJT dipasang resistor degenerasi $R_E = 200\,\Omega$ dengan basis terhubung ke \textit{AC ground}, hitung resistansi keluaran $R_o$ melihat ke kolektor dan bandingkan dengan batas maksimum teoritis saat $R_E \to \infty$.
+\end{enumerate}
+
+\needspace{3\baselineskip}
+\sedrasolution
+\textbf{Bagian (a): Parameter Sinyal Kecil BJT dan Perbandingan terhadap MOSFET.}
+Dengan $\alpha = \beta / (\beta + 1) = 100 / 101 = 0{,}9901$, Persamaan~\eqref{eq:bjt_gm_rpi} dan~\eqref{eq:bjt_re_ro} menghasilkan:
+\begin{align*}
+g_{m,\text{BJT}} &= \frac{I_C}{V_T} = \frac{0{,}50\text{ mA}}{25\text{ mV}} = 20{,}0\text{ mA/V}, \qquad r_\pi = \frac{\beta}{g_{m,\text{BJT}}} = \frac{100}{20{,}0\text{ mA/V}} = 5{,}00\text{ k}\Omega, \\
+r_e &= \frac{\alpha}{g_{m,\text{BJT}}} = \frac{0{,}9901}{20{,}0\text{ mA/V}} = 49{,}50\,\Omega, \qquad r_{o,\text{BJT}} = \frac{V_A}{I_C} = \frac{100\text{ V}}{0{,}50\text{ mA}} = 200{,}0\text{ k}\Omega, \\
+A_{0,\text{BJT}} &= g_{m,\text{BJT}}\,r_{o,\text{BJT}} = (20{,}0\text{ mA/V})(200{,}0\text{ k}\Omega) = 4.000\text{ V/V} \quad (72{,}04\text{ dB}).
+\end{align*}
+Untuk MOSFET pembanding pada arus yang persis sama ($I_D = 0{,}50\text{ mA}$, $V_{OV} = 0{,}25\text{ V}$, $V_A = 15\text{ V}$):
+\begin{align*}
+g_{m,\text{MOS}} &= \frac{2I_D}{V_{OV}} = \frac{2(0{,}50\text{ mA})}{0{,}25\text{ V}} = 4{,}00\text{ mA/V}, \qquad r_{o,\text{MOS}} = \frac{15\text{ V}}{0{,}50\text{ mA}} = 30{,}0\text{ k}\Omega, \\
+A_{0,\text{MOS}} &= (4{,}00\text{ mA/V})(30{,}0\text{ k}\Omega) = 120\text{ V/V} \quad (41{,}58\text{ dB}).
+\end{align*}
+Pada arus bias identik, BJT menghasilkan transkonduktansi $5\times$ lebih tinggi dan penguatan intrinsik lebih dari $33\times$ lipat ($+30{,}46\text{ dB}$) dibandingkan MOSFET kanal pendek tersebut.
+
+\textbf{Bagian (b): Degenerasi Emitor $R_E = 200\,\Omega$ dan Batas Maksimum.}
+Kombinasi paralel di kaki emitor bernilai:
+\begin{equation*}
+R_E \pLl r_\pi = \frac{200\,\Omega \times 5.000\,\Omega}{200\,\Omega + 5.000\,\Omega} = \frac{1.000.000}{5.200} = 192{,}31\,\Omega = 0{,}19231\text{ k}\Omega.
+\end{equation*}
+Substitusi ke Persamaan~\eqref{eq:Ro_bjt_degen} memberikan:
+\begin{equation*}
+R_o = r_o + (R_E \pLl r_\pi)(1 + g_m r_o) = 200{,}0\text{ k}\Omega + (0{,}19231\text{ k}\Omega)(1 + 4.000) = 200{,}0 + 769{,}42 = 969{,}4\text{ k}\Omega.
+\end{equation*}
+Jika $R_E$ diperbesar hingga mendekati sumber arus ideal ($R_E \to \infty$), kombinasi $R_E \pLl r_\pi$ mendekati $r_\pi = 5{,}00\text{ k}\Omega$, sehingga $R_o$ jenuh pada batas maksimum Persamaan~\eqref{eq:Ro_bjt_max}:
+\begin{equation*}
+R_{o,\max,\text{BJT}} = 200{,}0\text{ k}\Omega + (5{,}00\text{ k}\Omega)(4.001) = 20{,}205\text{ M}\Omega \approx (\beta + 1)r_o.
+\end{equation*}
+\end{sedraexample}
+
+\section{Dasar Analisis Konverter Daya DC-DC \textit{Steady-State}}
+
+Pilar kedua EL3009 Elektronika II adalah konverter daya DC-DC bersaklar (\textit{switching DC-DC converter}). Sebelum membahas topologi \textit{buck}, \textit{boost}, dan \textit{buck-boost} pada Modul~01, seluruh persamaan rasio konversi tegangan, arus induktor, dan tegangan riak (\textit{ripple}) diturunkan dari empat prinsip dasar fisika rangkaian.
+
+\subsection{Efisiensi Regulator Linear versus Pensaklaran Tanpa Rugi}
+
+Regulator linear menempatkan transistor seri antara sumber $V_s$ dan beban $V_o$ di daerah aktif untuk membuang kelebihan tegangan $(V_s - V_o)$. Karena arus masukan $I_s$ praktis sama dengan arus beban $I_o$, efisiensi maksimum regulator linear dibatasi secara fundamental oleh rasio tegangan:
+\begin{equation}
+\eta_{\text{linear}} \le \frac{P_o}{P_s} = \frac{V_o I_o}{V_s I_o} = \frac{V_o}{V_s}, \qquad P_{\text{rugi,linear}} = (V_s - V_o)I_o. \label{eq:eta_linear}
+\end{equation}
+Saat menurunkan tegangan $12\text{ V}$ menjadi $1{,}2\text{ V}$ pada arus $10\text{ A}$, efisiensi regulator linear hanya mencapai $10\%$ dan $108\text{ W}$ terbuang menjadi panas, sekaligus tidak mampu menghasilkan $V_o > V_s$ maupun membalik polaritas tegangan.
+
+Sebaliknya, konverter daya bersaklar mengoperasikan saklar semikonduktor (MOSFET dan dioda atau pasangan MOSFET sinkron) secara periodik pada frekuensi $f_s = 1/T$ di antara dua keadaan yang keduanya berdisipasi daya ideal nol: saat tertutup (\textit{on}) selama selang waktu $DT$ ($0 < t \le DT$, dengan \textit{duty ratio} $D \in (0, 1)$), tegangan jatuh $v_{\text{sw}} \approx 0$ sehingga $p_{\text{sw}} = v_{\text{sw}} i_{\text{sw}} \approx 0$; saat terbuka (\textit{off}) selama $(1-D)T$ ($DT < t \le T$), arus saklar $i_{\text{sw}} = 0$ sehingga $p_{\text{sw}} = 0$. Gelombang berdenyut hasil pensaklaran kemudian diratakan oleh jaringan tapis pasif induktor $L$ dan kapasitor $C$ yang secara ideal menyimpan dan melepaskan energi tanpa rugi disipasi, menghasilkan efisiensi teoritis $100\%$ (dan $85\%$--$97\%$ pada implementasi praktis).
+
+\subsection{\textit{Inductor Volt-Second Balance}, \textit{Capacitor Charge Balance}, dan Asumsi Riak Kecil}
+
+Persamaan diferensial komponen reaktif ideal merupakan akar dari seluruh hukum konverter DC-DC:
+\begin{equation}
+v_L(t) = L\frac{di_L(t)}{dt}, \qquad i_C(t) = C\frac{dv_C(t)}{dt}. \label{eq:lc_laws}
+\end{equation}
+Dengan mengintegralkan kedua Persamaan~\eqref{eq:lc_laws} sepanjang satu periode pensaklaran penuh dari $t = 0$ hingga $t = T$:
+\begin{equation}
+i_L(T) - i_L(0) = \frac{1}{L}\int_0^T v_L(t)\,dt, \qquad v_C(T) - v_C(0) = \frac{1}{C}\int_0^T i_C(t)\,dt. \label{eq:lc_integral}
+\end{equation}
+Pada operasi \textit{steady-state} periodik, seluruh bentuk gelombang harus berulang identik pada setiap siklus sehingga energi magnetik induktor dan energi elektrostatik kapasitor pada akhir periode kembali tepat ke nilai awalnya: $i_L(T) = i_L(0)$ dan $v_C(T) = v_C(0)$. Apabila syarat periodik tersebut dilanggar, arus induktor atau tegangan kapasitor akan merangkak naik atau turun tanpa batas hingga komponen rusak. Pengenaan kondisi batas periodik pada Persamaan~\eqref{eq:lc_integral} langsung melahirkan dua hukum kekekalan utama konverter daya:
+\begin{align}
+\text{\textit{Inductor Volt-Second Balance}:} \quad & \langle v_L \rangle = \frac{1}{T}\int_0^T v_L(t)\,dt = 0 \quad \Longrightarrow \quad V_{L,\text{ON}}\,D + V_{L,\text{OFF}}\,(1 - D) = 0, \label{eq:volt_sec} \\
+\text{\textit{Capacitor Charge Balance}:} \quad & \langle i_C \rangle = \frac{1}{T}\int_0^T i_C(t)\,dt = 0 \quad \Longrightarrow \quad I_{C,\text{ON}}\,D + I_{C,\text{OFF}}\,(1 - D) = 0. \label{eq:charge_bal}
+\end{align}
+Bentuk aljabar di sisi kanan Persamaan~\eqref{eq:volt_sec} dan~\eqref{eq:charge_bal} mengasumsikan berlakunya pendekatan riak kecil (\textit{small-ripple approximation}): kapasitansi keluaran $C$ dirancang cukup besar sehingga riak tegangan puncak-ke-puncak jauh lebih kecil daripada nilai rata-rata DC-nya ($\Delta v_o \ll V_o$, lazimnya $\le 1\%$). Berkat pendekatan ini, $v_o(t) \approx V_o$ konstan di sepanjang periode sehingga tegangan induktor $v_L(t)$ berbentuk gelombang persegi datar dan arus induktor $i_L(t)$ berubah secara linear berbentuk segitiga (Gambar~\ref{fig:dc_dc_waveforms}).
+
+\begin{sedrafig}
+\subcaptionbox{Tegangan induktor $v_L(t)$: luas positif = luas negatif.\label{fig:wave_vl}}[0.48\linewidth]{%
+\begin{tikzpicture}
+  \begin{axis}[
+    sedra plot,
+    width=\linewidth, height=4.6cm,
+    xmin=-0.08, xmax=1.35,
+    ymin=-1.45, ymax=2.25,
+    xtick=\empty,
+    ytick={-0.96, 1.44},
+    yticklabels={$-V_o$, $V_s - V_o$},
+    axis lines=middle,
+    clip=false
+  ]
+    \fill[SedraBlue!18] (axis cs:0, 0) rectangle (axis cs:0.40, 1.44);
+    \fill[SedraSlate!18] (axis cs:0.40, 0) rectangle (axis cs:1.05, -0.96);
+    \addplot[color=SedraBlue, line width=1.2pt] coordinates {(0,0) (0,1.44) (0.40,1.44) (0.40,-0.96) (1.05,-0.96) (1.05,1.44) (1.28,1.44)};
+    \node[right=2pt, sedra label] at (axis cs:0.01, 2.10) {$v_L(t)$};
+    \node[above=2pt, sedra label] at (axis cs:1.30, 0) {$t/T$};
+    \node[below=2pt, font=\footnotesize, fill=white, inner sep=1pt] at (axis cs:0.35, 0) {$DT$};
+    \node[below=2pt, font=\footnotesize, fill=white, inner sep=1pt] at (axis cs:1.10, 0) {$T$};
+    \node[font=\scriptsize, text=SedraDarkBlue, align=center] at (axis cs:0.20, 0.72) {$A_+=$\\$V_{L,\text{ON}}DT$};
+    \node[font=\scriptsize, text=SedraInk, align=center] at (axis cs:0.725, -0.48) {$A_-=$\\$V_{L,\text{OFF}}(1\!-\!D)T$};
+  \end{axis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Arus induktor $i_L(t)$ dan arus kapasitor $i_C(t) = i_L(t) - I_o$.\label{fig:wave_il}}[0.48\linewidth]{%
+\begin{tikzpicture}
+  \begin{axis}[
+    sedra plot,
+    width=\linewidth, height=4.6cm,
+    xmin=-0.08, xmax=1.35,
+    ymin=-0.2, ymax=3.15,
+    xtick={0.40, 1.05},
+    xticklabels={$DT$, $T$},
+    ytick={1.6, 2.0, 2.4},
+    yticklabels={$I_{\min}$, $I_L$, $I_{\max}$},
+    axis lines=middle,
+    clip=false
+  ]
+    \draw[dashed, color=SedraSlate, line width=0.6pt] (axis cs:0, 2.0) -- (axis cs:1.28, 2.0);
+    \fill[SedraBlue!20] (axis cs:0.20, 2.0) -- (axis cs:0.40, 2.4) -- (axis cs:0.725, 2.0) -- cycle;
+    \addplot[color=SedraBlue, line width=1.2pt] coordinates {(0,1.6) (0.40,2.4) (1.05,1.6) (1.28,2.06)};
+    \node[right=2pt, sedra label] at (axis cs:0.01, 2.98) {$i_L(t)$};
+    \node[above=2pt, sedra label] at (axis cs:1.30, 0) {$t/T$};
+    \draw[<->, color=SedraDarkBlue, line width=0.65pt] (axis cs:0.40, 1.6) -- (axis cs:0.40, 2.4);
+    \node[right, font=\scriptsize, text=SedraDarkBlue, fill=white, inner sep=0.8pt] at (axis cs:0.43, 1.76) {$\Delta i_L$};
+    \node[above, font=\scriptsize, text=SedraBlue] at (axis cs:0.48, 2.45) {$\Delta Q = \frac{1}{8}\Delta i_L T$};
+  \end{axis}
+\end{tikzpicture}%
+}
+\caption{Gelombang \textit{steady-state} konverter DC-DC dengan asumsi riak kecil: (a) keseimbangan luas volt-detik ($A_+ + A_- = 0$) pada tegangan induktor $v_L(t)$; (b) gelombang arus induktor segitiga $i_L(t)$ terhadap nilai rata-rata $I_L$, di mana luas segitiga di atas garis rata-rata menunjukkan muatan pengisian kapasitor $\Delta Q$ untuk konverter \textit{buck}.}
+\label{fig:dc_dc_waveforms}
+\end{sedrafig}
+
+Dari Gambar~\ref{fig:dc_dc_waveforms}(a), hukum \textit{volt-second balance} bermakna geometris sangat jelas: luas persegi panjang positif $V_{L,\text{ON}}DT$ selama saklar tertutup harus persis sama dengan besar luas negatif $|V_{L,\text{OFF}}|(1-D)T$ selama saklar terbuka, sehingga $\langle v_L \rangle = 0$. Sementara itu, riak arus induktor puncak-ke-puncak $\Delta i_L$ langsung dihitung dari selisih selama selang $0 < t \le DT$:
+\begin{equation}
+\Delta i_L = \frac{V_{L,\text{ON}}}{L}\,DT = \frac{|V_{L,\text{OFF}}|}{L}\,(1 - D)T. \label{eq:delta_iL}
+\end{equation}
+Untuk menghitung riak tegangan keluaran $\Delta v_o$, prinsip \textit{charge balance} menyatakan bahwa $\langle i_C \rangle = 0$, sehingga total muatan positif $\Delta Q$ yang memasuki kapasitor saat $i_C(t) > 0$ sama besar dengan muatan yang dilepaskan saat $i_C(t) < 0$. Dari definisi $Q = C v_C$:
+\begin{equation}
+\Delta v_o = \frac{\Delta Q}{C} = \frac{1}{C}\int_{t \text{ saat } i_C > 0} i_C(t)\,dt. \label{eq:delta_vo_charge}
+\end{equation}
+Pada konverter \textit{buck} yang arusnya terhubung kontinu ke cabang paralel $C \pLl R$, berlaku $i_C(t) = i_L(t) - I_o$ sehingga $\Delta Q$ adalah luas segitiga berdasar $T/2$ dan tinggi $\Delta i_L / 2$ pada Gambar~\ref{fig:dc_dc_waveforms}(b), menghasilkan $\Delta Q = \frac{1}{2}(T/2)(\Delta i_L / 2) = \Delta i_L T / 8$ dan $\Delta v_o = \Delta i_L T / (8C)$. Akhirnya, pada konverter ideal tanpa rugi disipasi, kekekalan daya menuntut kesamaan daya masukan rata-rata dan daya beban:
+\begin{equation}
+P_s = P_o \qquad \implies \qquad V_s I_s = V_o I_o = \frac{V_o^2}{R}. \label{eq:power_cons}
+\end{equation}
+Hubungan pada Persamaan~\eqref{eq:power_cons} seketika memberikan rasio arus rata-rata $I_s / I_o = V_o / V_s$ tanpa perlu menurunkan ulang dari rata-rata pulsa arus saklar.
+
+\begin{sedraexample}{0.4}{Penurunan Konverter \textit{Buck} dan \textit{Boost} dari Kekekalan Volt-Detik dan Daya}
+Tanpa mengutip rumus akhir, gunakan hukum \textit{inductor volt-second balance}, \textit{capacitor charge balance}, dan kekekalan daya ideal untuk menganalisis dua konverter berikut pada mode konduksi kontinu (CCM):
+\begin{enumerate}
+\item[(a)] Konverter \textit{buck} ideal dengan $V_s = 24{,}0\text{ V}$, $D = 0{,}40$, $f_s = 100\text{ kHz}$ ($T = 10\,\mu\text{s}$), $L = 120\,\mu\text{H}$, $C = 25\,\mu\text{F}$, dan beban $R = 4{,}8\,\Omega$. Turunkan $V_o/V_s$, lalu hitung $V_o$, $I_o$, $I_L$, $\Delta i_L$, dan riak tegangan keluaran $\Delta v_o$ beserta persen riaknya.
+\item[(b)] Konverter \textit{boost} ideal dengan $V_s = 12{,}0\text{ V}$ yang menyuplai beban $P_o = 72{,}0\text{ W}$ pada $V_o = 36{,}0\text{ V}$. Turunkan $V_o/V_s$, lalu hitung \textit{duty ratio} $D$, arus beban $I_o$, dan arus rata-rata induktor $I_L$.
+\end{enumerate}
+
+\sedrasolution
+\textbf{Bagian (a): Analisis Konverter \textit{Buck} dari Prinsip Pertama.}
+Pada konverter \textit{buck}, saat saklar tertutup ($0 < t \le DT$), terminal kiri induktor terhubung ke $V_s$ dan terminal kanan ke $V_o$, sehingga $V_{L,\text{ON}} = V_s - V_o$. Saat saklar terbuka ($DT < t \le T$), dioda \textit{freewheeling} menjepit terminal kiri induktor ke $0\text{ V}$, sehingga $V_{L,\text{OFF}} = -V_o$. Penerapan Persamaan~\eqref{eq:volt_sec} memberikan:
+\begin{equation*}
+(V_s - V_o)D + (-V_o)(1 - D) = 0 \implies V_s D - V_o D - V_o + V_o D = 0 \implies V_o = D V_s.
+\end{equation*}
+Substitusi numerik menghasilkan $V_o = 0{,}40 \times 24{,}0\text{ V} = 9{,}60\text{ V}$ dan arus beban $I_o = V_o / R = 9{,}60 / 4{,}8 = 2{,}00\text{ A}$. Karena \textit{charge balance} menuntut $\langle i_C \rangle = 0$, seluruh arus rata-rata induktor mengalir ke beban ($I_L = I_o = 2{,}00\text{ A}$). Riak arus induktor dan riak tegangan kapasitor dari Persamaan~\eqref{eq:delta_iL} dan~\eqref{eq:delta_vo_charge} adalah:
+\begin{align*}
+\Delta i_L &= \frac{(V_s - V_o)DT}{L} = \frac{(24{,}0 - 9{,}60)(0{,}40)(10\,\mu\text{s})}{120\,\mu\text{H}} = \frac{57{,}6\,\mu\text{V}\cdot\text{s}}{120\,\mu\text{H}} = 0{,}480\text{ A}, \\
+\Delta v_o &= \frac{\Delta i_L T}{8C} = \frac{(0{,}480\text{ A})(10\,\mu\text{s})}{8(25\,\mu\text{F})} = \frac{4{,}80\,\mu\text{C}}{200\,\mu\text{F}} = 0{,}0240\text{ V} = 24{,}0\text{ mV}.
+\end{align*}
+Rasio riak $\Delta v_o / V_o = 0{,}0240 / 9{,}60 = 0{,}25\% \ll 1\%$, membuktikan keabsahan asumsi riak kecil.
+
+\textbf{Bagian (b): Analisis Konverter \textit{Boost} dari Prinsip Pertama.}
+Pada konverter \textit{boost}, saat saklar tertutup ($0 < t \le DT$), ujung kanan induktor ditarik ke \textit{ground} sehingga $V_{L,\text{ON}} = V_s$; saat saklar terbuka ($DT < t \le T$), dioda menghubungkan ujung kanan induktor ke keluaran $V_o$ sehingga $V_{L,\text{OFF}} = V_s - V_o$. Hukum \textit{volt-second balance} Persamaan~\eqref{eq:volt_sec} menghasilkan:
+\begin{equation*}
+V_s D + (V_s - V_o)(1 - D) = 0 \implies V_s - V_o(1 - D) = 0 \implies \frac{V_o}{V_s} = \frac{1}{1 - D}.
+\end{equation*}
+Dengan $V_s = 12{,}0\text{ V}$ dan $V_o = 36{,}0\text{ V}$, diperoleh $3 = 1/(1 - D) \implies D = 2/3 \approx 0{,}6667$. Arus beban adalah $I_o = P_o / V_o = 72{,}0\text{ W} / 36{,}0\text{ V} = 2{,}00\text{ A}$. Karena induktor pada konverter \textit{boost} terpasang langsung seri dengan sumber masukan ($I_L = I_s$), kekekalan daya Persamaan~\eqref{eq:power_cons} menghasilkan:
+\begin{equation*}
+V_s I_L = V_o I_o \implies I_L = I_s = \frac{V_o}{V_s}I_o = \frac{I_o}{1 - D} = \frac{2{,}00\text{ A}}{1 - 2/3} = 6{,}00\text{ A}.
+\end{equation*}
+Perhatikan bahwa arus induktor $I_L = 6{,}00\text{ A}$ bernilai tiga kali lipat arus beban $I_o = 2{,}00\text{ A}$, faktor penting dalam pemilihan kapasitas arus induktor dan saklar daya.
+\end{sedraexample}
+
+\begin{sedraexercise}{0.3}
+Suatu sistem beban $V_o = 5{,}0\text{ V}$ dan $I_o = 2{,}0\text{ A}$ dicatu dari sumber DC $V_s = 15{,}0\text{ V}$. Hitunglah rugi daya panas dan efisiensi apabila digunakan regulator linear, lalu bandingkan dengan efisiensi teoritis serta arus rata-rata sumber $I_s$ apabila digunakan konverter \textit{buck} ideal pada \textit{duty ratio} $D = 1/3$.
+\sedraanswer{Regulator linear: $P_{\text{rugi}} = 20{,}0\text{ W}$ dan $\eta_{\text{linear}} = 33{,}33\%$; konverter \textit{buck} ideal: $\eta = 100\%$ dan $I_s = D I_o = 0{,}667\text{ A}$.}
+\end{sedraexercise}
+
+\end{document}

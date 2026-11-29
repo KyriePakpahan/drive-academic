@@ -1,0 +1,1352 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3009-sedra}
+\usepackage{el3009-circuits}
+\elsetchapterseq{1}
+
+\ctikzset{
+  tripoles/mos style/arrows,
+  tripoles/pmos style/nocircle,
+  transistors/arrow pos=end
+}
+
+\begin{document}
+
+\makeelheader{MOD-01}{Topik 1: Konverter DC-DC}{Konverter DC-DC Buck, Boost, dan Buck-Boost}{Referensi Utama: Daniel W.\ Hart, \textit{Power Electronics} Bab 6 dan Materi Kuliah EL3009 Elektronika II ITB}
+
+\section{Konsep Konversi Daya Switching dan Kondisi Steady-State}
+
+Sistem elektronika modern hampir selalu membutuhkan konversi tegangan searah (DC) dari suatu sumber daya menuju tingkat tegangan yang tepat dan teregulasi bagi subsistem beban. Pengisi daya baterai, prosesor digital tegangan rendah, pemancar nirkabel, dan penguat analog presisi menuntut rel catu daya DC yang stabil meskipun tegangan masukan baterai berubah seiring pengosongan dan arus beban bervariasi secara dinamis. Secara mendasar, terdapat dua pendekatan untuk merealisasikan konversi DC-DC: regulator linear yang bekerja pada daerah aktif komponen semikonduktor dan konverter daya \textit{switching} yang memanfaatkan sakelar semikonduktor berkecepatan tinggi beserta elemen penyimpan energi reaktif.
+
+\subsection{Batas Efisiensi Regulator Linear dan Keunggulan Konverter \textit{Switching}}
+
+Pada regulator linear seri konvensional seperti Gambar~\ref{fig:lin_vs_pwm}(a), sebuah transistor pengatur seri dimodelkan sebagai elemen resistif terkendali $R_{\text{pass}}$ yang menjatuhkan selisih antara tegangan masukan $V_S$ dan tegangan keluaran teregulasi $V_O$. Karena arus beban $I_O$ mengalir melewati elemen pengatur seri tersebut, daya masukan total yang diserap dari sumber adalah $P_S = V_S I_O$ (dengan mengabaikan arus bias rangkaian kendali yang kecil), sedangkan daya berguna yang diterima beban adalah $P_O = V_O I_O$. Selisih daya sebesar $P_{\text{rugi}} = (V_S - V_O)I_O$ terdisipasi seluruhnya menjadi panas pada transistor pengatur. Akibatnya, efisiensi konversi regulator linear dibatasi secara fundamental oleh rasio tegangan keluaran terhadap masukan:
+\begin{equation}
+  \eta_{\text{linear}} = \frac{P_O}{P_S} = \frac{V_O I_O}{V_S I_O} = \frac{V_O}{V_S}. \label{eq:eta_linear}
+\end{equation}
+Persamaan~\eqref{eq:eta_linear} memperlihatkan kelemahan kritis regulator linear apabila selisih tegangan cukup besar. Sebagai ilustrasi, menurunkan tegangan bus $V_S = 12\text{ V}$ menjadi catu inti digital $V_O = 1{,}2\text{ V}$ pada arus $I_O = 10\text{ A}$ hanya menghasilkan efisiensi $\eta_{\text{linear}} = 10\%$; beban menerima $12\text{ W}$, sementara $108\text{ W}$ terbuang menjadi panas. Selain itu, regulator linear tidak pernah mampu menghasilkan tegangan keluaran yang lebih tinggi daripada masukannya ($V_O > V_S$) maupun tegangan berpolaritas terbalik.
+
+\begin{sedrafig}
+\subcaptionbox{Regulator linear seri: rugi disipasi $(V_S - V_O)I_O$.\label{fig:lin_reg}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.88, transform shape]
+  \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.5)
+        to[R, l=$R_{\text{pass}}$] (3.0,2.5) -- (4.8,2.5)
+        to[R, l_=$R$, v^=$V_O$] (4.8,0) -- (0,0);
+  \draw[dc arrow] (0.95,3.25) -- (2.15,3.25) node[midway, above=1pt, dc label] {$I_O$};
+  \draw[dc arrow] (3.45,2.85) -- (4.45,2.85) node[midway, above=1pt, dc label] {$I_O$};
+  \node[dc label, align=center] at (1.8,1.15) {$P_{\text{rugi}}=(V_S-V_O)I_O$\\$\eta = V_O/V_S$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Prinsip konverter \textit{switching} PWM dengan penapis $LC$.\label{fig:pwm_cell}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.88, transform shape]
+  \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.5) -- (0.85,2.5) node[term dot]{};
+  \draw[line width=1.1pt] (1.75,2.5) -- (0.95,2.10);
+  \node[above=5pt, sedra label] at (1.35,2.5) {$S_{\text{PWM}}(t)$};
+  \draw (0.85,1.5) node[term dot]{} -- (0.85,0);
+  \draw (1.75,2.5) node[node dot]{} to[L, l=$L$] (3.7,2.5) -- (5.2,2.5)
+        to[R, l_=$R$, v^=$V_O$] (5.2,0) -- (0,0);
+  \draw (3.9,2.5) to[C, l_=$C$, *-*] (3.9,0);
+  \node[dc label] at (1.85,2.95) {$v_X(t)$};
+  \node[dc label, align=center] at (2.4,1.10) {$\langle v_X\rangle = D V_S$\\$\eta_{\text{ideal}} = 100\%$};
+\end{circuitikz}%
+}
+\caption{Perbandingan arsitektur konversi daya DC-DC: (a) regulator linear membuang kelebihan tegangan dalam bentuk panas pada elemen seri; (b) konverter \textit{switching} mencacah tegangan masukan menggunakan sakelar ideal berperiode $T$ lalu merata-ratakannya melalui penapis reaktif $LC$ tanpa disipasi ideal.}
+\label{fig:lin_vs_pwm}
+\end{sedrafig}
+
+Konverter daya \textit{switching} mengatasi batas efisiensi tersebut dengan mengoperasikan transistor daya (umumnya MOSFET atau GaN HEMT) bukan di daerah aktif, melainkan sebagai sakelar dua keadaan yang bergantian secara periodik pada frekuensi \textit{switching} $f_s = 1/T$: terbuka penuh ($i = 0$ sehingga daya sesaat $p = v \cdot i = 0$) atau tertutup penuh ($v \approx 0$ sehingga $p = v \cdot i \approx 0$). Seperti ditunjukkan pada Gambar~\ref{fig:lin_vs_pwm}(b), pengendalian \textit{pulse-width modulation} (PWM) menutup sakelar ke posisi aktif selama selang $DT$ dan membuka atau mengalihkannya selama selang $(1-D)T$, dengan $D \in (0, 1)$ menyatakan \textit{duty ratio} (rasio kerja):
+\begin{equation}
+  D = \frac{t_{\text{ON}}}{T} = t_{\text{ON}} f_s, \qquad 1 - D = \frac{t_{\text{OFF}}}{T}. \label{eq:duty_def}
+\end{equation}
+Elemen penyimpan energi reaktif berupa induktor $L$ dan kapasitor $C$ berfungsi merata-ratakan gelombang persegi hasil pencacahan menjadi tegangan keluaran DC yang halus. Karena induktor, kapasitor, sakelar ideal, dan dioda ideal tidak mendisipasikan daya aktif rata-rata, efisiensi konverter \textit{switching} ideal bernilai $100\%$, dan dalam realisasi praktis umumnya mencapai $85\%$ hingga di atas $96\%$.
+
+\subsection{Lima Asumsi Kerja dan Hukum Kekekalan \textit{Steady-State}}
+
+Analisis matematis konverter DC-DC dalam buku teks Daniel W.\ Hart (\textit{Power Electronics}, Bab 6.2) diawali dengan lima asumsi ideal berikut sebagai acuan perancangan awal sebelum memasukkan efek parasitik:
+\begin{enumerate}
+  \item \textbf{Operasi \textit{Steady-State} Periodik:} Seluruh gelombang tegangan dan arus berulang identik pada setiap periode \textit{switching} $T = 1/f_s$, sehingga untuk setiap awal dan akhir siklus berlaku $i_L(t + T) = i_L(t)$ dan $v_C(t + T) = v_C(t)$.
+  \item \textbf{Mode Konduksi Kontinu (\textit{Continuous Conduction Mode}, CCM):} Arus yang mengalir pada induktor selalu bernilai positif sepanjang seluruh periode ($i_L(t) > 0$ untuk seluruh $t \in [0, T]$). Kondisi ketika $i_L(t)$ menyentuh nol sebelum siklus berakhir disebut \textit{Discontinuous Conduction Mode} (DCM) dan dibahas pada Seksi~1.5.
+  \item \textbf{Hampiran Riak Kecil (\textit{Small-Ripple Approximation}):} Kapasitansi keluaran $C$ cukup besar sehingga riak tegangan puncak-ke-puncak $\Delta v_O$ sangat kecil terhadap nilai rata-rata DC-nya ($\Delta v_O \ll V_O$). Akibatnya, saat menuliskan tegangan melintasi induktor $v_L(t)$ pada tiap sub-interval, tegangan keluaran $v_o(t)$ dapat dihampiri sebagai nilai konstan $V_O$, sehingga $di_L/dt$ bernilai konstan pada tiap fase dan gelombang $i_L(t)$ berbentuk garis lurus linear potongan (\textit{piecewise linear}).
+  \item \textbf{Komponen Ideal:} Sakelar mempunyai resistansi konduksi nol dan waktu transisi nol, tegangan jatuh maju dioda bernilai nol ($V_D = 0$), serta resistansi seri induktor ($r_L = 0$) dan resistansi seri ekuivalen kapasitor ($r_C = 0$) diabaikan terlebih dahulu. Efek non-ideal tersebut dianalisis secara rinci pada Seksi~1.6.
+  \item \textbf{Sumber dan Beban Ideal:} Sumber masukan merupakan tegangan DC konstan $V_S$ dan beban dimodelkan sebagai resistansi murni $R$ yang menarik arus DC rata-rata $I_O = V_O / R$.
+\end{enumerate}
+
+Dari asumsi pertama mengenai periodisitas \textit{steady-state}, diturunkan dua hukum kekekalan fundamental yang menjadi landasan seluruh analisis konverter DC-DC tanpa perlu menghafal rumus akhir secara terpisah. Hukum pertama adalah \textit{inductor volt-second balance} (kesetimbangan volt-detik induktor). Dengan mengintegralkan persamaan karakteristik induktor $v_L(t) = L\,di_L(t)/dt$ selama satu periode penuh dari $t = 0$ hingga $t = T$, diperoleh:
+\begin{equation}
+  i_L(T) - i_L(0) = \frac{1}{L}\int_0^T v_L(t)\,dt. \label{eq:ind_integral}
+\end{equation}
+Karena operasi \textit{steady-state} periodik menjamin $i_L(T) = i_L(0)$, ruas kiri Persamaan~\eqref{eq:ind_integral} tepat sama dengan nol. Pembagian kedua ruas dengan $T$ menunjukkan bahwa nilai rata-rata tegangan induktor selama satu periode wajib bernilai nol:
+\begin{equation}
+  \langle v_L \rangle = \frac{1}{T}\int_0^T v_L(t)\,dt = 0 \quad \Longleftrightarrow \quad \int_0^{DT} v_{L,\text{ON}}(t)\,dt + \int_{DT}^{T} v_{L,\text{OFF}}(t)\,dt = 0. \label{eq:volt_second_balance}
+\end{equation}
+Secara geometris, luas positif di bawah kurva $v_L(t)$ selama fase pengisian energi harus tepat sama besar dengan luas negatif selama fase pelepasan energi. Apabila syarat ini tidak terpenuhi, arus induktor akan terus menanjak atau merosot dari siklus ke siklus hingga mencapai kesetimbangan baru atau kejenuhan inti magnetik.
+
+Hukum kedua adalah \textit{capacitor charge balance} (kesetimbangan muatan kapasitor). Integrasi persamaan karakteristik kapasitor $i_C(t) = C\,dv_C(t)/dt$ selama satu periode penuh menghasilkan perubahan tegangan kapasitor:
+\begin{equation}
+  v_C(T) - v_C(0) = \frac{1}{C}\int_0^T i_C(t)\,dt. \label{eq:cap_integral}
+\end{equation}
+Pada kondisi \textit{steady-state}, $v_C(T) = v_C(0)$, sehingga nilai rata-rata arus yang masuk ke kapasitor selama satu periode wajib bernilai nol:
+\begin{equation}
+  \langle i_C \rangle = \frac{1}{T}\int_0^T i_C(t)\,dt = 0 \quad \Longleftrightarrow \quad Q_+ = \int_{i_C > 0} i_C(t)\,dt = \left|\int_{i_C < 0} i_C(t)\,dt\right| = |Q_-|. \label{eq:charge_balance}
+\end{equation}
+Selain menentukan arus DC rata-rata induktor $I_L$ sebagai fungsi arus beban $I_O$, integral muatan positif $\Delta Q = Q_+$ selama selang pengisian kapasitor secara langsung menentukan tegangan riak puncak-ke-puncak keluaran melalui definisi kapasitansi:
+\begin{equation}
+  \Delta v_O = \frac{\Delta Q}{C} = \frac{1}{C}\int_{t_1}^{t_2} i_C(t)\,dt, \label{eq:ripple_charge_def}
+\end{equation}
+dengan $[t_1, t_2]$ menyatakan selang waktu ketika $i_C(t) > 0$ (atau secara ekuivalen selang pengosongan ketika $i_C(t) < 0$).
+
+Setiap topologi konverter DC-DC pada mode CCM maupun kondisi non-ideal dapat diturunkan secara sistematis dalam empat tahap baku: pertama, memisahkan rangkaian lengkap menjadi dua sub-rangkaian linear untuk fase sakelar tertutup ($0 < t \le DT$) dan sakelar terbuka ($DT < t \le T$); kedua, menuliskan tegangan induktor $v_L$ menggunakan hukum tegangan Kirchhoff (KVL) dan arus kapasitor $i_C$ menggunakan hukum arus Kirchhoff (KCL) pada masing-masing fase; ketiga, menerapkan \textit{inductor volt-second balance} (Persamaan~\eqref{eq:volt_second_balance}) untuk memperoleh rasio konversi $V_O/V_S$ serta \textit{capacitor charge balance} (Persamaan~\eqref{eq:charge_balance}) untuk memperoleh $I_L$; keempat, mengintegralkan $v_L$ pada salah satu fase untuk mendapatkan riak arus $\Delta i_L$ dan batas induktansi minimum $L_{\min}$, serta mengintegralkan luas muatan $\Delta Q$ pada kurva $i_C(t)$ untuk memperoleh riak tegangan $\Delta v_O$ dan kapasitansi minimum $C_{\min}$.
+
+\section{Konverter Buck (Penurun Tegangan)}
+
+Konverter \textit{Buck} berfungsi menurunkan tegangan masukan DC $V_S$ menjadi tegangan keluaran DC $V_O$ yang lebih rendah ($0 < V_O < V_S$) dengan polaritas yang sama. Topologi ini menjadi penyusun utama catu daya prosesor, modul sistem tertanam, dan pengisi daya berdaya tinggi karena mampu menyalurkan arus beban besar pada efisiensi sangat tinggi.
+
+\begin{sedrafig}
+  \centering
+  \subcaptionbox{Topologi lengkap konverter \textit{Buck} dengan sakelar $S$ dan dioda $D_1$.\label{fig:buck_full}}[0.64\linewidth]{%
+  \begin{circuitikz}[scale=0.90, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.8) -- (0.7,2.8)
+          to[cspst, l=$S$] (2.4,2.8) coordinate (Xnode)
+          to[L, l=$L$] (4.8,2.8) coordinate (Onode) -- (6.8,2.8)
+          to[R, l_=$R$] (6.8,0) -- (0,0);
+    \draw (Xnode) to[diode, l_=$D_1$, *-*] (Xnode |- 0,0);
+    \draw (5.0,2.8) to[C, l_=$C$, *-*] (5.0,0);
+    % Polarity & current annotations in SedraBlue
+    \node[dc label] at (3.15,2.42) {$+$};
+    \node[dc label] at (4.05,2.42) {$-$};
+    \node[dc label] at (3.60,2.30) {$v_L$};
+    \draw[dc arrow] (2.6,3.42) -- (4.6,3.42) node[midway, above=1pt, dc label] {$i_L$};
+    \draw[dc arrow] (5.42,2.15) -- (5.42,1.05) node[midway, right=1pt, dc label] {$i_C$};
+    \draw[dc arrow] (5.75,3.18) -- (6.55,3.18) node[midway, above=1pt, dc label] {$I_O$};
+    \node[dc label] at (7.18,2.45) {$+$};
+    \node[dc label] at (7.18,0.35) {$-$};
+    \node[dc label] at (7.32,1.40) {$v_o$};
+  \end{circuitikz}%
+  }
+  \par\vspace{6pt}
+  \subcaptionbox{Fase ON ($0 < t \le DT$): sakelar $S$ menutup, $D_1$ terbias mundur.\label{fig:buck_on}}[0.48\linewidth]{%
+  \begin{circuitikz}[scale=0.86, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.6) -- (2.1,2.6) coordinate (Xnode)
+          to[L, l=$L$] (4.3,2.6) -- (6.1,2.6)
+          to[R, l_=$R$] (6.1,0) -- (0,0);
+    \draw[dashed, color=SedraSlate] (Xnode) -- (2.1,1.65);
+    \draw[dashed, color=SedraSlate] (2.1,0.85) -- (2.1,0);
+    \node[term dot] at (2.1,1.65) {};
+    \node[term dot] at (2.1,0.85) {};
+    \node[font=\footnotesize, color=SedraSlate] at (2.1,1.25) {$D_1\text{ OFF}$};
+    \draw (4.5,2.6) to[C, l_=$C$, *-*] (4.5,0);
+    \node[dc label] at (3.20,2.05) {$v_L = V_S - V_O$};
+    \draw[dc arrow] (0.5,2.98) -- (1.7,2.98) node[midway, above=1pt, dc label] {$i_L\uparrow$};
+    \draw[dc arrow] (4.88,2.05) -- (4.88,1.0) node[midway, right=1pt, dc label] {$i_C$};
+    \node[dc label] at (6.52,1.3) {$V_O$};
+  \end{circuitikz}%
+  }\hfill
+  \subcaptionbox{Fase OFF ($DT < t \le T$): sakelar $S$ terbuka, $D_1$ berkonduksi.\label{fig:buck_off}}[0.48\linewidth]{%
+  \begin{circuitikz}[scale=0.86, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.6) -- (0.7,2.6) node[term dot]{};
+    \draw (1.6,2.6) node[term dot]{} -- (2.1,2.6) coordinate (Xnode)
+          to[L, l=$L$] (4.3,2.6) -- (6.1,2.6)
+          to[R, l_=$R$] (6.1,0) -- (0,0);
+    \draw (Xnode) -- (2.1,0) node[node dot]{};
+    \node[font=\footnotesize, color=SedraSlate] at (1.15,2.95) {$S\text{ OFF}$};
+    \draw (4.5,2.6) to[C, l_=$C$, *-*] (4.5,0);
+    \node[dc label] at (3.20,2.05) {$v_L = -V_O$};
+    \draw[dc arrow] (2.42,0.95) -- (2.42,1.95) node[midway, right=1pt, dc label] {$i_L\downarrow$};
+    \draw[dc arrow] (4.88,2.05) -- (4.88,1.0) node[midway, right=1pt, dc label] {$i_C$};
+    \node[dc label] at (6.52,1.3) {$V_O$};
+  \end{circuitikz}%
+  }
+  \caption{Dekomposisi rangkaian konverter \textit{Buck} ideal: (a) skematik lengkap beserta konvensi polaritas; (b) sub-rangkaian fase ON saat sumber menyuplai induktor dan beban; (c) sub-rangkaian fase OFF saat energi magnetik induktor mengalir melalui jalur \textit{freewheeling} dioda $D_1$.}
+  \label{fig:buck_3panel}
+\end{sedrafig}
+
+\subsection{Mekanisme Switching dan Rangkaian Ekuivalen Dua Fase}
+
+Rangkaian lengkap konverter \textit{Buck} ditunjukkan pada Gambar~\ref{fig:buck_3panel}(a), terdiri dari sakelar terkendali $S$, dioda \textit{freewheeling} $D_1$, induktor $L$, kapasitor keluaran $C$, dan beban $R$. Dalam satu periode \textit{switching} $T$, konduksi sakelar $S$ dan dioda $D_1$ berlangsung secara komplementer sesuai dua fase pada Gambar~\ref{fig:buck_3panel}(b) dan~\ref{fig:buck_3panel}(c):
+
+\begin{enumerate}
+  \item \textbf{Fase ON ($0 < t \le DT$, Gambar~\ref{fig:buck_3panel}(b)):} Ketika sakelar $S$ menutup, potensial simpul katoda dioda $D_1$ langsung ditarik ke $+V_S$ sedangkan anodanya terhubung ke referensi \textit{ground} ($0\text{ V}$). Akibatnya, dioda mendapat bias balik sebesar $-V_S$ dan langsung membuka (OFF). Sumber $V_S$ terhubung langsung dengan induktor $L$ yang seri terhadap cabang paralel $C \pLl R$. Dengan hampiran riak kecil ($v_o(t) \approx V_O$), KVL pada kalang luar memberikan tegangan induktor positif konstan:
+  \begin{equation}
+    v_{L,\text{ON}} = V_S - V_O > 0 \implies \frac{di_L}{dt} = \frac{V_S - V_O}{L} > 0. \label{eq:buck_vl_on}
+  \end{equation}
+  Arus induktor $i_L(t)$ naik secara linear dengan gradien konstan positif. Pada fase ini, sumber $V_S$ memikul dua peran serentak: memasok daya ke beban serta menabung energi magnetik pada induktor $L$.
+
+  \item \textbf{Fase OFF ($DT < t \le T$, Gambar~\ref{fig:buck_3panel}(c)):} Saat sakelar $S$ dibuka, arus induktor $i_L$ tidak dapat terputus seketika karena perubahan arus tak hingga membutuhkan tegangan tak hingga ($v_L = L\,di_L/dt$). Induktor membalik polaritas tegangannya dan menarik potensial di titik katoda dioda turun ke bawah $0\text{ V}$ hingga dioda $D_1$ terbias maju (ON). Untuk dioda ideal ($V_D = 0$), konduksi dioda mengunci ujung kiri induktor pada potensial \textit{ground} ($0\text{ V}$), membentuk kalang tertutup \textit{freewheeling} bersama induktor, kapasitor, dan beban sementara sumber $V_S$ terputus sepenuhnya. KVL pada kalang tertutup tersebut menghasilkan tegangan induktor negatif konstan:
+  \begin{equation}
+    v_{L,\text{OFF}} = 0 - V_O = -V_O < 0 \implies \frac{di_L}{dt} = -\frac{V_O}{L} < 0. \label{eq:buck_vl_off}
+  \end{equation}
+  Arus induktor turun secara linear dari nilai puncaknya saat energi medan magnet induktor dilepaskan ke beban dan kapasitor. Pada mode CCM, sakelar $S$ kembali menutup pada $t = T$ sebelum arus induktor sempat mencapai nol.
+\end{enumerate}
+
+\begin{sedrafig}
+  \centering
+  \begin{tikzpicture}
+    % Panel 1: v_L(t)
+    \begin{axis}[
+      sedra plot,
+      name=bax1,
+      width=0.78\linewidth, height=2.9cm,
+      xmin=0, xmax=2, ymin=-18, ymax=24,
+      xtick={0,0.4,1,1.4,2}, xticklabels={},
+      ylabel={$v_L(t)$ (V)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick, const plot] coordinates {(0,14.4) (0.4,-9.6) (1.0,14.4) (1.4,-9.6) (2.0,14.4)};
+      \addlegendentry{$v_L(t)$}
+      \addplot[SedraSlate, thin] coordinates {(0,0) (2,0)};
+      \node[dc label] at (axis cs:0.20,18.5) {$V_S - V_O$};
+      \node[dc label] at (axis cs:0.70,-13.5) {$-V_O$};
+    \end{axis}
+
+    % Panel 2: i_L(t)
+    \begin{axis}[
+      sedra plot,
+      name=bax2, at={(bax1.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.78\linewidth, height=2.9cm,
+      xmin=0, xmax=2, ymin=0, ymax=3.4,
+      xtick={0,0.4,1,1.4,2}, xticklabels={},
+      ylabel={$i_L(t)$ (A)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick] coordinates {(0,1.2) (0.4,2.8) (1.0,1.2) (1.4,2.8) (2.0,1.2)};
+      \addlegendentry{$i_L(t)$}
+      \addplot[SedraSlate, dashed] coordinates {(0,2.0) (2,2.0)};
+      \addlegendentry{$I_L = I_O$}
+      \draw[<->, color=SedraInk, line width=0.55pt] (axis cs:0.4,1.2) -- (axis cs:0.4,2.8);
+      \node[sedra label, anchor=west] at (axis cs:0.43,2.15) {$\Delta i_L$};
+      \node[dc label, anchor=west] at (axis cs:1.43,2.85) {$I_{L,\max}$};
+      \node[dc label, anchor=west] at (axis cs:1.03,1.00) {$I_{L,\min}$};
+    \end{axis}
+
+    % Panel 3: i_C(t) with triangular shaded +Delta Q
+    \begin{axis}[
+      sedra plot,
+      name=bax3, at={(bax2.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.78\linewidth, height=3.1cm,
+      xmin=0, xmax=2, ymin=-1.20, ymax=1.42,
+      xtick={0,0.2,0.4,0.7,1,1.4,2}, xticklabels={},
+      ylabel={$i_C(t)$ (A)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[fill=SedraBlue!18, draw=none] coordinates {(0.2,0) (0.4,0.8) (0.7,0)} -- cycle;
+      \addplot[fill=SedraBlue!18, draw=none] coordinates {(1.2,0) (1.4,0.8) (1.7,0)} -- cycle;
+      \addplot[SedraBlue, thick] coordinates {(0,-0.8) (0.4,0.8) (1.0,-0.8) (1.4,0.8) (2.0,-0.8)};
+      \addlegendentry{$i_C(t)$}
+      \addplot[SedraSlate, thin] coordinates {(0,0) (2,0)};
+      \node[dc label] at (axis cs:0.43,0.32) {$+\Delta Q$};
+      \node[dc label] at (axis cs:1.43,0.32) {$+\Delta Q$};
+      \draw[<->, color=SedraInk, line width=0.5pt] (axis cs:0.2,-0.25) -- (axis cs:0.7,-0.25);
+      \node[sedra label] at (axis cs:0.45,-0.58) {alas $= T/2$};
+      \node[dc label, anchor=west] at (axis cs:0.44,1.02) {$+\frac{\Delta i_L}{2}$};
+    \end{axis}
+
+    % Panel 4: v_o(t)
+    \begin{axis}[
+      sedra plot,
+      name=bax4, at={(bax3.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.78\linewidth, height=2.8cm,
+      xmin=0, xmax=2, ymin=8.9, ymax=10.3,
+      xtick={0,0.2,0.4,0.7,1,1.4,2},
+      xticklabels={$0$, $\frac{DT}{2}$, $DT$, $\frac{1+D}{2}T$, $T$, $T{+}DT$, $2T$},
+      xlabel={Waktu $t$},
+      ylabel={$v_o(t)$ (V)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      % Parabolic ripple segments: min at DT/2 (0.2), max at (1+D)T/2 (0.7)
+      \addplot[SedraBlue, thick, domain=0:0.4, samples=25] {9.3 + 0.6*((x-0.2)/0.2)^2};
+      \addlegendentry{$v_o(t)$}
+      \addplot[SedraBlue, thick, domain=0.4:1.0, samples=30, forget plot] {9.9 - 0.6*((x-0.7)/0.3)^2};
+      \addplot[SedraBlue, thick, domain=1.0:1.4, samples=25, forget plot] {9.3 + 0.6*((x-1.2)/0.2)^2};
+      \addplot[SedraBlue, thick, domain=1.4:2.0, samples=30, forget plot] {9.9 - 0.6*((x-1.7)/0.3)^2};
+      \addplot[SedraSlate, dashed] coordinates {(0,9.6) (2,9.6)};
+      \addlegendentry{$V_O$ (DC)}
+      \draw[<->, color=SedraInk, line width=0.55pt] (axis cs:1.2,9.3) -- (axis cs:1.2,9.9);
+      \node[sedra label, anchor=west] at (axis cs:1.23,9.62) {$\Delta v_O$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Bentuk gelombang \textit{steady-state} konverter \textit{Buck} pada mode CCM ($D = 0{,}4$): (atas) tegangan kotak $v_L(t)$; (tengah atas) arus segitiga $i_L(t)$; (tengah bawah) arus kapasitor $i_C(t)$ yang membentuk segitiga muatan positif $+\Delta Q$ berdurasi tepat $T/2$; (bawah) riak tegangan parabolik $v_o(t)$ (magnitudo riak diperbesar untuk kejelasan visual).}
+  \label{fig:buck_waveforms}
+\end{sedrafig}
+
+\subsection{Penurunan Rasio Tegangan, Arus Induktor, Riak Segitiga, dan Batas CCM}
+
+Gelombang tegangan dan arus \textit{steady-state} pada Gambar~\ref{fig:buck_waveforms} merangkum dinamika konverter \textit{Buck} selama dua periode penuh. Dengan menerapkan \textit{inductor volt-second balance} dari Persamaan~\eqref{eq:volt_second_balance} menggunakan $v_{L,\text{ON}}$ (Persamaan~\eqref{eq:buck_vl_on}) dan $v_{L,\text{OFF}}$ (Persamaan~\eqref{eq:buck_vl_off}), diperoleh:
+\begin{align}
+  v_{L,\text{ON}}\,DT + v_{L,\text{OFF}}\,(1 - D)T &= 0, \nonumber \\
+  (V_S - V_O)D + (-V_O)(1 - D) &= 0, \nonumber \\
+  V_S D - V_O D - V_O + V_O D &= 0 \implies V_O = D V_S. \label{eq:buck_vo}
+\end{align}
+Karena $0 \le D \le 1$, tegangan keluaran selalu memenuhi $0 \le V_O \le V_S$. Secara fisis, kombinasi $L$-$C$ di sisi kanan sakelar dan dioda bekerja sebagai penapis lolos-rendah (\textit{low-pass filter}) yang mengekstraksi komponen DC (nilai rata-rata) dari gelombang persegi di simpul katoda dioda, yang bernilai $V_S$ selama $DT$ dan $0\text{ V}$ selama $(1 - D)T$.
+
+Selanjutnya, KCL pada simpul keluaran menyatakan $i_L(t) = i_C(t) + i_R(t)$. Dengan mengambil nilai rata-rata selama satu periode dan menerapkan \textit{capacitor charge balance} ($\langle i_C \rangle = 0$ dari Persamaan~\eqref{eq:charge_balance}), diperoleh arus DC rata-rata induktor:
+\begin{equation}
+  I_L = \langle i_C \rangle + \langle i_R \rangle = 0 + I_O = \frac{V_O}{R}. \label{eq:buck_il}
+\end{equation}
+Pada konverter \textit{Buck}, induktor terhubung langsung dengan cabang keluaran sehingga menanggung seluruh arus beban $I_O$, sedangkan arus rata-rata sumber adalah $I_S = D I_L = D I_O$. Perubahan arus induktor puncak-ke-puncak $\Delta i_L$ dapat dihitung dari kemiringan linear pada fase ON maupun fase OFF:
+\begin{equation}
+  \Delta i_L = \frac{V_S - V_O}{L}DT = \frac{V_O}{L}(1 - D)T = \frac{V_O(1 - D)}{L f_s} = \frac{V_S D(1 - D)}{L f_s}. \label{eq:buck_dil}
+\end{equation}
+Karena gelombang $i_L(t)$ naik dan turun secara linear dan simetris terhadap nilai rata-ratanya $I_L$, nilai puncak dan nilai lembah arus induktor adalah:
+\begin{equation}
+  I_{L,\max} = I_L + \frac{\Delta i_L}{2} = V_O\left(\frac{1}{R} + \frac{1 - D}{2 L f_s}\right), \qquad I_{L,\min} = I_L - \frac{\Delta i_L}{2} = V_O\left(\frac{1}{R} - \frac{1 - D}{2 L f_s}\right). \label{eq:buck_il_minmax}
+\end{equation}
+
+Untuk menentukan nilai efektif (RMS) arus induktor guna mengevaluasi rugi konduksi dan batas termal kawat, uraikan arus induktor menjadi komponen DC konstan $I_L$ ditambah komponen AC nol-rata-rata $i_{L,\text{ac}}(t)$. Pada masing-masing setengah siklus linear, misalkan pada selang kenaikan berdurasi $DT$ yang digeser simetris ke $u \in [-DT/2,\, DT/2]$, komponen AC tersebut berbentuk garis lurus $i_{L,\text{ac}}(u) = (\Delta i_L / DT)u$. Nilai rata-rata kuadratnya adalah:
+\begin{equation}
+  I_{L,\text{ac,rms}}^2 = \frac{1}{DT}\int_{-DT/2}^{DT/2} \left(\frac{\Delta i_L}{DT}\,u\right)^2 du = \frac{(\Delta i_L)^2}{(DT)^3}\left[\frac{u^3}{3}\right]_{-DT/2}^{DT/2} = \frac{(\Delta i_L)^2}{12}. \label{eq:tri_rms}
+\end{equation}
+Karena selang penurunan $(1 - D)T$ menghasilkan nilai rata-rata kuadrat yang identik dan tidak bergantung pada $D$, serta komponen DC dan komponen AC nol-rata-rata bersifat ortogonal ($\langle I_L \cdot i_{L,\text{ac}}(t) \rangle = 0$), arus RMS total induktor dan arus RMS kapasitor keluaran konverter \textit{Buck} (yang murni berupa komponen AC tersebut) masing-masing bernilai:
+\begin{equation}
+  I_{L,\text{rms}} = \sqrt{I_L^2 + \frac{(\Delta i_L)^2}{12}}, \qquad I_{C,\text{rms,Buck}} = \frac{\Delta i_L}{2\sqrt{3}}. \label{eq:buck_rms}
+\end{equation}
+
+Konverter berada tepat pada batas antara mode CCM dan DCM, yang disebut \textit{Boundary Conduction Mode} (BCM), apabila lembah arus induktor menyentuh nol ($I_{L,\min} = 0$, atau $\Delta i_L = 2I_L$). Substitusi syarat $I_{L,\min} = 0$ ke dalam Persamaan~\eqref{eq:buck_il_minmax} menghasilkan induktansi minimum kritis pada BCM:
+\begin{equation}
+  \frac{1}{R} - \frac{1 - D}{2 L_{\min,\text{Buck}} f_s} = 0 \implies L_{\min,\text{Buck}} = \frac{(1 - D)R}{2 f_s}. \label{eq:buck_lmin}
+\end{equation}
+Dalam persoalan perancangan ujian atau praktikum teknik tenaga, sering ditetapkan syarat batas riak yang lebih ketat daripada BCM, yaitu arus minimum induktor sekurang-kurangnya sebesar fraksi $\alpha$ dari arus rata-ratanya ($I_{L,\min} \ge \alpha I_L$ untuk $0 \le \alpha < 1$, yang ekuivalen dengan $\Delta i_L \le 2(1 - \alpha)I_L$). Penerapan langsung syarat $\Delta i_L / 2 \le (1 - \alpha)I_L$ ke Persamaan~\eqref{eq:buck_il} dan~\eqref{eq:buck_dil} menghasilkan batas induktansi tergeneralisasi:
+\begin{equation}
+  \frac{V_O(1 - D)}{2 L_{\min,\alpha} f_s} \le (1 - \alpha)\frac{V_O}{R} \implies L_{\min,\alpha,\text{Buck}} = \frac{(1 - D)R}{2(1 - \alpha)f_s}. \label{eq:buck_lmin_alpha}
+\end{equation}
+Pada perancangan praktis menurut Hart (Bab 6.4), sering digunakan margin $L \ge 1{,}25 L_{\min}$ (setara $\alpha = 0{,}20$) agar operasi CCM tetap terjaga menghadapi toleransi nilai induktor komersial maupun variasi arus beban. Selain itu, inti ferit induktor wajib memiliki peringkat arus saturasi $I_{\text{sat}} > I_{L,\max}$ agar induktansi tidak merosot saat puncak siklus.
+
+Untuk menurunkan riak tegangan keluaran $\Delta v_O$ pada konverter \textit{Buck}, amati kurva arus kapasitor $i_C(t) = i_L(t) - I_O$ pada Gambar~\ref{fig:buck_waveforms}. Karena $i_L(t)$ naik dan turun secara linear dan memotong nilai rata-ratanya $I_O$ tepat di tengah interval ON ($t = DT/2$) serta tepat di tengah interval OFF ($t = DT + (1-D)T/2$), arus kapasitor bernilai positif selama tepat setengah periode:
+\begin{equation}
+  \Delta t_{i_C > 0} = \frac{DT}{2} + \frac{(1 - D)T}{2} = \frac{T}{2}. \label{eq:buck_thalf}
+\end{equation}
+Daerah berarsir positif pada kurva $i_C(t)$ membentuk sebuah segitiga dengan alas $T/2$ dan tinggi $\Delta i_L / 2$. Berdasarkan Persamaan~\eqref{eq:ripple_charge_def}, luas muatan $\Delta Q$ yang masuk ke kapasitor selama selang pengisian tersebut adalah:
+\begin{equation}
+  \Delta Q = \frac{1}{2} \times \text{alas} \times \text{tinggi} = \frac{1}{2}\left(\frac{T}{2}\right)\left(\frac{\Delta i_L}{2}\right) = \frac{\Delta i_L T}{8} = \frac{\Delta i_L}{8 f_s}. \label{eq:buck_dq}
+\end{equation}
+Dengan mensubstitusikan Persamaan~\eqref{eq:buck_dil} ke dalam $\Delta v_O = \Delta Q / C$, diperoleh riak tegangan keluaran puncak-ke-puncak dan nilai kapasitansi minimum yang diperlukan:
+\begin{equation}
+  \Delta v_O = \frac{\Delta i_L}{8 C f_s} = \frac{V_O(1 - D)}{8 L C f_s^2} \quad \Longleftrightarrow \quad \frac{\Delta v_O}{V_O} = \frac{1 - D}{8 L C f_s^2}, \qquad C_{\min,\text{Buck}} = \frac{1 - D}{8 L\,(\Delta v_O / V_O)\,f_s^2}. \label{eq:buck_dvo}
+\end{equation}
+Berbeda dari topologi \textit{Boost} dan \textit{Buck-Boost}, riak tegangan kapasitif pada konverter \textit{Buck} berbanding terbalik terhadap kuadrat frekuensi $f_s^2$: menggandakan frekuensi \textit{switching} tidak hanya memperkecil $\Delta i_L$ menjadi separuhnya, tetapi juga memperpendek durasi pengisian $T/2$ menjadi separuhnya sehingga $\Delta Q$ berkurang menjadi seperempatnya. Inilah alasan fisik utama mengapa sakelar berkecepatan tinggi seperti GaN HEMT pada orde megahertz mampu menyusutkan ukuran fisik induktor dan kapasitor secara drastis apabila faktor $L f_s$ dipertahankan melalui penyusutan $L$ sebanding dengan $1/f_s$, yang membuat kapasitansi $C$ juga menyusut sebanding dengan $1/f_s$.
+
+\begin{sedraexample}{1.1}{Perancangan Konverter Buck $48\text{ V} \to 30\text{ V}$ dan Penskalaan Frekuensi GaN}
+Sebuah konverter \textit{Buck} CCM ideal dirancang untuk menurunkan tegangan bus $V_S = 48\text{ V}$ menjadi keluaran teregulasi $V_O = 30\text{ V}$ pada beban resistif $R = 20\,\Omega$ ($P_O = 45\text{ W}$) dan frekuensi \textit{switching} $f_s = 30\text{ kHz}$. Induktansi rancangan dipilih dengan margin $25\%$ di atas batas BCM ($L_{\text{desain}} = 1{,}25 L_{\min}$) dan riak tegangan keluaran dibatasi maksimum $\Delta v_O / V_O \le 0{,}25\%$.
+\begin{enumerate}
+  \item[(a)] Hitung \textit{duty ratio} $D$, batas $L_{\min}$, $L_{\text{desain}}$, kapasitansi minimum $C_{\min}$, arus rata-rata $I_L$, riak $\Delta i_L$, nilai ekstrem $I_{L,\max}$ dan $I_{L,\min}$, serta arus efektif $I_{L,\text{rms}}$.
+  \item[(b)] Jika sakelar MOSFET silikon digantikan oleh sakelar GaN HEMT yang beroperasi pada $f_s' = 1{,}0\text{ MHz}$ dengan mempertahankan rasio riak $\Delta i_L / I_L$ dan $\Delta v_O / V_O$ yang sama, tentukan nilai $L_{\text{GaN}}$ dan $C_{\text{GaN}}$ yang baru.
+\end{enumerate}
+
+\sedrasolution
+\textbf{Bagian (a): Parameter Perancangan Dasar pada $f_s = 30\text{ kHz}$.}
+Dari Persamaan~\eqref{eq:buck_vo} dan~\eqref{eq:buck_lmin}, diperoleh \textit{duty ratio} dan induktansi kritis BCM:
+\begin{align*}
+  D &= \frac{V_O}{V_S} = \frac{30\text{ V}}{48\text{ V}} = 0{,}625, \\
+  L_{\min} &= \frac{(1 - D)R}{2 f_s} = \frac{(1 - 0{,}625)(20\,\Omega)}{2(30 \times 10^3\text{ Hz})} = \frac{7{,}5}{60.000} = 125{,}0\,\mu\text{H}.
+\end{align*}
+Dengan margin keamanan $25\%$, induktansi rancangan dan kapasitansi minimum (dari Persamaan~\eqref{eq:buck_dvo}) bernilai:
+\begin{align*}
+  L_{\text{desain}} &= 1{,}25 L_{\min} = 1{,}25 \times 125{,}0\,\mu\text{H} = 156{,}25\,\mu\text{H}, \\
+  C_{\min} &= \frac{1 - D}{8 L_{\text{desain}}(\Delta v_O / V_O)f_s^2} = \frac{0{,}375}{8(156{,}25 \times 10^{-6})(0{,}0025)(30 \times 10^3)^2} = 133{,}33\,\mu\text{F}.
+\end{align*}
+Selanjutnya, arus rata-rata, riak arus, batas puncak-lembah, dan arus RMS induktor dihitung melalui Persamaan~\eqref{eq:buck_il}--\eqref{eq:buck_rms}:
+\begin{align*}
+  I_L &= I_O = \frac{V_O}{R} = \frac{30\text{ V}}{20\,\Omega} = 1{,}50\text{ A}, \\
+  \Delta i_L &= \frac{V_O(1 - D)}{L_{\text{desain}} f_s} = \frac{30(0{,}375)}{(156{,}25 \times 10^{-6})(30 \times 10^3)} = \frac{11{,}25}{4{,}6875} = 2{,}40\text{ A}, \\
+  I_{L,\max} &= 1{,}50 + \frac{2{,}40}{2} = 2{,}70\text{ A}, \qquad I_{L,\min} = 1{,}50 - \frac{2{,}40}{2} = 0{,}30\text{ A} \quad (= 0{,}20\,I_L > 0), \\
+  I_{L,\text{rms}} &= \sqrt{I_L^2 + \frac{(\Delta i_L)^2}{12}} = \sqrt{1{,}50^2 + \frac{2{,}40^2}{12}} = \sqrt{2{,}25 + 0{,}48} = 1{,}652\text{ A}.
+\end{align*}
+
+\textbf{Bagian (b): Penskalaan Frekuensi ke $f_s' = 1{,}0\text{ MHz}$ dengan Sakelar GaN.}
+Faktor kenaikan frekuensi adalah $k = f_s' / f_s = 1{,}0\text{ MHz} / 30\text{ kHz} = 33{,}33$. Untuk menjaga $\Delta i_L / I_L$ tetap ($1{,}60$ atau $160\%$), hasil kali $L f_s$ harus konstan sehingga induktansi menyusut sebesar $1/k$:
+\begin{equation*}
+  L_{\text{GaN}} = \frac{L_{\text{desain}}}{k} = \frac{156{,}25\,\mu\text{H}}{33{,}333} = 4{,}69\,\mu\text{H}.
+\end{equation*}
+Karena $L_{\text{GaN}} f_s' = L_{\text{desain}} f_s$, Persamaan~\eqref{eq:buck_dvo} memperlihatkan bahwa pada target $\Delta v_O / V_O$ yang sama, kapasitansi minimum pun menyusut sebanding dengan $1/k$:
+\begin{equation*}
+  C_{\text{GaN}} = \frac{C_{\min}}{k} = \frac{133{,}33\,\mu\text{F}}{33{,}333} = 4{,}00\,\mu\text{F}.
+\end{equation*}
+Kenaikan frekuensi memungkinkan penggantian induktor gulungan besar dan kapasitor elektrolitik $133\,\mu\text{F}$ dengan induktor SMD ringkas dan kapasitor keramik MLCC $4{,}0\,\mu\text{F}$ ber-ESR sangat rendah.
+\end{sedraexample}
+
+\begin{sedraexercise}{1.1}
+Sebuah konverter \textit{Buck} ideal mengubah masukan $V_S = 24\text{ V}$ menjadi keluaran $V_O = 12\text{ V}$ pada beban $R = 6{,}0\,\Omega$ dan frekuensi \textit{switching} $f_s = 100\text{ kHz}$. Rancanglah nilai $L_{\min,\alpha}$ apabila arus minimum induktor disyaratkan memenuhi $I_{L,\min} \ge 0{,}25 I_L$, lalu hitung $\Delta i_L$, $I_{L,\text{rms}}$, serta $C_{\min}$ untuk riak tegangan maksimum $\Delta v_O / V_O \le 0{,}10\%$.
+\sedraanswer{$D = 0{,}50$, $L_{\min,\alpha} = 20{,}0\,\mu\text{H}$, $\Delta i_L = 3{,}00\text{ A}$, $I_{L,\text{rms}} = 2{,}179\text{ A}$, dan $C_{\min} = 312{,}5\,\mu\text{F}$.}
+\end{sedraexercise}
+
+\section{Konverter Boost (Penaik Tegangan)}
+
+Konverter \textit{Boost} menghasilkan tegangan DC keluaran yang selalu lebih besar atau sama dengan tegangan masukannya ($V_O \ge V_S$) pada polaritas yang sama. Arsitektur ini banyak digunakan untuk menaikkan tegangan baterai Li-ion $3{,}7\text{ V}$ ke bus $5\text{ V}$ hingga $12\text{ V}$, menaikkan tegangan panel surya ke bus DC inverter, serta pada rangkaian koreksi faktor daya. Berbeda dari konverter \textit{Buck} yang menempatkan sakelar di sisi masukan seri sebelum induktor, konverter \textit{Boost} meletakkan induktor $L$ tepat seri dengan sumber tegangan $V_S$ dan memasang sakelar $S$ secara paralel ke \textit{ground} sebelum dioda penyearah $D_1$, sebagaimana ditunjukkan pada Gambar~\ref{fig:boost_3panel}(a).
+
+\begin{sedrafig}
+  \centering
+  \subcaptionbox{Topologi lengkap konverter \textit{Boost} MOSFET-dioda (ekuivalen SPDT).\label{fig:boost_full}}[0.64\linewidth]{%
+  \begin{circuitikz}[scale=0.90, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.8)
+          to[L, l=$L$] (2.6,2.8) coordinate (Xnode)
+          to[diode, l=$D_1$] (4.8,2.8) -- (6.8,2.8)
+          to[R, l_=$R$] (6.8,0) -- (0,0);
+    \draw (Xnode) to[cspst, l_=$S$, *-*] (Xnode |- 0,0);
+    \draw (5.0,2.8) to[C, l_=$C$, *-*] (5.0,0);
+    \node[dc label] at (0.85,2.42) {$+$};
+    \node[dc label] at (1.75,2.42) {$-$};
+    \node[dc label] at (1.30,2.30) {$v_L$};
+    \draw[dc arrow] (0.55,3.42) -- (2.15,3.42) node[midway, above=1pt, dc label] {$i_L$};
+    \draw[dc arrow] (5.42,2.15) -- (5.42,1.05) node[midway, right=1pt, dc label] {$i_C$};
+    \draw[dc arrow] (5.75,3.18) -- (6.55,3.18) node[midway, above=1pt, dc label] {$I_O$};
+    \node[dc label] at (7.18,2.45) {$+$};
+    \node[dc label] at (7.18,0.35) {$-$};
+    \node[dc label] at (7.32,1.40) {$v_o$};
+  \end{circuitikz}%
+  }
+  \par\vspace{6pt}
+  \subcaptionbox{Fase ON ($0 < t \le DT$): sakelar $S$ menutup ke \textit{ground}.\label{fig:boost_on}}[0.48\linewidth]{%
+  \begin{circuitikz}[scale=0.86, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.6)
+          to[L, l=$L$] (2.4,2.6) -- (2.4,0) -- (0,0);
+    \draw[dashed, color=SedraSlate] (2.4,2.6) -- (3.0,2.6);
+    \draw[dashed, color=SedraSlate] (3.8,2.6) -- (4.4,2.6);
+    \node[term dot] at (3.0,2.6) {};
+    \node[term dot] at (3.8,2.6) {};
+    \node[font=\footnotesize, color=SedraSlate] at (3.4,2.95) {$D_1\text{ OFF}$};
+    \draw (4.4,2.6) to[C, l_=$C$] (4.4,0) -- (6.1,0)
+          to[R, l_=$R$] (6.1,2.6) -- (4.4,2.6);
+    \node[dc label] at (1.2,1.88) {$v_L = +V_S$};
+    \draw[dc arrow] (0.5,3.25) -- (1.8,3.25) node[midway, above=1pt, dc label] {$i_L\uparrow$};
+    \draw[dc arrow] (4.7,2.95) -- (5.7,2.95) node[midway, above=1pt, dc label] {$i_C=-I_O$};
+    \node[dc label] at (6.52,1.3) {$V_O$};
+  \end{circuitikz}%
+  }\hfill
+  \subcaptionbox{Fase OFF ($DT < t \le T$): $S$ terbuka, $D_1$ berkonduksi.\label{fig:boost_off}}[0.48\linewidth]{%
+  \begin{circuitikz}[scale=0.86, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.6)
+          to[L, l=$L$] (2.4,2.6) -- (6.3,2.6)
+          to[R, l_=$R$] (6.3,0) -- (0,0);
+    \draw (4.3,2.6) to[C, l_=$C$, *-*] (4.3,0);
+    \draw[dashed, color=SedraSlate] (2.4,2.6) -- (2.4,1.65);
+    \draw[dashed, color=SedraSlate] (2.4,0.85) -- (2.4,0);
+    \node[term dot] at (2.4,1.65) {};
+    \node[term dot] at (2.4,0.85) {};
+    \node[font=\footnotesize, color=SedraSlate] at (2.4,1.25) {$S\text{ OFF}$};
+    \node[dc label] at (1.2,1.88) {$v_L = V_S - V_O$};
+    \draw[dc arrow] (0.5,3.25) -- (1.8,3.25) node[midway, above=1pt, dc label] {$i_L\downarrow$};
+    \draw[dc arrow] (4.68,2.05) -- (4.68,1.0) node[midway, right=1pt, dc label] {$i_C = i_L - I_O$};
+    \node[dc label] at (6.72,1.3) {$V_O$};
+  \end{circuitikz}%
+  }
+  \caption{Dekomposisi rangkaian konverter \textit{Boost} ideal: (a) skematik lengkap dengan sakelar MOSFET-dioda (secara fungsional setara dengan sakelar SPDT); (b) fase ON ketika induktor diisi energi oleh $V_S$ dan kapasitor menopang beban sendirian; (c) fase OFF ketika sumber $V_S$ dan induktor $L$ terhubung seri mengisi kapasitor serta beban.}
+  \label{fig:boost_3panel}
+\end{sedrafig}
+
+\subsection{Aliran Energi Dua Fase dan Kenaikan Tegangan}
+
+Mekanisme fisis konverter \textit{Boost} untuk membangkitkan tegangan yang melampaui sumber $V_S$ bersumber pada sifat inersia arus induktor dalam dua fase komplementer pada Gambar~\ref{fig:boost_3panel}(b) dan~\ref{fig:boost_3panel}(c):
+
+\begin{enumerate}
+  \item \textbf{Fase ON ($0 < t \le DT$, Gambar~\ref{fig:boost_3panel}(b)):} Sakelar $S$ menutup sehingga ujung kanan induktor tersambung langsung ke \textit{ground} ($0\text{ V}$). Karena simpul keluaran berada pada potensial positif $+V_O > 0$, dioda $D_1$ terbias balik sebesar $-V_O$ dan terbuka (OFF), memisahkan rangkaian menjadi dua kalang independen. Di kalang kiri, sumber $V_S$ terpasang penuh melintasi induktor sehingga:
+  \begin{equation}
+    v_{L,\text{ON}} = V_S > 0 \implies \frac{di_L}{dt} = \frac{V_S}{L} > 0, \label{eq:boost_vl_on}
+  \end{equation}
+  yang menaikkan arus $i_L(t)$ dan menyimpan energi medan magnet pada induktor. Di kalang kanan, beban terputus total dari sumber masukan sehingga kapasitor $C$ sendirian menyuplai seluruh arus beban dengan nilai konstan:
+  \begin{equation}
+    i_{C,\text{ON}} = -I_O = -\frac{V_O}{R}. \label{eq:boost_ic_on}
+  \end{equation}
+
+  \item \textbf{Fase OFF ($DT < t \le T$, Gambar~\ref{fig:boost_3panel}(c)):} Ketika sakelar $S$ dibuka, arus induktor $i_L$ tidak boleh terputus secara mendadak. Induktor membalik polaritas tegangannya dan menaikkan potensial ujung kanannya hingga melebihi $V_O$, yang segera memicu dioda $D_1$ berkonduksi (ON). Dalam keadaan ini, sumber $V_S$ dan induktor $L$ berada dalam posisi seri yang saling menjumlahkan gaya gerak listriknya untuk memompa energi bersama ke cabang paralel $C \pLl R$. Berdasarkan konvensi polaritas $+v_L-$ pada Gambar~\ref{fig:boost_3panel}(a) (dengan asumsi $V_O > V_S$), KVL dan KCL pada fase OFF menghasilkan:
+  \begin{equation}
+    v_{L,\text{OFF}} = V_S - V_O < 0, \qquad i_{C,\text{OFF}} = i_L(t) - I_O > 0. \label{eq:boost_vl_ic_off}
+  \end{equation}
+\end{enumerate}
+
+\subsection{Penurunan Rasio Tegangan, Arus Induktor, Riak Persegi, dan Batas CCM}
+
+Gelombang tegangan dan arus \textit{steady-state} konverter \textit{Boost} pada mode CCM ditampilkan pada Gambar~\ref{fig:boost_waveforms}. Penerapan \textit{inductor volt-second balance} dari Persamaan~\eqref{eq:volt_second_balance} dengan menyubstitusikan Persamaan~\eqref{eq:boost_vl_on} dan~\eqref{eq:boost_vl_ic_off} menghasilkan rasio konversi tegangan ideal:
+\begin{align}
+  V_S D + (V_S - V_O)(1 - D) &= 0, \nonumber \\
+  V_S D + V_S - V_S D - V_O(1 - D) &= 0 \implies \frac{V_O}{V_S} = \frac{1}{1 - D}. \label{eq:boost_vo}
+\end{align}
+Karena $0 \le D < 1$, maka $(1 - D) \le 1$, sehingga tegangan keluaran ideal selalu memenuhi $V_O \ge V_S$.
+
+\begin{sedrafig}
+  \centering
+  \begin{tikzpicture}
+    % Panel 1: v_L(t)
+    \begin{axis}[
+      sedra plot,
+      name=boax1,
+      width=0.78\linewidth, height=3.0cm,
+      xmin=0, xmax=2, ymin=-25, ymax=26,
+      xtick={0,0.5,1,1.5,2}, xticklabels={},
+      ylabel={$v_L(t)$ (V)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick, const plot] coordinates {(0,15) (0.5,-15) (1.0,15) (1.5,-15) (2.0,15)};
+      \addlegendentry{$v_L(t)$}
+      \addplot[SedraSlate, thin] coordinates {(0,0) (2,0)};
+      \node[dc label] at (axis cs:0.25,20.5) {$+V_S$};
+      \node[dc label] at (axis cs:0.75,-20.5) {$V_S - V_O$};
+    \end{axis}
+
+    % Panel 2: i_L(t)
+    \begin{axis}[
+      sedra plot,
+      name=boax2, at={(boax1.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.78\linewidth, height=2.9cm,
+      xmin=0, xmax=2, ymin=0, ymax=3.8,
+      xtick={0,0.5,1,1.5,2}, xticklabels={},
+      ylabel={$i_L(t)$ (A)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick] coordinates {(0,1.5) (0.5,3.1) (1.0,1.5) (1.5,3.1) (2.0,1.5)};
+      \addlegendentry{$i_L(t)$}
+      \addplot[SedraSlate, dashed] coordinates {(0,2.3) (2,2.3)};
+      \addlegendentry{$I_L = \frac{I_O}{1-D}$}
+      \draw[<->, color=SedraInk, line width=0.55pt] (axis cs:0.5,1.5) -- (axis cs:0.5,3.1);
+      \node[sedra label, anchor=west] at (axis cs:0.53,2.3) {$\Delta i_L$};
+    \end{axis}
+
+    % Panel 3: i_C(t) with rectangular discharge -Q
+    \begin{axis}[
+      sedra plot,
+      name=boax3, at={(boax2.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.78\linewidth, height=3.1cm,
+      xmin=0, xmax=2, ymin=-1.85, ymax=2.45,
+      xtick={0,0.5,1,1.5,2}, xticklabels={},
+      ylabel={$i_C(t)$ (A)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[fill=SedraBlue!18, draw=none] coordinates {(0,0) (0,-1.15) (0.5,-1.15) (0.5,0)} -- cycle;
+      \addplot[fill=SedraBlue!18, draw=none] coordinates {(1,0) (1,-1.15) (1.5,-1.15) (1.5,0)} -- cycle;
+      \addplot[SedraBlue, thick] coordinates {(0,-1.15) (0.499,-1.15) (0.501,1.95) (1.0,0.35) (1.001,-1.15) (1.499,-1.15) (1.501,1.95) (2.0,0.35)};
+      \addlegendentry{$i_C(t)$}
+      \addplot[SedraSlate, thin] coordinates {(0,0) (2,0)};
+      \node[dc label] at (axis cs:0.25,-0.58) {$-\Delta Q$};
+      \node[dc label] at (axis cs:1.25,-0.58) {$-\Delta Q$};
+      \node[dc label] at (axis cs:0.75,0.58) {$+\Delta Q$};
+      \node[dc label, anchor=east] at (axis cs:0.46,-1.48) {$-I_O$};
+    \end{axis}
+
+    % Panel 4: v_o(t)
+    \begin{axis}[
+      sedra plot,
+      name=boax4, at={(boax3.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.78\linewidth, height=2.8cm,
+      xmin=0, xmax=2, ymin=28.8, ymax=31.2,
+      xtick={0,0.5,1,1.5,2},
+      xticklabels={$0$, $DT$, $T$, $T{+}DT$, $2T$},
+      xlabel={Waktu $t$},
+      ylabel={$v_o(t)$ (V)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick] coordinates {(0,30.5) (0.5,29.5) (1.0,30.5) (1.5,29.5) (2.0,30.5)};
+      \addlegendentry{$v_o(t)$}
+      \addplot[SedraSlate, dashed] coordinates {(0,30) (2,30)};
+      \addlegendentry{$V_O$ (DC)}
+      \draw[<->, color=SedraInk, line width=0.55pt] (axis cs:1.5,29.5) -- (axis cs:1.5,30.5);
+      \node[sedra label, anchor=west] at (axis cs:1.53,30.15) {$\Delta v_O$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Gelombang \textit{steady-state} konverter \textit{Boost} pada mode CCM ($D = 0{,}5$): selama fase ON ($0 < t \le DT$), arus kapasitor konstan sebesar $-I_O$ membentuk persegi panjang muatan pengosongan $-\Delta Q$ yang menurunkan tegangan $v_o(t)$ secara linear.}
+  \label{fig:boost_waveforms}
+\end{sedrafig}
+
+Berbeda dari konverter \textit{Buck}, arus rata-rata induktor pada konverter \textit{Boost} tidak sama dengan arus beban $I_O$, melainkan lebih besar sebesar faktor $1/(1 - D)$. Hubungan eksak ini diperoleh langsung dari \textit{capacitor charge balance} (Persamaan~\eqref{eq:charge_balance}) menggunakan nilai rata-rata arus induktor $I_L$ pada interval $(1 - D)T$:
+\begin{align}
+  \langle i_C \rangle = (-I_O)D + (I_L - I_O)(1 - D) &= 0, \nonumber \\
+  I_L(1 - D) - I_O D - I_O + I_O D &= 0 \implies I_L = \frac{I_O}{1 - D} = \frac{V_O}{(1 - D)R} = \frac{V_S}{(1 - D)^2 R}. \label{eq:boost_il}
+\end{align}
+Hasil yang sama dapat diverifikasi melalui kesetimbangan daya konverter ideal ($P_S = P_O$): karena induktor terhubung seri langsung dengan sumber $V_S$, arus masukan rata-rata identik dengan arus induktor ($I_S = I_L$), sehingga $V_S I_L = V_O I_O = \frac{V_S}{1 - D}I_O$ langsung memberikan $I_L = I_O / (1 - D)$. Secara fisis, kenaikan tegangan di sisi keluaran menuntut arus masukan yang lebih besar agar daya terjaga konstan.
+
+Riak arus induktor puncak-ke-puncak $\Delta i_L$ diturunkan dengan mengintegralkan $v_L = L\,di_L/dt$ selama fase ON (Persamaan~\eqref{eq:boost_vl_on}):
+\begin{equation}
+  \Delta i_L = \frac{V_S}{L}DT = \frac{V_S D}{L f_s} = \frac{V_O D(1 - D)}{L f_s}. \label{eq:boost_dil}
+\end{equation}
+Untuk arus beban maupun tegangan riak keluaran, Gambar~\ref{fig:boost_waveforms} memperlihatkan bahwa selama fase ON ($0 < t \le DT$), arus kapasitor berbentuk persegi panjang konstan sebesar $i_{C,\text{ON}} = -I_O$. Perubahan muatan pelepasan $|\Delta Q|$ selama selang $DT$ adalah luas persegi panjang tersebut:
+\begin{equation}
+  |\Delta Q| = I_O \cdot DT = \frac{V_O}{R} \cdot \frac{D}{f_s}. \label{eq:boost_dq}
+\end{equation}
+Substitusi ke dalam Persamaan~\eqref{eq:ripple_charge_def} menghasilkan riak tegangan keluaran $\Delta v_O$ serta kapasitansi minimum $C_{\min,\text{Boost}}$:
+\begin{equation}
+  \Delta v_O = \frac{I_O D}{C f_s} = \frac{V_O D}{R C f_s} \quad \Longleftrightarrow \quad \frac{\Delta v_O}{V_O} = \frac{D}{R C f_s}, \qquad C_{\min,\text{Boost}} = \frac{D}{R\,(\Delta v_O / V_O)\,f_s}. \label{eq:boost_dvo}
+\end{equation}
+Berbeda dari konverter \textit{Buck}, riak tegangan konverter \textit{Boost} berbanding terbalik terhadap $f_s$ (pangkat satu, bukan kuadrat) dan berbanding lurus terhadap arus beban $1/R$, karena seluruh arus beban ditanggung oleh kapasitor saat sakelar menutup dan arus kapasitor mengalami lonjakan diskontinu di setiap transisi sakelar. Selain itu, besar arus RMS kapasitor pada pendekatan riak kecil ($i_L \approx I_L$) bernilai $I_{C,\text{rms,Boost}} \approx I_O\sqrt{D/(1 - D)}$, sedangkan arus RMS sakelar utama bernilai $I_{\text{sw,rms}} = \sqrt{D}\,I_{L,\text{rms}}$, dengan $I_{L,\text{rms}}$ tetap mengikuti Persamaan~\eqref{eq:buck_rms}.
+
+Batas kritis konduksi BCM ($I_{L,\min} = I_L - \Delta i_L / 2 = 0$) pada konverter \textit{Boost} dicapai saat:
+\begin{equation}
+  \frac{V_S}{(1 - D)^2 R} = \frac{V_S D}{2 L_{\min,\text{Boost}} f_s} \implies L_{\min,\text{Boost}} = \frac{D(1 - D)^2 R}{2 f_s}. \label{eq:boost_lmin}
+\end{equation}
+Apabila soal perancangan mensyaratkan $I_{L,\min} \ge \alpha I_L$ (setara $\Delta i_L \le 2(1 - \alpha)I_L$), batas induktansi minimum menjadi:
+\begin{equation}
+  L_{\min,\alpha,\text{Boost}} = \frac{D(1 - D)^2 R}{2(1 - \alpha)f_s}. \label{eq:boost_lmin_alpha}
+\end{equation}
+
+\subsection{Optimasi \textit{Worst-Case} pada Variasi Tegangan Masukan ($D^* = 1/3$)}
+
+Dalam aplikasi baterai maupun panel surya, tegangan masukan $V_S$ tidak konstan pada satu angka melainkan bervariasi dalam rentang $[V_{S,\min},\, V_{S,\max}]$, sementara tegangan keluaran $V_O$ dijaga konstan oleh kendali PWM. Akibatnya, \textit{duty ratio} bervariasi dalam rentang $[D_{\min},\, D_{\max}]$ dengan $D_{\min} = 1 - V_{S,\max}/V_O$ dan $D_{\max} = 1 - V_{S,\min}/V_O$. Demikian pula, beban dapat berubah dalam rentang $[R_{\min},\, R_{\max}]$. Satu pasangan komponen fisik $L$ dan $C$ wajib memenuhi spesifikasi di seluruh titik operasi sehingga perancang harus memilih nilai maksimum (\textit{worst-case}) dari $L_{\min}(D, R)$ dan $C_{\min}(D, R)$.
+
+Dari Persamaan~\eqref{eq:boost_dvo}, $C_{\min,\text{Boost}} \propto D / R$, yang bersifat monoton naik terhadap $D$ dan berbanding terbalik terhadap $R$. Oleh karena itu, kapasitansi terberat selalu terjadi pada \textbf{beban terberat ($R_{\min}$)} dan \textbf{\textit{duty ratio} terbesar ($D_{\max}$, yakni $V_{S,\min}$)}. Sebaliknya, Persamaan~\eqref{eq:boost_lmin} menunjukkan $L_{\min,\text{Boost}} \propto R \cdot f(D)$, dengan $f(D) = D(1 - D)^2$. Terhadap beban, nilai terberat selalu terjadi pada \textbf{beban teringan ($R_{\max}$)}. Namun terhadap $D$, fungsi $f(D) = D(1 - D)^2$ bersifat \textbf{non-monoton} pada interval $(0, 1)$. Penentuan titik stasionernya melalui turunan pertama memberikan:
+\begin{align}
+  \frac{d}{dD}\left[D(1 - D)^2\right] &= (1 - D)^2 + D \cdot 2(1 - D)(-1) = (1 - D)\left[(1 - D) - 2D\right] = (1 - D)(1 - 3D) = 0. \label{eq:boost_dstar_deriv}
+\end{align}
+Selain akar batas ujung $D = 1$, titik puncak global pada $D \in (0, 1)$ terletak tepat pada:
+\begin{equation}
+  D^* = \frac{1}{3} \approx 0{,}3333, \qquad f(D^*) = \frac{1}{3}\left(\frac{2}{3}\right)^2 = \frac{4}{27} \approx 0{,}14815. \label{eq:boost_dstar}
+\end{equation}
+
+\begin{sedrafig}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      sedra plot,
+      width=0.78\linewidth, height=4.8cm,
+      xmin=0, xmax=1.0, ymin=0, ymax=0.175,
+      xtick={0, 0.25, 0.3333, 0.50, 0.75, 1.0},
+      xticklabels={$0$, $0{,}25$, $D^*=\frac{1}{3}$, $0{,}50$, $0{,}75$, $1{,}0$},
+      ytick={0, 0.05, 0.10, 0.14815},
+      yticklabels={$0$, $0{,}05$, $0{,}10$, $\frac{4}{27}\approx 0{,}148$},
+      xlabel={\textit{Duty ratio} $D$},
+      ylabel={$f(D) = D(1 - D)^2$},
+      legend style={at={(0.97,0.94)}, anchor=north east}
+    ]
+      \addplot[fill=SedraBlue!12, draw=none, domain=0.25:0.50, samples=30, forget plot]
+        {x*(1-x)^2} \closedcycle;
+      \addplot[SedraBlue, line width=1.25pt, domain=0:1, samples=100] {x*(1-x)^2};
+      \addlegendentry{$f(D) = D(1-D)^2$}
+      \addplot[only marks, mark=*, mark size=2.3pt, color=SedraDarkBlue] coordinates {(0.33333, 0.14815)};
+      \addlegendentry{Puncak global ($D^*=1/3$)}
+      \addplot[only marks, mark=square*, mark size=2.0pt, color=SedraInk] coordinates {(0.25, 0.140625) (0.50, 0.125)};
+      \addlegendentry{Ujung rentang Contoh 1.2}
+      \draw[dashed, color=SedraDarkBlue] (axis cs:0.33333,0) -- (axis cs:0.33333,0.14815);
+      \draw[dashed, color=SedraSlate] (axis cs:0,0.14815) -- (axis cs:0.33333,0.14815);
+      \draw[dashed, color=SedraSlate] (axis cs:0.25,0) -- (axis cs:0.25,0.140625);
+      \draw[dashed, color=SedraSlate] (axis cs:0.50,0) -- (axis cs:0.50,0.125);
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Kurva karakteristik fungsi $f(D) = D(1-D)^2$ yang menentukan batas $L_{\min}$ konverter \textit{Boost}. Puncak global berada di $D^* = 1/3$ (nilai $4/27$), sehingga untuk rentang operasi seperti $[0{,}25;\, 0{,}50]$ (daerah berarsir), kondisi terberat tidak berada di ujung interval melainkan di titik interior $D^* = 1/3$.}
+  \label{fig:boost_worstcase}
+\end{sedrafig}
+
+Implikasi praktis dari Gambar~\ref{fig:boost_worstcase} sangat penting dalam perancangan: untuk menentukan $L_{\min}$ terberat pada rentang $D \in [D_{\min},\, D_{\max}]$, tidak cukup hanya memeriksa $D_{\max}$. Evaluasi wajib memeriksa nilai $f(D)$ pada kedua ujung $D_{\min}$ dan $D_{\max}$, serta titik interior $D^* = 1/3$ apabila $1/3 \in [D_{\min},\, D_{\max}]$. Bahkan apabila seluruh rentang operasi terletak di sebelah kanan $1/3$ (misalnya $[0{,}4;\, 0{,}7]$), nilai terberat $L_{\min}$ justru berada di $D_{\min}$, berlawanan dengan $C_{\min}$ yang maksimum di $D_{\max}$.
+
+\begin{sedraexample}{1.2}{Perancangan Konverter Boost dengan Variasi Tegangan Sumber}
+Rancanglah konverter \textit{Boost} CCM ideal untuk memasok beban $P_O = 20\text{ W}$ pada tegangan keluaran konstan $V_O = 18\text{ V}$ dari sumber baterai yang bervariasi antara $V_{S,\min} = 9{,}0\text{ V}$ hingga $V_{S,\max} = 13{,}5\text{ V}$. Frekuensi \textit{switching} ditetapkan $f_s = 100\text{ kHz}$ dan riak tegangan keluaran disyaratkan $\Delta v_O / V_O \le 0{,}75\%$.
+\begin{enumerate}
+  \item[(a)] Tentukan resistansi beban $R$ dan rentang \textit{duty ratio} operasi $[D_{\min},\, D_{\max}]$.
+  \item[(b)] Tentukan nilai induktansi minimum $L_{\min}$ (BCM) dan kapasitansi minimum $C_{\min}$ yang menjamin spesifikasi terpenuhi di seluruh rentang $V_S$.
+  \item[(c)] Menggunakan $L = L_{\min}$, hitung arus rata-rata $I_L$, puncak $I_{L,\max}$, dan lembah $I_{L,\min}$ pada kondisi tegangan masukan minimum $V_S = 9{,}0\text{ V}$.
+\end{enumerate}
+
+\sedrasolution
+\textbf{Bagian (a): Beban dan Rentang \textit{Duty Ratio}.}
+Resistansi beban dihitung dari daya keluaran konstan:
+\begin{equation*}
+  R = \frac{V_O^2}{P_O} = \frac{(18\text{ V})^2}{20\text{ W}} = \frac{324}{20} = 16{,}2\,\Omega.
+\end{equation*}
+Dari Persamaan~\eqref{eq:boost_vo}, hubungan $D = 1 - V_S / V_O$ memberikan batas bawah dan batas atas \textit{duty ratio}:
+\begin{equation*}
+  D_{\min} = 1 - \frac{V_{S,\max}}{V_O} = 1 - \frac{13{,}5}{18} = 0{,}250, \qquad D_{\max} = 1 - \frac{V_{S,\min}}{V_O} = 1 - \frac{9{,}0}{18} = 0{,}500.
+\end{equation*}
+
+\textbf{Bagian (b): Evaluasi \textit{Worst-Case} $L_{\min}$ dan $C_{\min}$.}
+Karena titik stasioner $D^* = 1/3 \approx 0{,}3333$ terletak di dalam rentang $[0{,}250;\, 0{,}500]$, Persamaan~\eqref{eq:boost_lmin} dievaluasi pada ketiga kandidat ($D_{\min}$, $D^*$, dan $D_{\max}$):
+\begin{align*}
+  L_{\min}(0{,}250) &= \frac{0{,}250(0{,}750)^2(16{,}2\,\Omega)}{2(100 \times 10^3\text{ Hz})} = \frac{2{,}2781}{200.000} = 11{,}39\,\mu\text{H}, \\
+  L_{\min}\!\left(\frac{1}{3}\right) &= \frac{\frac{1}{3}\left(\frac{2}{3}\right)^2(16{,}2\,\Omega)}{2(100 \times 10^3\text{ Hz})} = \frac{\frac{4}{27}(16{,}2)}{200.000} = 12{,}00\,\mu\text{H}, \\
+  L_{\min}(0{,}500) &= \frac{0{,}500(0{,}500)^2(16{,}2\,\Omega)}{2(100 \times 10^3\text{ Hz})} = \frac{2{,}0250}{200.000} = 10{,}13\,\mu\text{H}.
+\end{align*}
+Agar konverter tidak masuk ke mode DCM di sekitar $V_S = 12\text{ V}$ (ketika $D = 1/3$), nilai terbesar wajib dipilih, yaitu $L_{\min} = 12{,}00\,\mu\text{H}$. Sebaliknya, kapasitansi minimum (Persamaan~\eqref{eq:boost_dvo}) monoton naik terhadap $D$, sehingga nilai terberat berada di $D_{\max} = 0{,}500$:
+\begin{equation*}
+  C_{\min}(0{,}500) = \frac{D_{\max}}{R\,(\Delta v_O / V_O)\,f_s} = \frac{0{,}500}{(16{,}2\,\Omega)(0{,}0075)(100 \times 10^3\text{ Hz})} = 41{,}15\,\mu\text{F}.
+\end{equation*}
+
+\textbf{Bagian (c): Profil Arus Induktor pada $V_S = 9{,}0\text{ V}$ ($D = 0{,}500$) dengan $L = 12{,}00\,\mu\text{H}$.}
+Menggunakan Persamaan~\eqref{eq:boost_il} dan~\eqref{eq:boost_dil}:
+\begin{align*}
+  I_L &= \frac{V_O}{(1 - D)R} = \frac{18\text{ V}}{(0{,}500)(16{,}2\,\Omega)} = 2{,}222\text{ A}, \\
+  \Delta i_L &= \frac{V_S D}{L f_s} = \frac{(9{,}0\text{ V})(0{,}500)}{(12{,}00 \times 10^{-6}\text{ H})(100 \times 10^3\text{ Hz})} = 3{,}750\text{ A}, \\
+  I_{L,\max} &= 2{,}222 + \frac{3{,}750}{2} = 4{,}097\text{ A}, \qquad I_{L,\min} = 2{,}222 - \frac{3{,}750}{2} = 0{,}347\text{ A} > 0.
+\end{align*}
+Terlihat jelas bahwa pada $D = 0{,}500$, $I_{L,\min}$ masih positif ($0{,}347\text{ A}$) karena induktansi $12{,}00\,\mu\text{H}$ ditentukan oleh titik kritis $D^* = 1/3$, bukan oleh $D_{\max}$.
+\end{sedraexample}
+
+\begin{sedraexercise}{1.2}
+Sebuah konverter \textit{Boost} ideal menaikkan tegangan masukan $V_S = 12\text{ V}$ menjadi $V_O = 36\text{ V}$ pada beban $R = 36\,\Omega$ dan frekuensi $f_s = 100\text{ kHz}$. Tentukan arus rata-rata induktor $I_L$, induktansi minimum $L_{\min,\alpha}$ agar arus lembah memenuhi $I_{L,\min} \ge 0{,}40\,I_L$, serta kapasitansi minimum $C_{\min}$ untuk riak tegangan $\Delta v_O / V_O \le 0{,}50\%$.
+\sedraanswer{$D = 2/3 \approx 0{,}6667$, $I_L = 3{,}00\text{ A}$, $L_{\min,\alpha} = 22{,}22\,\mu\text{H}$, dan $C_{\min} = 37{,}04\,\mu\text{F}$.}
+\end{sedraexercise}
+
+\section{Konverter Buck-Boost (Pembalik Polaritas)}
+
+Konverter \textit{Buck-Boost} menawarkan fleksibilitas untuk menghasilkan magnitudo tegangan keluaran $|V_O|$ yang dapat lebih kecil ($D < 0{,}5$), sama dengan ($D = 0{,}5$), maupun lebih besar ($D > 0{,}5$) daripada tegangan masukan $V_S$. Kompromi dari kemampuan penurun-penaik dalam satu tingkat ini adalah pembalikan polaritas tegangan keluaran terhadap titik referensi bersama ($V_O < 0$ untuk $V_S > 0$), sehingga topologi ini cocok untuk membangkitkan rel suplai negatif pada penguat analog maupun sistem baterai dengan rentang tegangan masukan yang melintasi tegangan keluaran target.
+
+\begin{sedrafig}
+  \centering
+  \subcaptionbox{Topologi lengkap konverter \textit{Buck-Boost} dengan polaritas keluaran terbalik.\label{fig:bb_full}}[0.64\linewidth]{%
+  \begin{circuitikz}[scale=0.90, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.8) -- (0.7,2.8)
+          to[cspst, l=$S$] (2.6,2.8) coordinate (Xnode)
+          to[diode, l=$D_1$, invert] (4.8,2.8) -- (6.8,2.8)
+          to[R, l_=$R$] (6.8,0) -- (0,0);
+    \draw (Xnode) to[L, l_=$L$, *-*] (Xnode |- 0,0);
+    \draw (5.0,2.8) to[C, l_=$C$, *-*] (5.0,0);
+    \node[dc label] at (2.15,1.85) {$+$};
+    \node[dc label] at (2.15,0.95) {$-$};
+    \node[dc label] at (1.95,1.40) {$v_L$};
+    \draw[dc arrow] (3.02,2.05) -- (3.02,0.75) node[midway, right=1pt, dc label] {$i_L$};
+    \draw[dc arrow] (5.42,1.05) -- (5.42,2.15) node[midway, right=1pt, dc label] {$i_C$};
+    \draw[dc arrow] (6.55,3.18) -- (5.75,3.18) node[midway, above=1pt, dc label] {$I_O$};
+    \node[dc label] at (7.18,2.45) {$+$};
+    \node[dc label] at (7.18,0.35) {$-$};
+    \node[dc label] at (7.32,1.40) {$v_o$};
+  \end{circuitikz}%
+  }
+  \par\vspace{6pt}
+  \subcaptionbox{Fase ON ($0 < t \le DT$): energi disimpan di $L$, $D_1$ OFF.\label{fig:bb_on}}[0.48\linewidth]{%
+  \begin{circuitikz}[scale=0.86, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.6) -- (2.4,2.6)
+          to[L, l_=$L$] (2.4,0) -- (0,0);
+    \draw[dashed, color=SedraSlate] (2.4,2.6) -- (3.0,2.6);
+    \draw[dashed, color=SedraSlate] (3.8,2.6) -- (4.4,2.6);
+    \node[term dot] at (3.0,2.6) {};
+    \node[term dot] at (3.8,2.6) {};
+    \node[font=\footnotesize, color=SedraSlate] at (3.4,2.95) {$D_1\text{ OFF}$};
+    \draw (4.4,2.6) to[C, l_=$C$] (4.4,0) -- (6.0,0)
+          to[R, l_=$R$] (6.0,2.6) -- (4.4,2.6);
+    \node[dc label] at (1.25,1.35) {$v_L = +V_S$};
+    \draw[dc arrow] (2.82,1.95) -- (2.82,0.75) node[midway, right=1pt, dc label] {$i_L\uparrow$};
+    \draw[dc arrow] (5.65,2.95) -- (4.70,2.95) node[midway, above=1pt, dc label] {$i_C=-I_O$};
+    \node[dc label] at (6.65,1.3) {$V_O<0$};
+  \end{circuitikz}%
+  }\hfill
+  \subcaptionbox{Fase OFF ($DT < t \le T$): $L$ menyuplai $C \pLl R$ lewat $D_1$.\label{fig:bb_off}}[0.48\linewidth]{%
+  \begin{circuitikz}[scale=0.86, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.6) -- (0.7,2.6) node[term dot]{};
+    \draw (1.7,2.6) node[term dot]{} -- (2.4,2.6) -- (6.0,2.6)
+          to[R, l_=$R$] (6.0,0) -- (0,0);
+    \draw (2.4,2.6) to[L, l_=$L$] (2.4,0) node[node dot]{};
+    \draw (4.3,2.6) to[C, l_=$C$, *-*] (4.3,0);
+    \node[font=\footnotesize, color=SedraSlate] at (1.2,2.95) {$S\text{ OFF}$};
+    \node[dc label] at (1.25,1.35) {$v_L = V_O$};
+    \draw[dc arrow] (2.82,1.95) -- (2.82,0.75) node[midway, right=1pt, dc label] {$i_L\downarrow$};
+    \draw[dc arrow] (4.72,1.0) -- (4.72,2.05) node[midway, right=1pt, dc label] {$i_C$};
+    \node[dc label] at (6.65,1.3) {$V_O<0$};
+  \end{circuitikz}%
+  }
+  \caption{Dekomposisi rangkaian konverter \textit{Buck-Boost} ideal: (a) skematik lengkap dengan katoda $D_1$ menghadap ke kiri; (b) fase ON ketika seluruh energi masuk hanya ke induktor tanpa tersambung ke beban; (c) fase OFF ketika arus induktor ditarik dari referensi bawah melalui beban menuju simpul atas sehingga potensial keluaran bernilai negatif ($V_O < 0$).}
+  \label{fig:bb_3panel}
+\end{sedrafig}
+
+\subsection{Transfer Energi Tidak Langsung dan Pembalikan Polaritas}
+
+Ciri fisis utama konverter \textit{Buck-Boost} pada Gambar~\ref{fig:bb_3panel} adalah \textbf{transfer energi tidak langsung}: pada saat mana pun dalam satu siklus \textit{switching}, sumber masukan $V_S$ dan beban $R$ tidak pernah terhubung secara langsung. Seluruh energi yang diserap beban wajib terlebih dahulu disimpan sebagai energi magnetik dalam induktor saat sakelar menutup, kemudian seluruhnya dilepaskan ke cabang keluaran saat sakelar membuka:
+
+\begin{enumerate}
+  \item \textbf{Fase ON ($0 < t \le DT$, Gambar~\ref{fig:bb_3panel}(b)):} Sakelar $S$ menutup dan menghubungkan ujung atas induktor langsung ke $+V_S$, sehingga tegangan induktor adalah $v_{L,\text{ON}} = +V_S > 0$ dan arus $i_L(t)$ menanjak dari atas ke bawah. Karena potensial keluaran bernilai negatif ($V_O = -|V_O|$) terhubung ke anoda dioda $D_1$ sedangkan katoda dioda berada pada $+V_S$, dioda terbias mundur sebesar $V_S + |V_O|$ dan terbuka (OFF). Kapasitor $C$ seorang diri menopang beban dengan melepaskan arus konstan $I_O = |V_O|/R$ dari referensi bawah (\textit{ground}) ke simpul negatif atas.
+
+  \item \textbf{Fase OFF ($DT < t \le T$, Gambar~\ref{fig:bb_3panel}(c)):} Ketika sakelar $S$ terbuka, arus induktor yang mengalir ke bawah menuju \textit{ground} tidak boleh berhenti, sehingga menarik arus dari simpul referensi bawah naik melewati cabang paralel $C \pLl R$ lalu melintasi dioda $D_1$ (ON) menuju puncak atas induktor. Arah arus melalui resistor beban dari bawah ke atas membuat terminal atas keluaran berada pada potensial lebih rendah daripada \textit{ground} ($V_O < 0$). Menurut konvensi polaritas $v_o$ pada Gambar~\ref{fig:bb_3panel}(a) ($+$ di atas, $-$ di bawah), KVL pada kalang induktor dan beban langsung memberikan:
+  \begin{equation}
+    v_{L,\text{OFF}} = V_O = -|V_O| < 0. \label{eq:bb_vl_off}
+  \end{equation}
+\end{enumerate}
+
+Untuk menjaga kejelasan tanda dalam analisis muatan kapasitor, perhatikan bahwa pelat kapasitor yang berpotensial lebih tinggi adalah pelat bawah (yang terhubung ke \textit{ground}), sedangkan pelat atas berada pada potensial $-|V_O|$. Dengan mendefinisikan $i_C$ berarah masuk ke pelat positif (dari bawah ke atas seperti panah pada Gambar~\ref{fig:bb_3panel}) dan $|v_o(t)| = -v_o(t) > 0$, maka selama fase ON kapasitor mengalami pengosongan ($i_{C,\text{ON}} = -I_O$, sehingga $|v_o(t)|$ turun), sedangkan selama fase OFF induktor mengisi kembali kapasitor ($i_{C,\text{OFF}} = i_L(t) - I_O$, sehingga $|v_o(t)|$ naik).
+
+\subsection{Penurunan Rasio Tegangan, Arus Induktor, Riak Tegangan, dan Batas CCM}
+
+Bentuk gelombang tegangan dan arus \textit{steady-state} konverter \textit{Buck-Boost} disajikan pada Gambar~\ref{fig:bb_waveforms}. Penerapan \textit{inductor volt-second balance} menggunakan $v_{L,\text{ON}} = V_S$ dan $v_{L,\text{OFF}} = V_O$ menghasilkan rasio konversi tegangan:
+\begin{align}
+  V_S D + V_O(1 - D) &= 0 \implies \frac{V_O}{V_S} = -\frac{D}{1 - D}, \qquad \left|\frac{V_O}{V_S}\right| = \frac{D}{1 - D} \quad \Longleftrightarrow \quad D = \frac{|V_O|}{V_S + |V_O|}. \label{eq:bb_vo}
+\end{align}
+Persamaan~\eqref{eq:bb_vo} mengonfirmasi sifat \textit{step-down} saat $D < 0{,}5$ ($|V_O| < V_S$) dan \textit{step-up} saat $D > 0{,}5$ ($|V_O| > V_S$).
+
+\begin{sedrafig}
+  \centering
+  \begin{tikzpicture}
+    % Panel 1: v_L(t)
+    \begin{axis}[
+      sedra plot,
+      name=bbax1,
+      width=0.78\linewidth, height=3.0cm,
+      xmin=0, xmax=2, ymin=-34, ymax=31,
+      xtick={0,0.55,1,1.55,2}, xticklabels={},
+      ylabel={$v_L(t)$ (V)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick, const plot] coordinates {(0,18) (0.55,-22) (1.0,18) (1.55,-22) (2.0,18)};
+      \addlegendentry{$v_L(t)$}
+      \addplot[SedraSlate, thin] coordinates {(0,0) (2,0)};
+      \node[dc label] at (axis cs:0.275,25.0) {$+V_S$};
+      \node[dc label] at (axis cs:0.775,-28.0) {$V_O = -|V_O|$};
+    \end{axis}
+
+    % Panel 2: i_L(t)
+    \begin{axis}[
+      sedra plot,
+      name=bbax2, at={(bbax1.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.78\linewidth, height=2.9cm,
+      xmin=0, xmax=2, ymin=0, ymax=4.4,
+      xtick={0,0.55,1,1.55,2}, xticklabels={},
+      ylabel={$i_L(t)$ (A)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick] coordinates {(0,1.6) (0.55,3.8) (1.0,1.6) (1.55,3.8) (2.0,1.6)};
+      \addlegendentry{$i_L(t)$}
+      \addplot[SedraSlate, dashed] coordinates {(0,2.7) (2,2.7)};
+      \addlegendentry{$I_L = \frac{I_O}{1-D}$}
+      \draw[<->, color=SedraInk, line width=0.55pt] (axis cs:0.55,1.6) -- (axis cs:0.55,3.8);
+      \node[sedra label, anchor=west] at (axis cs:0.58,2.7) {$\Delta i_L$};
+    \end{axis}
+
+    % Panel 3: i_C(t)
+    \begin{axis}[
+      sedra plot,
+      name=bbax3, at={(bbax2.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.78\linewidth, height=3.0cm,
+      xmin=0, xmax=2, ymin=-1.7, ymax=3.1,
+      xtick={0,0.55,1,1.55,2}, xticklabels={},
+      ylabel={$i_C(t)$ (A)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[fill=SedraBlue!18, draw=none] coordinates {(0,0) (0,-1.2) (0.55,-1.2) (0.55,0)} -- cycle;
+      \addplot[fill=SedraBlue!18, draw=none] coordinates {(1,0) (1,-1.2) (1.55,-1.2) (1.55,0)} -- cycle;
+      \addplot[SedraBlue, thick] coordinates {(0,-1.2) (0.549,-1.2) (0.551,2.6) (1.0,0.4) (1.001,-1.2) (1.549,-1.2) (1.551,2.6) (2.0,0.4)};
+      \addlegendentry{$i_C(t)$}
+      \addplot[SedraSlate, thin] coordinates {(0,0) (2,0)};
+      \node[dc label] at (axis cs:0.275,-0.6) {$-\Delta Q$};
+      \node[dc label] at (axis cs:1.275,-0.6) {$-\Delta Q$};
+      \node[dc label] at (axis cs:0.775,0.65) {$+\Delta Q$};
+    \end{axis}
+
+    % Panel 4: |v_o(t)|
+    \begin{axis}[
+      sedra plot,
+      name=bbax4, at={(bbax3.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.78\linewidth, height=2.8cm,
+      xmin=0, xmax=2, ymin=20.6, ymax=23.4,
+      xtick={0,0.55,1,1.55,2},
+      xticklabels={$0$, $DT$, $T$, $T{+}DT$, $2T$},
+      xlabel={Waktu $t$},
+      ylabel={$|v_o(t)|$ (V)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick] coordinates {(0,22.6) (0.55,21.4) (1.0,22.6) (1.55,21.4) (2.0,22.6)};
+      \addlegendentry{$|v_o(t)|$}
+      \addplot[SedraSlate, dashed] coordinates {(0,22) (2,22)};
+      \addlegendentry{$|V_O|$ (DC)}
+      \draw[<->, color=SedraInk, line width=0.55pt] (axis cs:1.55,21.4) -- (axis cs:1.55,22.6);
+      \node[sedra label, anchor=west] at (axis cs:1.58,22.1) {$\Delta v_O$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Gelombang \textit{steady-state} konverter \textit{Buck-Boost} CCM ($D = 0{,}55$): aliran arus kapasitor selama fase ON sama-sama berbentuk persegi panjang $-I_O$ berdurasi $DT$ seperti pada konverter \textit{Boost}.}
+  \label{fig:bb_waveforms}
+\end{sedrafig}
+
+Karena dioda $D_1$ hanya menyalurkan arus induktor ke cabang keluaran selama fase OFF berdurasi $(1 - D)T$, penerapan \textit{capacitor charge balance} ($\langle i_C \rangle = (-I_O)D + (I_L - I_O)(1 - D) = 0$) maupun kesetimbangan daya ideal ($V_S I_S = V_S (D I_L) = |V_O| I_O$) memberikan arus rata-rata induktor:
+\begin{equation}
+  I_L = \frac{I_O}{1 - D} = \frac{|V_O|}{(1 - D)R} = \frac{V_S D}{(1 - D)^2 R}. \label{eq:bb_il}
+\end{equation}
+Selanjutnya, riak arus induktor $\Delta i_L$ selama fase ON ($v_L = V_S$ sepanjang $DT$) serta batas konduksi BCM ($I_{L,\min} = I_L - \Delta i_L / 2 = 0$) masing-masing diturunkan sebagai:
+\begin{align}
+  \Delta i_L &= \frac{V_S D}{L f_s} = \frac{|V_O|(1 - D)}{L f_s}, \label{eq:bb_dil} \\
+  \frac{V_S D}{(1 - D)^2 R} &= \frac{V_S D}{2 L_{\min,\text{BB}} f_s} \implies L_{\min,\text{BB}} = \frac{(1 - D)^2 R}{2 f_s}, \qquad L_{\min,\alpha,\text{BB}} = \frac{(1 - D)^2 R}{2(1 - \alpha)f_s}. \label{eq:bb_lmin}
+\end{align}
+Akhirnya, karena kapasitor melepas arus konstan $-I_O$ selama fase ON berdurasi $DT$ dengan muatan $|\Delta Q| = I_O DT$, riak tegangan keluaran dan kapasitansi minimum pada konverter \textit{Buck-Boost} memiliki bentuk identik dengan konverter \textit{Boost}:
+\begin{equation}
+  \frac{\Delta v_O}{|V_O|} = \frac{D}{R C f_s}, \qquad C_{\min,\text{BB}} = \frac{D}{R\,(\Delta v_O / |V_O|)\,f_s}, \qquad I_{C,\text{rms,BB}} \approx I_O\sqrt{\frac{D}{1 - D}}. \label{eq:bb_dvo}
+\end{equation}
+
+\begin{sedraexample}{1.3}{Perancangan Konverter Buck-Boost $-50\text{ V}$ dengan Analisis Arus RMS}
+Sebuah konverter \textit{Buck-Boost} ideal mengubah sumber $V_S = 40\text{ V}$ menjadi tegangan keluaran negatif $V_O = -50\text{ V}$ pada daya beban $P_O = 75\text{ W}$ dan frekuensi \textit{switching} $f_s = 100\text{ kHz}$. Induktansi dipilih $25\%$ di atas batas BCM ($L_{\text{desain}} = 1{,}25 L_{\min}$) dan riak tegangan dibatasi maksimum $\Delta v_O / |V_O| \le 2{,}0\%$. Tentukan \textit{duty ratio} $D$, beban $R$, induktansi $L_{\min}$ dan $L_{\text{desain}}$, arus rata-rata $I_L$, riak $\Delta i_L$, nilai ekstrem $I_{L,\max}$ dan $I_{L,\min}$, arus RMS induktor dan kapasitor, serta kapasitansi minimum $C_{\min}$.
+
+\sedrasolution
+Dari Persamaan~\eqref{eq:bb_vo}, \textit{duty ratio} dan resistansi beban adalah:
+\begin{equation*}
+  D = \frac{|V_O|}{V_S + |V_O|} = \frac{50}{40 + 50} = \frac{5}{9} \approx 0{,}5556, \qquad R = \frac{|V_O|^2}{P_O} = \frac{50^2}{75} = 33{,}33\,\Omega.
+\end{equation*}
+Batas induktansi BCM (Persamaan~\eqref{eq:bb_lmin}) dan nilai induktansi desainnya:
+\begin{align*}
+  L_{\min} &= \frac{(1 - D)^2 R}{2 f_s} = \frac{(4/9)^2(33{,}33\,\Omega)}{2(100 \times 10^3\text{ Hz})} = \frac{6{,}5844}{200.000} = 32{,}92\,\mu\text{H}, \\
+  L_{\text{desain}} &= 1{,}25 L_{\min} = 1{,}25 \times 32{,}92\,\mu\text{H} = 41{,}15\,\mu\text{H}.
+\end{align*}
+Arus beban, arus rata-rata induktor, dan profil arus induktor menggunakan Persamaan~\eqref{eq:bb_il}, \eqref{eq:bb_dil}, dan~\eqref{eq:buck_rms}:
+\begin{align*}
+  I_O &= \frac{P_O}{|V_O|} = \frac{75\text{ W}}{50\text{ V}} = 1{,}50\text{ A}, \qquad I_L = \frac{I_O}{1 - D} = \frac{1{,}50\text{ A}}{4/9} = 3{,}375\text{ A}, \\
+  \Delta i_L &= \frac{V_S D}{L_{\text{desain}} f_s} = \frac{(40\text{ V})(5/9)}{(41{,}15 \times 10^{-6}\text{ H})(100 \times 10^3\text{ Hz})} = 5{,}400\text{ A}, \\
+  I_{L,\max} &= 3{,}375 + \frac{5{,}400}{2} = 6{,}075\text{ A}, \qquad I_{L,\min} = 3{,}375 - \frac{5{,}400}{2} = 0{,}675\text{ A}, \\
+  I_{L,\text{rms}} &= \sqrt{3{,}375^2 + \frac{5{,}400^2}{12}} = \sqrt{11{,}391 + 2{,}430} = 3{,}718\text{ A}.
+\end{align*}
+Terakhir, arus efektif kapasitor dan kapasitansi minimum dari Persamaan~\eqref{eq:bb_dvo} adalah:
+\begin{align*}
+  I_{C,\text{rms}} &\approx I_O\sqrt{\frac{D}{1 - D}} = 1{,}50\sqrt{\frac{5/9}{4/9}} = 1{,}50\sqrt{1{,}25} = 1{,}677\text{ A}, \\
+  C_{\min} &= \frac{D}{R\,(\Delta v_O / |V_O|)\,f_s} = \frac{5/9}{(33{,}33\,\Omega)(0{,}02)(100 \times 10^3\text{ Hz})} = 8{,}33\,\mu\text{F}.
+\end{align*}
+\end{sedraexample}
+
+\begin{sedraexercise}{1.3}
+Konverter \textit{Buck-Boost} ideal menurunkan tegangan $V_S = 24\text{ V}$ menjadi $V_O = -16\text{ V}$ pada beban $R = 8{,}0\,\Omega$ dan frekuensi $f_s = 80\text{ kHz}$. Hitunglah $D$, $I_L$, induktansi minimum $L_{\min,\alpha}$ bila dipersyaratkan $I_{L,\min} \ge 0{,}40\,I_L$, serta kapasitansi minimum $C_{\min}$ untuk riak tegangan maksimum $\Delta v_O / |V_O| \le 1{,}0\%$.
+\sedraanswer{$D = 0{,}40$, $I_L = 3{,}333\text{ A}$, $L_{\min,\alpha} = 30{,}00\,\mu\text{H}$, dan $C_{\min} = 62{,}50\,\mu\text{F}$.}
+\end{sedraexercise}
+
+\section{Mode Konduksi Diskontinu (DCM) dan Batas CCM--DCM}
+
+Setiap batas induktansi kritis $L_{\min}$ yang diturunkan sebelumnya berbanding lurus dengan resistansi beban $R$. Apabila konverter yang dirancang untuk beban penuh tiba-tiba melayani beban sangat ringan ($R$ besar dan $I_O$ kecil), nilai $L_{\min}$ akan melampaui induktansi fisik $L$ yang terpasang pada rangkaian ($L < L_{\min}$). Pada kondisi tersebut, arus induktor $i_L(t)$ selama fase OFF merosot lebih cepat hingga menyentuh nol pada waktu $t = (D + D_2)T$ sebelum periode \textit{switching} $T$ berakhir.
+
+\subsection{Mekanisme Pemblokiran Balik Dioda dan Tiga Sub-Interval DCM}
+
+Berbeda dari sakelar MOSFET dua arah pada konverter sinkron, dioda $D_1$ hanya dapat melewatkan arus dalam satu arah maju. Seketika arus induktor mencapai nol pada $t = (D + D_2)T$, dioda $D_1$ tidak mengizinkan arus berbalik arah menjadi negatif dan langsung menyumbat (OFF). Sejak saat itu hingga sakelar $S$ kembali menutup pada awal siklus berikutnya ($t = T$), baik sakelar $S$ maupun dioda $D_1$ sama-sama berada dalam kondisi terbuka, mengunci arus induktor tepat pada $i_L(t) = 0$ serta tegangan induktor pada $v_L(t) = L\,di_L/dt = 0$.
+
+\begin{sedrafig}
+  \centering
+  \subcaptionbox{Interval 1 ($0 < t \le DT$): $S$ ON, $D_1$ OFF.\label{fig:dcm_ph1}}[0.32\linewidth]{%
+  \begin{circuitikz}[scale=0.68, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.4)
+          to[L, l=$L$] (2.1,2.4) -- (2.1,0) -- (0,0);
+    \draw[dashed, color=SedraSlate] (2.1,2.4) -- (3.3,2.4);
+    \draw (3.3,2.4) to[C, l_=$C$] (3.3,0) -- (4.8,0)
+          to[R, l_=$R$] (4.8,2.4) -- (3.3,2.4);
+    \node[dc label] at (1.05,1.45) {$v_L = V_S$};
+    \draw[dc arrow] (0.45,3.15) -- (1.65,3.15) node[midway, above=1pt, dc label] {$i_L\uparrow$};
+  \end{circuitikz}%
+  }\hfill
+  \subcaptionbox{Interval 2 ($DT < t \le (D+D_2)T$): $D_1$ ON.\label{fig:dcm_ph2}}[0.32\linewidth]{%
+  \begin{circuitikz}[scale=0.68, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.4)
+          to[L, l=$L$] (2.0,2.4) -- (4.8,2.4)
+          to[R, l_=$R$] (4.8,0) -- (0,0);
+    \draw (3.3,2.4) to[C, l_=$C$, *-*] (3.3,0);
+    \node[dc label] at (1.1,1.45) {$v_L = V_S - V_O$};
+    \draw[dc arrow] (0.45,3.15) -- (1.65,3.15) node[midway, above=1pt, dc label] {$i_L\downarrow 0$};
+  \end{circuitikz}%
+  }\hfill
+  \subcaptionbox{Interval 3 ($D_3 T$): $S$ dan $D_1$ sama-sama OFF.\label{fig:dcm_ph3}}[0.32\linewidth]{%
+  \begin{circuitikz}[scale=0.68, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.4)
+          to[L, l=$L$] (2.1,2.4) node[term dot]{};
+    \draw[dashed, color=SedraSlate] (2.1,2.4) -- (3.3,2.4);
+    \draw[dashed, color=SedraSlate] (2.1,2.4) -- (2.1,0);
+    \draw (3.3,2.4) to[C, l_=$C$] (3.3,0) -- (4.8,0)
+          to[R, l_=$R$] (4.8,2.4) -- (3.3,2.4);
+    \node[dc label] at (1.05,1.45) {$v_L = 0$};
+    \node[dc label] at (1.05,3.15) {$i_L = 0$};
+    \draw[dc arrow] (3.55,2.75) -- (4.55,2.75) node[midway, above=1pt, dc label] {$I_O$};
+  \end{circuitikz}%
+  }
+  \caption{Tiga sub-interval rangkaian ekuivalen konverter \textit{Boost} dalam mode DCM: (a) Interval 1 pengisian induktor ($DT$); (b) Interval 2 pelepasan energi melalui dioda hingga arus habis ke nol ($D_2 T$); (c) Interval 3 \textit{dead-time} ($D_3 T$) ketika $i_L = 0, v_L = 0$ dan kapasitor $C$ menopang beban $R$ sendirian.}
+  \label{fig:dcm_3phases}
+\end{sedrafig}
+
+Seperti diperlihatkan pada Gambar~\ref{fig:dcm_3phases} dan bentuk gelombangnya pada Gambar~\ref{fig:dcm_waveforms}, satu periode \textit{switching} pada mode DCM terbagi atas tiga sub-interval: Interval 1 berdurasi $D_1 T = DT$ ($i_L$ naik dari $0$ ke $I_{L,\text{puncak}}$), Interval 2 berdurasi $D_2 T$ ($i_L$ turun dari $I_{L,\text{puncak}}$ ke $0$), dan Interval 3 berdurasi $D_3 T = (1 - D - D_2)T > 0$ ketika seluruh sakelar terbuka ($i_L = 0, v_L = 0$).
+
+\begin{sedrafig}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      sedra plot,
+      name=dcm1,
+      width=0.78\linewidth, height=3.0cm,
+      xmin=0, xmax=2, ymin=-26, ymax=24,
+      xtick={0,0.35,0.65,1.0,1.35,1.65,2.0}, xticklabels={},
+      ylabel={$v_L(t)$ (V)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick, const plot] coordinates {(0,14) (0.35,-16.33) (0.65,0) (1.0,14) (1.35,-16.33) (1.65,0) (2.0,14)};
+      \addlegendentry{$v_L(t)$ (DCM)}
+      \addplot[SedraSlate, thin] coordinates {(0,0) (2,0)};
+      \node[dc label] at (axis cs:0.175,19.5) {$+V_S$};
+      \node[dc label] at (axis cs:0.50,-21.5) {$V_S - V_O$};
+      \node[dc label] at (axis cs:0.825,5.2) {$v_L = 0$};
+    \end{axis}
+
+    \begin{axis}[
+      sedra plot,
+      name=dcm2, at={(dcm1.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.78\linewidth, height=2.9cm,
+      xmin=0, xmax=2, ymin=-0.2, ymax=3.4,
+      xtick={0,0.35,0.65,1.0,1.35,1.65,2.0},
+      xticklabels={$0$, $DT$, $(D{+}D_2)T$, $T$, $T{+}DT$, $T{+}(D{+}D_2)T$, $2T$},
+      xlabel={Waktu $t$},
+      ylabel={$i_L(t)$ (A)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick] coordinates {(0,0) (0.35,2.6) (0.65,0) (1.0,0) (1.35,2.6) (1.65,0) (2.0,0)};
+      \addlegendentry{$i_L(t)$ (DCM)}
+      \addplot[SedraSlate, dashed] coordinates {(0,1.1) (0.35,2.3) (1.0,1.1) (1.35,2.3) (2.0,1.1)};
+      \addlegendentry{$i_L(t)$ (CCM)}
+      \node[dc label] at (axis cs:0.35,2.95) {$I_{L,\text{puncak}}$};
+      \draw[<->, color=SedraInk, line width=0.5pt] (axis cs:0.65,0.35) -- (axis cs:1.0,0.35);
+      \node[sedra label] at (axis cs:0.825,0.72) {$D_3 T$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Perbandingan gelombang arus dan tegangan induktor pada mode DCM terhadap CCM: pada selang \textit{dead-time} $D_3 T$, arus terkunci pada nol sehingga $v_L(t)$ melompat kembali ke $0\text{ V}$.}
+  \label{fig:dcm_waveforms}
+\end{sedrafig}
+
+Untuk mempermudah perumusan batas CCM--DCM dan rasio tegangan DCM pada ketiga topologi, definisikan parameter tak berdimensi konduksi induktor $K$ dan nilai kritisnya $K_{\text{crit}}(D)$ (mengikuti notasi standar Erickson \& Maksimovi\'c):
+\begin{equation}
+  K = \frac{2 L}{R T} = \frac{2 L f_s}{R}, \qquad \text{syarat DCM: } L < L_{\min} \iff K < K_{\text{crit}}(D), \label{eq:dcm_K}
+\end{equation}
+dengan membandingkan Persamaan~\eqref{eq:dcm_K} terhadap batas BCM pada Persamaan~\eqref{eq:buck_lmin}, \eqref{eq:boost_lmin}, dan~\eqref{eq:bb_lmin}:
+\begin{equation}
+  K_{\text{crit,Buck}} = 1 - D, \qquad K_{\text{crit,Boost}} = D(1 - D)^2, \qquad K_{\text{crit,BB}} = (1 - D)^2. \label{eq:dcm_Kcrit}
+\end{equation}
+
+\subsection{Penurunan Rasio Tegangan DCM untuk Buck, Boost, dan Buck-Boost}
+
+Konsekuensi paling mendasar dari mode DCM adalah hilangnya ketergantungan rasio tegangan $M = V_O / V_S$ hanya pada $D$; sebaliknya, $M$ kini turut bergantung pada $K$ (yakni beban $R$, induktansi $L$, dan frekuensi $f_s$). Berikut adalah penurunan eksak untuk masing-masing topologi menggunakan dua hukum kekekalan pada tiga sub-interval:
+
+\begin{enumerate}
+  \item \textbf{Konverter \textit{Buck} pada DCM ($K < 1 - D$):}
+  Penerapan \textit{inductor volt-second balance} pada ketiga sub-interval memberikan hubungan $D_2$:
+  \begin{equation}
+    (V_S - V_O)D + (-V_O)D_2 + 0 \cdot D_3 = 0 \implies D_2 = D\left(\frac{V_S - V_O}{V_O}\right) = D\left(\frac{1 - M}{M}\right). \label{eq:dcm_buck_d2}
+  \end{equation}
+  Gelombang arus induktor membentuk segitiga beralas $(D + D_2)T$ dengan puncak $I_{L,\text{puncak}} = \frac{V_S - V_O}{L}DT$, sehingga arus rata-rata induktor bernilai:
+  \begin{equation}
+    I_L = \frac{1}{2} I_{L,\text{puncak}} (D + D_2) = \frac{V_S - V_O}{2L} D T \left(D + D\frac{1 - M}{M}\right) = \frac{(V_S - V_O)D^2 T}{2 L M}. \label{eq:dcm_buck_il}
+  \end{equation}
+  Dari \textit{charge balance}, arus rata-rata induktor sama dengan arus beban $I_O = V_O / R$. Penyetaraan dengan Persamaan~\eqref{eq:dcm_buck_il} dan substitusi $K = 2L / (RT)$ menghasilkan persamaan kuadrat dalam $M$:
+  \begin{equation}
+    \frac{V_O}{R} = \frac{(V_S - V_O)D^2 T}{2 L M} \implies M = \frac{(1 - M)D^2}{K M} \implies K M^2 + D^2 M - D^2 = 0. \label{eq:dcm_buck_quad}
+  \end{equation}
+  Mengambil akar positif untuk $M > 0$ menghasilkan rasio konversi \textit{Buck} pada DCM:
+  \begin{equation}
+    M_{\text{Buck,DCM}} = \frac{V_O}{V_S} = \frac{2}{1 + \sqrt{1 + \dfrac{4K}{D^2}}} \qquad (\text{berlaku untuk } K < 1 - D). \label{eq:dcm_buck_M}
+  \end{equation}
+  Terlihat bahwa ketika beban dilepas mendekati tanpa beban ($R \to \infty \implies K \to 0$), nilai $M_{\text{Buck,DCM}} \to 1$ ($V_O \to V_S$), sehingga tegangan keluaran melonjak naik melampaui $D V_S$ apabila pengendali PWM tidak menurunkan $D$.
+
+  \item \textbf{Konverter \textit{Boost} pada DCM ($K < D(1 - D)^2$):}
+  \textit{Inductor volt-second balance} memberikan $V_S D + (V_S - V_O)D_2 = 0 \implies D_2 = \frac{D}{M - 1}$, dengan $I_{L,\text{puncak}} = \frac{V_S D T}{L}$. Karena dioda $D_1$ hanya berkonduksi selama $D_2 T$, arus rata-rata dioda sama dengan arus beban $I_O = V_O / R$:
+  \begin{equation}
+    I_D = \frac{1}{2} I_{L,\text{puncak}} D_2 = \frac{V_S D T}{2 L} \cdot \frac{D}{M - 1} = \frac{V_O}{R} \implies M(M - 1) = \frac{D^2}{K} \implies M^2 - M - \frac{D^2}{K} = 0. \label{eq:dcm_boost_quad}
+  \end{equation}
+  Akar positif persamaan kuadrat tersebut menghasilkan rasio konversi \textit{Boost} pada DCM:
+  \begin{equation}
+    M_{\text{Boost,DCM}} = \frac{V_O}{V_S} = \frac{1 + \sqrt{1 + \dfrac{4 D^2}{K}}}{2} \qquad \bigl(\text{berlaku untuk } K < D(1 - D)^2\bigr). \label{eq:dcm_boost_M}
+  \end{equation}
+  Pada konverter \textit{Boost} DCM, pengurangan beban hingga $R \to \infty$ ($K \to 0$) membuat $M \to \infty$, sehingga konverter \textit{Boost} tanpa lingkar kendali umpan balik tidak boleh dioperasikan tanpa beban karena dapat merusak kapasitor serta MOSFET akibat tegangan berlebih.
+
+  \item \textbf{Konverter \textit{Buck-Boost} pada DCM ($K < (1 - D)^2$):}
+  \textit{Inductor volt-second balance} pada $v_{L,\text{ON}} = V_S$ dan $v_{L,\text{OFF}} = V_O = -|V_O|$ memberikan $D_2 = \frac{D}{|M|}$. Penyetaraan arus rata-rata dioda dengan arus beban menghasilkan relasi linear yang ringkas:
+  \begin{equation}
+    I_D = \frac{1}{2}\left(\frac{V_S D T}{L}\right)\left(\frac{D}{|M|}\right) = \frac{|V_O|}{R} \implies |M|^2 = \frac{D^2}{K} \implies M_{\text{BB,DCM}} = \frac{V_O}{V_S} = -\frac{D}{\sqrt{K}} \qquad \bigl(K < (1 - D)^2\bigr). \label{eq:dcm_bb_M}
+  \end{equation}
+\end{enumerate}
+
+Sebagai verifikasi numerik cepat, perhatikan konverter \textit{Buck} dengan $V_S = 24\text{ V}$, $D = 0{,}40$, $L = 20\,\mu\text{H}$, $f_s = 50\text{ kHz}$, dan beban ringan $R = 25\,\Omega$: nilai $K = 2(20 \times 10^{-6})(50 \times 10^3)/25 = 0{,}080 < K_{\text{crit}} = 0{,}60$ menandakan mode DCM, dan Persamaan~\eqref{eq:dcm_buck_M} menghasilkan $M = 0{,}7321$ ($V_O = 17{,}57\text{ V}$, jauh di atas nilai CCM sebesar $9{,}60\text{ V}$) dengan $D_2 = 0{,}1464$ serta $D_3 = 0{,}4536$. Demikian pula, pada konverter \textit{Boost} dengan $V_S = 10\text{ V}$, $D = 0{,}50$, $L = 10\,\mu\text{H}$, $f_s = 100\text{ kHz}$, dan $R = 200\,\Omega$, diperoleh $K = 0{,}010 < K_{\text{crit}} = 0{,}125$, sehingga Persamaan~\eqref{eq:dcm_boost_M} memberikan $M = 5{,}525$ ($V_O = 55{,}25\text{ V}$, jauh melampaui nilai CCM $20{,}0\text{ V}$). Perilaku perubahan $M(D, K)$ dan kurva batas CCM--DCM diilustrasikan secara lengkap pada Gambar~\ref{fig:dcm_curves}.
+
+\begin{sedrafig}
+  \centering
+  \subcaptionbox{Karakteristik $M(D, K)$ pada konverter \textit{Buck}.\label{fig:dcm_curve_buck}}[0.48\linewidth]{%
+  \begin{tikzpicture}
+    \begin{axis}[
+      sedra plot,
+      width=\linewidth, height=4.9cm,
+      xmin=0, xmax=1, ymin=0, ymax=1.05,
+      xlabel={\textit{Duty ratio} $D$},
+      ylabel={$M = V_O / V_S$},
+      legend style={at={(0.97,0.05)}, anchor=south east, font=\scriptsize}
+    ]
+      % CCM line M = D
+      \addplot[SedraInk, dashed, line width=1.1pt, domain=0:1, samples=5] {x};
+      \addlegendentry{CCM ($M = D$)}
+      % DCM curves: valid for 1 - D > K => D < 1 - K; for D >= 1 - K follows CCM!
+      \addplot[SedraBlue, line width=1.15pt, domain=0.02:0.9, samples=60] {2/(1 + sqrt(1 + 4*0.10/(x^2)))};
+      \addlegendentry{$K = 0{,}10$}
+      \addplot[SedraBlue, line width=1.15pt, domain=0.9:1.0, samples=5, forget plot] {x};
+      \addplot[SedraDarkBlue, dotted, line width=1.15pt, domain=0.02:0.7, samples=50] {2/(1 + sqrt(1 + 4*0.30/(x^2)))};
+      \addlegendentry{$K = 0{,}30$}
+      \addplot[SedraDarkBlue, dotted, line width=1.15pt, domain=0.7:1.0, samples=5, forget plot] {x};
+      \addplot[SedraSlate, line width=1.0pt, domain=0.02:0.4, samples=40] {2/(1 + sqrt(1 + 4*0.60/(x^2)))};
+      \addlegendentry{$K = 0{,}60$}
+      \addplot[SedraSlate, line width=1.0pt, domain=0.4:1.0, samples=5, forget plot] {x};
+    \end{axis}
+  \end{tikzpicture}%
+  }\hfill
+  \subcaptionbox{Karakteristik $M(D, K)$ pada konverter \textit{Boost}.\label{fig:dcm_curve_boost}}[0.48\linewidth]{%
+  \begin{tikzpicture}
+    \begin{axis}[
+      sedra plot,
+      width=\linewidth, height=4.9cm,
+      xmin=0, xmax=0.85, ymin=1, ymax=8.0,
+      xlabel={\textit{Duty ratio} $D$},
+      ylabel={$M = V_O / V_S$},
+      legend style={at={(0.03,0.97)}, anchor=north west, font=\scriptsize}
+    ]
+      % CCM line M = 1/(1-D)
+      \addplot[SedraInk, dashed, line width=1.1pt, domain=0:0.85, samples=80] {1/(1 - x)};
+      \addlegendentry{CCM ($\frac{1}{1-D}$)}
+      % DCM for K = 0.02: Kcrit = D(1-D)^2 > 0.02 for D in (0.0209, 0.844) -> actually on whole interval mostly DCM!
+      \addplot[SedraBlue, line width=1.15pt, domain=0.02:0.84, samples=80] {0.5*(1 + sqrt(1 + 4*(x^2)/0.02))};
+      \addlegendentry{$K = 0{,}02$}
+      % DCM for K = 0.08: D(1-D)^2 = 0.08 at D=0.097 and D=0.678
+      \addplot[SedraDarkBlue, dotted, line width=1.15pt, domain=0.0:0.097, samples=15, forget plot] {1/(1-x)};
+      \addplot[SedraDarkBlue, dotted, line width=1.15pt, domain=0.097:0.678, samples=60] {0.5*(1 + sqrt(1 + 4*(x^2)/0.08))};
+      \addlegendentry{$K = 0{,}08$}
+      \addplot[SedraDarkBlue, dotted, line width=1.15pt, domain=0.678:0.85, samples=15, forget plot] {1/(1-x)};
+      % K = 0.20: always CCM because max Kcrit = 4/27 = 0.148 < 0.20
+      \node[dc label, align=left] at (axis cs:0.34,3.45) {$K > \frac{4}{27}$:\\selalu CCM};
+      \draw[dc arrow] (axis cs:0.46,3.05) -- (axis cs:0.60,2.58);
+    \end{axis}
+  \end{tikzpicture}%
+  }
+  \caption{Kurva rasio konversi tegangan $M(D, K)$ yang menunjukkan perpindahan dari batas CCM menuju rezim DCM: (a) pada konverter \textit{Buck}, mode DCM menaikkan tegangan di atas $D V_S$; (b) pada konverter \textit{Boost}, seluruh daerah di atas batas CCM dapat dimasuki saat $K < 4/27$, sedangkan untuk $K > 4/27$ konverter selalu bertahan di mode CCM pada seluruh nilai $D$.}
+  \label{fig:dcm_curves}
+\end{sedrafig}
+
+\section{Efek Non-Ideal, Efisiensi, dan Konverter Sinkron}
+
+Asumsi komponen tanpa rugi daya pada Seksi~1.2 hingga Seksi~1.5 memberikan patokan awal yang bersih, namun dalam realisasi fisik setiap elemen membawa resistansi parasitik dan tegangan jatuh semikonduktor yang mengubah penguatan tegangan, riak keluaran, dan efisiensi total.
+
+\subsection{Rasio Konversi Non-Ideal dan Keruntuhan Tegangan Konverter \textit{Boost}}
+
+Empat ketidakidealan utama pada konverter DC-DC praktis adalah resistansi kawat lilitan induktor $r_L$, resistansi kanal aktif sakelar MOSFET $R_{\text{on}}$, tegangan jatuh maju dioda $V_D$, serta resistansi seri ekuivalen kapasitor $r_C$ (ESR). Gambar~\ref{fig:boost_nonideal_ckt} memperlihatkan rangkaian ekuivalen dua fase konverter \textit{Boost} non-ideal dengan menyertakan seluruh elemen parasitik tersebut (dengan mengabaikan kontribusi kecil riak $r_C$ pada persamaan rata-rata DC).
+
+\begin{sedrafig}
+  \centering
+  \subcaptionbox{Fase ON non-ideal ($0 < t \le DT$).\label{fig:boost_ni_on}}[0.48\linewidth]{%
+  \begin{circuitikz}[scale=0.80, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.5)
+          to[L, l=$L$] (1.8,2.5)
+          to[R, l=$r_L$] (3.2,2.5)
+          to[R, l=$R_{\text{on}}$] (3.2,0) -- (0,0);
+    \node[dc label] at (0.95,1.65) {$v_{L,\text{ON}}$};
+    \draw[dc arrow] (0.5,3.22) -- (1.7,3.22) node[midway, above=1pt, dc label] {$I_L$};
+    \draw[dashed, color=SedraSlate] (3.2,2.5) -- (4.1,2.5);
+    \draw (4.1,2.5) -- (4.7,2.5) to[R, l=$r_C$] (4.7,1.35) to[C, l_=$C$] (4.7,0) -- (6.3,0)
+          to[R, l_=$R$] (6.3,2.5) -- (4.7,2.5);
+    \node[dc label] at (6.72,1.25) {$V_O$};
+  \end{circuitikz}%
+  }\hfill
+  \subcaptionbox{Fase OFF non-ideal ($DT < t \le T$).\label{fig:boost_ni_off}}[0.48\linewidth]{%
+  \begin{circuitikz}[scale=0.80, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.5)
+          to[L, l=$L$] (1.7,2.5)
+          to[R, l=$r_L$] (2.9,2.5)
+          to[V, l=$V_D$] (4.3,2.5) -- (6.5,2.5)
+          to[R, l_=$R$] (6.5,0) -- (0,0);
+    \draw (4.9,2.5) to[R, l=$r_C$, *-] (4.9,1.35) to[C, l_=$C$, -*] (4.9,0);
+    \node[dc label] at (0.95,1.65) {$v_{L,\text{OFF}}$};
+    \draw[dc arrow] (0.45,3.22) -- (1.6,3.22) node[midway, above=1pt, dc label] {$I_L$};
+    \node[dc label] at (6.92,1.25) {$V_O$};
+  \end{circuitikz}%
+  }
+  \caption{Model non-ideal konverter \textit{Boost} dengan $r_L$, $R_{\text{on}}$, $V_D$, dan ESR kapasitor $r_C$: (a) selama fase ON, arus induktor $I_L$ melewati $r_L$ dan $R_{\text{on}}$; (b) selama fase OFF, arus induktor $I_L$ tetap melewati $r_L$ serta tegangan jatuh dioda $V_D$.}
+  \label{fig:boost_nonideal_ckt}
+\end{sedrafig}
+
+Dengan menghampiri arus induktor menggunakan nilai rata-ratanya $I_L$ dalam perhitungan jatuh tegangan resistif, KVL pada kalang induktor untuk Gambar~\ref{fig:boost_nonideal_ckt}(a) dan~\ref{fig:boost_nonideal_ckt}(b) memberikan:
+\begin{equation}
+  v_{L,\text{ON}} = V_S - I_L(r_L + R_{\text{on}}), \qquad v_{L,\text{OFF}} = V_S - I_L r_L - V_D - V_O. \label{eq:boost_ni_vl}
+\end{equation}
+Penerapan \textit{inductor volt-second balance} ($D v_{L,\text{ON}} + (1 - D)v_{L,\text{OFF}} = 0$) lalu pengelompokan suku sejenis menghasilkan:
+\begin{equation}
+  V_S - I_L(r_L + D R_{\text{on}}) - (1 - D)V_D - (1 - D)V_O = 0. \label{eq:boost_ni_vsb}
+\end{equation}
+Dengan tetap berlakunya \textit{capacitor charge balance} pada sisi keluaran ($I_L = I_O / (1 - D) = V_O / [(1 - D)R]$), substitusi $I_L$ ke dalam Persamaan~\eqref{eq:boost_ni_vsb} memberikan:
+\begin{equation}
+  V_S - (1 - D)V_D = V_O(1 - D)\left[1 + \frac{r_L + D R_{\text{on}}}{(1 - D)^2 R}\right]. \label{eq:boost_ni_mid}
+\end{equation}
+Apabila dioda didekati ideal ($V_D \approx 0$) untuk mengisolasi dampak rugi konduksi resistif $r_L$ dan $R_{\text{on}}$, rasio konversi tegangan dan efisiensi konverter \textit{Boost} non-ideal bernilai:
+\begin{equation}
+  \frac{V_O}{V_S} = \frac{1}{1 - D} \cdot \frac{1}{1 + \dfrac{r_L + D R_{\text{on}}}{(1 - D)^2 R}}, \qquad \eta = \frac{V_O I_O}{V_S I_L} = (1 - D)\frac{V_O}{V_S} = \frac{1}{1 + \dfrac{r_L + D R_{\text{on}}}{(1 - D)^2 R}}. \label{eq:boost_ni_ratio}
+\end{equation}
+Jika tegangan jatuh dioda $V_D$ ikut diperhitungkan, pembilang $V_O/V_S$ dikalikan faktor $[1 - (1 - D)V_D/V_S]$.
+
+Persamaan~\eqref{eq:boost_ni_ratio} mengungkap fenomena krusial yang membatasi rasio penaikan tegangan konverter \textit{Boost} nyata. Secara ideal ($r_L = R_{\text{on}} = 0$), rasio $V_O / V_S = 1/(1 - D)$ tumbuh tanpa batas saat $D \to 1$. Namun dengan adanya resistansi parasitik kecil sekalipun, suku $(r_L + D R_{\text{on}}) / [(1 - D)^2 R]$ di penyebut meledak secara kuadratik terhadap $1/(1 - D)$ ketika $D \to 1$, sehingga memaksa tegangan keluaran maupun efisiensi \textbf{runtuh ke nol}, sebagaimana digambarkan pada Gambar~\ref{fig:boost_ni_plot}. Untuk kasus khusus ketika resistansi lilitan $r_L$ mendominasi ($R_{\text{on}} \approx 0, V_D \approx 0$), penurunan Persamaan~\eqref{eq:boost_ni_ratio} terhadap $D$ ($\frac{d(V_O/V_S)}{dD} = 0$) menghasilkan puncak penguatan maksimum konverter \textit{Boost}:
+\begin{equation}
+  D_{\text{peak}} = 1 - \sqrt{\frac{r_L}{R}}, \qquad \left(\frac{V_O}{V_S}\right)_{\max} = \frac{1}{2}\sqrt{\frac{R}{r_L}}. \label{eq:boost_ni_peak}
+\end{equation}
+Sebagai konsekuensinya, perancang konverter daya umumnya membatasi \textit{duty ratio} \textit{Boost} satu tingkat di bawah $D \approx 0{,}75\text{--}0{,}80$; apabila dibutuhkan penguatan tegangan di atas $4\times$, dipilih topologi terisolasi bertransformator seperti \textit{Flyback} atau \textit{Forward}.
+
+\begin{sedrafig}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      sedra plot,
+      width=0.78\linewidth, height=5.0cm,
+      xmin=0, xmax=1.0, ymin=0, ymax=10.5,
+      xtick={0, 0.2, 0.4, 0.6, 0.8, 1.0},
+      xlabel={\textit{Duty ratio} $D$},
+      ylabel={Rasio Tegangan $V_O / V_S$},
+      legend style={at={(0.03,0.96)}, anchor=north west, font=\scriptsize}
+    ]
+      \addplot[SedraInk, dashed, line width=1.1pt, domain=0:0.90, samples=80] {1/(1 - x)};
+      \addlegendentry{Ideal ($r_L = 0$)}
+      \addplot[SedraBlue, line width=1.25pt, domain=0:0.995, samples=120] {1/((1 - x)*(1 + 0.01/((1 - x)^2)))};
+      \addlegendentry{$r_L / R = 0{,}01$ ($G_{\max} = 5{,}00$)}
+      \addplot[SedraDarkBlue, dotted, line width=1.25pt, domain=0:0.995, samples=120] {1/((1 - x)*(1 + 0.02/((1 - x)^2)))};
+      \addlegendentry{$r_L / R = 0{,}02$ ($G_{\max} = 3{,}54$)}
+      \addplot[SedraSlate, line width=1.1pt, domain=0:0.995, samples=120] {1/((1 - x)*(1 + 0.05/((1 - x)^2)))};
+      \addlegendentry{$r_L / R = 0{,}05$ ($G_{\max} = 2{,}24$)}
+      \addplot[only marks, mark=*, mark size=2pt, color=SedraBlue] coordinates {(0.90, 5.00)};
+      \addplot[only marks, mark=*, mark size=2pt, color=SedraDarkBlue] coordinates {(0.8586, 3.536)};
+      \addplot[only marks, mark=*, mark size=2pt, color=SedraSlate] coordinates {(0.7764, 2.236)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Rasio konversi tegangan konverter \textit{Boost} non-ideal $V_O / V_S$ terhadap \textit{duty ratio} $D$ pada beberapa nilai $r_L / R$ ($R_{\text{on}} = 0, V_D = 0$). Rugi tembaga $I_L^2 r_L$ yang tumbuh sebanding dengan $1/(1-D)^2$ menyebabkan penguatan berbalik turun menuju nol ketika $D \to 1$.}
+  \label{fig:boost_ni_plot}
+\end{sedrafig}
+
+\subsection{Efek Non-Ideal pada Konverter \textit{Buck}, ESR Kapasitor, dan \textit{Synchronous Buck}}
+
+Dengan menerapkan prosedur dua fase yang identik pada konverter \textit{Buck} non-ideal (Gambar~\ref{fig:sync_buck}(a)), arus beban $I_O = I_L$ melewati $R_{\text{on}}$ dan $r_L$ selama fase ON ($v_{L,\text{ON}} = V_S - I_O(R_{\text{on}} + r_L) - V_O$), serta tetap melewati dioda $V_D$ dan resistansi lilitan $r_L$ selama fase OFF ($v_{L,\text{OFF}} = -V_D - I_O r_L - V_O$). Penerapan \textit{volt-second balance} menghasilkan persamaan tegangan keluaran konverter \textit{Buck} non-ideal:
+\begin{align}
+  \left[V_S - I_O(R_{\text{on}} + r_L) - V_O\right]D + \left[-V_D - I_O r_L - V_O\right](1 - D) &= 0, \nonumber \\
+  V_O = D V_S - I_O\left(D R_{\text{on}} + r_L\right) - (1 - D)V_D. \label{eq:buck_ni_vo}
+\end{align}
+Perhatikan tanda penjumlahan positif di dalam suku $(D R_{\text{on}} + r_L)$: karena arus induktor mengalir melewati lilitan induktor sepanjang seluruh periode baik saat ON maupun saat OFF, $r_L$ menghasilkan rugi jatuh penuh $-I_O r_L$ tanpa dikalikan $D$. Selain itu, efisiensi \textit{Buck} tetap relatif tinggi pada $D$ besar karena $I_L = I_O$ tidak membesar seperti pada \textit{Boost}.
+
+Faktor non-ideal berikutnya adalah resistansi seri ekuivalen kapasitor $r_C$ (ESR) seperti pada model Gambar~\ref{fig:sync_buck}(a). Pada konverter \textit{Buck}, seluruh komponen AC arus induktor dengan ayunan puncak-ke-puncak $\Delta i_L$ mengalir masuk-keluar melalui kapasitor, menghasilkan tegangan riak resistif sefasa dengan $i_C(t)$ sebesar:
+\begin{equation}
+  \Delta v_{\text{ESR,Buck}} = r_C \Delta i_L. \label{eq:esr_buck}
+\end{equation}
+Pada frekuensi di atas puluhan kilohertz dengan kapasitor elektrolitik standar, suku $\Delta v_{\text{ESR}}$ sering kali jauh melampaui riak kapasitif murni $\Delta v_{O,C} = \Delta i_L / (8 C f_s)$ dan mendominasi riak total $\Delta v_{O,\text{tot}} \le \Delta v_{O,C} + \Delta v_{\text{ESR}}$. Sementara itu, pada konverter \textit{Boost} dan \textit{Buck-Boost}, arus kapasitor melompat secara diskontinu dari $-I_O$ menjadi $I_{L,\max} - I_O$ pada transisi ON ke OFF (langkah arus total $I_{L,\max}$), sehingga lonjakan tegangan ESR bahkan mencapai $\Delta v_{\text{ESR,Boost/BB}} = r_C I_{L,\max}$. Oleh sebab itu, penapis keluaran konverter berfrekuensi tinggi menggunakan kapasitor polimer atau paralelisasi beberapa kapasitor keramik MLCC guna menekan $r_C$.
+
+\begin{sedrafig}
+  \centering
+  \subcaptionbox{Model non-ideal konverter \textit{Buck} ($R_{\text{on}}, r_L, V_D, r_C$).\label{fig:buck_ni_model}}[0.48\linewidth]{%
+  \begin{circuitikz}[scale=0.80, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.7) -- (0.5,2.7)
+          to[cspst, l=$S$] (1.9,2.7)
+          to[R, l=$R_{\text{on}}$] (3.2,2.7) coordinate (Xnode)
+          to[L, l=$L$] (4.5,2.7)
+          to[R, l=$r_L$] (5.7,2.7) -- (6.9,2.7)
+          to[R, l_=$R$] (6.9,0) -- (0,0);
+    \draw (Xnode) to[diode, l_=$D_1$, *-*] (Xnode |- 0,0);
+    \draw (5.8,2.7) to[R, l_=$r_C$, *-] (5.8,1.5) to[C, l_=$C$, -*] (5.8,0);
+    \node[dc label] at (7.32,1.35) {$V_O$};
+  \end{circuitikz}%
+  }\hfill
+  \subcaptionbox{Konverter \textit{Synchronous Buck} ($Q_1$ dan $Q_2$ komplementer).\label{fig:sync_buck_ckt}}[0.48\linewidth]{%
+  \begin{circuitikz}[scale=0.80, transform shape]
+    \draw (0,0) node[ground]{} to[V, l=$V_S$, invert] (0,2.7) -- (0.85,2.7);
+    \draw (1.75,2.7) node[nmos, rotate=90] (Q1) {};
+    \node[above=6pt, sedra label] at (Q1.center) {$Q_1$};
+    \draw (0.85,2.7) -- (Q1.D);
+    \draw (Q1.S) -- (3.0,2.7) coordinate (Xnode)
+          to[L, l=$L$] (4.9,2.7) -- (6.6,2.7)
+          to[R, l_=$R$] (6.6,0) -- (0,0);
+    \draw (Xnode) -- (3.0,1.95) node[nmos, anchor=D] (Q2) {};
+    \node[right=3pt, sedra label] at (Q2.center) {$Q_2$};
+    \draw (Q2.S) -- (3.0,0) node[node dot]{};
+    \draw (5.1,2.7) to[C, l_=$C$, *-*] (5.1,0);
+    \draw (Q1.G) -- ++(0,-0.45) node[below, dc label] {$v_{G1}$};
+    \draw (Q2.G) -- ++(-0.45,0) node[term dot]{} node[below=2pt, dc label] {$v_{G2}$};
+    \node[dc label] at (7.02,1.35) {$V_O$};
+  \end{circuitikz}%
+  }
+  \caption{Pengembangan konverter \textit{Buck} nyata: (a) model komponen non-ideal yang membuktikan posisi seri $r_L$ dan ESR $r_C$; (b) konverter \textit{Synchronous Buck} yang menggantikan dioda $D_1$ dengan MOSFET sisi-bawah $Q_2$ berpengendali komplementer disertai \textit{dead-time} guna menghindari hubung singkat \textit{shoot-through}.}
+  \label{fig:sync_buck}
+\end{sedrafig}
+
+Pada aplikasi konversi tegangan rendah berarus tinggi (misalnya $V_S = 12\text{ V} \to V_O = 1{,}2\text{ V}$ dengan $D \approx 0{,}10$), dioda \textit{freewheeling} $D_1$ berkonduksi selama sekitar $90\%$ siklus penuh. Tegangan jatuh maju dioda Schottky ($V_D \approx 0{,}45\text{ V}$) mendisipasikan daya sebesar $P_D = (1 - D)V_D I_O$, yang dapat melampaui sepertiga daya beban total. Topologi \textit{Synchronous Buck} pada Gambar~\ref{fig:sync_buck}(b) menggantikan dioda $D_1$ dengan MOSFET sisi-bawah $Q_2$ berresistansi kanal rendah $R_{\text{on},2}$, yang dinyalakan secara komplementer terhadap MOSFET sisi-atas $Q_1$ selama fase $(1 - D)T$. Sebuah selang waktu tunda singkat (\textit{dead-time}, sekitar beberapa nanodetik) disisipkan di antara pemadaman satu MOSFET dan penyalaan MOSFET pasangannya agar $Q_1$ dan $Q_2$ tidak pernah berkonduksi serentak dan menimbulkan arus hubung singkat dari $+V_S$ ke \textit{ground} (\textit{shoot-through}). Dengan menggantikan $V_D$ menjadi jatuh resistif $I_O R_{\text{on},2}$, rugi konduksi sisi bawah menyusut drastis menjadi $P_{Q2} = (1 - D)I_O^2 R_{\text{on},2}$, sedangkan persamaan tegangan keluaran pada Persamaan~\eqref{eq:buck_ni_vo} menjadi $V_O = D V_S - I_O[D R_{\text{on},1} + (1 - D)R_{\text{on},2} + r_L]$.
+
+\begin{sedraexample}{1.4}{Evaluasi Konverter Boost Non-Ideal dan Riak ESR Kapasitor}
+Sebuah konverter \textit{Boost} non-ideal mempunyai tegangan masukan $V_S = 12\text{ V}$, beban $R = 10\,\Omega$, resistansi lilitan induktor $r_L = 0{,}16\,\Omega$, resistansi kanal sakelar $R_{\text{on}} = 0{,}10\,\Omega$, serta dioda yang didekati tanpa tegangan ambang ($V_D \approx 0$).
+\begin{enumerate}
+  \item[(a)] Hitung rasio tegangan $V_O / V_S$, tegangan keluaran aktual $V_O$, dan efisiensi $\eta$ pada $D = 0{,}60$ dan pada $D = 0{,}90$.
+  \item[(b)] Jika $L = 150\,\mu\text{H}$, $f_s = 100\text{ kHz}$, dan kapasitor keluaran $C = 100\,\mu\text{F}$ memiliki ESR $r_C = 40\text{ m}\Omega$, hitung riak kapasitif $\Delta v_{O,C}$ dan komponen riak ESR $\Delta v_{\text{ESR}} = r_C \Delta i_L$ (serta langkah transisi $r_C I_{L,\max}$) pada $D = 0{,}60$.
+\end{enumerate}
+
+\sedrasolution
+\textbf{Bagian (a): Rasio Tegangan dan Efisiensi Non-Ideal pada $D = 0{,}60$ dan $D = 0{,}90$.}
+Dari Persamaan~\eqref{eq:boost_ni_ratio}, pada $D = 0{,}60$ ($1 - D = 0{,}40$) diperoleh $r_{\text{eff}} = r_L + D R_{\text{on}} = 0{,}16 + 0{,}60(0{,}10) = 0{,}22\,\Omega$:
+\begin{align*}
+  \eta(0{,}60) &= \frac{1}{1 + \dfrac{0{,}22}{(0{,}40)^2(10)}} = \frac{1}{1 + 0{,}1375} = 0{,}8791 \quad (87{,}91\%), \\
+  \frac{V_O}{V_S}(0{,}60) &= \frac{1}{0{,}40} \times 0{,}8791 = 2{,}198 \implies V_O = 2{,}198 \times 12\text{ V} = 26{,}37\text{ V} \quad (\text{ideal: } 30{,}00\text{ V}).
+\end{align*}
+Pada $D = 0{,}90$ ($1 - D = 0{,}10$), diperoleh $r_{\text{eff}} = 0{,}16 + 0{,}90(0{,}10) = 0{,}25\,\Omega$:
+\begin{align*}
+  \eta(0{,}90) &= \frac{1}{1 + \dfrac{0{,}25}{(0{,}10)^2(10)}} = \frac{1}{1 + 2{,}50} = 0{,}2857 \quad (28{,}57\%), \\
+  \frac{V_O}{V_S}(0{,}90) &= \frac{1}{0{,}10} \times 0{,}2857 = 2{,}857 \implies V_O = 2{,}857 \times 12\text{ V} = 34{,}29\text{ V} \quad (\text{ideal: } 120{,}0\text{ V}).
+\end{align*}
+Terlihat bahwa pada $D = 0{,}90$, alih-alih mencapai penguatan $10\times$, lebih dari $71\%$ daya masukan hangus menjadi panas pada $r_L$ dan $R_{\text{on}}$ akibat lonjakan arus induktor $I_L = I_O / (1 - D)$.
+
+\textbf{Bagian (b): Evaluasi Riak Kapasitif dan Riak ESR pada $D = 0{,}60$.}
+Dengan menggunakan tegangan keluaran aktual $V_O = 26{,}37\text{ V}$, riak arus induktor dan riak tegangan kapasitif murni bernilai:
+\begin{align*}
+  \Delta i_L &= \frac{V_S D}{L f_s} = \frac{(12\text{ V})(0{,}60)}{(150 \times 10^{-6}\text{ H})(100 \times 10^3\text{ Hz})} = 0{,}480\text{ A}, \\
+  \Delta v_{O,C} &= \frac{V_O D}{R C f_s} = \frac{(26{,}37\text{ V})(0{,}60)}{(10\,\Omega)(100 \times 10^{-6}\text{ F})(100 \times 10^3\text{ Hz})} = 158{,}2\text{ mV}.
+\end{align*}
+Komponen riak akibat perubahan arus induktor $\Delta i_L$ pada ESR sebesar $r_C = 40\text{ m}\Omega$ bernilai $r_C \Delta i_L = (0{,}040\,\Omega)(0{,}480\text{ A}) = 19{,}20\text{ mV}$. Namun karena arus kapasitor pada konverter \textit{Boost} juga mengalami transisi langkah dari $-I_O$ ke $I_{L,\max} - I_O$ dengan besar langkah $I_{L,\max} = \frac{2{,}637}{0{,}4} + \frac{0{,}480}{2} = 6{,}83\text{ A}$, lonjakan sesaat pada $r_C$ di tepi pensaklaran mencapai $r_C I_{L,\max} = (0{,}040)(6{,}83) = 273{,}3\text{ mV}$, yang bahkan melebihi riak kapasitif murni.
+\end{sedraexample}
+
+\begin{sedraexercise}{1.4}
+Sebuah konverter \textit{Buck} menyuplai beban $V_O = 1{,}20\text{ V}$ pada arus $I_O = 15{,}0\text{ A}$ ($P_O = 18{,}0\text{ W}$) dari bus $V_S = 12{,}0\text{ V}$, menggunakan induktor dengan $r_L = 4{,}0\text{ m}\Omega$ dan MOSFET dengan $R_{\text{on}} = 6{,}0\text{ m}\Omega$. Bandingkan \textit{duty ratio} $D$ dan efisiensi konduksi $\eta = P_O / (P_O + P_{\text{rugi}})$ untuk: (a) \textit{Buck} asinkron menggunakan dioda Schottky dengan $V_D = 0{,}45\text{ V}$; dan (b) \textit{Synchronous Buck} yang mengganti dioda dengan MOSFET identik berresistansi $R_{\text{on},2} = 6{,}0\text{ m}\Omega$.
+\sedraanswer{(a) Asinkron: $D = 0{,}1383$, $\eta = 72{,}28\%$ ($P_D = 5{,}816\text{ W}$); (b) Sinkron: $D = 0{,}1125$, $\eta = 88{,}89\%$ ($P_{Q1+Q2} = 1{,}350\text{ W}$).}
+\end{sedraexercise}
+
+\subsection{Tabel Ringkasan Perbandingan Tiga Topologi Konverter DC-DC}
+
+Tabel~\ref{tab:dcdc_master} merangkum seluruh persamaan desain kunci konverter \textit{Buck}, \textit{Boost}, dan \textit{Buck-Boost} pada mode CCM ideal, mode DCM ($K = 2L f_s / R$), serta efek non-ideal agar perbandingan antar-topologi dapat dievaluasi secara langsung.
+
+\begin{table}[htbp]
+\centering
+\caption{Ringkasan persamaan desain dan karakteristik konverter DC-DC \textit{Buck}, \textit{Boost}, dan \textit{Buck-Boost}.}
+\label{tab:dcdc_master}
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.35cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Parameter Kinerja} & \textbf{\textit{Buck} (Penurun)} & \textbf{\textit{Boost} (Penaik)} & \textbf{\textit{Buck-Boost} (Pembalik)} \\
+\midrule
+Rasio tegangan CCM $M = \dfrac{V_O}{V_S}$ &
+$D$ &
+$\dfrac{1}{1 - D}$ &
+$-\dfrac{D}{1 - D}$ \\
+\addlinespace[4pt]
+Arus rata-rata induktor $I_L$ &
+$I_O = \dfrac{V_O}{R}$ &
+$\dfrac{I_O}{1 - D} = \dfrac{V_S}{(1 - D)^2 R}$ &
+$\dfrac{I_O}{1 - D} = \dfrac{V_S D}{(1 - D)^2 R}$ \\
+\addlinespace[4pt]
+Riak arus induktor $\Delta i_L$ &
+$\dfrac{V_O(1 - D)}{L f_s}$ &
+$\dfrac{V_S D}{L f_s}$ &
+$\dfrac{V_S D}{L f_s}$ \\
+\addlinespace[4pt]
+Batas BCM ($I_{L,\min}=0$) $L_{\min}$ &
+$\dfrac{(1 - D)R}{2 f_s}$ &
+$\dfrac{D(1 - D)^2 R}{2 f_s}$ &
+$\dfrac{(1 - D)^2 R}{2 f_s}$ \\
+\addlinespace[4pt]
+Batas umum $L_{\min,\alpha}$ ($I_{L,\min}\ge\alpha I_L$) &
+$\dfrac{(1 - D)R}{2(1 - \alpha)f_s}$ &
+$\dfrac{D(1 - D)^2 R}{2(1 - \alpha)f_s}$ &
+$\dfrac{(1 - D)^2 R}{2(1 - \alpha)f_s}$ \\
+\addlinespace[4pt]
+Riak tegangan kapasitif $\dfrac{\Delta v_O}{|V_O|}$ &
+$\dfrac{1 - D}{8 L C f_s^2}$ &
+$\dfrac{D}{R C f_s}$ &
+$\dfrac{D}{R C f_s}$ \\
+\addlinespace[4pt]
+Kapasitansi minimum $C_{\min}$ &
+$\dfrac{1 - D}{8 L\,(\Delta v_O / V_O)\,f_s^2}$ &
+$\dfrac{D}{R\,(\Delta v_O / V_O)\,f_s}$ &
+$\dfrac{D}{R\,(\Delta v_O / |V_O|)\,f_s}$ \\
+\addlinespace[4pt]
+Titik \textit{worst-case} $L_{\min}$ terhadap $D$ &
+$D_{\min}$ (monoton turun) &
+$D^* = \frac{1}{3}$ (cek $D_{\min}, \frac{1}{3}, D_{\max}$) &
+$D_{\min}$ (monoton turun) \\
+\addlinespace[4pt]
+Titik \textit{worst-case} $C_{\min}$ terhadap $D$ &
+$D_{\min}$ (monoton turun) &
+$D_{\max}$ (monoton naik) &
+$D_{\max}$ (monoton naik) \\
+\addlinespace[4pt]
+Arus efektif kapasitor $I_{C,\text{rms}}$ &
+$\dfrac{\Delta i_L}{2\sqrt{3}}$ &
+$\approx I_O\sqrt{\dfrac{D}{1 - D}}$ &
+$\approx I_O\sqrt{\dfrac{D}{1 - D}}$ \\
+\addlinespace[4pt]
+Parameter batas DCM $K_{\text{crit}}(D)$ &
+$1 - D$ &
+$D(1 - D)^2$ &
+$(1 - D)^2$ \\
+\addlinespace[4pt]
+Rasio tegangan DCM ($K < K_{\text{crit}}$) &
+$\dfrac{2}{1 + \sqrt{1 + 4K/D^2}}$ &
+$\dfrac{1 + \sqrt{1 + 4D^2/K}}{2}$ &
+$-\dfrac{D}{\sqrt{K}}$ \\
+\addlinespace[4pt]
+Rugi parasitik utama ($V_D=0$) &
+$V_O = D V_S - I_O(D R_{\text{on}} + r_L)$ &
+$\dfrac{V_O}{V_S} = \dfrac{1}{1-D}\cdot\dfrac{1}{1 + \frac{r_L + D R_{\text{on}}}{(1-D)^2 R}}$ &
+$\dfrac{V_O}{V_S} = \dfrac{-D}{1-D}\cdot\dfrac{1}{1 + \frac{r_L + D R_{\text{on}}}{(1-D)^2 R}}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

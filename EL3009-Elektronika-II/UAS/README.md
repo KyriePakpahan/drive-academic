@@ -1,48 +1,54 @@
-# EL3009 Elektronika II · Paket Persiapan UAS (ITB · Edisi v5 Sedra-Faithful Visual *Zero-to-Hero*)
+# EL3009 Elektronika II · Paket Persiapan UAS (ITB · Edisi v6, LaTeX Gaya Buku Sedra)
 
-Repositori terstruktur untuk persiapan **Ujian Akhir Semester (Ujian 2) EL3009 Elektronika II**, Teknik Elektro ITB. Seluruh **12 dokumen (226 halaman, 58.356 kata, 0 halaman kosong)** difokuskan **100% pada 5 topik resmi kisi-kisi pekan 9 sampai 15** (*DC-DC Converter*, *Building Block IC*, *Differential Amplifier*, *Multistage Amplifier*, dan *Operational Amplifier* CMOS/$\mu\text{A}741$) dengan penyelarasan ketat terhadap buku acuan utama **Adel S. Sedra & Kenneth C. Smith, *Microelectronic Circuits* Ed. 7/8**, didukung **Behzad Razavi** serta **Daniel W. Hart (*Power Electronics*)**.
+Repositori terstruktur untuk persiapan **Ujian Akhir Semester (Ujian 2) EL3009 Elektronika II**, Teknik Elektro ITB. Seluruh **12 dokumen (227 halaman, 108.691 kata, 230 skematik vektor CircuiTikZ, 36 grafik vektor pgfplots)** disusun dengan LaTeX native dan difokuskan pada 5 topik kisi-kisi pekan 9 sampai 15: *DC-DC Converter*, *Building Block IC*, *Differential Amplifier*, *Multistage Amplifier*, dan *Operational Amplifier* CMOS. Acuan utama adalah **Adel S. Sedra & Kenneth C. Smith, *Microelectronic Circuits* Ed. 7/8**, dengan **Daniel W. Hart (*Power Electronics*)** untuk Topik 1.
 
-**Pembaruan Besar Edisi v5 (Penyelarasan Penuh *Multistage* & Miller dengan Buku Sedra & Smith):**
-- **Penyelarasan 100% `Modul 04` dengan Sedra `1.5.2`, `8.7`, & `9.6` (~75% Fokus Mendalam MOSFET/CMOS + ~25% Pembanding BJT `9.6.2`):** Membahas tuntas kaskade & *interstage loading* (`1.5.2`), *IC Source Follower* dengan penyerapan *Body Effect* $g_{mb}v_{bs} \to 1/g_{mb}$ sehingga $A_v \leq \frac{1}{1+\chi}$ (`8.7.1`, `Gambar 8.45`), pasangan komposit `CD-CS`, BiCMOS `CD-CE`, *Darlington*, & `CD-CG` (`8.7.2-8.7.3`, `Gambar 8.48c`), penguat 2-tahap CMOS input PMOS (`Gambar 9.40`) & komplemen input NMOS (`Gambar P9.114`) beserta penurunan syarat bebas *systematic offset* $\frac{(W/L)_6}{(W/L)_4} = 2\frac{(W/L)_7}{(W/L)_5}$ (`Pers. 9.172`), penguat CMOS 2/3-tahap berpenyangga *Source Follower* untuk menggeser level DC ke $0\text{ V}$ dan menggerakkan beban kecil $R_L$ (`Ujian 2018 #1` & `Sedra P9.128`), serta pembanding 4-tahap BJT `Sedra 9.6.2` (*level shifter* PNP $Q_7$, pantulan $(\beta+1)$, & rantai 7 faktor transmisi arus `Gambar 9.47`).
-- **Integrasi Utuh Kompensasi Frekuensi Miller `Sedra 13.1.5` ke `Modul 05` (Topik 5 Op-Amp):** Menyertakan rumus eksplisit kapasitansi *node* dalam kapasitansi internal MOSFET ($C_1 = C_{gd2}+C_{db2}+C_{gd4}+C_{db4}+C_{gs6}$ dan $C_2 = C_{db6}+C_{db7}+C_{gd7}+C_L$, `Pers. 13.25-13.26`), penurunan KCL Node A & Node B, *pole splitting*, RHP *zero*, dan 3 strategi *resistor nulling* $R_z$.
-- **Sinkronisasi Penuh `Bank Soal 04`, `Simulasi Soal 4`, & `Cheat Sheet`:** `Bank Soal 04` mengelompokkan `Ujian 2018 #1` (`hal. 120`) & `Ujian 2018 #4A` (dikoreksi ke tabel pindaian asli `hal. 123`) pada Topik 4 *Multistage* serta menggeser soal KCL Miller ke Topik 5; `Simulasi Soal 4` diganti menjadi soal sintesis **Penguat Bertingkat CMOS 3-Tahap Berkopling Langsung** menggerakkan $R_L = 2{,}0\text{ k}\Omega$; dan `Cheat Sheet` Bagian A tetap **tepat 2 halaman A4 bolak-balik**.
-- **82 Aset Visual 300 DPI (147 Media Tersemat) + 9.551 Persamaan Native WordCraft (`--strict` PASS):** 73 skematik LaTeX CircuiTikZ dan 9 grafik fisika Matplotlib 300 DPI; seluruh **9.551 persamaan** disusun native via `wordcraft-cli v0.18.1` dengan **0 halaman kosong**.
+**Ciri Edisi v6:**
+- Satu rantai alat: LaTeX (`pdflatex`, `newtx` 10,5 pt, `babel-indonesian`, `microtype`, `circuitikz`, `pgfplots`, `tcolorbox`), menghasilkan PDF vektor penuh rata kiri-kanan dengan indentasi dan spasi seragam.
+- Bahasa Indonesian akademik (EYD V) bergaya paragraf buku Sedra, tanpa slogan gaya tutor.
+- Penurunan tanpa celah: setiap langkah DC, sinyal kecil, dan aljabar yang biasanya dilewati buku acuan ditulis lengkap.
+- Bank soal dan simulasi dipisah menjadi **Bagian I** (lembar soal bersih) dan **Bagian II** (pembahasan mandiri dengan rangkaian DC dan sinyal kecil bertahap).
+- *Cheat Sheet* tepat 3 halaman (Bagian A = 2 halaman A4 bolak-balik, Bagian B = halaman 3).
 
 ---
 
-## Peta Urutan Belajar (*Study Roadmap*)
+## Tahap 1: Materi (`01-materi-uas/`)
 
-Ikuti 3 tahap di bawah ini secara berurutan agar tidak ada celah pemahaman saat menghadapi Ujian 2 tutup buku (hanya kalkulator saintifik, durasi 150 menit):
+| Urutan | Cakupan | Hal. / Kata | PDF |
+|:---:|:---|:---:|:---:|
+| 0 | Prasyarat: model MOSFET, sumber uji $(v_x, i_x)$, hukum konverter daya | 18 · 9.437 | [Modul 00](01-materi-uas/Modul-00_Prasyarat-Fondasi_Model-MOSFET-dan-Konverter-Daya.pdf) |
+| 1 | Topik 1 · DC-DC Converter (*buck*, *boost*, *buck-boost*, non-ideal, DCM) | 23 · 10.872 | [Modul 01](01-materi-uas/Modul-01_Topik-1_DC-DC-Converter_Buck-Boost-dan-Buck-Boost.pdf) |
+| 2 | Topik 2 · Building Block IC (*current mirror*, *steering*, *cascode*) | 18 · 8.951 | [Modul 02](01-materi-uas/Modul-02_Topik-2_Building-Block-IC_Current-Mirror-Steering-dan-Cascode.pdf) |
+| 3 | Topik 3 · Differential Amplifier (beban resistor dan aktif) | 21 · 10.657 | [Modul 03](01-materi-uas/Modul-03_Topik-3_Differential-Amplifier_Beban-Resistor-dan-Aktif.pdf) |
+| 4 | Topik 4 · Multistage Amplifier (Sedra 1.5.2, 8.7, 9.6) | 22 · 10.193 | [Modul 04](01-materi-uas/Modul-04_Topik-4_Multistage-Amplifier_Interstage-Loading-dan-Kompensasi.pdf) |
+| 5 | Topik 5 · Op-Amp CMOS (*two-stage*, Miller 13.1.5, *folded cascode*) | 21 · 10.908 | [Modul 05](01-materi-uas/Modul-05_Topik-5_Operational-Amplifier-CMOS_Two-Stage-dan-Folded-Cascode.pdf) |
 
-### Tahap 1: Kuasai Buku Teks Naratif Visual *Zero-to-Hero* (`01-materi-uas/`)
+## Tahap 2: Bank Soal (`02-bank-soal-dan-pembahasan/`)
 
-| Urutan | Cakupan Kisi-Kisi Ujian 2 (Pekan 9 sampai 15) | Hal. / Kata / Pers. WC | Dokumen `.docx` | Versi `.pdf` |
-|---:|---|---:|---|---|
-| 0 | Prasyarat Fondasi: Alur 4-Langkah DC->AC->KCL, Bukti Visual Hybrid-$\pi$ vs Model-T, Sumber Uji $(v_x, i_x)$, MOSFET + BJT Paralel, & Hukum Konverter Daya | 23 hal · 7.196 kata · 851 eq | [Modul 00 (.docx)](01-materi-uas/Modul-00_Prasyarat-Fondasi_Model-MOSFET-dan-Konverter-Daya.docx) | [PDF](01-materi-uas/Modul-00_Prasyarat-Fondasi_Model-MOSFET-dan-Konverter-Daya.pdf) |
-| 1 | Topik 1 · DC-DC Converter (*Buck*, *Boost*, *Buck-Boost*, Rangkaian ON/OFF Non-Ideal $R_{\text{sw}}/r_L$/ESR, *Synchronous*, 3 Fase DCM, *Worst-Case* $D^* = 1/3$, GaN) | 23 hal · 5.741 kata · 873 eq | [Modul 01 (.docx)](01-materi-uas/Modul-01_Topik-1_DC-DC-Converter_Buck-Boost-dan-Buck-Boost.docx) | [PDF](01-materi-uas/Modul-01_Topik-1_DC-DC-Converter_Buck-Boost-dan-Buck-Boost.pdf) |
-| 2 | Topik 2 · Building Block IC (Uji $(v_x, i_x)$ Degenerasi $R_S$, *Cascode*/*Wide-Swing*, *Wilson* & *Widlar*, Peta DC *Current Steering*, CG Beban Aktif $2/g_m$ + *Body Effect*, *Telescopic*, *Darlington*) | 21 hal · 5.519 kata · 817 eq | [Modul 02 (.docx)](01-materi-uas/Modul-02_Topik-2_Building-Block-IC_Current-Mirror-Steering-dan-Cascode.docx) | [PDF](01-materi-uas/Modul-02_Topik-2_Building-Block-IC_Current-Mirror-Steering-dan-Cascode.pdf) |
-| 3 | Topik 3 · Differential Amplifier (Peta DC ICMR, Bukti *Virtual Ground* $\pi$, Belah $2R_{SS}$ Model-T & *Mismatch*, Belah Jembatan BJT $R_e/2$ & $R_L/2$, Cermin Aktif + *Doublet*, Pelacakan Arus OTA 3 Cermin) | 19 hal · 5.077 kata · 722 eq | [Modul 03 (.docx)](01-materi-uas/Modul-03_Topik-3_Differential-Amplifier_Beban-Resistor-dan-Aktif.docx) | [PDF](01-materi-uas/Modul-03_Topik-3_Differential-Amplifier_Beban-Resistor-dan-Aktif.pdf) |
-| 4 | Topik 4 · Multistage Amplifier `Sedra 1.5.2, 8.7, & 9.6` (*Interstage Loading*, *IC Source Follower + Body*, `CD-CS`/`CD-CG`/BiCMOS, 2-Tahap CMOS Input PMOS/NMOS & `Pers. 9.172`, Penyangga SF ke $R_L$, & 4-Tahap BJT `9.6.2`) | 20 hal · 5.713 kata · 759 eq | [Modul 04 (.docx)](01-materi-uas/Modul-04_Topik-4_Multistage-Amplifier_Interstage-Loading-dan-Kompensasi.docx) | [PDF](01-materi-uas/Modul-04_Topik-4_Multistage-Amplifier_Interstage-Loading-dan-Kompensasi.pdf) |
-| 5 | Topik 5 · Operational Amplifier CMOS & $\mu\text{A}741$ (*Two-Stage*, Kompensasi Miller `Sedra 13.1.5` $C_1, C_2$ & $R_z$ Penuh, KCL Lipatan & Uji $R_{o4}\parallel R_{o6}$ *Folded-Cascode*, PSRR, *Slew Rate*, & $\mu\text{A}741$) | 22 hal · 6.065 kata · 1.064 eq | [Modul 05 (.docx)](01-materi-uas/Modul-05_Topik-5_Operational-Amplifier-CMOS_Two-Stage-dan-Folded-Cascode.docx) | [PDF](01-materi-uas/Modul-05_Topik-5_Operational-Amplifier-CMOS_Two-Stage-dan-Folded-Cascode.pdf) |
+| Bundel | Cakupan | Hal. / Kata | PDF |
+|:---:|:---|:---:|:---:|
+| 01 | UAS 2024 dan Ujian 2 2025 | 19 · 7.831 | [Bank Soal 01](02-bank-soal-dan-pembahasan/Bank-Soal-01_UAS-EL3009_2024-dan-2025_Fokus-Kisi-Kisi.pdf) |
+| 02 | UAS 2021, UTS 2022, HME 2022 *buck-boost* | 15 · 6.988 | [Bank Soal 02](02-bank-soal-dan-pembahasan/Bank-Soal-02_Arsip-Kisi-Kisi_UAS-2021_UTS-2022_dan_HME-Buck-Boost.pdf) |
+| 03 | Kurasi PR pekan 9 sampai 15 dan Kuis 4 | 28 · 12.072 | [Bank Soal 03](02-bank-soal-dan-pembahasan/Bank-Soal-03_Kurasi-PR-Pekan-9-15_dan_Kuis-4-EL3009.pdf) |
+| 04 | Bundel Elektroteknik 2018 (5 topik) | 23 · 10.250 | [Bank Soal 04](02-bank-soal-dan-pembahasan/Bank-Soal-04_Bundel-Elektroteknik-2018_Fokus-5-Topik-UAS.pdf) |
 
-### Tahap 2: Latihan Mandiri Menggunakan Bank Soal 6 Lapis Visual *Zero-to-Hero* (`02-bank-soal-dan-pembahasan/`)
+## Tahap 3: Ringkasan dan Latihan (`03-latihan-dan-ringkasan/`)
 
-Setiap dokumen dipisahkan tegas dengan jeda halaman antara **Bagian I (Naskah Soal Bersih monokrom tanpa bocoran rumus)** dan **Bagian II (Pembahasan *Standalone* 6 Lapis Visual *Zero-to-Hero*: Rangkaian DC/ON-OFF -> Aturan AC -> Model $\pi$/T -> Penurunan KCL/KVL -> Substitusi SymPy + Kotak Audit Koreksi)**.
+| Dokumen | Fokus | Hal. / Kata | PDF |
+|:---|:---|:---:|:---:|
+| *Cheat Sheet* & Strategi Ujian 2 | Lembar rumus 2 halaman + strategi 150 menit | 3 · 3.399 | [PDF](03-latihan-dan-ringkasan/Cheat-Sheet_dan_Strategi-Ujian-2_EL3009.pdf) |
+| Simulasi Prediksi Ujian 2 | 5 soal sintesis 150 menit + pembahasan mandiri | 16 · 7.133 | [PDF](03-latihan-dan-ringkasan/Simulasi-Prediksi-Ujian-2_EL3009_2026-2027.pdf) |
 
-| Bundel | Cakupan Paket Soal (100% Kisi-Kisi UAS · 33/33 Soal Berdiagram Analisis) | Hal. / Kata / Pers. WC | Dokumen `.docx` | Versi `.pdf` |
-|---|---|---:|---|---|
-| **Bank Soal 01** | UAS Resmi 2024 (31 Des 2024, SPDT 2 posisi) & Ujian 2 2025 (8/8 soal lengkap diagram DC/AC/ON-OFF + 5 Kotak Audit Jawaban Mahasiswa) | 26 hal · 6.129 kata · 1.168 eq | [Bank Soal 01 (.docx)](02-bank-soal-dan-pembahasan/Bank-Soal-01_UAS-EL3009_2024-dan-2025_Fokus-Kisi-Kisi.docx) | [PDF](02-bank-soal-dan-pembahasan/Bank-Soal-01_UAS-EL3009_2024-dan-2025_Fokus-Kisi-Kisi.pdf) |
-| **Bank Soal 02** | Soal Kisi-Kisi Arsip 2021 sampai 2022: UAS 2021 (#1 sampai #3), UTS 2022 (#1 sampai #2), & HME 2022 (#4 *Buck-Boost*) · 6/6 soal berdiagram analisis | 15 hal · 3.459 kata · 680 eq | [Bank Soal 02 (.docx)](02-bank-soal-dan-pembahasan/Bank-Soal-02_Arsip-Kisi-Kisi_UAS-2021_UTS-2022_dan_HME-Buck-Boost.docx) | [PDF](02-bank-soal-dan-pembahasan/Bank-Soal-02_Arsip-Kisi-Kisi_UAS-2021_UTS-2022_dan_HME-Buck-Boost.pdf) |
-| **Bank Soal 03** | 13 Latihan Kurasi PR Pekan 9 sampai 15 (`PR-05` sampai `PR-12` 2024, `Kuis 4 2025`, `PR-06` sampai `PR-11` 2025, `PR-06` sampai `PR-08` 2026) · 13/13 soal berdiagram analisis + 10 Kotak Audit | 25 hal · 5.736 kata · 1.151 eq | [Bank Soal 03 (.docx)](02-bank-soal-dan-pembahasan/Bank-Soal-03_Kurasi-PR-Pekan-9-15_dan_Kuis-4-EL3009.docx) | [PDF](02-bank-soal-dan-pembahasan/Bank-Soal-03_Kurasi-PR-Pekan-9-15_dan_Kuis-4-EL3009.pdf) |
-| **Bank Soal 04** | Kurasi 6 Paket Soal Terbaik **Bundel Elektroteknik 2018/2019** (`hal. 54` sampai `123`, termasuk `Ujian 2018 #1` & `#4A` tabel asli `hal. 123` serta Miller `Soal 1c/3/4`) · 6/6 soal berdiagram analisis | 17 hal · 4.030 kata · 724 eq | [Bank Soal 04 (.docx)](02-bank-soal-dan-pembahasan/Bank-Soal-04_Bundel-Elektroteknik-2018_Fokus-5-Topik-UAS.docx) | [PDF](02-bank-soal-dan-pembahasan/Bank-Soal-04_Bundel-Elektroteknik-2018_Fokus-5-Topik-UAS.pdf) |
+---
 
-### Tahap 3: Pemantapan Tutup Buku & Simulasi Akhir (`03-latihan-dan-ringkasan/`)
+## Sumber LaTeX (`latex-src/`)
 
-| Dokumen | Fokus Utama | Hal. / Kata / Pers. WC | Dokumen `.docx` | Versi `.pdf` |
-|---|---|---:|---|---|
-| ***Cheat Sheet* & Strategi Ujian 2** | **Bagian A:** Lembar rumus inti siap cetak **tepat 2 halaman A4 bolak-balik** selaras Sedra & Smith (CMOS + BJT + DC-DC + Miller `13.1.5` + $\mu\text{A}741$); **Bagian B:** Manajemen waktu 150 menit, trik kalkulator, & **10 Jebakan Klasik UAS** | 3 hal · 1.101 kata · 266 eq | [*Cheat Sheet* (.docx)](03-latihan-dan-ringkasan/Cheat-Sheet_dan_Strategi-Ujian-2_EL3009.docx) | [PDF](03-latihan-dan-ringkasan/Cheat-Sheet_dan_Strategi-Ujian-2_EL3009.pdf) |
-| **Simulasi Prediksi Ujian 2 (2026/2027)** | 5 soal sintesis orisinal mode 150 menit bebas bocoran (termasuk Penguat Bertingkat CMOS 3-Tahap Berkopling Langsung) + pembahasan *standalone* 6 lapis visual & rubrik 100 poin | 12 hal · 2.590 kata · 476 eq | [Simulasi Ujian 2 (.docx)](03-latihan-dan-ringkasan/Simulasi-Prediksi-Ujian-2_EL3009_2026-2027.docx) | [PDF](03-latihan-dan-ringkasan/Simulasi-Prediksi-Ujian-2_EL3009_2026-2027.pdf) |
+Seluruh sumber `.tex` dan paket bersama (`common/el3009-sedra.sty`, `el3009-circuits.sty`, `el3009-cheat.sty`) ada di [`latex-src/`](latex-src/). Untuk membangun ulang dan menjalankan pemeriksaan gaya:
+
+```bash
+cd latex-src
+make all   # atau: python3 build_and_lint.py --all --strict
+```
 
 ### Arsip Mentah Sumber (`00-arsip-mentah/`)
 
-Seluruh berkas sumber asli 100% fokus kisi-kisi UAS (kisi-kisi pekan 9 sampai 15, 4 PDF soal UAS/UTS 2021 sampai 2025, 2 PDF HME 2022 Soal 4 *Buck-Boost*, 20 berkas PR 2024 sampai 2026 & Kuis 4 2025, serta **5 PDF rapi Bundel Elektroteknik 2018/2019** hasil deduplikasi & kompresi dari pindaian mentah 145,2 MB menjadi 7,04 MB) tersimpan terstruktur di [`00-arsip-mentah/`](00-arsip-mentah/README.md). Buku teks berhak cipta (Sedra & Smith, Hart) dan slide kuliah dosen tidak diunggah ke repositori publik ini.
+Berkas sumber asli (kisi-kisi, soal UAS/UTS 2021 sampai 2025, HME 2022, PR 2024 sampai 2026, Kuis 4 2025, dan Bundel Elektroteknik 2018/2019) tersimpan di [`00-arsip-mentah/`](00-arsip-mentah/README.md). Buku teks berhak cipta dan slide kuliah tidak diunggah ke repositori publik ini.

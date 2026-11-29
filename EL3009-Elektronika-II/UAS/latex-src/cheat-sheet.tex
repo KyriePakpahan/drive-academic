@@ -1,0 +1,522 @@
+\documentclass[a4paper,8pt]{article}
+\usepackage{el3009-cheat}
+\usepackage{el3009-circuits}
+
+\ctikzset{
+  tripoles/mos style/arrows,
+  tripoles/pmos style/nocircle,
+  transistors/arrow pos=end
+}
+
+\renewcommand{\arraystretch}{1.16}
+\setlength{\abovedisplayskip}{2.8pt}
+\setlength{\belowdisplayskip}{2.8pt}
+\setlength{\abovedisplayshortskip}{1.8pt}
+\setlength{\belowdisplayshortskip}{1.8pt}
+
+\begin{document}
+
+% ==============================================================================
+% HALAMAN 1: BAGIAN A (KARTU 1, 2, DAN 3)
+% ==============================================================================
+\begin{tcolorbox}[
+  enhanced,
+  colback=SedraTint,
+  colframe=SedraBlue,
+  boxrule=0.65pt,
+  arc=0mm,
+  left=2.5mm, right=2.5mm, top=1.4mm, bottom=1.4mm,
+  before skip=0pt, after skip=3pt
+]
+  {\sffamily\bfseries\fontsize{9.6}{11}\selectfont\color{SedraDarkBlue}
+  RINGKASAN RUMUS INTI DAN STRATEGI UJIAN 2 EL3009 ELEKTRONIKA II} \hfill
+  {\sffamily\bfseries\scriptsize\color{SedraBlue} EDISI v6 $\cdot$ TEKNIK ELEKTRO ITB}\\[1.5pt]
+  {\scriptsize\color{SedraSlate}
+  \textbf{Bagian A (Halaman 1--2):} Lembar Rumus Inti Siap Cetak 2 Halaman A4 Bolak-Balik (MOSFET, BJT, DC-DC, \textit{Building Block}, \textit{Diff Amp}, \textit{Multistage}, \textit{Op-Amp}) \ $\cdot$ \
+  \textbf{Bagian B (Halaman 3):} Strategi Pengerjaan 150 Menit, Daftar Periksa Audit, dan 10 Jebakan Klasik Ujian 2.}
+\end{tcolorbox}
+
+\noindent{\sffamily\bfseries\fontsize{8.6}{10}\selectfont\color{SedraDarkBlue}
+BAGIAN A: RINGKASAN RUMUS INTI (HALAMAN 1/2 --- FONDASI, KONVERTER DC-DC, DAN BLOK PEMBANGUN IC)}
+\vspace{1.5pt}
+
+\begin{multicols}{2}
+
+% ------------------------------------------------------------------------------
+% KARTU 1: FONDASI MOSFET & BJT PARALEL
+% ------------------------------------------------------------------------------
+\begin{cheatcard}{1. Fondasi MOSFET dan BJT Paralel (Sedra \& Smith Bab 5, 6, 7)}
+\footnotesize
+\textbf{Konvensi Polaritas dan Aturan DC:} Panah \textit{source} NMOS keluar ($V_D > V_S$, $I_D$ turun) dan PMOS masuk ($V_S > V_D$); tegangan \textit{overdrive} didefinisikan sebagai $V_{OV} = V_{GS} - V_{tn}$ (NMOS) atau $|V_{OV}| = V_{SG} - |V_{tp}|$ (PMOS). Pada BJT, panah emitor NPN keluar ($V_{BE} \approx 0{,}7\text{ V}$) dan PNP masuk ($V_{EB} \approx 0{,}7\text{ V}$), dengan $I_C = \alpha I_E = \beta I_B$ dan $\alpha = \beta / (\beta + 1)$.
+
+\vspace{2.5pt}
+\scriptsize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.42cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Besaran} & \textbf{MOSFET (NMOS / PMOS)} & \textbf{BJT Paralel (NPN / PNP)} \\
+\midrule
+Aktif / Saturasi &
+$V_{DS} \ge V_{OV}$, $V_D \ge V_G - V_{tn}$;\newline
+PMOS: $V_{SD} \ge |V_{OV}|$, $V_D \le V_G + |V_{tp}|$ &
+$V_{CE} \ge 0{,}2\text{ V}$ ($V_{BE,\text{on}} \approx 0{,}7\text{ V}$);\newline
+$I_C = I_S e^{V_{BE}/V_T}$, $V_T \approx 25\text{ mV}$ \\
+\addlinespace[2pt]
+Persamaan Arus &
+$I_D = \frac{1}{2}k'\left(\frac{W}{L}\right)V_{OV}^2\left(1 + \frac{V_{DS}}{V_A}\right)$ &
+$I_C = I_S e^{V_{BE}/V_T}\left(1 + \frac{V_{CE}}{V_A}\right)$ \\
+\addlinespace[2pt]
+$g_m, r_\pi, r_e$ &
+$g_m = \frac{2I_D}{|V_{OV}|} = \sqrt{2k'\frac{W}{L}I_D} = k'\frac{W}{L}|V_{OV}|$;\newline
+\textit{Body effect}: $g_{mb} = \chi g_m$ &
+$g_m = \frac{I_C}{V_T}$,\quad $r_\pi = \frac{\beta}{g_m}$,\quad $r_e = \frac{\alpha}{g_m} = \frac{V_T}{I_E}$ \\
+\addlinespace[2pt]
+$r_o, A_0$, Degenerasi &
+$r_o = \frac{|V_A'|L}{I_D}$,\quad $A_0 = g_m r_o = \frac{2|V_A|}{|V_{OV}|}$;\newline
+$R_o = r_o + R_S[1 + (g_m + g_{mb})r_o]$ &
+$r_o = \frac{V_A}{I_C}$,\quad $A_0 = \frac{V_A}{V_T}$;\newline
+$R_o = r_o + (R_E \pLl r_\pi)(1 + g_m r_o) \le \beta r_o$ \\
+\bottomrule
+\end{tabularx}
+\vspace{2.5pt}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Reduksi DC ke AC:} Catu daya tetap ($+V_{DD}, -V_{SS}$) dan tegangan bias konstan menjadi \textit{AC ground} ($\Delta V = 0$). Transistor sumber arus ber-\textit{gate} tetap memiliki $v_{gs} = 0 \implies g_m v_{gs} = 0$, sehingga menyusut bersih menjadi $r_o$ ke \textit{AC ground}.
+  \item \textbf{Pilihan Model:} Pakai \textit{hybrid-$\pi$} jika \textit{source}/emitor pada \textit{AC ground} dan pada uji sumber $(v_x, i_x)$; pakai \textit{model-T} ($1/g_m, r_e$) jika terdapat degenerasi $R_S/R_E$, \textit{common-gate}/\textit{base}, \textit{source follower} ($1/g_{mb}$), atau mode \textit{common-mode} $2R_{SS}$.
+\end{itemize}
+\end{cheatcard}
+
+% ------------------------------------------------------------------------------
+% KARTU 2: KONVERTER DC-DC BUCK, BOOST, BUCK-BOOST & DCM/NON-IDEAL
+% ------------------------------------------------------------------------------
+\begin{cheatcard}{2. Topik 1: Konverter DC-DC CCM, Non-Ideal, dan DCM (Hart Bab 6)}
+\footnotesize
+\textbf{Hukum Kekekalan \textit{Steady-State}:} (1) \textit{Volt-second balance}: $\langle v_L \rangle = \frac{1}{T}\int_0^T v_L(t)\,dt = 0$; (2) \textit{Charge balance}: $\langle i_C \rangle = \frac{1}{T}\int_0^T i_C(t)\,dt = 0$; (3) Konverter ideal: $P_S = P_O$, $I_O = V_O / R$. Bagi periode $T$ menjadi fase ON ($0 < t \le DT$) dan OFF ($DT < t \le T$).
+
+\vspace{2.5pt}
+\scriptsize
+\setlength{\tabcolsep}{2.0pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.38cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Besaran CCM} & \textbf{Buck ($0 < V_o < V_s$)} & \textbf{Boost ($V_o > V_s$)} & \textbf{Buck-Boost ($V_o < 0$)} \\
+\midrule
+$V_o / V_s$ &
+$V_o = D V_s$ &
+$V_o = \dfrac{V_s}{1 - D}$ &
+$V_o = -\dfrac{D}{1 - D}V_s$ \\
+\addlinespace[2pt]
+\textit{Duty Ratio} $D$ &
+$D = \dfrac{V_o}{V_s}$ &
+$D = 1 - \dfrac{V_s}{V_o}$ &
+$D = \dfrac{|V_o|}{V_s + |V_o|}$ \\
+\addlinespace[2pt]
+$I_L$ dan $\Delta i_L$ &
+$I_L = I_o = \dfrac{V_o}{R}$;\newline $\Delta i_L = \dfrac{V_o(1 - D)}{L f_s}$ &
+$I_L = \dfrac{I_o}{1 - D}$;\newline $\Delta i_L = \dfrac{V_s D}{L f_s}$ &
+$I_L = \dfrac{I_o}{1 - D}$;\newline $\Delta i_L = \dfrac{V_s D}{L f_s}$ \\
+\addlinespace[2pt]
+$L_{\min}$ ($I_{\min}=\alpha I_L$) &
+$\dfrac{(1 - D)R}{2(1 - \alpha)f_s}$ &
+$\dfrac{D(1 - D)^2 R}{2(1 - \alpha)f_s}$ &
+$\dfrac{(1 - D)^2 R}{2(1 - \alpha)f_s}$ \\
+\addlinespace[2pt]
+Kapasitansi $C_{\min}$ &
+$\dfrac{1 - D}{8L(\Delta V_o / V_o)f_s^2}$ &
+$\dfrac{D}{R(\Delta V_o / V_o)f_s}$ &
+$\dfrac{D}{R(\Delta V_o / |V_o|)f_s}$ \\
+\addlinespace[2pt]
+\textit{Worst-case} $L / C$ &
+$D_{\min}$ / $D_{\min}$ &
+\textbf{Uji $D^* = 1/3$} / $D_{\max}$ &
+$D_{\min}$ / $D_{\max}$ \\
+\bottomrule
+\end{tabularx}
+\vspace{2.5pt}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Arus RMS dan ESR Kapasitor:} $I_{L,\text{rms}} = \sqrt{I_L^2 + (\Delta i_L)^2 / 12}$, $I_{L,\max/\min} = I_L \pm \Delta i_L / 2$; $I_{C,\text{rms,Buck}} = \frac{\Delta i_L}{2\sqrt{3}}$, $I_{C,\text{rms,Boost/BB}} \approx I_o\sqrt{\frac{D}{1-D}}$. Riak ESR: $\Delta v_{\text{ESR,Buck}} = r_C \Delta i_L$, sedangkan pada \textit{Boost}/\textit{Buck-Boost} lonjakan langkah arus kapasitor memberi $\Delta v_{\text{ESR}} = r_C I_{L,\max}$.
+  \item \textbf{Efek Non-Ideal ($r_L, R_{\text{on}}, V_D$):} Untuk \textit{Buck}: $V_o = D V_s - I_o(r_L + D R_{\text{on}}) - (1-D)V_D$ (\textit{Synchronous Buck}: $V_o = D V_s - I_o[D R_{\text{on},1} + (1-D)R_{\text{on},2} + r_L]$). Untuk \textit{Boost} ($V_D \approx 0$):
+  \[
+    \frac{V_o}{V_s} = \frac{1}{1 - D}\cdot\frac{1}{1 + \dfrac{r_L + D R_{\text{on}}}{(1 - D)^2 R}}, \qquad D_{\text{peak}} = 1 - \sqrt{\frac{r_L}{R}}\;\;(R_{\text{on}} \approx 0).
+  \]
+  \item \textbf{Mode DCM ($K = 2Lf_s / R < K_{\text{crit}}$):} $K_{\text{crit,Buck}} = 1 - D$, $K_{\text{crit,Boost}} = D(1 - D)^2$, $K_{\text{crit,BB}} = (1 - D)^2$. Rasio konversi tegangan DCM ($M = V_o / V_s$):
+  \[
+    M_{\text{Buck}} = \frac{2}{1 + \sqrt{1 + \frac{4K}{D^2}}}, \quad
+    M_{\text{Boost}} = \frac{1 + \sqrt{1 + \frac{4D^2}{K}}}{2}, \quad
+    M_{\text{BB}} = -\frac{D}{\sqrt{K}}.
+  \]
+\end{itemize}
+\end{cheatcard}
+
+\columnbreak
+
+% ------------------------------------------------------------------------------
+% KARTU 3: BUILDING BLOCK IC ANALOG (CERMIN ARUS, STEERING, CG, CASCODE)
+% ------------------------------------------------------------------------------
+\begin{cheatcard}{3. Topik 2: Blok Pembangun IC: Cermin Arus, \textit{Steering}, CG, dan \textit{Cascode} (Sedra Bab 8)}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Cermin Arus CMOS (rasio cermin $m = (W/L)_2 / (W/L)_1$):}
+  \begin{itemize}
+    \item \textit{Basic Mirror:} $I_O / I_{\text{REF}} = m\left(1 + \frac{V_O - V_{GS1}}{V_{A2}}\right)$, $R_o = r_{o2}$, $V_{O,\min} = V_{OV2}$.
+    \item \textit{Cascode Standar} (dua diode bertumpuk $Q_1, Q_4$): $V_{G3} = 2V_{tn} + 2V_{OV}$, $V_{DS2} = V_{DS1}$, $R_o = r_{o3} + r_{o2}[1 + (g_{m3} + g_{mb3})r_{o3}] \approx g_{m3} r_{o3} r_{o2}$, dan \textbf{$V_{O,\min} = V_{tn} + 2V_{OV}$}.
+    \item \textit{Wide-Swing Cascode:} Putus diode atas; beri bias $V_{\text{BIAS}} = V_{tn} + 2V_{OV}$ agar $V_{D2} = V_{OV2}$, sehingga $R_o \approx g_{m3} r_{o3} r_{o2}$ tetap terjaga dengan \textbf{$V_{O,\min} = 2V_{OV}$}.
+    \item \textit{Wilson MOS Mirror:} $R_o \approx g_{m3} r_{o3} r_{o2}$ dan $V_{O,\min} = V_{tn} + 2V_{OV}$.
+  \end{itemize}
+  \item \textbf{Cermin Arus BJT (NPN, tanpa $V_A$):}
+  \begin{itemize}
+    \item \textit{Basic Mirror:} $\dfrac{I_O}{I_{\text{REF}}} = \dfrac{1}{1 + 2/\beta}$, $R_o = r_{o2}$, $V_{O,\min} = V_{CE,\text{sat}}$.
+    \item \textit{Base-Current Compensated:} $\dfrac{I_O}{I_{\text{REF}}} = \dfrac{1}{1 + 2/[\beta(\beta+1)]} \approx \dfrac{1}{1 + 2/\beta^2}$.
+    \item \textit{Wilson BJT Mirror:} $\dfrac{I_O}{I_{\text{REF}}} = \dfrac{1}{1 + 2/[\beta(\beta+2)]} \approx \dfrac{1}{1 + 2/\beta^2}$, $R_o \approx \dfrac{1}{2}\beta r_{o3}$, $V_{O,\min} = V_{BE} + V_{CE,\text{sat}}$.
+    \item \textit{Widlar Current Source:} $I_O R_E = V_T \ln(I_{\text{REF}} / I_O)$, $R_o = r_{o2}[1 + g_{m2}(R_E \pLl r_{\pi 2})]$.
+  \end{itemize}
+  \item \textbf{\textit{Current Steering}, \textit{Basic Gain Cell}, \textit{Common-Gate}, dan \textit{Cascode}:}
+  \begin{itemize}
+    \item \textit{Current Steering:} Periksa simpul ujung bawah resistor referensi $R$ (\textit{ground} $0\text{ V}$ vs $-V_{SS}$) sebelum menghitung $I_{\text{REF}} = (V_X - V_{\text{bawah}}) / R$; tentukan $|V_{OV}|_{\max}$ dari batas saturasi cabang beban ($V_{SD} \ge |V_{OV}|$ untuk PMOS, $V_{DS} \ge V_{OV}$ untuk NMOS).
+    \item \textit{Basic Gain Cell} (CS beban aktif): $A_v = -g_{m1}(r_{o1} \pLl r_{o2}) \implies |A_v| = \frac{2(V_{An} \pLl |V_{Ap}|)}{|V_{OV1}|}$ (bila $V_{An}=|V_{Ap}|$: $|A_v| = \frac{V_A}{|V_{OV1}|}$), $v_O \in [V_{OV1},\; V_{DD} - |V_{OV2}|]$.
+    \item \textit{Common-Gate} (CG) beban $R_L$: $A_v \approx +(g_{m1} + g_{mb1})(r_{o1} \pLl R_L)$, dan
+    \[
+      R_{\text{in}} = \frac{r_{o1} + R_L}{1 + (g_{m1} + g_{mb1})r_{o1}} \approx \frac{1}{g_m+g_{mb}} + \frac{R_L}{(g_m+g_{mb})r_{o1}} \xrightarrow{R_L=r_{o1}} \frac{2}{g_m+g_{mb}}.
+    \]
+    \item \textit{Telescopic Cascode}: $R_{on} \approx (g_{m2}+g_{mb2})r_{o2}r_{o1}$, $R_{op} \approx (g_{m3}+g_{mb3})r_{o3}r_{o4}$, $A_v = -g_{m1}(R_{on} \pLl R_{op}) \approx -\frac{1}{2}(g_m r_o)^2$; batas \textit{cascode} BJT: $R_{o,\text{BJT}} \approx g_{m2}r_{o2}(r_{o1}\pLl r_{\pi 2}) \le \beta_2 r_{o2}$.
+  \end{itemize}
+\end{itemize}
+
+\vspace{3pt}
+\begin{center}
+\begin{circuitikz}[scale=0.62, transform shape]
+  % Standard Cascode Mirror at x=0 and x=2.5
+  \draw (0.0, 3.6) to[isource, l_=$I_{\text{REF}}$] (0.0, 2.75) coordinate (D4s) -- (0.0, 2.55) node[nmos, xscale=-1, anchor=D] (Q4s) {};
+  \node[left=2pt, sedra label] at (Q4s.center) {$Q_4$};
+  \draw (Q4s.S) -- (0.0, 1.45) coordinate (D1s) -- (0.0, 1.25) node[nmos, xscale=-1, anchor=D] (Q1s) {};
+  \node[left=2pt, sedra label] at (Q1s.center) {$Q_1$};
+  \draw (2.5, 3.6) node[term dot]{} node[above=1pt, sedra label]{$V_O$} -- (2.5, 2.55) node[nmos, anchor=D] (Q3s) {};
+  \node[right=2pt, sedra label] at (Q3s.center) {$Q_3$};
+  \draw (Q3s.S) -- (2.5, 1.45) coordinate (D2s) -- (2.5, 1.25) node[nmos, anchor=D] (Q2s) {};
+  \node[right=2pt, sedra label] at (Q2s.center) {$Q_2$};
+  \draw (Q4s.G) -- (Q3s.G);
+  \draw (D4s) node[node dot]{} -| ($(Q4s.G)!0.22!(Q3s.G)$) node[node dot]{};
+  \draw (Q1s.G) -- (Q2s.G);
+  \draw (D1s) node[node dot]{} -| ($(Q1s.G)!0.22!(Q2s.G)$) node[node dot]{};
+  \node[right=2pt, dc label] at (D2s) {$V_{tn}{+}V_{OV}$};
+  \draw (Q1s.S) -- (0.0, 0.0) -- (2.5, 0.0) -- (Q2s.S);
+  \draw (1.25, 0.0) node[ground]{};
+  \node[below=2pt, dc label] at (1.25, -0.5) {(a) Standar: $V_{O,\min}{=}V_{tn}{+}2V_{OV}$};
+
+  % Wide-Swing Cascode Mirror at x=6.0 and x=9.2
+  \draw (6.0, 3.6) to[isource, l_=$I_{\text{REF}}$] (6.0, 1.55) coordinate (D1w) -- (6.0, 1.25) node[nmos, xscale=-1, anchor=D] (Q1w) {};
+  \node[left=2pt, sedra label] at (Q1w.center) {$Q_1$};
+  \draw (9.2, 3.6) node[term dot]{} node[above=1pt, sedra label]{$V_O$} -- (9.2, 2.55) node[nmos, anchor=D] (Q3w) {};
+  \node[right=2pt, sedra label] at (Q3w.center) {$Q_3$};
+  \draw (Q3w.S) -- (9.2, 1.45) coordinate (D2w) -- (9.2, 1.25) node[nmos, anchor=D] (Q2w) {};
+  \node[right=2pt, sedra label] at (Q2w.center) {$Q_2$};
+  \draw (Q1w.G) -- (Q2w.G);
+  \draw (D1w) node[node dot]{} -| ($(Q1w.G)!0.22!(Q2w.G)$) node[node dot]{};
+  \draw (Q3w.G) -- (7.75, 2.55) node[term dot]{};
+  \node[above=4pt, dc label, align=center] at (7.4, 2.75) {$V_{\text{BIAS}}$\\$V_{tn}{+}2V_{OV}$};
+  \node[right=2pt, dc label] at (D2w) {$V_{OV}$};
+  \draw (Q1w.S) -- (6.0, 0.0) -- (9.2, 0.0) -- (Q2w.S);
+  \draw (7.6, 0.0) node[ground]{};
+  \node[below=2pt, dc label] at (7.6, -0.5) {(b) \textit{Wide-Swing}: $V_{O,\min}{=}2V_{OV}$};
+\end{circuitikz}
+\end{center}
+\end{cheatcard}
+
+\end{multicols}
+
+% ==============================================================================
+% HALAMAN 2: BAGIAN A LANJUTAN (KARTU 4, 5, DAN 6)
+% ==============================================================================
+\clearpage
+
+\begin{tcolorbox}[
+  enhanced,
+  colback=SedraTint,
+  colframe=SedraBlue,
+  boxrule=0.55pt,
+  arc=0mm,
+  left=2.5mm, right=2.5mm, top=1.1mm, bottom=1.1mm,
+  before skip=0pt, after skip=3pt
+]
+  {\sffamily\bfseries\fontsize{8.6}{10}\selectfont\color{SedraDarkBlue}
+  BAGIAN A (LANJUTAN): PENGUAT DIFERENSIAL, BERTINGKAT, DAN OP-AMP CMOS} \hfill
+  {\sffamily\bfseries\scriptsize\color{SedraBlue} HALAMAN 2 / 2 BAGIAN A}
+\end{tcolorbox}
+
+\begin{multicols}{2}
+
+% ------------------------------------------------------------------------------
+% KARTU 4: DIFFERENTIAL AMPLIFIER (MOSFET, BJT, & BEBAN AKTIF)
+% ------------------------------------------------------------------------------
+\begin{cheatcard}{4. Topik 3: Penguat Diferensial MOSFET, BJT, dan Beban Aktif (Sedra Bab 9)}
+\scriptsize
+\begin{itemize}
+  \item \textbf{Pasangan Diferensial MOS Beban Resistor $R_D$:}
+  \begin{itemize}
+    \item Titik kerja DC: $I_{D1} = I_{D2} = I/2$, $V_D = V_{DD} - (I/2)R_D$. Pada sinyal besar, pengalihan penuh arus ekor terjadi di $|v_{id}|_{\max} = \sqrt{2}\,V_{OV}$.
+    \item Sinyal kecil diferensial (\textit{virtual ground} $v_s = 0$): $A_{d,\text{diff}} = g_m(R_D \pLl r_o)$, $A_{d,\text{se}} = \frac{1}{2}A_{d,\text{diff}}$. Bila terpasang resistor jembatan $R_s$ di antara $S_1$--$S_2$: $A_{d,\text{diff}} = \frac{g_m R_D}{1 + g_m R_s / 2}$ (abaikan $r_o$).
+    \item Rentang ICMR (masukan NMOS): $-V_{SS} + V_{CS,\min} + V_{OV} + V_{tn} \le V_{CM} \le V_{DD} - \frac{I}{2}R_D + V_{tn}$.
+    \item \textit{Common-Mode} dan \textit{Mismatch}: Pembelahan simetri mengganti ekor $R_{SS}$ dengan dua cabang $2R_{SS}$, sehingga $A_{cm,\text{se}} = \frac{-g_m R_D}{1 + 2g_m R_{SS}} \approx \frac{-R_D}{(1/g_m) + 2R_{SS}}$. Selisih beban $\Delta R_D$ memicu bocor diferensial $A_{cm,\text{diff}} = -\frac{\Delta R_D}{2R_{SS}}$ dan $\text{CMRR} = \frac{2g_m R_{SS}}{\Delta R_D / R_D}$.
+    \item Tegangan \textit{offset} RMS: $V_{OS,\text{rms}} = \sqrt{\left(\frac{V_{OV}}{2}\frac{\Delta R_D}{R_D}\right)^2 + \left(\frac{V_{OV}}{2}\frac{\Delta(W/L)}{W/L}\right)^2 + \Delta V_t^2}$.
+  \end{itemize}
+  \item \textbf{Pasangan Diferensial BJT Paralel:}
+  \begin{itemize}
+    \item Sinyal besar: $i_{C1} - i_{C2} = \alpha I \tanh\!\left(\frac{v_{id}}{2V_T}\right)$ (linear saat $|v_{id}| \ll 2V_T \approx 50\text{ mV}$).
+    \item Jembatan emitor $R_e$ dan beban kolektor $R_L$: titik tengah jembatan menjadi \textit{virtual ground}, sehingga $R_{C,\text{eff}} = R_C \pLl (R_L / 2)$, $A_d = \frac{\alpha R_{C,\text{eff}}}{r_e + R_e / 2}$, dan \textbf{$R_{id} = 2(\beta + 1)(r_e + R_e / 2)$}. Mode CM: $A_{cm,\text{se}} \approx -\frac{\alpha R_C}{2R_{EE}}$, $R_{icm} \approx \beta R_{EE}$.
+    \item \textit{Offset} dan bias: $V_{OS,\text{BJT,rms}} = V_T\sqrt{(\Delta R_C/R_C)^2 + (\Delta I_S/I_S)^2}$; $I_B \approx \frac{I}{2\beta}$, $I_{OS} \approx I_B \frac{\Delta \beta}{\beta}$.
+  \end{itemize}
+  \item \textbf{Pasangan Diferensial Berbeban Aktif:}
+  \begin{itemize}
+    \item \textit{Beban Sumber Arus Statis} (input PMOS $Q_{1,2}$, beban NMOS $Q_{3,4}$, ekor $Q_5$): gerbang $Q_{3,4}$ tetap ($v_{gs3,4} = 0 \to r_{o3}$), sehingga $A_{d,\text{diff}} = g_{m1}(r_{o1} \pLl r_{o3})$, $A_{d,\text{se}} = \frac{1}{2}A_{d,\text{diff}}$, $|A_{cm,\text{se}}| \approx \frac{r_{o3}}{1/g_{m1} + 2r_{o5}}$ (eksak: $\frac{g_{m1}r_{o1}r_{o3}}{r_{o1}+r_{o3}+2r_{o5}(1+g_{m1}r_{o1})}$), $V_{ICM} \in [-V_{SS} + V_{OV3} - |V_{tp}|,\; V_{DD} - |V_{OV5}| - |V_{tp}| - |V_{OV1}|]$.
+    \item \textit{Beban Cermin Arus Aktif} ($Q_3$ diode, keluaran \textit{single-ended} di $D_4$): arus dijumlahkan penuh ($G_m = g_{m1}$), sehingga \textbf{$A_d = g_{m1}(r_{o2} \pLl r_{o4})$}, $|A_{cm}| = \frac{1}{2g_{m3}R_{SS}}$, $\text{CMRR} = |A_d|\cdot 2g_{m3}R_{SS}$; \textit{mirror doublet} (\S 10.7.2): $\omega_m = g_{m3}/C_m$, \textit{zero} LHP $2\omega_m$.
+  \end{itemize}
+\end{itemize}
+
+\vspace{2pt}
+\begin{center}
+\begin{circuitikz}[scale=0.56, transform shape]
+  % Symmetrical half-circuit BJT bridge split (Re/2 and RL/2)
+  \draw[sym axis] (0, -1.35) -- (0, 2.85) node[above=1pt, dc label]{$v=0$};
+  \draw (-2.05, 2.5) -- (2.05, 2.5);
+  \draw (-1.7, 2.5) to[R, l_=$R_C$] (-1.7, 1.55) coordinate (C1b);
+  \draw ( 1.7, 2.5) to[R, l=$R_C$] ( 1.7, 1.55) coordinate (C2b);
+  \draw (C1b) node[node dot]{} to[R, l=$\frac{R_L}{2}$] (0, 1.55) node[blue dot]{} to[R, l=$\frac{R_L}{2}$] (C2b) node[node dot]{};
+  \draw (C1b) -- (-1.7, 0.85) node[npn, anchor=C] (Qb1) {};
+  \node[right=2pt, sedra label] at (Qb1.center) {$Q_1$};
+  \draw (C2b) -- ( 1.7, 0.85) node[npn, xscale=-1, anchor=C] (Qb2) {};
+  \node[left=2pt, sedra label] at (Qb2.center) {$Q_2$};
+  \draw (Qb1.E) -- (-1.7, -0.45) coordinate (E1b);
+  \draw (Qb2.E) -- ( 1.7, -0.45) coordinate (E2b);
+  \draw (E1b) node[node dot]{} to[R, l_=$\frac{R_e}{2}$] (0, -0.45) node[blue dot]{} to[R, l_=$\frac{R_e}{2}$] (E2b) node[node dot]{};
+  \draw (Qb1.B) -- ++(-0.45, 0) node[term dot]{} node[left=1pt, dc label]{$+\frac{v_{id}}{2}$};
+  \draw (Qb2.B) -- ++( 0.45, 0) node[term dot]{} node[right=1pt, dc label]{$-\frac{v_{id}}{2}$};
+  \node[below=2pt, dc label] at (0, -1.45) {(a) Jembatan: $R_e/2, R_L/2$};
+
+  % Right: Common-Mode 2RSS split (shifted further right to avoid -vid/2 vs vicm collision)
+  \draw (5.4, 2.5) -- (9.0, 2.5);
+  \draw (5.75, 2.5) to[R, l_=$R_D$] (5.75, 1.55) -- (5.75, 1.0) node[nmos, anchor=D] (Qc1) {};
+  \draw (8.65, 2.5) to[R, l=$R_D{+}\Delta R$] (8.65, 1.55) -- (8.65, 1.0) node[nmos, xscale=-1, anchor=D] (Qc2) {};
+  \draw[sym axis] (7.2, -1.35) -- (7.2, 2.85);
+  \draw (Qc1.G) -- ++(-0.4, 0) node[term dot]{} node[left=1pt, dc label]{$v_{icm}$};
+  \draw (Qc2.G) -- ++( 0.4, 0) node[term dot]{} node[right=1pt, dc label]{$v_{icm}$};
+  \draw (Qc1.S) -- (5.75, -0.1) to[R, color=SedraBlue, l_=$\dc{2R_{SS}}$] (5.75, -1.2) node[ground]{};
+  \draw (Qc2.S) -- (8.65, -0.1) to[R, color=SedraBlue, l=$\dc{2R_{SS}}$] (8.65, -1.2) node[ground]{};
+  \node[below=2pt, dc label] at (7.2, -1.45) {(b) Pembelahan CM: $2R_{SS}$};
+\end{circuitikz}
+\end{center}
+\end{cheatcard}
+
+% ------------------------------------------------------------------------------
+% KARTU 5: MULTISTAGE AMPLIFIER
+% ------------------------------------------------------------------------------
+\begin{cheatcard}{5. Topik 4: Penguat Bertingkat dan Pasangan Komposit (Sedra \S 1.5.2, \S 8.7, \S 9.6)}
+\scriptsize
+\begin{itemize}
+  \item \textbf{Kaskade dan \textit{Interstage Loading} (\S 1.5.2):} Tiap tahap ke-$k$ dibebani $R_{L,k} = R_{o,k} \pLl R_{i,k+1}$:
+  \[
+    A_v = \left(\frac{R_{i1}}{R_{i1} + R_{\text{sig}}}\right) A_{vo1}\left(\frac{R_{i2}}{R_{i2} + R_{o1}}\right) \cdots A_{voN}\left(\frac{R_L}{R_L + R_{oN}}\right).
+  \]
+  Pada antarmuka gerbang MOSFET, $R_{i,k+1} = \infty$ (nol pembebanan antartahap, kecuali bila tahap berikut berupa CG atau tahap akhir berbeban $R_L$).
+  \item \textbf{\textit{IC MOS Source Follower} dengan \textit{Body Effect} (\S 8.7.1):} Pergeseran DC bernilai $V_O = V_I - V_{GS1}$. Substrat $B$ terikat ke $-V_{SS}$ (\textit{AC ground}) memberi $v_{bs1} = -v_o$, sehingga $g_{mb1}v_{bs1}$ terserap menjadi resistor $1/g_{mb1}$ ke \textit{AC ground}:
+  \[
+    R_L' = r_{o1} \pLl r_{o3} \pLl \frac{1}{g_{mb1}} \;\;(\pLl R_L), \quad A_v = \frac{R_L'}{R_L' + 1/g_{m1}} \le \frac{1}{1 + \chi}, \quad R_{\text{out}} = \frac{1}{g_{m1}} \pLl R_L'.
+  \]
+  Batas ayunan negatif penyangga Kelas A pada beban $R_L$: $v_{O,\min} = \max(-V_{SS} + V_{OV,\text{sink}},\; -I_{\text{sink}}R_L)$.
+  \item \textbf{Pasangan Komposit (\S 8.7.2--\S 8.7.3):}
+  \begin{itemize}
+    \item \texttt{CD--CG} (\textit{source-coupled}, ekor $2I$): $R_{\text{in}} = \infty$, bebas Miller, efek badan saling hapus pada $v_s = \frac{g_m}{2(g_m+g_{mb})}v_i \implies$ \textbf{$A_v = +\frac{1}{2}g_m R_D = +\frac{I R_D}{V_{OV}}$} (sefasa).
+    \item BiCMOS \texttt{CD--CE}: $R_{\text{in}} = \infty$, $A_v = -\left[\frac{r_{\pi 2}\pLl R_{o1}'}{(r_{\pi 2}\pLl R_{o1}') + 1/g_{m1}}\right]g_{m2}R_{L2}$; Darlington: $\beta_{\text{eff}} \approx \beta_1 \beta_2$.
+  \end{itemize}
+  \item \textbf{2-Tahap CMOS (\S 9.6.1) dan 4-Tahap BJT (\S 9.6.2):}
+  \begin{itemize}
+    \item Syarat bebas \textit{systematic DC offset} (\textbf{Sedra Pers.~9.172}, $V_{GS6}=V_{GS4}$ dan $I_{D6}=I_{D7}$):
+    \[
+      \frac{(W/L)_6}{(W/L)_4} = \frac{I_{D6}}{I_{D4}} = 2\,\frac{(W/L)_7}{(W/L)_5}, \qquad V_{OS,\text{sys}} = \frac{|\Delta I|}{g_{m1}(r_{o2}\pLl r_{o4})g_{m6}}.
+    \]
+    \item Penyangga penggeser level ($V_O = 0\text{ V}$): $V_{GS5} = V_{D4} \implies V_{OV5} = V_{D4} - V_{tn}$.
+    \item Kaskade BJT 4-tahap: hitung resistansi masukan mundur dengan hukum refleksi $R_i = (\beta + 1)(r_e + R_E)$ dan sisipkan \textit{level shifter} PNP.
+  \end{itemize}
+\end{itemize}
+
+\vspace{2pt}
+\begin{center}
+\begin{circuitikz}[scale=0.60, transform shape]
+  % Mini-schematic: IC Source Follower T-model with 1/gmb1 absorbed
+  \draw (0.0, 1.35) node[term dot]{} node[left=1pt, sedra label]{$v_i$} -- (1.0, 1.35) coordinate (Gi);
+  \draw (2.1, 2.45) node[ground, yscale=-1]{} to[cI, l_=$i_1$] (2.1, 1.35) coordinate (Xi);
+  \draw (Gi) -- (Xi); \node[node dot] at (Xi) {};
+  \draw (Xi) to[R, l_=$1/g_{m1}$] (2.1, 0.15) coordinate (Si);
+  \draw (Si) node[node dot]{} -- (3.7, 0.15) to[R, color=SedraBlue, l=\dc{$1/g_{mb1}$}] (3.7, -0.95) node[ground]{};
+  \draw (3.7, 0.15) node[blue dot]{} -- (5.3, 0.15) to[R, l=$r_{o1}\!\pLl\!r_{o3}$] (5.3, -0.95) node[ground]{};
+  \draw (5.3, 0.15) node[node dot]{} -- (6.7, 0.15) to[R, l=$R_L$] (6.7, -0.95) node[ground]{};
+  \draw (6.7, 0.15) node[node dot]{} -- (7.4, 0.15) node[term dot]{} node[right=1pt, sedra label]{$v_o$};
+  \node[below=2pt, dc label] at (4.0, -1.25) {Model-T \textit{IC Source Follower}: $g_{mb1}v_{bs1} \to 1/g_{mb1}$ paralel \textit{AC gnd}};
+\end{circuitikz}
+\end{center}
+\end{cheatcard}
+
+\columnbreak
+
+% ------------------------------------------------------------------------------
+% KARTU 6: OP-AMP CMOS (TWO-STAGE, MILLER, FOLDED-CASCODE, & uA741)
+% ------------------------------------------------------------------------------
+\begin{cheatcard}{6. Topik 5: Op-Amp CMOS, Kompensasi Miller (\S 13.1.5), dan $\mu$A741 (Sedra Bab 13)}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.22cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Parameter} & \textbf{\textit{Two-Stage CMOS Op-Amp} (\S 13.1)} & \textbf{\textit{Folded-Cascode CMOS Op-Amp} (\S 13.2)} \\
+\midrule
+Arus DC &
+$I_{1..4} = I/2$, $I_6 = I_7$; bebas \textit{offset}: $\frac{(W/L)_6}{(W/L)_4} = 2\frac{(W/L)_7}{(W/L)_5}$ &
+$I_{1,2} = I/2$, $I_{9,10} = I_B$, \textbf{$I_{3..8} = I_B - I/2 > 0$};\newline $P_{\text{DC,inti}} = (V_{DD} + V_{SS})(2I_B)$ \\
+\addlinespace[2pt]
+Bias \& $V_{ICM}$ &
+Input PMOS: $[-V_{SS} + V_{tn} + V_{OV3} - |V_{tp}|,\; V_{DD} - |V_{OV5}| - |V_{tp}| - |V_{OV1}|]$ &
+$V_{\text{BIAS1}} = V_{DD} - |V_{tp}| - 2|V_{OV}|$;\newline $[-V_{SS} + V_{tn} + 2V_{OV},\; V_{DD} - |V_{OV9}| + V_{tn}]$ \\
+\addlinespace[2pt]
+Ayunan $v_O$ &
+$[-V_{SS} + V_{OV6},\; V_{DD} - |V_{OV7}|]$ &
+$[-V_{SS} + V_{tn} + 2V_{OV},\; V_{DD} - 2|V_{OV}|]$ (std);\newline $-V_{SS} + 2V_{OV}$ (\textit{wide-swing}) \\
+\addlinespace[2pt]
+$R_o$ dan $A_v$ &
+$R_o = r_{o6} \pLl r_{o7}$;\newline $A_v = g_{m1}(r_{o2} \pLl r_{o4})\,g_{m6}(r_{o6} \pLl r_{o7})$ &
+$R_{o4} \approx g_{m4}r_{o4}(r_{o2} \pLl r_{o10})$, $R_{o6} \approx g_{m6}r_{o6}r_{o8}$;\newline $A_v = g_{m1}(R_{o4} \pLl R_{o6})$; jika $I_B=I \Rightarrow (V_A/V_{OV})^2$ \\
+\addlinespace[2pt]
+$f_t$, SR, $C_L$ &
+$f_t = \dfrac{g_{m1}}{2\pi C_C}$, $\text{SR} = \dfrac{I}{C_C} = 2\pi f_t |V_{OV1}|$;\newline $C_L \uparrow \;\implies\; f_{P2}\downarrow \;\implies\; \text{PM}\downarrow$ &
+$f_t = \dfrac{g_{m1}}{2\pi C_L}$, $\text{SR} = \dfrac{\min(I, I_B)}{C_L}$;\newline $C_L \uparrow \;\implies\; f_t\downarrow \;\implies\; \text{PM}\uparrow$ (stabil alami) \\
+\bottomrule
+\end{tabularx}
+\vspace{3pt}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Kompensasi Frekuensi Miller (\S 13.1.5):} Kapasitansi parasitik simpul bernilai $C_1 = C_{gd2} + C_{db2} + C_{gd4} + C_{db4} + C_{gs6}$ serta $C_2 = C_{db6} + C_{db7} + C_{gd7} + C_L$:
+  \[
+    f_{P1} \approx \frac{1}{2\pi g_{m6}R_1 R_2 C_C}, \quad
+    f_{P2} = \frac{g_{m6}C_C}{2\pi[C_1 C_2 + C_C(C_1 + C_2)]}, \quad
+    f_z = +\frac{g_{m6}}{2\pi C_C}.
+  \]
+  Dengan $C_C, C_2 \gg C_1$, berlaku $f_{P2} \approx \frac{g_{m6}}{2\pi C_2}$. Saat $R_z = 0$, RHP \textit{zero} mengurangi fasa: $\text{PM} = 90^\circ - \arctan(f_t/f_{P2}) - \arctan(f_t/f_z)$ ($\text{PM} \ge 60^\circ$ menuntut $f_{P2} \ge 2{,}2 f_t$ dan $f_z \ge 10 f_t$). Resistor \textit{nulling} $R_z = \frac{1}{g_{m6}}$ memindahkan $f_z \to \infty$, sedangkan $R_z = \frac{1}{g_{m6}}\left(1 + \frac{C_2}{C_C}\right)$ menggeser \textit{zero} ke LHP untuk membatalkan $f_{P2}$. Syarat \textit{slew rate} sekunder tahap kedua: $I_{D7} \ge I(1 + C_L/C_C)$.
+  \item \textbf{Pembanding BJT $\mu$A741 (\S 13.4):} Tahap~1 masukan komplementer CC-CB + Widlar ($I = 19\,\mu\text{A}$, $G_{m1} = g_{m1}/2$, $R_{id} = 4r_\pi$), Tahap~2 Darlington CE + kompensasi Miller $C_C = 30\text{ pF}$, dan Tahap~3 \textit{push-pull} Kelas AB dengan pengali $V_{BE}$ ($V_{BB} = V_{BE18}(1 + R_{B1}/R_{B2}) \approx 2V_{BE}$, $R_o \approx 75\,\Omega$); laju perubahan $\text{SR} = I/C_C = 8\pi f_t V_T \approx 0{,}63\text{ V}/\mu\text{s}$.
+\end{itemize}
+
+\vspace{2pt}
+\begin{center}
+\begin{circuitikz}[scale=0.60, transform shape]
+  % Left: Folded-cascode test source (vx, ix) showing Ro4 || Ro6
+  \draw (0.0, -0.4) node[ground]{} to[V, l=$\dc{v_x}$] (0.0, 1.5) -- (1.4, 1.5) coordinate (Onode);
+  \node[blue dot] at (Onode) {};
+  \node[below left=1pt and 1pt, dc label] at (Onode) {$v_O$};
+  \draw[dc arrow] (0.3, 1.85) -- (1.15, 1.85) node[midway, above=1pt, dc label]{$i_x$};
+  \draw (Onode) -- (1.4, 2.4) -- (1.95, 2.4);
+  \draw (1.95, 2.4) node[pmos] (Q4fc) {$Q_4$};
+  \draw (Q4fc.G) -- ++(-0.5, 0) node[ground]{};
+  \draw (Q4fc.S) -- (2.55, 3.25) -- (3.75, 3.25);
+  \draw (2.55, 3.25) to[R, l=$r_{o10}$, *-] (2.55, 4.35) node[ground, yscale=-1]{};
+  \draw (3.75, 3.25) to[R, l_=$r_{o2}$] (3.75, 4.35) node[ground, yscale=-1]{};
+  \node[dc label] at (0.95, 2.9) {$R_{o4}$};
+  \draw (Onode) -- (1.4, 0.55) -- (1.95, 0.55);
+  \draw (1.95, 0.55) node[nmos] (Q6fc) {$Q_6$};
+  \draw (Q6fc.G) -- ++(-0.5, 0) node[ground]{};
+  \draw (Q6fc.S) to[R, l=$r_{o8}$] (1.95, -0.95) node[ground]{};
+  \node[dc label] at (0.95, 0.0) {$R_{o6}$};
+  \node[below=2pt, dc label] at (2.0, -1.25) {(a) Uji $R_o = R_{o4} \pLl R_{o6}$};
+
+  % Right: Miller two-node small-signal model
+  \draw (5.4, -0.5) node[ground]{} to[cI, l=$g_{m1}v_{id}$] (5.4, 1.8) -- (7.2, 1.8) coordinate (M1);
+  \draw (6.55, 1.8) to[R, l_=$R_1$, *-] (6.55, -0.5) node[ground]{};
+  \node[blue dot] at (M1) {};
+  \node[above=2pt, dc label] at (M1) {$v_1$};
+  \draw (M1) to[R, l_=$\dc{R_z}$] (8.4, 1.8) to[C, l_=$\dc{C_C}$] (9.6, 1.8) coordinate (M2);
+  \draw (M2) -- (11.6, 1.8) coordinate (Mout);
+  \node[blue dot] at (M2) {};
+  \draw (10.2, 1.8) to[cI, l_=$g_{m6}v_1$, *-] (10.2, -0.5) node[ground]{};
+  \draw (11.3, 1.8) to[R, l=$R_2$, *-] (11.3, -0.5) node[ground]{};
+  \draw (Mout) -- (12.0, 1.8) node[term dot]{} node[right=1pt, sedra label]{$v_o$};
+  \node[below=2pt, dc label] at (8.7, -1.25) {(b) Model Miller dua simpul};
+\end{circuitikz}
+\end{center}
+\end{cheatcard}
+
+\end{multicols}
+
+% ==============================================================================
+% HALAMAN 3: BAGIAN B (STRATEGI UJIAN 150 MENIT, AUDIT, & 10 JEBAKAN)
+% ==============================================================================
+\clearpage
+
+\begin{tcolorbox}[
+  enhanced,
+  colback=SedraTint,
+  colframe=SedraBlue,
+  boxrule=0.65pt,
+  arc=0mm,
+  left=2.5mm, right=2.5mm, top=1.6mm, bottom=1.6mm,
+  before skip=0pt, after skip=4.5pt
+]
+  {\sffamily\bfseries\fontsize{9.6}{11}\selectfont\color{SedraDarkBlue}
+  BAGIAN B: STRATEGI PENGERJAAN UJIAN 150 MENIT, DAFTAR PERIKSA, DAN JEBAKAN UMUM} \hfill
+  {\sffamily\bfseries\scriptsize\color{SedraBlue} HALAMAN 3 / 3}\\[1.5pt]
+  {\scriptsize\color{SedraSlate}
+  Protokol pengerjaan ujian tutup buku berbasis kalkulator saintifik fisik serta audit sepuluh kesalahan paling sering ditemukan pada arsip Ujian 2 EL3009 (2017--2026).}
+\end{tcolorbox}
+
+\begin{cheatcard}{7. Manajemen Waktu Ujian Tutup Buku 150 Menit (4 sampai 5 Soal)}
+\small
+\begin{enumerate}[itemsep=2pt, topsep=2pt]
+  \item \textbf{Menit 0--5 (Pemetaan Naskah dan Parameter):} Pindai seluruh soal terlebih dahulu, tandai soal dengan alur hitungan paling langsung (umumnya Soal~1 DC-DC Converter dan Soal~2 \textit{Building Block} IC), lalu catat seluruh konstanta teknologi pada lembar jawaban ($k_n', k_p', V_{tn}, |V_{tp}|, V_A', L, \chi$).
+  \item \textbf{Menit 5--35 (Soal 1: Konverter DC-DC):} Gambarkan sub-rangkaian fase ON ($0 < t \le DT$) dan OFF ($DT < t \le T$) bila diminta penurunan, tuliskan \textit{volt-second balance} dan \textit{charge balance}, petakan rentang $[D_{\min}, D_{\max}]$ dari $[V_{s,\min}, V_{s,\max}]$, uji puncak $D^* = 1/3$ pada \textit{Boost}, serta konversikan syarat $I_{L,\min} \ge \alpha I_L$ menjadi batas $\Delta i_L \le 2(1-\alpha)I_L$.
+  \item \textbf{Menit 35--65 (Soal 2: \textit{Building Block} IC dan Cermin Arus):} Tandai arah arus DC di setiap cabang pada skematik, periksa simpul terminal bawah resistor referensi (\textit{ground} vs $-V_{SS}$), bedakan batas saturasi \textit{cascode} standar ($V_{tn} + 2V_{OV}$) terhadap \textit{wide-swing} ($2V_{OV}$), dan gunakan ekspresi eksak $R_{\text{in,CG}} = (r_o + R_L)/[1 + (g_m+g_{mb})r_o]$ bila beban aktif.
+  \item \textbf{Menit 65--100 (Soal 3: \textit{Differential} dan \textit{Multistage Amplifier}):} Identifikasi tipe pasangan masukan (NMOS, PMOS, atau BJT), jenis beban (resistor, sumber arus statis, atau cermin arus aktif), terapkan syarat bebas \textit{systematic offset} (Pers.~9.172 dengan faktor pengali $2$), atur \textit{level shifting} $V_{GS,\text{buf}} = V_{D,\text{prev}}$ jika $V_O = 0\text{ V}$, dan serap efek badan $1/g_{mb}$ pada \textit{IC source follower}.
+  \item \textbf{Menit 100--140 (Soal 4/5: Op-Amp CMOS \textit{Two-Stage} atau \textit{Folded-Cascode}):} Susun tabel rekapitulasi transistor berisi kolom $(I_D, V_{OV}, V_{GS}, g_m, r_o, W/L)$ sebelum menghitung $A_v, V_{ICM}, v_O, f_t, \text{PM}$, dan SR agar tidak terjadi kesalahan penyalinan angka; manfaatkan sifat seragam $g_m r_o = 2|V_A|/|V_{OV}|$ jika $V_{OV}$ dan $L$ sama di seluruh transistor.
+  \item \textbf{Menit 140--150 (Audit Kewajaran Fisis dan Satuan):} Pastikan $I_{D3..8} = I_B - I/2 > 0$, $V_{ICM,\min} < V_{ICM,\max}$, $v_{O,\min} < v_{O,\max}$, penguatan Op-Amp berada pada orde $60\text{--}100\text{ dB}$, serta periksa kembali awalan satuan ($\mu\text{H}$ untuk induktor vs $\mu\text{F}$ untuk kapasitor, $\text{mA/V}$ vs $\text{k}\Omega$).
+\end{enumerate}
+\end{cheatcard}
+
+\begin{multicols}{2}
+\begin{cheatcard}{8. Trik Kalkulator Saintifik dan Daftar Periksa Cepat}
+\footnotesize
+\begin{itemize}[itemsep=2pt, topsep=2pt]
+  \item \textbf{Kombinasi Paralel Bebas Salah Kurung:} Untuk menghitung $R_a \pLl R_b$ atau $R_a \pLl R_b \pLl R_c$, gunakan penjumlahan konduktansi $(R_a^{-1} + R_b^{-1})^{-1}$ daripada $(R_a R_b)/(R_a + R_b)$.
+  \item \textbf{Pintasan $R_{o4} \pLl R_{o6}$ pada \textit{Folded-Cascode}:} Jika $g_m r_o = A_0 = 2|V_A|/|V_{OV}|$ bernilai seragam di seluruh transistor, faktorkan $A_0$ ke depan sehingga $R_o = A_0 \cdot \bigl[(r_{o2} \pLl r_{o10}) \pLl r_{o8}\bigr]$ dalam satu operasi berantai.
+  \item \textbf{Konversi Skala Linear ke Desibel (dB):} $20\text{ dB} = 10$, $40\text{ dB} = 10^2$, $60\text{ dB} = 10^3$, $80\text{ dB} = 10^4$, $100\text{ dB} = 10^5$, $120\text{ dB} = 10^6$; $\times 2 \approx +6\text{ dB}$, $\times 5 \approx +14\text{ dB}$.
+  \item \textbf{Daftar Periksa Konsistensi Akhir:}
+  \begin{enumerate}[itemsep=1.5pt, topsep=1.5pt]
+    \item Cek pembatalan dimensi: $g_m \cdot r_o = (\text{mA/V})(\text{k}\Omega) = \text{V/V}$; $g_m / (2\pi C) = \text{mA}/(\text{V}\cdot\text{pF}) \sim \text{GHz}\text{--MHz}$.
+    \item Cek tanda polaritas setiap tahap pembalik ($-$) dan pengikut ($+$) agar fasa total konsisten dengan terminal $(+)$ dan $(-)$.
+    \item Pada konverter DC-DC bertegangan sumber bervariasi, selalu tampilkan evaluasi eksplisit pada \textit{kedua} titik ujung $D_{\min}$ dan $D_{\max}$ (ditambah $D^* = 1/3$ pada \textit{Boost}) sebagai bukti penentuan \textit{worst-case}.
+  \end{enumerate}
+\end{itemize}
+\end{cheatcard}
+
+\columnbreak
+
+\begin{cheatcard}{9. Peringatan Cepat: Sumber Kesalahan Umum}
+\footnotesize
+\begin{itemize}[itemsep=2pt, topsep=2pt]
+  \item \textbf{Keliru Memilih Model Sinyal Kecil:} Memakai \textit{hybrid-$\pi$} langsung tanpa menyederhanakan sumber bias tetap menyebabkan $g_m v_{gs}$ pada transistor sumber arus seolah-olah aktif, padahal $v_{gs} = 0$ membuatnya tepat menyusut menjadi $r_o$.
+  \item \textbf{Salah Menghitung Daya DC \textit{Folded-Cascode}:} Arus total yang keluar dari $+V_{DD}$ hanyalah arus melalui sumber arus atas $Q_9$ dan $Q_{10}$, yakni $I_{\text{total}} = 2I_B$ (bukan $I + 2I_B$, karena arus ekor $I$ berasal dari gabungan arus $Q_9$ dan $Q_{10}$).
+  \item \textbf{Mengabaikan Batas Arus Beban pada Kelas A:} Pada \textit{source follower} berbeban $R_L$ ke \textit{ground}, ayunan negatif dibatasi oleh nilai yang lebih besar (kurang negatif) antara batas saturasi sumber arus bawah ($-V_{SS} + V_{OV,\text{sink}}$) dan batas arus maksimumnya ($-I_{\text{sink}} R_L$).
+  \item \textbf{Membalik Batas Saturasi NMOS dan PMOS:} Untuk PMOS, seluruh tegangan ditulis dalam besaran selisih positif $V_{SD} \ge |V_{OV}|$ dan $V_{SG} = |V_{tp}| + |V_{OV}|$; penggunaan tanda negatif $V_{tp}$ mentah tanpa nilai mutlak sering membalik arah ketidaksamaan $V_{ICM}$.
+\end{itemize}
+\end{cheatcard}
+\end{multicols}
+
+\begin{cheatcard}{10. Sepuluh Jebakan Klasik Ujian 2 EL3009 (Hasil Audit Arsip 2017--2026)}
+\small
+\begin{enumerate}[itemsep=2pt, topsep=2pt]
+  \item \textbf{Lupa Puncak Non-Monoton $D^* = 1/3$ pada \textit{Boost Converter}:} Fungsi $L_{\min,\text{Boost}} \propto D(1-D)^2$ memiliki turunan nol di $D^* = 1/3$ ($d[D(1-D)^2]/dD = (1-D)(1-3D) = 0$). Jika $1/3 \in [D_{\min}, D_{\max}]$, titik puncak ini wajib diuji (Ujian 2 2025 \#1).
+  \item \textbf{Tertukar Antara $\Delta i_L / 2$ dan $\Delta i_L$ pada Syarat $I_{L,\min} \ge \alpha I_L$:} Dari $I_L - \Delta i_L / 2 \ge \alpha I_L$, batas riak puncak-ke-puncak adalah $\Delta i_L \le 2(1-\alpha)I_L$. Pada $\alpha = 0{,}50$, diperoleh $\Delta i_L \le 1{,}0\,I_L$, bukan $0{,}5\,I_L$ (PR-07 2025), serta periksa satuan akhir $\mu\text{H}$ vs $\mu\text{F}$.
+  \item \textbf{Menyamakan $V_{O,\min}$ \textit{Cascode} Standar dengan \textit{Wide-Swing}:} Topologi \textit{cascode} standar dengan dua transistor diode bertumpuk wajib menghasilkan $V_{O,\min} = V_{tn} + 2V_{OV}$, bukan $2V_{OV}$ (temuan kesalahan berulang pada bundel solusi lama UTS 2017 \#3B).
+  \item \textbf{Salah Mengidentifikasi Tipe Transistor (NMOS vs PMOS) dan $k_n'$ vs $k_p'$:} Ketelitian membaca posisi panah \textit{source} sangat krusial; kesalahan membaca PMOS sebagai NMOS menyebabkan galat ukuran $W/L$ hingga kelipatan rasio mobilitas $k_n'/k_p'$ (terjadi pada Kuis 4 2025 dan PR-08 2024).
+  \item \textbf{Lupa Faktor $2$ pada Persamaan Bebas \textit{Systematic Offset} (Sedra Pers.~9.172):} Arus ekor $I_{D5}$ terbelah dua ke $Q_4$ sehingga wajib memenuhi $\frac{(W/L)_6}{(W/L)_4} = \mathbf{2}\frac{(W/L)_7}{(W/L)_5}$; sementara pada penyangga penggeser level ke $V_O = 0\text{ V}$, $V_{OV5}$ wajib dihitung dari $V_{GS5} = V_{D4}$ dan tidak boleh disamakan dengan $V_{OV}$ seragam (Ujian 2018 \#1 dan \#4A).
+  \item \textbf{Memakai $R_{\text{in}} \approx 1/g_m$ pada \textit{Common-Gate} Beban Aktif dan Mengabaikan Efek Badan pada \textit{IC Source Follower}:} Saat $R_L = r_o$, pembilang $(r_o + R_L)$ menggandakan impedansi masukan CG menjadi $R_{\text{in}} \approx 2/(g_m + g_{mb})$; pada \textit{IC source follower}, pengikatan substrat ke $-V_{SS}$ memunculkan $1/g_{mb}$ yang membatasi $A_v \le 1/(1+\chi)$.
+  \item \textbf{Lupa Membelah Resistor Jembatan $R_e$ dan $R_L$ pada \textit{Differential Amplifier}:} Karena sumbu simetri menciptakan \textit{virtual ground} tepat di titik tengah jembatan, setiap \textit{half-circuit} hanya melihat separuh nilai jembatan ($R_e / 2$ di emitor/\textit{source} dan $R_L / 2$ di kolektor/\textit{drain}, Bundel Soal 5 dan Ujian 2018 \#2).
+  \item \textbf{Lupa $r_{o10} \pLl r_{o2}$ di $R_{o4}$ \textit{Folded-Cascode} serta Memakai $(V_A/V_{OV})^2$ saat $I_B \neq I$:} Rumus ringkas $A_v = (V_A/V_{OV})^2$ hanya sah bila $I_B = I$ dan seluruh $|V_A|, |V_{OV}|$ seragam. Apabila $I_B \neq I$ (UAS 2024 \#4), wajib dihitung terpisah $R_{o4} \approx g_{m4}r_{o4}(r_{o2} \pLl r_{o10})$ dan $R_{o6} \approx g_{m6}r_{o6}r_{o8}$.
+  \item \textbf{Salah Tanda RHP \textit{Zero} pada Rumus \textit{Phase Margin}:} Tanpa resistor \textit{nulling} $R_z$, RHP \textit{zero} $f_z = +g_{m6}/(2\pi C_C)$ \textbf{mengurangi} \textit{phase margin} ($-\arctan(f_t/f_z)$); untuk mencapai $\text{PM} \ge 60^\circ$ dibutuhkan $f_{P2} \ge 2{,}2 f_t$ dan $f_z \ge 10 f_t$.
+  \item \textbf{Tertukar Dampak Penambahan $C_L$ pada Kestabilan Op-Amp:} Pada \textit{two-stage op-amp}, memperbesar $C_L$ menurunkan frekuensi \textit{pole} non-dominan $f_{P2} \approx g_{m6}/(2\pi C_L)$ sehingga $\text{PM}$ menurun; sebaliknya pada \textit{folded-cascode}, memperbesar $C_L$ menurunkan $f_t = g_{m1}/(2\pi C_L)$ sehingga $\text{PM}$ meningkat.
+\end{enumerate}
+\end{cheatcard}
+
+\end{document}

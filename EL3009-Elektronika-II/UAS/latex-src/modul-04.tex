@@ -1,0 +1,1268 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3009-sedra}
+\usepackage{el3009-circuits}
+\elsetchapterseq{4}
+
+\begin{document}
+
+\makeelheader{MOD-04}{Topik 4: Penguat Bertingkat}{Penguat Bertingkat CMOS dan Pembanding BJT}{Referensi Utama: Sedra \& Smith, \textit{Microelectronic Circuits} Ed.\ 7/8, \S 1.5.2, \S 8.7, dan \S 9.6}
+
+\section{Arsitektur dan Pemodelan Penguat Kaskade}
+
+Pada perancangan rangkaian terpadu (\textit{integrated circuit}, IC) analog, penguat satu tahap hampir tidak pernah mampu memenuhi seluruh spesifikasi sistem secara serempak. Sebuah penguat operasional (\textit{op-amp}) ideal menuntut empat karakteristik sekaligus: resistansi masukan yang sangat besar agar tidak membebani sumber sinyal, rasio penolakan \textit{common-mode} (CMRR) yang tinggi untuk meredam derau jala-jala maupun riak catu daya, penguatan tegangan yang besar disertai rentang ayunan tegangan keluaran yang lebar di sekitar potensial $0\text{ V}$, serta resistansi keluaran yang sangat rendah agar penguatan tidak runtuh saat menggerakkan beban resistif kecil.
+
+Setiap topologi tahap tunggal terbentur pada kompromi fisika yang saling bertolak belakang. Penguat \textit{common-source} (CS) dan pasangan diferensial (\textit{differential pair}) menawarkan resistansi masukan gerbang tak hingga serta penguatan tegangan menengah ($20\text{--}100\text{ V/V}$), namun resistansi keluarannya juga besar ($r_o$ puluhan hingga ratusan kiloohm) sehingga penguatannya langsung merosot ketika dihubungkan ke beban $R_L = 1\text{--}2\text{ k}\Omega$. Penambahan susunan \textit{cascode} menaikkan penguatan satu tahap menjadi orde $(g_m r_o)^2$, tetapi penumpukan transistor secara vertikal mempersempit ayunan tegangan keluaran sekaligus melambungkan resistansi keluaran ke orde megaohm. Sebaliknya, tahap pengikut seperti \textit{source follower} (\textit{common-drain}, CD) maupun \textit{emitter follower} (\textit{common-collector}, CC) menghasilkan resistansi keluaran sangat rendah ($\sim 1/g_m$), namun penguatan tegangannya selalu bernilai kurang dari satu ($A_v < 1$).
+
+Untuk menyatukan keempat spesifikasi yang saling bertentangan tersebut, arsitektur penguat IC disusun sebagai rantai kaskade bertingkat (\textit{multistage amplifier}) yang membagi tanggung jawab fungsional ke dalam tiga peran utama:
+\begin{enumerate}
+\item \textbf{Tahap Masukan (\textit{Input Stage}):} Umumnya berupa pasangan diferensial (PMOS, NMOS, atau BJT) dengan beban \textit{current mirror} aktif atau resistor. Tahap ini menyediakan resistansi masukan tinggi ($R_{\text{in}} = \infty$ pada MOSFET), CMRR tinggi, konversi sinyal diferensial menjadi \textit{single-ended}, serta penguatan awal yang menekan kontribusi derau dan \textit{offset} dari tahap berikutnya.
+\item \textbf{Tahap Tengah (\textit{Middle / Gain Stage}):} Umumnya berupa penguat CS (CMOS) atau \textit{common-emitter} (BJT) dengan beban sumber arus aktif atau konfigurasi komposit. Tahap ini menyumbangkan porsi penguatan tegangan terbesar serta melakukan pergeseran level tegangan DC (\textit{DC level shifting}) agar titik kerja keluaran berada pada potensial yang tepat untuk ayunan simetris.
+\item \textbf{Tahap Keluaran (\textit{Output / Buffer Stage}):} Berupa \textit{source follower} (CMOS) atau \textit{emitter follower} (BJT) yang menurunkan resistansi keluaran $R_{\text{out}}$ ke orde puluhan hingga ratusan ohm sehingga penguat dapat menyuplai arus ke beban eksternal kecil tanpa mengorbankan penguatan tahap sebelumnya. Apabila penguat CMOS hanya menggerakkan beban kapasitif murni di dalam chip silikon, tahap penyangga keluaran kerap ditiadakan sehingga arsitekturnya berbentuk penguat dua tahap murni sebagaimana dibahas pada Seksi~4.3.
+\end{enumerate}
+
+\subsection{Kopling Langsung DC dan Model Dua-\textit{Port} Kaskade}
+
+Pada rangkaian diskrit frekuensi rendah, satu tahap penguat dapat disambungkan ke tahap berikutnya menggunakan kapasitor kopling berukuran mikrofarad yang mengisolasi titik kerja DC masing-masing tahap. Di dalam chip IC silikon, kapasitor berukuran besar memakan luas semikonduktor yang tidak ekonomis. Akibatnya, seluruh tahap penguat IC wajib dihubungkan secara langsung melalui jalur logam (\textit{direct coupling}), seperti diilustrasikan pada Gambar~\ref{fig:cascade_model}(a).
+
+Konsekuensi langsung dari kopling langsung DC adalah keterikatan potensial tenang antartahap: tegangan DC keluaran tahap ke-$k$ sekaligus menjadi tegangan bias masukan tahap ke-$(k+1)$ ($V_{D1} = V_{G2}$ pada Gambar~\ref{fig:cascade_model}(a)). Oleh karena itu, perancangan penguat bertingkat menuntut kompatibilitas level DC dari tahap masukan hingga tahap keluaran agar seluruh transistor tetap bekerja di daerah saturasi (MOSFET) atau aktif maju (BJT) dan tegangan tenang keluaran akhir dapat dipusatkan di sekitar $0\text{ V}$.
+
+\begin{sedrafig}
+\subcaptionbox{Kopling langsung DC antartahap MOSFET ($V_{D1} = V_{G2}$).\label{fig:direct_couple_dc}}[0.95\linewidth]{%
+\begin{circuitikz}[scale=0.88, transform shape]
+  % Stage 1
+  \draw (-2.4, 2.75) -- (3.8, 2.75);
+  \node[above=2pt, sedra label] at (0.7, 2.75) {$+V_{DD}$};
+  \draw (-1.2, 2.75) to[R, l_=$R_{D1}$] (-1.2, 1.35) coordinate (D1);
+  \draw (D1) -- (-1.2, 1.05) node[nmos, anchor=D] (Q1) {};
+  \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (Q1.G) -- ++(-0.75, 0) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
+  \draw (Q1.S) -- (-1.2, -0.45) -- (3.8, -0.45);
+  \draw (-2.4, -0.45) -- (-1.2, -0.45);
+  \node[below=2pt, sedra label] at (0.7, -0.45) {$-V_{SS}$ (atau \textit{ground})};
+
+  % Stage 2
+  \draw (2.4, 2.75) to[R, l=$R_{D2}$] (2.4, 1.35) coordinate (D2);
+  \draw (D2) -- (2.4, 1.05) node[nmos, anchor=D] (Q2) {};
+  \node[right=3pt, sedra label] at (Q2.center) {$Q_2$};
+  \draw (Q2.S) -- (2.4, -0.45);
+
+  % Direct coupling wire D1 to G2
+  \draw (D1) node[node dot]{} -- (0.7, 1.35) |- (Q2.G);
+  \node[above=2pt, dc label] at (0.35, 1.35) {$V_{D1} = V_{G2}$};
+  \draw[dc arrow] (0.1, 1.12) -- (1.1, 1.12) node[midway, below=1pt, dc label]{$I_{G2} = 0$};
+
+  % Output
+  \draw (D2) node[node dot]{} -- ++(0.9, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+\end{circuitikz}%
+}\par\vspace{8pt}
+\subcaptionbox{Model sinyal kecil dua-\textit{port} kaskade $N$ tahap dengan pembebanan antartahap (\textit{interstage loading}).\label{fig:two_port_cascade}}[0.96\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  % Source
+  \draw (0, 0) node[ground]{} to[sV, l=$v_{\text{sig}}$] (0, 1.7) to[R, l=$R_{\text{sig}}$] (1.65, 1.7) coordinate (Vin1);
+  \node[node dot] at (Vin1) {};
+  \node[above=2pt, dc label] at (Vin1) {$v_{i1}$};
+
+  % Stage 1
+  \draw (Vin1) -- (2.55, 1.7) to[R, l_=$R_{i1}$] (2.55, 0) node[ground]{};
+  \draw (4.25, 0) node[ground]{} to[cV, l=$A_{vo1} v_{i1}$] (4.25, 1.7) to[R, l=$R_{o1}$] (6.15, 1.7) coordinate (V1);
+  \node[above=2pt, dc label] at (V1) {$v_{i2}$};
+
+  % Dashed box for Stage 1
+  \draw[dashed, color=SedraSlate] (1.85, -0.45) rectangle (5.7, 2.25);
+  \node[below=2pt, font=\footnotesize\sffamily\bfseries, text=SedraDarkBlue] at (3.78, -0.45) {Tahap 1};
+
+  % Stage 2
+  \draw (V1) node[node dot]{} -- (6.85, 1.7) to[R, l_=$R_{i2}$] (6.85, 0) node[ground]{};
+  \draw (8.55, 0) node[ground]{} to[cV, l=$A_{vo2} v_{i2}$] (8.55, 1.7) to[R, l=$R_{o2}$] (10.45, 1.7) coordinate (V2);
+
+  % Interstage loading highlight around Ro1 - Ri2
+  \draw[dashed, color=SedraBlue, line width=0.75pt] (4.85, 1.15) rectangle (7.4, 2.45);
+  \node[above=2pt, dc label] at (6.12, 2.45) {Pembebanan $R_{i2}$ pada $R_{o1}$};
+
+  % Dashed box for Stage 2
+  \draw[dashed, color=SedraSlate] (6.25, -0.45) rectangle (10.05, 2.25);
+  \node[below=2pt, font=\footnotesize\sffamily\bfseries, text=SedraDarkBlue] at (8.15, -0.45) {Tahap 2};
+
+  % Ellipsis between Stage 2 and Stage N
+  \node[font=\large\bfseries, text=SedraInk] at (10.9, 0.9) {$\cdots$};
+
+  % Stage N
+  \draw (11.4, 1.7) coordinate (VinN) node[above=2pt, dc label]{$v_{iN}$} -- (12.05, 1.7) to[R, l_=$R_{iN}$] (12.05, 0) node[ground]{};
+  \draw (13.75, 0) node[ground]{} to[cV, l=$A_{voN} v_{iN}$] (13.75, 1.7) to[R, l=$R_{oN}$] (15.45, 1.7) coordinate (Vo);
+  \draw[dashed, color=SedraSlate] (11.5, -0.45) rectangle (15.05, 2.25);
+  \node[below=2pt, font=\footnotesize\sffamily\bfseries, text=SedraDarkBlue] at (13.28, -0.45) {Tahap $N$};
+
+  % Load RL
+  \draw (Vo) node[node dot]{} -- (16.15, 1.7) to[R, l=$R_L$] (16.15, 0) node[ground]{};
+  \draw (16.15, 1.7) -- ++(0.65, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+\end{circuitikz}%
+}
+\caption{Pemodelan penguat bertingkat: (a) kopling langsung DC antartahap pada teknologi IC tanpa kapasitor kopling; (b) model sinyal kecil dua-\textit{port} untuk kaskade $N$ tahap yang memperlihatkan pembebanan antartahap (\textit{interstage loading}) antara $R_{o,k}$ dan $R_{i,k+1}$.}
+\label{fig:cascade_model}
+\end{sedrafig}
+
+Untuk menganalisis penguatan sinyal kecil secara sistematis dari sumber $v_{\text{sig}}$ hingga beban $R_L$, setiap tahap ke-$k$ direpresentasikan oleh jaringan dua-\textit{port} (\textit{two-port network}) yang dicirikan oleh resistansi masukan $R_{ik}$, penguatan tegangan rangkaian terbuka $A_{vok}$, dan resistansi keluaran $R_{ok}$, sebagaimana ditunjukkan pada Gambar~\ref{fig:cascade_model}(b). Penerapan aturan pembagi tegangan secara berurutan dari masukan ke keluaran menghasilkan rantai persamaan berikut:
+\begin{enumerate}
+\item Pada terminal masukan Tahap~1, resistansi dalam sumber $R_{\text{sig}}$ membentuk pembagi tegangan bersama $R_{i1}$:
+\begin{equation}
+\frac{v_{i1}}{v_{\text{sig}}} = \frac{R_{i1}}{R_{i1} + R_{\text{sig}}}. \label{eq:cascade_in_div}
+\end{equation}
+\item Pada antarmuka antara Tahap~1 dan Tahap~2, sumber tegangan terkendali $A_{vo1} v_{i1}$ dibebani oleh resistansi seri $R_{o1}$ menuju resistansi masukan Tahap~2 ($R_{i2}$), sehingga penguatan terbebani Tahap~1 bernilai:
+\begin{equation}
+A_{v1} = \frac{v_{i2}}{v_{i1}} = A_{vo1} \left( \frac{R_{i2}}{R_{i2} + R_{o1}} \right). \label{eq:cascade_stage1}
+\end{equation}
+Secara umum, untuk sembarang tahap ke-$k$ ($1 \le k \le N$), penguatan terbebaninya dinyatakan sebagai $A_{vk} = v_{i,k+1} / v_{ik} = A_{vok} \frac{R_{i,k+1}}{R_{i,k+1} + R_{ok}}$ dengan menetapkan $R_{i,N+1} \equiv R_L$ dan $v_{i,N+1} \equiv v_o$. Dalam bentuk model Norton yang kerap dipakai pada penguat transkonduktansi ($G_{mk}$), persamaan yang sama ditulis sebagai $A_{vk} = -G_{mk}(R_{ok} \pLl R_{i,k+1})$.
+\item Perkalian berantai dari seluruh pembagi tegangan antartahap dan penguatan rangkaian terbuka menghasilkan fungsi transfer tegangan keseluruhan:
+\begin{equation}
+A_v = \frac{v_o}{v_{\text{sig}}} = \left(\frac{R_{i1}}{R_{i1} + R_{\text{sig}}}\right) A_{vo1} \left(\frac{R_{i2}}{R_{i2} + R_{o1}}\right) A_{vo2} \cdots A_{voN} \left(\frac{R_L}{R_L + R_{oN}}\right). \label{eq:cascade_total}
+\end{equation}
+\end{enumerate}
+
+Persamaan~\eqref{eq:cascade_total} mengungkap perbedaan struktural yang mendasar antara penguat bertingkat CMOS dan penguat bertingkat BJT. Pada kaskade MOSFET tempat keluaran satu tahap terhubung ke terminal \textit{gate} tahap berikutnya, oksida gerbang mengisolasi arus sinyal frekuensi rendah ($i_g = 0$) sehingga $R_{i,k+1} = \infty$. Akibatnya faktor pembebanan $R_{i,k+1}/(R_{i,k+1} + R_{ok})$ tepat bernilai $1$, dan tiap tahap penguat MOSFET dapat dianalisis secara terpisah tanpa koreksi pembebanan dari tahap sesudahnya, kecuali ketika tahap berikutnya berupa penguat \textit{common-gate} (yang masuk melalui terminal \textit{source} berimpedansi $\sim 1/g_m$) atau pada tahap akhir yang langsung menghadapi resistor beban eksternal $R_L$. Sebaliknya, pada kaskade BJT, arus sinyal basis yang berhingga menyebabkan $R_{i,k+1}$ bernilai terbatas ($r_\pi$ atau $(\beta+1)(r_e + R_E)$), sehingga analisis penguatan wajib melacak nilai resistansi masukan secara mundur dari tahap paling belakang ke depan sebelum menghitung penguatan tiap tahap.
+
+\section{IC MOS \textit{Source Follower} dengan \textit{Body Effect} dan Pasangan Komposit}
+
+Sebelum menyusun penguat operasional bertingkat yang utuh, subbab ini membahas blok penyangga keluaran terpadu (\textit{IC MOS source follower}) beserta pasangan dua-transistor komposit (\textit{compound transistor pairings}) yang menjadi elemen dasar dalam penggeseran level DC, penyanggaan beban, dan pelebaran \textit{bandwidth}.
+
+\subsection{\textit{IC MOS Source Follower} dengan \textit{Body Effect}}
+
+Pada rangkaian MOSFET diskrit, terminal badan atau substrat ($B$) umumnya dihubungkan singkat ke terminal \textit{source} ($S$) sehingga $v_{bs} = 0$ dan pengaruh substrat lenyap. Kondisi tersebut tidak dapat diterapkan pada transistor NMOS standar dalam chip IC CMOS berbasis substrat-$p$ bersama (\textit{single-well CMOS}), karena seluruh transistor NMOS ditanam pada satu lempeng substrat-$p$ yang sama. Agar sambungan $p$-$n$ antara substrat dan kanal seluruh NMOS senantiasa berada pada kondisi panjar balik (\textit{reverse-biased}), substrat bersama $B$ wajib diikat ke potensial paling negatif di dalam rangkaian, yaitu rel $-V_{SS}$, sebagaimana diperlihatkan pada Gambar~\ref{fig:ic_sf_body}(a).
+
+\begin{sedrafig}
+\subcaptionbox{Skematik \textit{IC MOS source follower} dengan substrat $B$ terikat ke $-V_{SS}$.\label{fig:ic_sf_sch}}[0.45\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  % Top rail +VDD
+  \draw (-2.3, 3.2) -- (1.85, 3.2);
+  \node[above=2pt, sedra label] at (-0.25, 3.2) {$+V_{DD}$};
+
+  % Q1 NMOS
+  \draw (0.9, 3.2) -- (0.9, 2.7) node[nmos, anchor=D, bulk] (Q1) {};
+  \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (Q1.G) -- ++(-0.7, 0) node[term dot]{} node[left, sedra label]{$v_I$};
+
+  % Output node S
+  \draw (Q1.S) -- (0.9, 0.7) coordinate (Snode);
+  \draw (Snode) node[node dot]{} -- ++(0.95, 0) node[term dot]{} node[right, sedra label]{$v_O$};
+
+  % Bulk tie to -VSS cleanly routed to right then down
+  \draw (Q1.B) -- (1.5, 1.93) -- (1.5, -1.65) -- (0.9, -1.65);
+  \node[above right=1pt and 1pt, dc label] at (1.5, 1.93) {$B$};
+
+  % Current mirror Q2-Q3 at bottom
+  \draw (-1.45, 3.2) to[isource, l_=$I_{\text{REF}}$] (-1.45, 1.2) coordinate (D2top);
+  \draw (D2top) -- (-1.45, 0.35) node[nmos, xscale=-1, anchor=D] (Q2) {};
+  \node[left=3pt, sedra label] at (Q2.center) {$Q_2$};
+  \draw (Snode) -- (0.9, 0.35) node[nmos, anchor=D] (Q3) {};
+  \node[right=3pt, sedra label] at (Q3.center) {$Q_3$};
+
+  % Mirror gate connection + diode tie
+  \draw (Q2.G) -- (Q3.G) coordinate[pos=0.22] (Gm23);
+  \draw (D2top) node[node dot]{} -| (Gm23) node[node dot]{};
+
+  % Bottom rail -VSS
+  \draw (-2.3, -1.65) -- (1.85, -1.65);
+  \draw (Q2.S) -- (-1.45, -1.65);
+  \draw (Q3.S) -- (0.9, -1.65) node[node dot]{};
+  \node[below=2pt, sedra label] at (-0.25, -1.65) {$-V_{SS}$};
+
+  % DC current annotation
+  \draw[dc arrow] (0.55, 2.75) -- (0.55, 2.05) node[midway, left=1pt, dc label]{$I$};
+  \node[below left=1pt and 2pt, dc label] at (Snode) {$V_O = V_I - V_{GS1}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Rangkaian sinyal kecil \textit{model-T} lengkap beserta sumber dependen $g_{mb1}v_{bs1}$.\label{fig:ic_sf_modelt_raw}}[0.52\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  % Input gate
+  \draw (0, 0.7) node[term dot]{} node[left, sedra label]{$v_i$} -- (1.15, 0.7) coordinate (Gnode);
+  \node[above=2pt, sedra label] at (Gnode) {$G_1$};
+  \node[below=2pt, dc label] at (0.55, 0.7) {$i_g = 0$};
+
+  % T-model vertical stack: AC ground at top (drain), current source i1, node X, 1/gm1, node S (vo)
+  \draw (2.5, 2.45) node[ground, yscale=-1]{} coordinate (Dtop);
+  \node[above right=2pt and 4pt, dc label] at (2.5, 2.45) {$D_1$ (\textit{AC ground})};
+  \draw (Dtop) to[cI, l_=$i_{1}$] (2.5, 0.7) coordinate (Xnode);
+  \draw (Gnode) -- (Xnode);
+  \node[node dot] at (Xnode) {};
+  \draw (Xnode) to[R, l_=$1/g_{m1}$] (2.5, -0.8) coordinate (Snode);
+
+  % Parallel branches at Snode: gmb*vbs, ro1, ro3 (generous horizontal gap)
+  \draw (Dtop) -- (4.5, 2.45) to[cI, l_=$g_{mb1}v_{bs1}$] (4.5, -0.8) -- (Snode);
+  \draw (4.5, 2.45) -- (6.2, 2.45) to[R, l=$r_{o1}$] (6.2, -0.8) -- (4.5, -0.8);
+  \draw (Snode) -- (7.45, -0.8) to[R, l=$r_{o3}$] (7.45, -2.1) node[ground]{};
+  \node[node dot] at (Snode) {};
+  \node[node dot] at (4.5, -0.8) {};
+  \node[node dot] at (6.2, -0.8) {};
+  \draw (7.45, -0.8) node[node dot]{} -- ++(0.6, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+
+  % Bulk potential note
+  \node[below=4pt, dc label, align=left] at (2.5, -0.9) {$v_{b1} = 0 \implies v_{bs1} = -v_o$};
+\end{circuitikz}%
+}\par\vspace{8pt}
+\subcaptionbox{Reduksi \textit{model-T} setelah sumber arus badan $g_{mb1}v_{bs1}$ diserap menjadi resistor paralel $1/g_{mb1}$ ke \textit{AC ground}.\label{fig:ic_sf_modelt_red}}[0.78\linewidth]{%
+\begin{circuitikz}[scale=0.86, transform shape]
+  \draw (0, 0.5) node[term dot]{} node[left, sedra label]{$v_i$} -- (1.3, 0.5) coordinate (Gnode);
+  \node[above=2pt, sedra label] at (Gnode) {$G_1$};
+
+  \draw (2.7, 2.15) node[ground, yscale=-1]{} to[cI, l_=$i_1$] (2.7, 0.5) coordinate (Xnode);
+  \draw (Gnode) -- (Xnode);
+  \node[node dot] at (Xnode) {};
+  \draw (Xnode) to[R, l_=$1/g_{m1}$] (2.7, -1.0) coordinate (Snode);
+
+  % Parallel shunt branches from Snode to ground
+  \draw (Snode) node[node dot]{} -- (4.6, -1.0) coordinate (B1) to[R, color=SedraBlue, l=\dc{$1/g_{mb1}$}] (4.6, -2.45) node[ground]{};
+  \draw (B1) node[blue dot]{} -- (6.1, -1.0) coordinate (B2) to[R, l=$r_{o1}$] (6.1, -2.45) node[ground]{};
+  \draw (B2) node[node dot]{} -- (7.6, -1.0) coordinate (B3) to[R, l=$r_{o3}$] (7.6, -2.45) node[ground]{};
+  \draw (B3) node[node dot]{} -- ++(0.95, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+
+  % Dashed RL' grouping box
+  \draw[dashed, color=SedraBlue, line width=0.7pt] (3.95, -2.95) rectangle (8.25, -0.65);
+  \node[below=2pt, dc label] at (6.1, -2.95) {$R_L' = \frac{1}{g_{mb1}} \pLl r_{o1} \pLl r_{o3}$};
+
+  % Output resistance look-in arrow
+  \draw[ac arrow] (9.1, -1.45) -- (8.35, -1.45) node[midway, below=3pt, dc label]{$R_{\text{out}}$};
+\end{circuitikz}%
+}
+\caption{Analisis \textit{IC MOS source follower} (Sedra Gambar~8.45): (a) skematik DC lengkap dengan \textit{current mirror} $Q_2$--$Q_3$ dan pengikatan substrat $B$ ke $-V_{SS}$; (b) rangkaian ekuivalen sinyal kecil \textit{model-T} yang menampilkan sumber arus efek badan $g_{mb1}v_{bs1}$; (c) penyederhanaan setelah $g_{mb1}v_{bs1}$ diserap sebagai resistor pasif $1/g_{mb1}$ menuju \textit{AC ground}.}
+\label{fig:ic_sf_body}
+\end{sedrafig}
+
+Pada titik kerja DC (Gambar~\ref{fig:ic_sf_body}(a)), \textit{current mirror} NMOS $Q_2$--$Q_3$ memaksakan arus bias konstan $I_{D1} = I_{D3} = I = I_{\text{REF}} (W/L)_3 / (W/L)_2$. Karena \textit{drain} $Q_1$ terikat langsung ke $+V_{DD}$, transistor $Q_1$ tetap berada di daerah saturasi sepanjang $V_I \le V_{DD} + V_{tn}$, sedangkan transistor sumber arus $Q_3$ tetap saturasi selama $V_O \ge -V_{SS} + V_{OV3}$. Dalam rentang operasi tersebut, tegangan DC keluaran menggeser tegangan masukan ke bawah tepat sebesar satu $V_{GS1}$:
+\begin{equation}
+V_O = V_I - V_{GS1} = V_I - \left( V_{tn} + \sqrt{\frac{2I}{k_n' (W/L)_1}} \right), \label{eq:ic_sf_dc}
+\end{equation}
+dengan $V_{tn} = V_{tn0} + \gamma(\sqrt{2\phi_f + V_{SB1}} - \sqrt{2\phi_f})$ akibat efek badan DC pada $V_{SB1} = V_O - (-V_{SS}) > 0$.
+
+Untuk analisis sinyal kecil pada Gambar~\ref{fig:ic_sf_body}(b), seluruh catu DC ($+V_{DD}$ dan $-V_{SS}$) serta tegangan bias gerbang tetap pada $Q_3$ menjadi \textit{AC ground}. Karena $v_{gs3} = 0$, sumber arus terkendali $g_{m3}v_{gs3}$ bernilai nol dan transistor $Q_3$ menyusut secara eksak menjadi resistansi keluarannya $r_{o3}$ dari simpul keluaran $S$ ke \textit{AC ground}. Demikian pula $r_{o1}$ terhubung antara \textit{drain} $Q_1$ (\textit{AC ground}) dan simpul $S$. Pemilihan \textbf{model-T} sangat menguntungkan pada rangkaian ini karena arus gerbang nol ($i_g = 0$) menempatkan potensial masukan $v_i$ langsung di atas resistor \textit{source} intrinsik $1/g_{m1}$.
+
+Pengaruh efek badan sinyal kecil dimodelkan oleh sumber arus terkendali $g_{mb1}v_{bs1}$ yang mengalir dari \textit{drain} (\textit{AC ground}) menuju \textit{source} ($v_o$). Oleh karena terminal substrat $B$ terikat ke $-V_{SS}$ (\textit{AC ground}, $v_{b1} = 0$), tegangan badan-ke-\textit{source} tidak bernilai nol melainkan $v_{bs1} = v_{b1} - v_{s1} = -v_o$. Dengan substitusi tersebut, arus yang mengalir keluar dari simpul $S$ melewati cabang efek badan menuju \textit{AC ground} adalah:
+\begin{equation}
+i_{bd} = -g_{mb1} v_{bs1} = -g_{mb1}(-v_o) = +g_{mb1} v_o = \frac{v_o}{1/g_{mb1}}. \label{eq:gmb_absorb}
+\end{equation}
+Sesuai Hukum Ohm pada Persamaan~\eqref{eq:gmb_absorb}, sebuah elemen dua-terminal yang menarik arus berbanding lurus dengan tegangannya menuju \textit{AC ground} identik secara eksak dengan sebuah resistor pasif bernilai $1/g_{mb1}$ yang terhubung paralel dari simpul $S$ ke \textit{AC ground}, seperti diperlihatkan pada Gambar~\ref{fig:ic_sf_body}(c).
+
+Dengan mendefinisikan beban paralel efektif di simpul \textit{source} $Q_1$ sebagai:
+\begin{equation}
+R_L' = \frac{1}{g_{mb1}} \pLl r_{o1} \pLl r_{o3} \qquad (\text{tambahkan } \pLl R_L \text{ apabila terdapat beban luar}), \label{eq:ic_sf_RLp}
+\end{equation}
+rangkaian Gambar~\ref{fig:ic_sf_body}(c) tereduksi menjadi pembagi tegangan seri antara $1/g_{m1}$ dan $R_L'$, sehingga penguatan tegangan sinyal kecilnya adalah (Sedra Pers.~8.104--8.105):
+\begin{equation}
+A_v = \frac{v_o}{v_i} = \frac{R_L'}{R_L' + 1/g_{m1}} = \frac{g_{m1}(r_{o1} \pLl r_{o3})}{1 + (g_{m1} + g_{mb1})(r_{o1} \pLl r_{o3})}. \label{eq:ic_sf_Av}
+\end{equation}
+Bahkan apabila resistansi keluaran $r_{o1}$ dan $r_{o3}$ dianggap tak hingga serta tanpa beban eksternal, cabang $1/g_{mb1}$ tetap membebani keluaran sehingga penguatan maksimum \textit{IC MOS source follower} terbatas secara fundamental di bawah satu (Sedra Pers.~8.106):
+\begin{equation}
+\left. A_v \right|_{r_o \to \infty} = \frac{1/g_{mb1}}{1/g_{mb1} + 1/g_{m1}} = \frac{g_{m1}}{g_{m1} + g_{mb1}} = \frac{1}{1 + \chi}, \qquad \chi \equiv \frac{g_{mb1}}{g_{m1}}. \label{eq:ic_sf_limit}
+\end{equation}
+Untuk nilai rasio efek badan CMOS tipikal $\chi \approx 0{,}15\text{--}0{,}25$, penguatan tanpa beban maksimum berada pada rentang $0{,}80\text{--}0{,}87\text{ V/V}$. Sementara itu, ketika sumber masukan dinolkan ($v_i = 0$ sehingga ujung atas $1/g_{m1}$ terhubung ke \textit{AC ground}), penerapan sumber uji $(v_x, i_x)$ pada terminal keluaran memberikan resistansi keluaran:
+\begin{equation}
+R_{\text{out}} = \frac{1}{g_{m1}} \pLl \frac{1}{g_{mb1}} \pLl r_{o1} \pLl r_{o3} = \frac{1}{g_{m1} + g_{mb1}} \pLl r_{o1} \pLl r_{o3} \approx \frac{1}{g_{m1}(1 + \chi)}. \label{eq:ic_sf_Rout}
+\end{equation}
+
+\subsection{Pasangan Komposit \texttt{CD--CS}, BiCMOS \texttt{CD--CE}, dan \texttt{CD--CG}}
+
+Dengan memasangkan \textit{source follower} (CD) secara kaskade bersama penguat penguatan tinggi (\textit{common-source} CS atau \textit{common-gate} CG), diperoleh blok komposit dua-transistor dengan keunggulan pelengkap seperti pada Gambar~\ref{fig:compound_pairs}.
+
+\begin{sedrafig}
+\subcaptionbox{Pasangan komposit \texttt{CD--CS} (atau BiCMOS \texttt{CD--CE} bila $Q_2$ berupa NPN).\label{fig:comp_cd_cs}}[0.46\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  % Top rail +VDD
+  \draw (-1.8, 3.3) -- (2.6, 3.3);
+  \node[above=2pt, sedra label] at (0.4, 3.3) {$+V_{DD}$};
+
+  % Q1 CD
+  \draw (-0.65, 3.3) -- (-0.65, 2.8) node[nmos, anchor=D] (Q1) {};
+  \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (Q1.G) -- ++(-0.65, 0) node[term dot]{} node[left, sedra label]{$v_{\text{sig}}$};
+
+  % Tail current source I1
+  \draw (Q1.S) -- (-0.65, 0.9) coordinate (S1) to[isource, l_=$I_1$] (-0.65, -0.8) -- (-0.65, -1.1);
+
+  % Q2 CS
+  \draw (1.6, 3.3) to[R, l=$R_{D2}$] (1.6, 1.85) coordinate (D2);
+  \draw (D2) -- (1.6, 1.5) node[nmos, anchor=D] (Q2) {};
+  \node[right=3pt, sedra label] at (Q2.center) {$Q_2$};
+  \draw (Q2.S) -- (1.6, -1.1);
+
+  % Coupling S1 to G2
+  \draw (S1) node[node dot]{} -- (Q2.G);
+  \node[above=2pt, dc label] at (0.25, 0.9) {$v_{o1}$};
+
+  % Output
+  \draw (D2) node[node dot]{} -- ++(0.75, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+
+  % Bottom rail -VSS
+  \draw (-1.8, -1.1) -- (2.6, -1.1);
+  \node[below=2pt, sedra label] at (0.4, -1.1) {$-V_{SS}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Pasangan \texttt{CD--CG} (\textit{source-coupled pair}, Sedra Gambar~8.48c).\label{fig:comp_cd_cg}}[0.50\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  % Top rail +VDD
+  \draw (-2.3, 3.3) -- (2.3, 3.3);
+  \node[above=2pt, sedra label] at (0, 3.3) {$+V_{DD}$};
+
+  % Q1 (CD) drain directly to VDD; Q2 (CG) drain through RD
+  \draw (-1.55, 3.3) -- (-1.55, 1.6) node[nmos, anchor=D] (Q1) {};
+  \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw ( 1.55, 3.3) to[R, l=$R_D$] (1.55, 1.85) coordinate (D2) -- (1.55, 1.6) node[nmos, xscale=-1, anchor=D] (Q2) {};
+  \node[left=3pt, sedra label] at (Q2.center) {$Q_2$};
+
+  % Gates: Q1 input vi, Q2 tied to VBIAS
+  \draw (Q1.G) -- ++(-0.6, 0) node[term dot]{} node[left, sedra label]{$v_i$};
+  \draw (Q2.G) -- ++( 0.55, 0) node[term dot]{} node[right, dc label]{$V_{\text{BIAS}}$};
+
+  % Output vo at D2
+  \draw (D2) node[node dot]{} -- ++(0.85, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+
+  % Shared source S and tail 2I
+  \draw (Q1.S) -- (-1.55, 0.05) -- (0, 0.05) coordinate (Snode) -- (1.55, 0.05) -- (Q2.S);
+  \node[node dot] at (Snode) {};
+  \node[above=2pt, sedra label] at (Snode) {$S$};
+  \draw (Snode) to[isource, l_=$2I$] (0, -1.35) -- (0, -1.65);
+  \draw (-1.8, -1.65) -- (1.8, -1.65);
+  \node[below=2pt, sedra label] at (0, -1.65) {$-V_{SS}$};
+
+  % DC currents
+  \draw[dc arrow] (-1.2, 2.6) -- (-1.2, 1.95) node[midway, right=1pt, dc label]{$I$};
+  \draw[dc arrow] ( 1.2, 1.8) -- ( 1.2, 1.15) node[midway, left=1pt, dc label]{$I$};
+\end{circuitikz}%
+}\par\vspace{8pt}
+\subcaptionbox{Ekuivalen sinyal kecil \textit{model-T} pasangan \texttt{CD--CG} yang membuktikan saling hapusnya efek badan $g_{mb}$.\label{fig:comp_cd_cg_modelt}}[0.88\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  % Gate Q1
+  \draw (0, 0.2) node[term dot]{} node[left, sedra label]{$v_i$} -- (1.1, 0.2) coordinate (G1);
+  \node[above=2pt, sedra label] at (G1) {$G_1$};
+
+  % Q1 T-model stack
+  \draw (2.3, 1.85) node[ground, yscale=-1]{} to[cI, l_=$i_{1}$] (2.3, 0.2) coordinate (X1);
+  \draw (G1) -- (X1);
+  \node[node dot] at (X1) {};
+  \draw (X1) to[R, l_=$1/g_m$] (2.3, -1.35) coordinate (S1);
+  \draw (3.85, -1.35) to[R, color=SedraBlue, l_=\dc{$1/g_{mb}$}] (3.85, -2.75) node[ground]{};
+
+  % Shared node S (wide span so vs label and current arrow never touch resistors)
+  \draw (S1) -- (3.85, -1.35) node[blue dot]{} -- (5.55, -1.35) coordinate (Smid) -- (7.25, -1.35) node[blue dot]{} -- (9.1, -1.35) coordinate (S2);
+  \node[below=4pt, dc label] at (Smid) {$v_s = \dfrac{g_m}{2(g_m + g_{mb})}v_i$};
+
+  % Q2 T-model stack (right)
+  \draw (7.25, -1.35) to[R, color=SedraBlue, l=\dc{$1/g_{mb}$}] (7.25, -2.75) node[ground]{};
+  \draw (9.1, -1.35) to[R, l_=$1/g_m$] (9.1, 0.2) coordinate (X2);
+  \draw (X2) -- (10.35, 0.2) node[ground]{};
+  \node[above=2pt, sedra label] at (10.35, 0.2) {$G_2$};
+  \node[node dot] at (X2) {};
+  \draw (9.1, 1.85) coordinate (D2) to[cI, l_=$i_2$] (X2);
+
+  % RD at D2 and output vo
+  \draw (D2) -- (10.9, 1.85) to[R, l=$R_D$] (10.9, 0.2) node[ground]{};
+  \node[node dot] at (D2) {};
+  \draw (10.9, 1.85) node[node dot]{} -- ++(0.7, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+  \draw[ac arrow] (8.15, -1.05) -- (8.15, -0.15) node[midway, left=2pt, dc label]{$i_2 = \frac{1}{2}g_m v_i$};
+\end{circuitikz}%
+}
+\caption{Pasangan komposit dua-transistor (Sedra \S 8.7): (a) konfigurasi \texttt{CD--CS} (atau BiCMOS \texttt{CD--CE}); (b) pasangan \texttt{CD--CG} yang memiliki $R_{\text{in}} = \infty$ dan bebas efek Miller; (c) analisis \textit{model-T} pasangan \texttt{CD--CG} dengan penyerapan $1/g_{mb}$ ke \textit{AC ground}.}
+\label{fig:compound_pairs}
+\end{sedrafig}
+
+Pada pasangan \texttt{CD--CS} (Gambar~\ref{fig:compound_pairs}(a)), penguat \textit{source follower} $Q_1$ meneruskan sinyal dari sumber $v_{\text{sig}}$ menuju gerbang $Q_2$ dengan penguatan tegangan $A_{v1} = R_{L1}' / (R_{L1}' + 1/g_{m1}) < 1$, lalu tahap CS $Q_2$ menyediakan penguatan utama $A_{v2} = -g_{m2}(r_{o2} \pLl R_{D2})$. Pada frekuensi rendah, penyisipan $Q_1$ tidak mengubah nilai $R_{\text{in}} = \infty$ milik $Q_2$, namun pada frekuensi tinggi penyisipan $Q_1$ sangat krusial: jika sumber sinyal berimpedansi besar $R_{\text{sig}}$ langsung menggerakkan gerbang $Q_2$, kapasitansi umpan balik $C_{gd2}$ yang terlipat oleh efek Miller $(1 + |A_{v2}|)$ akan berinteraksi dengan $R_{\text{sig}}$ dan memangkas lebar pita (\textit{bandwidth}). Karena \textit{drain} $Q_1$ berada pada \textit{AC ground}, $Q_1$ bebas dari perkalian Miller pada $C_{gd1}$ sekaligus menggerakkan gerbang $Q_2$ melalui resistansi keluaran rendah $R_{o1} \approx 1/(g_{m1}+g_{mb1})$, sehingga \textit{bandwidth} sistem melebar berkali-kali lipat.
+
+Apabila teknologi proses BiCMOS tersedia sehingga $Q_2$ diganti oleh transistor BJT NPN (\textit{common-emitter}, membentuk pasangan hibrida \texttt{CD--CE}), transkonduktansi Tahap~2 meningkat tajam menjadi $g_{m2} = I_{C2}/V_T$ dan bebas efek badan. Pada kondisi ini, gerbang $Q_1$ tetap menjamin $R_{\text{in}} = \infty$ (tidak melemahkan $v_{\text{sig}}$ betapa pun besarnya $R_{\text{sig}}$), sementara resistansi masukan basis $Q_2$ ($R_{i2} = r_{\pi 2}$) membebani \textit{source} $Q_1$, sehingga penguatan keseluruhannya mengikuti pembagi tegangan \textit{model-T}:
+\begin{equation}
+A_v = \frac{v_o}{v_{\text{sig}}} = \left[ \frac{r_{\pi 2} \pLl R_{o1}'}{(r_{\pi 2} \pLl R_{o1}') + 1/g_{m1}} \right] (-g_{m2} R_{L2}), \label{eq:bicmos_cd_ce}
+\end{equation}
+dengan $R_{o1}' = (1/g_{mb1}) \pLl r_{o1} \pLl r_{\text{sumber }I_1}$ dan $R_{L2} = R_{C2} \pLl r_{o2}$. Keunggulan ini kontras dengan pasangan bipolar murni \texttt{CC--CE} yang masih dibatasi oleh pembagi tegangan masukan $R_{\text{in}}/(R_{\text{in}} + R_{\text{sig}})$ ketika sumber sinyal berimpedansi ratusan kiloohm.
+
+Konfigurasi komposit lain yang sangat penting adalah pasangan \texttt{CD--CG} (\textit{source-coupled pair}) pada Gambar~\ref{fig:compound_pairs}(b) (Sedra Gambar~8.48c). Penguat \textit{common-gate} (CG) tunggal memiliki keunggulan bebas efek Miller pada frekuensi tinggi, tetapi mengalami kelemahan besar berupa resistansi masukan sangat rendah ($R_{\text{in}} \approx 1/g_m$). Dengan meletakkan \textit{source follower} $Q_1$ di depan $Q_2$ (CG) dan mencatu keduanya melalui satu sumber arus ekor bersama $2I$, masukan rangkaian berpindah ke gerbang $Q_1$ ($R_{\text{in}} = \infty$) sambil tetap menjaga sifat bebas Miller karena \textit{drain} $Q_1$ maupun gerbang $Q_2$ terhubung ke \textit{AC ground}.
+
+Analisis sinyal kecil pasangan \texttt{CD--CG} pada Gambar~\ref{fig:compound_pairs}(c) mengungkap sifat matematis yang menarik terkait \textit{body effect}. Dalam keadaan DC dengan dua transistor identik, arus ekor $2I$ terbagi simetris menjadi $I_{D1} = I_{D2} = I$, sehingga $g_{m1} = g_{m2} = g_m$ dan $g_{mb1} = g_{mb2} = g_{mb}$. Pada domain AC (dengan mengabaikan $r_o$ dan memperlakukan sumber ekor $2I$ sebagai rangkaian terbuka), penerapan KCL di simpul \textit{source} bersama $S$ menyamakan arus bersih yang masuk dari $Q_1$ dengan arus yang ditarik naik ke \textit{source} $Q_2$ (memperhitungkan kedua cabang $1/g_{mb}$ ke \textit{AC ground}):
+\begin{equation}
+\frac{v_i - v_s}{1/g_m} - \frac{v_s}{1/g_{mb}} = \frac{v_s}{1/g_m} + \frac{v_s}{1/g_{mb}} \implies g_m v_i = 2(g_m + g_{mb}) v_s \implies v_s = \frac{g_m}{2(g_m + g_{mb})}\, v_i. \label{eq:cd_cg_vs}
+\end{equation}
+Arus sinyal kecil yang mengalir ke atas memasuki \textit{source} $Q_2$ berasal baik dari cabang $1/g_m$ maupun dari cabang efek badan $1/g_{mb}$, sehingga arus \textit{drain} sinyal kecil yang mengalir keluar dari simpul keluaran menuju $R_D$ bernilai:
+\begin{equation}
+i_{d2} = (g_m + g_{mb}) v_s = (g_m + g_{mb})\left[ \frac{g_m}{2(g_m + g_{mb})}\, v_i \right] = +\frac{1}{2} g_m v_i. \label{eq:cd_cg_id2}
+\end{equation}
+Faktor $(g_m + g_{mb})$ saling meniadakan secara eksak pada Persamaan~\eqref{eq:cd_cg_id2}. Karena $v_i > 0$ menaikkan $v_s$, tarikan arus ke bawah melalui $Q_2$ berkurang sebesar $\frac{1}{2}g_m v_i$ sehingga arus masuk ke $R_D$ dari \textit{AC ground} ikut berkurang, dan tegangan keluaran bergerak naik sefasa (\textit{non-inverting}):
+\begin{equation}
+A_v = \frac{v_o}{v_i} = +\frac{1}{2} g_m R_D = +\frac{I R_D}{V_{OV}} \qquad \left( R_{\text{in}} = \infty,\; R_{\text{out}} \approx R_D \right). \label{eq:cd_cg_Av}
+\end{equation}
+Secara fisis, pasangan \texttt{CD--CG} sebenarnya merupakan pasangan diferensial yang salah satu gerbangnya ditahan pada tegangan bias DC tetap dan keluarannya diambil secara \textit{single-ended} pada sisi yang gerbangnya ditanahkan.
+
+\begin{sedraexample}{4.1}{Evaluasi \textit{IC Source Follower} dan Perancangan Pasangan \texttt{CD--CG}}
+\begin{enumerate}
+\item[(a)] Sebuah \textit{IC MOS source follower} seperti pada Gambar~\ref{fig:ic_sf_body}(a) dibias dengan arus $I = 200\,\mu\text{A}$ sehingga memiliki $g_{m1} = 2{,}0\text{ mA/V}$, rasio efek badan $\chi = 0{,}20$, dan $|V_A| = 5{,}0\text{ V}$ untuk $Q_1$ dan $Q_3$ (\textit{Sedra Exercise 8.28}). Hitunglah beban efektif $R_L'$, penguatan tegangan tanpa beban eksternal $A_v$, dan resistansi keluaran $R_{\text{out}}$.
+\item[(b)] Rancanglah rasio aspek $(W/L)_1 = (W/L)_2$ bagi pasangan \texttt{CD--CG} pada Gambar~\ref{fig:compound_pairs}(b) dengan arus ekor $2I = 0{,}20\text{ mA}$ ($I = 0{,}10\text{ mA}$ per cabang), resistor beban $R_D = 20\text{ k}\Omega$, dan $k_n' = 200\,\mu\text{A/V}^2$ agar menghasilkan penguatan tegangan sefasa $A_v = +10{,}0\text{ V/V}$ (\textit{Sedra Exercise 8.32}).
+\end{enumerate}
+
+\sedrasolution
+\textbf{Bagian (a): \textit{IC Source Follower} dengan Efek Badan.}
+Resistansi keluaran masing-masing transistor adalah $r_{o1} = r_{o3} = |V_A| / I = 5{,}0\text{ V} / 0{,}20\text{ mA} = 25{,}0\text{ k}\Omega$, sehingga $r_{o1} \pLl r_{o3} = 12{,}5\text{ k}\Omega$. Dari $\chi = 0{,}20$, transkonduktansi efek badan bernilai $g_{mb1} = \chi g_{m1} = 0{,}20 \times 2{,}0 = 0{,}40\text{ mA/V}$, yang setara dengan $1/g_{mb1} = 2{,}50\text{ k}\Omega$, sedangkan $1/g_{m1} = 500\,\Omega$. Substitusi ke Persamaan~\eqref{eq:ic_sf_RLp}--\eqref{eq:ic_sf_Rout} memberikan:
+\begin{align*}
+R_L' &= \frac{1}{g_{mb1}} \pLl r_{o1} \pLl r_{o3} = 2{,}50\text{ k}\Omega \pLl 12{,}5\text{ k}\Omega = \frac{2{,}50 \times 12{,}5}{2{,}50 + 12{,}5} = 2{,}083\text{ k}\Omega, \\
+A_v &= \frac{R_L'}{R_L' + 1/g_{m1}} = \frac{2{,}083\text{ k}\Omega}{2{,}083\text{ k}\Omega + 0{,}500\text{ k}\Omega} = +0{,}8065\text{ V/V}, \\
+R_{\text{out}} &= \frac{1}{g_{m1}} \pLl R_L' = 500\,\Omega \pLl 2.083\,\Omega = 403{,}2\,\Omega.
+\end{align*}
+Terlihat bahwa $1/g_{mb1} = 2{,}50\text{ k}\Omega$ jauh lebih kecil daripada $r_{o1} \pLl r_{o3} = 12{,}5\text{ k}\Omega$, sehingga efek badan menjadi faktor pembatas dominan yang menurunkan $A_v$ di bawah batas idealnya $1/(1+0{,}20) = 0{,}8333\text{ V/V}$.
+
+\textbf{Bagian (b): Perancangan Pasangan \texttt{CD--CG}.}
+Dari Persamaan~\eqref{eq:cd_cg_Av}, tegangan \textit{overdrive} yang dibutuhkan untuk mencapai $A_v = +10{,}0\text{ V/V}$ pada $I = 0{,}10\text{ mA}$ dan $R_D = 20\text{ k}\Omega$ adalah:
+\begin{align*}
+A_v &= \frac{I R_D}{V_{OV}} \implies V_{OV} = \frac{I R_D}{A_v} = \frac{(0{,}10\text{ mA})(20\text{ k}\Omega)}{10{,}0} = 0{,}20\text{ V}.
+\end{align*}
+Sebagai verifikasi, $g_m = 2I / V_{OV} = 0{,}20\text{ mA} / 0{,}20\text{ V} = 1{,}00\text{ mA/V}$, sehingga $A_v = \frac{1}{2}(1{,}00\text{ mA/V})(20\text{ k}\Omega) = +10{,}0\text{ V/V}$. Rasio aspek kedua transistor identik dihitung dari persamaan arus saturasi:
+\begin{equation*}
+\left(\frac{W}{L}\right)_1 = \left(\frac{W}{L}\right)_2 = \frac{2I}{k_n' V_{OV}^2} = \frac{2(100\,\mu\text{A})}{(200\,\mu\text{A/V}^2)(0{,}20\text{ V})^2} = \frac{200}{8{,}0} = 25{,}0.
+\end{equation*}
+\end{sedraexample}
+
+\begin{sedraexercise}{4.1}
+Sebuah pasangan hibrida BiCMOS \texttt{CD--CE} (Gambar~\ref{fig:compound_pairs}(a) dengan $Q_2$ berupa BJT NPN) digerakkan oleh sumber sinyal berimpedansi tinggi $R_{\text{sig}} = 400\text{ k}\Omega$ dan memiliki beban kolektor efektif $R_{L2} = 4{,}0\text{ k}\Omega$ (\textit{Sedra Exercise 8.29}). Diketahui $Q_1$ NMOS dibias pada $I_1 = 1{,}0\text{ mA}$ dengan $k_n'(W/L)_1 = 8{,}0\text{ mA/V}^2$ ($\chi = 0$, $r_{o1} \to \infty$), sedangkan $Q_2$ NPN dibias pada $I_{C2} = 1{,}0\text{ mA}$ dengan $\beta = 100$, $r_{\pi 2} = 2{,}5\text{ k}\Omega$, dan $g_{m2} = 40\text{ mA/V}$. Hitunglah penguatan tegangan keseluruhan $G_v = v_o / v_{\text{sig}}$, lalu bandingkan hasilnya terhadap pasangan bipolar murni \texttt{CC--CE} pada arus bias yang sama yang memiliki $R_{\text{in}} = 255\text{ k}\Omega$ dan penguatan internal $-158{,}4\text{ V/V}$.
+\sedraanswer{Pada BiCMOS \texttt{CD--CE}, $g_{m1} = 4{,}0\text{ mA/V}$ ($1/g_{m1} = 250\,\Omega$) dan $R_{\text{in}} = \infty$, sehingga $G_{v,\text{BiCMOS}} = \frac{2{,}5}{2{,}5 + 0{,}25}(-160) = -145{,}5\text{ V/V}$; pada bipolar \texttt{CC--CE}, pembagi tegangan masukan menekan sinyal hingga $G_{v,\text{CC--CE}} = \frac{255}{255+400}(-158{,}4) = -61{,}67\text{ V/V}$ (BiCMOS unggul $2{,}36\times$).}
+\end{sedraexercise}
+
+\section{Penguat Bertingkat CMOS Dua Tahap dan \textit{Offset} Sistematis}
+
+Penguat operasional CMOS dua tahap yang klasik pada Gambar~\ref{fig:cmos_2stage_940}(a) (Sedra \S 9.6.1, Gambar~9.40) merupakan arsitektur dasar yang paling luas digunakan dalam perancangan IC analog. Rangkaian ini terdiri atas delapan transistor dengan pembagian tugas yang terintegrasi secara rapat: pasangan diferensial masukan PMOS ($Q_1, Q_2$) berbeban \textit{current mirror} aktif NMOS ($Q_3, Q_4$), cermin arus pembias PMOS ($Q_8, Q_5, Q_7$), serta tahap penguatan kedua berupa penguat \textit{common-source} NMOS ($Q_6$) berbeban aktif sumber arus PMOS ($Q_7$).
+
+\begin{sedrafig}
+\subcaptionbox{Skematik lengkap 8 transistor penguat bertingkat CMOS dua tahap masukan PMOS (Sedra Gambar~9.40) beserta peta bias DC.\label{fig:cmos_2stage_sch}}[0.96\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  % Top rail +VDD and bottom rail -VSS
+  \draw (-4.5, 4.7) -- (4.8, 4.7);
+  \node[above=2pt, sedra label] at (0.15, 4.7) {$+V_{DD}$};
+  \draw (-4.5, -2.5) -- (4.8, -2.5);
+  \node[below=2pt, sedra label] at (0.15, -2.5) {$-V_{SS}$};
+
+  % Bias branch Q8 (left, diode-connected PMOS)
+  \draw (-3.7, 4.7) -- (-3.7, 4.25) node[pmos, anchor=S] (Q8) {};
+  \node[below right=4pt and 2pt, sedra label] at (Q8.D) {$Q_8$};
+  \draw (Q8.D) -- (-3.7, 2.35) coordinate (D8) to[isource, l_=$I_{\text{REF}}$] (-3.7, -2.5);
+  \draw (D8) node[node dot]{} -- ++(0.9, 0) |- (Q8.G);
+
+  % Tail PMOS Q5 (center-left) and Stage 2 load PMOS Q7 (right)
+  \draw (0.0, 4.7) -- (0.0, 4.25) node[pmos, anchor=S] (Q5) {};
+  \node[below right=2pt and 3pt, sedra label] at (Q5.D) {$Q_5$};
+  \draw (3.85, 4.7) -- (3.85, 4.25) node[pmos, xscale=-1, anchor=S] (Q7) {};
+  \node[below left=2pt and 3pt, sedra label] at (Q7.D) {$Q_7$};
+
+  % Common bias gate line across Q8, Q5, Q7
+  \draw (Q8.G) -- (Q5.G) node[blue dot]{} -- (Q7.G);
+  \draw[dc arrow] (-0.35, 3.0) -- (-0.35, 2.35) node[midway, left=1pt, dc label]{$I_{D5}=I$};
+  \draw[dc arrow] ( 3.5, 2.75) -- ( 3.5, 2.05) node[midway, left=1pt, dc label]{$I_{D7}$};
+
+  % Input diff pair PMOS Q1 (left) and Q2 (right)
+  \draw (Q5.D) -- (0.0, 2.15) coordinate (S12);
+  \node[node dot] at (S12) {};
+  \draw (S12) -- (-1.65, 2.15) -- (-1.65, 1.8) node[pmos, anchor=S] (Q1) {};
+  \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (S12) -- ( 1.65, 2.15) -- ( 1.65, 1.8) node[pmos, xscale=-1, anchor=S] (Q2) {};
+  \node[left=3pt, sedra label] at (Q2.center) {$Q_2$};
+
+  % Inputs (-) at Q1 and (+) at Q2
+  \draw (Q1.G) -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$-$};
+  \node[above left=0pt and 2pt, dc label] at (Q1.G) {$v_{G1}$};
+  \draw (Q2.G) -- ++( 0.55, 0) node[term dot]{} node[right, sedra label]{$+$};
+  \node[above right=0pt and 2pt, dc label] at (Q2.G) {$v_{G2}$};
+
+  % Active NMOS mirror load Q3 (left, diode) and Q4 (right)
+  \draw (Q1.D) -- (-1.65, -0.35) coordinate (D13) -- (-1.65, -0.75) node[nmos, xscale=-1, anchor=D] (Q3) {};
+  \node[left=3pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw (Q2.D) -- ( 1.65, -0.35) coordinate (D24) -- ( 1.65, -0.75) node[nmos, anchor=D] (Q4) {};
+  \node[right=3pt, sedra label] at (Q4.center) {$Q_4$};
+
+  \draw (Q3.S) -- (-1.65, -2.5);
+  \draw (Q4.S) -- ( 1.65, -2.5);
+  \draw (Q3.G) -- (Q4.G) coordinate[pos=0.28] (Gm34);
+  \draw (D13) node[node dot]{} -| (Gm34) node[node dot]{};
+
+  % Stage 2 CS NMOS Q6 (bottom right)
+  \draw (Q7.D) -- (3.85, 0.2) coordinate (VoNode) -- (3.85, -0.75) node[nmos, anchor=D] (Q6) {};
+  \node[right=3pt, sedra label] at (Q6.center) {$Q_6$};
+  \draw (Q6.S) -- (3.85, -2.5);
+
+  % Interstage coupling Node A (D24 to G6)
+  \draw (D24) node[node dot]{} -- (2.55, -0.35) |- (Q6.G);
+  \node[above=2pt, dc label] at (2.25, -0.35) {$A$};
+  \node[above=2pt, dc label] at (2.7, -2.5) {$V_A = -V_{SS}+V_{GS3}$};
+  \draw[dc arrow] (-1.3, 0.25) -- (-1.3, -0.25) node[midway, right=1pt, dc label]{$I/2$};
+  \draw[dc arrow] ( 1.3, 0.25) -- ( 1.3, -0.25) node[midway, left=1pt, dc label]{$I/2$};
+  \draw[dc arrow] ( 3.45, -0.2) -- ( 3.45, -0.85) node[midway, left=1pt, dc label]{$I_{D6}$};
+
+  % Output terminal
+  \draw (VoNode) node[node dot]{} -- ++(0.95, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+\end{circuitikz}%
+}\par\vspace{8pt}
+\subcaptionbox{Dekomposisi sinyal kecil dua tahap (\textit{hybrid-$\pi$}) yang menunjukkan $R_{i2} = \infty$ (tanpa pembebanan antartahap).\label{fig:cmos_2stage_ss}}[0.96\linewidth]{%
+\begin{circuitikz}[scale=0.82, transform shape]
+  % Input differential source
+  \draw (0, 1.55) node[term dot]{} node[left, sedra label]{$v_{id}$} -- (0.85, 1.55) node[above=2pt, sedra label]{$G_2$};
+  \draw (0, 0.0) node[term dot]{} -- (0.85, 0.0) node[below=2pt, sedra label]{$G_1$};
+  \node[right=2pt, dc label] at (0.65, 0.78) {$R_{i1} = \infty$};
+  \draw[dashed, color=SedraSlate] (-0.55, -0.45) rectangle (2.15, 2.05);
+
+  % Stage 1 Norton
+  \draw (3.65, 1.55) coordinate (N1) to[cI, l_=$g_{m1} v_{id}$] (3.65, 0) node[ground]{};
+  \draw (N1) -- (5.25, 1.55) to[R, l_=$r_{o2}$] (5.25, 0) node[ground]{};
+  \draw (5.25, 1.55) -- (6.55, 1.55) to[R, l_=$r_{o4}$] (6.55, 0) node[ground]{};
+  \node[node dot] at (N1) {};
+  \node[node dot] at (5.25, 1.55) {};
+  \node[node dot] at (6.55, 1.55) {};
+  \draw (6.55, 1.55) -- (7.85, 1.55) node[term dot]{} node[above=2pt, dc label]{$v_{o1} = v_{gs6}$};
+  \node[below=2pt, dc label] at (7.6, 1.45) {$R_{i2} = \infty$};
+
+  % Stage 2 Norton
+  \draw (9.95, 1.55) coordinate (N2) to[cI, l_=$g_{m6} v_{o1}$] (9.95, 0) node[ground]{};
+  \draw (N2) -- (11.45, 1.55) to[R, l_=$r_{o6}$] (11.45, 0) node[ground]{};
+  \draw (11.45, 1.55) -- (12.75, 1.55) to[R, l_=$r_{o7}$] (12.75, 0) node[ground]{};
+  \node[node dot] at (N2) {};
+  \node[node dot] at (11.45, 1.55) {};
+  \node[node dot] at (12.75, 1.55) {};
+  \draw (12.75, 1.55) -- (13.6, 1.55) node[term dot]{} node[right, sedra label]{$v_o$};
+
+  % Dashed Stage 1 and Stage 2 boxes
+  \draw[dashed, color=SedraBlue] (2.45, -0.65) rectangle (6.95, 2.15);
+  \node[above=2pt, font=\footnotesize\sffamily\bfseries, text=SedraBlue] at (4.7, 2.15) {Tahap 1: $A_1 = -g_{m1}(r_{o2} \pLl r_{o4})$};
+  \draw[dashed, color=SedraBlue] (8.5, -0.65) rectangle (13.15, 2.15);
+  \node[above=2pt, font=\footnotesize\sffamily\bfseries, text=SedraBlue] at (10.82, 2.15) {Tahap 2: $A_2 = -g_{m6}(r_{o6} \pLl r_{o7})$};
+\end{circuitikz}%
+}
+\caption{Penguat bertingkat CMOS dua tahap (Sedra \S 9.6.1, Gambar~9.40): (a) topologi 8 transistor dengan masukan PMOS dan kopling langsung di simpul $A$; (b) dekomposisi sinyal kecil dua tahap yang terisolasi penuh oleh $R_{i2} = \infty$.}
+\label{fig:cmos_2stage_940}
+\end{sedrafig}
+
+\subsection{Titik Kerja DC, Penggeseran Level Alami, dan ICMR}
+
+Pada Gambar~\ref{fig:cmos_2stage_940}(a), transistor PMOS terhubung diode $Q_8$ menarik arus referensi $I_{\text{REF}}$ dan menetapkan tegangan bias gerbang bersama untuk sumber arus ekor Tahap~1 ($Q_5$) serta beban aktif Tahap~2 ($Q_7$). Dengan mengabaikan modulasi panjang kanal pada penentuan arus bias DC, kesamaan $|V_{SG8}| = |V_{SG5}| = |V_{SG7}|$ memberikan arus cabang:
+\begin{equation}
+I = I_{D5} = I_{\text{REF}} \frac{(W/L)_5}{(W/L)_8}, \qquad I_{D7} = I_{\text{REF}} \frac{(W/L)_7}{(W/L)_8}. \label{eq:cmos2_bias}
+\end{equation}
+Ketika tegangan diferensial masukan bernilai nol ($v_{id} = 0$, $v_{G1} = v_{G2} = V_{ICM}$), simetri Tahap~1 membagi arus ekor $I$ secara merata: $I_{D1} = I_{D2} = I_{D3} = I_{D4} = I/2$.
+
+Pasangan komplementer antara Tahap~1 masukan PMOS dan Tahap~2 CS NMOS memecahkan persoalan \textit{DC level shifting} secara otomatis tanpa memerlukan rangkaian penggeser tambahan. Oleh karena $Q_3$ terhubung diode di atas rel negatif $-V_{SS}$, tegangan DC di simpul $D_3$ terkunci pada $-V_{SS} + V_{GS3}$. Berdasarkan simetri cermin arus saat rangkaian seimbang, simpul antartahap $A$ ($D_2$ bertemu $D_4$) berada pada potensial DC rendah yang sama:
+\begin{equation}
+V_A = -V_{SS} + V_{GS3} = -V_{SS} + V_{tn} + V_{OV3}. \label{eq:cmos2_va}
+\end{equation}
+Karena transistor penguat Tahap~2 merupakan NMOS $Q_6$ yang terminal \textit{source}-nya berpijak pada $-V_{SS}$, penyambungan langsung gerbang $Q_6$ ke simpul $A$ otomatis menyetel tegangan gerbang-ke-\textit{source} $Q_6$ sebesar $V_{GS6} = V_{GS3} = V_{tn} + V_{OV3}$. Akibatnya, $Q_6$ beroperasi secara terkendali di daerah saturasi, sementara pada simpul keluaran $v_O$ (pertemuan \textit{drain} $Q_6$ dan \textit{drain} $Q_7$) tidak ada koneksi diode pengunci sehingga $V_O$ bebas berayun simetris di sekitar $0\text{ V}$.
+
+Rentang masukan \textit{common-mode} (\textit{input common-mode range}, ICMR) untuk topologi masukan PMOS pada Gambar~\ref{fig:cmos_2stage_940}(a) ditentukan oleh syarat saturasi $Q_1, Q_2$ dan transistor ekor $Q_5$:
+\begin{enumerate}
+\item \textbf{Batas Bawah $V_{ICM,\min}$:} Agar $Q_1$ tetap berada di daerah saturasi ($V_{SD1} \ge |V_{OV1}|$, ekuivalen dengan $V_{G1} \ge V_{D1} - |V_{tp}|$), dengan mengingat $V_{D1} = -V_{SS} + V_{tn} + V_{OV3}$, diperoleh:
+\begin{equation}
+V_{ICM,\min} = -V_{SS} + V_{tn} + V_{OV3} - |V_{tp}|. \label{eq:cmos2_icm_min}
+\end{equation}
+Apabila $V_{tn} + V_{OV3} < |V_{tp}|$, batas bawah ICMR dapat meluas sedikit di bawah rel $-V_{SS}$.
+\item \textbf{Batas Atas $V_{ICM,\max}$:} Agar sumber arus ekor PMOS $Q_5$ tetap berada di daerah saturasi ($V_{SD5} \ge |V_{OV5}|$), potensial simpul sumber bersama tidak boleh melampaui $V_{DD} - |V_{OV5}|$. Karena $V_S = V_{ICM} + |V_{SG1}| = V_{ICM} + |V_{tp}| + |V_{OV1}|$, maka:
+\begin{equation}
+V_{ICM,\max} = V_{DD} - |V_{OV5}| - |V_{tp}| - |V_{OV1}|. \label{eq:cmos2_icm_max}
+\end{equation}
+\end{enumerate}
+Sementara itu, rentang ayunan tegangan keluaran maksimum (\textit{output voltage swing}) dibatasi oleh transisi menuju daerah triode pada $Q_6$ (di bawah) dan $Q_7$ (di atas):
+\begin{equation}
+-V_{SS} + V_{OV6} \le v_O \le +V_{DD} - |V_{OV7}|. \label{eq:cmos2_swing}
+\end{equation}
+
+\subsection{Analisis Sinyal Kecil dan Penguatan Tegangan Terbuka}
+
+Dengan mengasumsikan seluruh transistor bekerja di daerah saturasi, model sinyal kecil frekuensi rendah (\textit{hybrid-$\pi$}) ditunjukkan pada Gambar~\ref{fig:cmos_2stage_940}(b). Karena terminal membalik ($-$) berada pada gerbang $Q_1$ dan terminal tak-membalik ($+$) berada pada gerbang $Q_2$, tegangan masukan diferensial didefinisikan sebagai $v_{id} = v_{g2} - v_{g1}$. Ketika $v_{id} > 0$ ($v_{g1} = -v_{id}/2$, $v_{g2} = +v_{id}/2$), kenaikan $|v_{sg1}|$ menyebabkan $Q_1$ mengalirkan tambahan arus $+\frac{1}{2}g_{m1}v_{id}$ ke dalam \textit{current mirror} $Q_3$--$Q_4$, yang dicerminkan oleh $Q_4$ sebagai tarikan arus ke bawah sebesar $+\frac{1}{2}g_{m1}v_{id}$ dari simpul $A$. Bersamaan dengan itu, penurunan $|v_{sg2}|$ mengurangi arus dorong $Q_2$ ke simpul $A$ sebesar $-\frac{1}{2}g_{m1}v_{id}$. Kedua kontribusi arus tersebut menjumlah secara konstruktif sehingga arus bersih yang keluar dari simpul $A$ adalah $g_{m1}v_{id}$.
+
+Karena masukan Tahap~2 adalah gerbang $Q_6$ dengan $R_{i2} = \infty$, tidak ada arus sinyal yang bocor ke Tahap~2 dan seluruh arus $g_{m1}v_{id}$ mengalir ke resistansi paralel $R_1 = r_{o2} \pLl r_{o4}$. Dengan demikian penguatan Tahap~1 bernilai negatif:
+\begin{equation}
+A_1 = \frac{v_{o1}}{v_{id}} = -g_{m1}\left(r_{o2} \pLl r_{o4}\right). \label{eq:cmos2_A1}
+\end{equation}
+Sinyal $v_{o1} = v_{gs6}$ kemudian menggerakkan penguat \textit{common-source} $Q_6$ yang memiliki beban aktif PMOS $Q_7$ (dengan $v_{sg7} = 0$, sehingga $Q_7$ menyusut menjadi $r_{o7}$ ke \textit{AC ground}). Penguatan Tahap~2, penguatan tegangan terbuka total $A_v$, serta resistansi keluaran $R_{\text{out}}$ masing-masing adalah:
+\begin{align}
+A_2 &= \frac{v_o}{v_{o1}} = -g_{m6}\left(r_{o6} \pLl r_{o7}\right), \qquad R_{\text{out}} = r_{o6} \pLl r_{o7}, \label{eq:cmos2_A2} \\
+A_v &= A_1 \cdot A_2 = g_{m1} g_{m6} \left(r_{o2} \pLl r_{o4}\right)\left(r_{o6} \pLl r_{o7}\right). \label{eq:cmos2_Av}
+\end{align}
+Perkalian dua tahap pembalik fasa $(-)(-)$ menghasilkan penguatan total bernilai positif, yang memastikan konsistensi polaritas terminal tak-membalik ($+$) di $G_2$ dan membalik ($-$) di $G_1$. (Penambahan kapasitor kompensasi frekuensi $C_C$ di antara simpul $A$ dan $v_O$ untuk menjaga kestabilan lingkar tertutup merupakan bahasan Modul~05.)
+
+\subsection{Penurunan Eksak Syarat Bebas \textit{Systematic Offset} dan Varian Masukan NMOS}
+
+Pada penguat bertingkat berkopling langsung dengan penguatan $A_v \sim 10^3\text{--}10^4\text{ V/V}$, ketidakseimbangan DC sekecil beberapa milivolt di masukan sudah cukup menggeser keluaran hingga keluar dari daerah linear. Tegangan \textit{offset} masukan dibagi menjadi dua jenis: \textit{random offset} (akibat variasi acak proses fabrikasi $\Delta V_t$ dan $\Delta(W/L)$ pada Tahap~1, sementara \textit{mismatch} pada Tahap~2 diredam oleh faktor $|A_1|$ saat dirujuk ke masukan) dan \textit{systematic offset}, yakni cacat pergeseran DC deterministik yang muncul meskipun seluruh transistor seragam secara proses apabila rasio dimensi antartahap tidak dirancang secara tepat.
+
+Penurunan syarat bebas \textit{systematic offset} pada Gambar~\ref{fig:cmos_2stage_940}(a) berlangsung dalam lima langkah berurutan:
+\begin{enumerate}
+\item Ketika kedua terminal masukan dihubungkan ke $0\text{ V}$ ($v_{id} = 0$), Tahap~1 hanya bekerja dalam kesetimbangan arus sempurna ($I_{D3} = I_{D4} = I_{D5}/2$) apabila potensial \textit{drain} $Q_4$ tepat sama dengan potensial \textit{drain} transistor diode $Q_3$, yaitu $V_{D4} = V_{D3} = -V_{SS} + V_{GS3}$.
+\item Karena gerbang $Q_6$ terhubung langsung ke \textit{drain} $Q_4$ ($V_{G6} = V_{D4}$) sementara terminal \textit{source} dari $Q_3$, $Q_4$, dan $Q_6$ ketiganya berada pada rel $-V_{SS}$, kondisi $V_{D4} = V_{D3}$ mengunci kesamaan tegangan gerbang-ke-\textit{source}:
+\begin{equation}
+V_{GS6} = V_{GS4} = V_{GS3} \implies V_{OV6} = V_{OV4}. \label{eq:sysofs_vgs}
+\end{equation}
+\item Oleh karena $Q_4$ dan $Q_6$ sama-sama bertipe NMOS dengan parameter proses $k_n'$ dan $V_{tn}$ yang sama pada $V_{GS}$ yang identik, rasio arus \textit{drain} keduanya (pada orde pertama tanpa modulasi panjang kanal) sebanding langsung dengan rasio aspek geometrinya (Sedra Pers.~9.170):
+\begin{equation}
+\frac{I_{D6}}{I_{D4}} = \frac{(W/L)_6}{(W/L)_4}. \label{eq:sedra_9170}
+\end{equation}
+\item Di simpul keluaran $v_O$, agar tegangan tenang keluaran duduk di tengah rentang suplai tanpa bergeser ke salah satu rel melalui efek Early, arus yang ditarik ke bawah oleh $Q_6$ wajib tepat sama dengan arus yang disuplai oleh sumber arus PMOS $Q_7$: $I_{D6} = I_{D7}$. Di sisi lain, $Q_5$ dan $Q_7$ berbagi tegangan $|V_{SG}|$ yang sama dari $Q_8$, sedangkan $Q_4$ membawa tepat separuh arus ekor $Q_5$ (Sedra Pers.~9.171):
+\begin{equation}
+\frac{I_{D7}}{I_{D5}} = \frac{(W/L)_7}{(W/L)_5}, \qquad I_{D4} = \frac{1}{2} I_{D5}. \label{eq:sedra_9171}
+\end{equation}
+\item Substitusi $I_{D6} = I_{D7}$ dan $I_{D4} = \frac{1}{2}I_{D5}$ ke dalam Persamaan~\eqref{eq:sedra_9170} serta pemakaian Persamaan~\eqref{eq:sedra_9171} menghasilkan syarat bebas \textit{systematic DC offset} (Sedra Pers.~9.172):
+\begin{equation}
+\frac{(W/L)_6}{(W/L)_4} = \frac{I_{D7}}{\frac{1}{2} I_{D5}} = 2\,\frac{(W/L)_7}{(W/L)_5}. \label{eq:sedra_9172}
+\end{equation}
+\end{enumerate}
+
+Faktor pengali $2$ pada Persamaan~\eqref{eq:sedra_9172} berasal dari pembagian arus ekor $I_{D5}$ menjadi dua cabang ($I_{D4} = I_{D5}/2$), sedangkan $I_{D7}$ mengalir seluruhnya ke dalam $Q_6$. Apabila terjadi penyimpangan dimensi sehingga arus nominal $I_{D6,\text{nom}}$ berbeda sebesar $\Delta I = I_{D7} - I_{D6,\text{nom}}$, kelebihan arus tersebut mengalir melalui resistansi keluaran Tahap~2 ($R_2 = r_{o6} \pLl r_{o7}$) dan menggeser tegangan DC keluaran sebesar $\Delta V_O \approx \Delta I\,(r_{o6} \pLl r_{o7})$. Nilai tegangan \textit{systematic input offset} yang diperlukan untuk mengembalikan keluaran ke $0\text{ V}$ adalah:
+\begin{equation}
+V_{OS,\text{sys}} = \frac{|\Delta V_O|}{A_v} = \frac{|\Delta I|\,(r_{o6} \pLl r_{o7})}{g_{m1}(r_{o2} \pLl r_{o4}) g_{m6}(r_{o6} \pLl r_{o7})} = \frac{|\Delta I|}{g_{m1}(r_{o2} \pLl r_{o4}) g_{m6}}. \label{eq:vos_sys}
+\end{equation}
+
+Sebagai pelengkap, arsitektur kembarannya yang menggunakan pasangan diferensial masukan NMOS (\textit{Sedra Fig.~P9.114}) ditunjukkan pada Gambar~\ref{fig:cmos_2stage_nmos}. Pada varian ini, seluruh polaritas transistor dibalik: $Q_1, Q_2, Q_5, Q_7, Q_8$ berjenis NMOS, sedangkan cermin beban Tahap~1 ($Q_3, Q_4$) dan penguat CS Tahap~2 ($Q_6$) berjenis PMOS. Simpul antartahap $A$ kini berada di dekat rel positif ($V_A = +V_{DD} - |V_{SG3}|$), tepat membiaskan gerbang PMOS $Q_6$ yang \textit{source}-nya berada di $+V_{DD}$, dan Persamaan~\eqref{eq:sedra_9172} tetap berlaku identik. Perbandingan kedua varian dirangkum pada Tabel~\ref{tab:cmos_2stage_dual}.
+
+\begin{sedrafig}
+\begin{circuitikz}[scale=0.84, transform shape]
+  % Top rail +VDD and bottom rail -VSS
+  \draw (-4.5, 4.7) -- (4.8, 4.7);
+  \node[above=2pt, sedra label] at (0.15, 4.7) {$+V_{DD}$};
+  \draw (-4.5, -2.5) -- (4.8, -2.5);
+  \node[below=2pt, sedra label] at (0.15, -2.5) {$-V_{SS}$};
+
+  % Active PMOS mirror load Q3 (left, diode) and Q4 (right) at TOP
+  \draw (-1.65, 4.7) -- (-1.65, 4.25) node[pmos, xscale=-1, anchor=S] (Q3) {};
+  \node[left=3pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw ( 1.65, 4.7) -- ( 1.65, 4.25) node[pmos, anchor=S] (Q4) {};
+  \node[right=3pt, sedra label] at (Q4.center) {$Q_4$};
+  \draw (Q3.G) -- (Q4.G) coordinate[pos=0.28] (Gm34);
+  \draw (Q3.D) -- (-1.65, 2.55) coordinate (D13);
+  \draw (D13) node[node dot]{} -| (Gm34) node[node dot]{};
+
+  % Stage 2 CS PMOS Q6 (top right)
+  \draw (3.65, 4.7) -- (3.65, 4.25) node[pmos, anchor=S] (Q6) {};
+  \node[right=3pt, sedra label] at (Q6.center) {$Q_6$};
+
+  % Input diff pair NMOS Q1 (left) and Q2 (right)
+  \draw (D13) -- (-1.65, 0.85) node[nmos, anchor=D] (Q1) {};
+  \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (Q4.D) -- ( 1.65, 2.55) coordinate (D24) -- ( 1.65, 0.85) node[nmos, xscale=-1, anchor=D] (Q2) {};
+  \node[left=3pt, sedra label] at (Q2.center) {$Q_2$};
+
+  \draw (Q1.G) -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$-$};
+  \draw (Q2.G) -- ++( 0.55, 0) node[term dot]{} node[right, sedra label]{$+$};
+
+  % Interstage coupling Node A (D24 to G6)
+  \draw (D24) node[node dot]{} -- (2.35, 2.55) |- (Q6.G);
+  \node[below=2pt, dc label] at (2.15, 2.55) {$A$};
+  \node[above=2pt, dc label] at (2.15, 4.7) {$V_A = V_{DD} - |V_{SG3}|$};
+
+  % Tail NMOS Q5 (center) and bottom bias Q8 (left) + Q7 (right)
+  \draw (Q1.S) -- (-1.65, -0.5) -- (0.0, -0.5) coordinate (S12) -- (1.65, -0.5) -- (Q2.S);
+  \node[node dot] at (S12) {};
+  \draw (S12) -- (0.0, -0.8) node[nmos, anchor=D] (Q5) {};
+  \node[below right=2pt and 4pt, sedra label] at (Q5.center) {$Q_5$};
+  \draw (Q5.S) -- (0.0, -2.5);
+
+  % Left diode-connected NMOS Q8 fed by IREF from +VDD
+  \draw (-3.7, 4.7) to[isource, l_=$I_{\text{REF}}$] (-3.7, -0.4) coordinate (D8);
+  \draw (D8) -- (-3.7, -0.8) node[nmos, anchor=D] (Q8) {};
+  \node[below right=2pt and 4pt, sedra label] at (Q8.center) {$Q_8$};
+  \draw (Q8.S) -- (-3.7, -2.5);
+  \draw (D8) node[node dot]{} -- ++(0.85, 0) |- (Q8.G);
+
+  % Stage 2 active load NMOS Q7 (bottom right)
+  \draw (Q6.D) -- (3.65, 1.45) coordinate (VoNode) -- (3.65, -0.8) node[nmos, xscale=-1, anchor=D] (Q7) {};
+  \node[below left=2pt and 4pt, sedra label] at (Q7.center) {$Q_7$};
+  \draw (Q7.S) -- (3.65, -2.5);
+
+  % Common bias gate line across Q8, Q5, Q7
+  \draw (Q8.G) -- (Q5.G) node[blue dot]{} -- (Q7.G);
+
+  % Output terminal
+  \draw (VoNode) node[node dot]{} -- ++(0.95, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+\end{circuitikz}
+\caption{Varian dual penguat dua tahap CMOS dengan masukan pasangan diferensial NMOS dan Tahap~2 PMOS (\textit{Sedra Problem~9.114}).}
+\label{fig:cmos_2stage_nmos}
+\end{sedrafig}
+
+\begin{table}[htbp]
+\centering
+\caption{Perbandingan kesimetrian DC pada penguat bertingkat CMOS dua tahap masukan PMOS dan masukan NMOS.}
+\label{tab:cmos_2stage_dual}
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Parameter Desain} & \textbf{Masukan PMOS (Sedra Gambar~9.40)} & \textbf{Masukan NMOS (Sedra Gambar~P9.114)} \\
+\midrule
+Polaritas transistor & $Q_1,Q_2,Q_5,Q_7,Q_8$ PMOS; $Q_3,Q_4,Q_6$ NMOS & $Q_1,Q_2,Q_5,Q_7,Q_8$ NMOS; $Q_3,Q_4,Q_6$ PMOS \\
+Potensial tenang simpul $A$ & $V_A = -V_{SS} + V_{tn} + V_{OV3}$ & $V_A = +V_{DD} - |V_{tp}| - |V_{OV3}|$ \\
+Batas bawah $V_{ICM,\min}$ & $-V_{SS} + V_{tn} + V_{OV3} - |V_{tp}|$ & $-V_{SS} + V_{OV5} + V_{tn} + V_{OV1}$ \\
+Batas atas $V_{ICM,\max}$ & $+V_{DD} - |V_{OV5}| - |V_{tp}| - |V_{OV1}|$ & $+V_{DD} - |V_{tp}| - |V_{OV3}| + V_{tn}$ \\
+Ayunan keluaran $v_O$ & $[-V_{SS} + V_{OV6},\; +V_{DD} - |V_{OV7}|]$ & $[-V_{SS} + |V_{OV7}|,\; +V_{DD} - |V_{OV6}|]$ \\
+Syarat bebas \textit{offset} & $\dfrac{(W/L)_6}{(W/L)_4} = 2\,\dfrac{(W/L)_7}{(W/L)_5}$ & $\dfrac{(W/L)_6}{(W/L)_4} = 2\,\dfrac{(W/L)_7}{(W/L)_5}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{sedraexample}{4.2}{Analisis Lengkap Penguat CMOS Dua Tahap dan \textit{Offset} Sistematis (\textit{Sedra Example 9.6})}
+Penguat CMOS dua tahap masukan PMOS pada Gambar~\ref{fig:cmos_2stage_940}(a) dicatu suplai $+V_{DD} = +2{,}5\text{ V}$ dan $-V_{SS} = -2{,}5\text{ V}$ dengan arus referensi $I_{\text{REF}} = 90\,\mu\text{A}$. Parameter proses teknologi adalah $k_p' = 60\,\mu\text{A/V}^2$, $k_n' = 120\,\mu\text{A/V}^2$, $V_{tn} = 0{,}7\text{ V}$, $|V_{tp}| = 0{,}8\text{ V}$, dan $|V_A| = 10\text{ V}$ untuk seluruh transistor. Rasio aspek masing-masing transistor adalah $(W/L)_{1,2} = 15$, $(W/L)_{3,4} = 7{,}5$, $(W/L)_5 = (W/L)_8 = 30$, $(W/L)_6 = 15$, dan $(W/L)_7 = 30$.
+\begin{enumerate}
+\item[(a)] Buktikan bahwa rancangan ini bebas dari \textit{systematic DC offset}, lalu susunlah tabel parameter DC dan sinyal kecil ($I_D, |V_{OV}|, |V_{GS}|, g_m, r_o$) untuk kedelapan transistor. Hitung pula $A_1, A_2, A_v$, rentang ICMR, serta ayunan tegangan keluaran.
+\item[(b)] Apabila toleransi fabrikasi menggeser rasio $(W/L)_7$ sebesar $+20\%$ menjadi $36$ sementara seluruh transistor lain tetap (\textit{Sedra Problem~9.116}), hitunglah pergeseran tegangan DC keluaran $\Delta V_O$ serta tegangan \textit{systematic input offset} $V_{OS,\text{sys}}$.
+\end{enumerate}
+
+\sedrasolution
+\textbf{Bagian (a): Verifikasi Syarat Bebas \textit{Offset}, Parameter Transistor, dan Kinerja.}
+Pemeriksaan Persamaan~\eqref{eq:sedra_9172} menunjukkan kesamaan eksak antara kedua ruas:
+\begin{equation*}
+\frac{(W/L)_6}{(W/L)_4} = \frac{15}{7{,}5} = 2{,}0, \qquad 2\,\frac{(W/L)_7}{(W/L)_5} = 2\left(\frac{30}{30}\right) = 2{,}0,
+\end{equation*}
+sehingga rancangan bebas \textit{systematic DC offset}. Dari $I_{\text{REF}} = 90\,\mu\text{A}$ dan $(W/L)_5 = (W/L)_7 = (W/L)_8 = 30$, diperoleh $I_{D5} = I_{D7} = 90{,}0\,\mu\text{A}$, $I_{D1..4} = I_{D5}/2 = 45{,}0\,\mu\text{A}$, serta $I_{D6} = I_{D4}(15/7{,}5) = 90{,}0\,\mu\text{A}$. Tegangan \textit{overdrive} seluruh transistor seragam bernilai:
+\begin{align*}
+|V_{OV1,2}| &= \sqrt{\frac{2(45\,\mu\text{A})}{(60\,\mu\text{A/V}^2)(15)}} = \sqrt{0{,}10} = 0{,}316\text{ V}, \\
+|V_{OV3..8}| &= \sqrt{\frac{2(90\,\mu\text{A})}{(120\,\mu\text{A/V}^2)(15)}} = \sqrt{0{,}10} = 0{,}316\text{ V}.
+\end{align*}
+Dari $|V_{OV}| = 0{,}3162\text{ V}$, dihitung $g_m = 2I_D / |V_{OV}|$ dan $r_o = |V_A| / I_D$ untuk tiap kelompok transistor sebagaimana dirangkum pada Tabel~\ref{tab:ex96_devices}.
+
+\begin{center}
+\captionof{table}{Rekapitulasi titik kerja DC dan parameter sinyal kecil untuk kedelapan transistor pada Contoh~4.2.}
+\label{tab:ex96_devices}
+\footnotesize
+\begin{tabularx}{0.96\linewidth}{l c c c c c c c}
+\toprule
+\textbf{Transistor} & \textbf{Tipe} & $W/L$ & $I_D$ ($\mu\text{A}$) & $|V_{OV}|$ (V) & $|V_{GS}|$ (V) & $g_m$ (mA/V) & $r_o$ ($\text{k}\Omega$) \\
+\midrule
+$Q_1, Q_2$ & PMOS & $15{,}0$ & $45{,}0$ & $0{,}316$ & $1{,}116$ & $0{,}2846$ & $222{,}2$ \\
+$Q_3, Q_4$ & NMOS & $7{,}5$ & $45{,}0$ & $0{,}316$ & $1{,}016$ & $0{,}2846$ & $222{,}2$ \\
+$Q_5, Q_7, Q_8$ & PMOS & $30{,}0$ & $90{,}0$ & $0{,}316$ & $1{,}116$ & $0{,}5692$ & $111{,}1$ \\
+$Q_6$ & NMOS & $15{,}0$ & $90{,}0$ & $0{,}316$ & $1{,}016$ & $0{,}5692$ & $111{,}1$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Menggunakan Persamaan~\eqref{eq:cmos2_A1}--\eqref{eq:cmos2_Av}, penguatan masing-masing tahap dan penguatan terbuka total adalah:
+\begin{align*}
+A_1 &= -g_{m1}\left(r_{o2} \pLl r_{o4}\right) = -(0{,}2846\text{ mA/V})(222{,}2 \pLl 222{,}2)\text{ k}\Omega = -(0{,}2846)(111{,}1) = -31{,}62\text{ V/V}, \\
+A_2 &= -g_{m6}\left(r_{o6} \pLl r_{o7}\right) = -(0{,}5692\text{ mA/V})(111{,}1 \pLl 111{,}1)\text{ k}\Omega = -(0{,}5692)(55{,}56) = -31{,}62\text{ V/V}, \\
+A_v &= A_1 \cdot A_2 = (-31{,}62)(-31{,}62) = +1.000\text{ V/V} \quad (60{,}00\text{ dB}), \qquad R_{\text{out}} = 55{,}56\text{ k}\Omega.
+\end{align*}
+Dari Persamaan~\eqref{eq:cmos2_icm_min}--\eqref{eq:cmos2_swing}, diperoleh batas ICMR dan ayunan keluaran:
+\begin{align*}
+V_{ICM,\min} &= -2{,}5 + 0{,}7 + 0{,}316 - 0{,}8 = -2{,}28\text{ V}, \\
+V_{ICM,\max} &= +2{,}5 - 0{,}316 - 0{,}8 - 0{,}316 = +1{,}07\text{ V}, \\
+v_O &\in [-2{,}5 + 0{,}316,\; +2{,}5 - 0{,}316] = [-2{,}18\text{ V},\; +2{,}18\text{ V}].
+\end{align*}
+
+\textbf{Bagian (b): Efek Penyimpangan $(W/L)_7 = 36$ terhadap \textit{Systematic Offset}.}
+Kenaikan $(W/L)_7$ sebesar $20\%$ menggandakan arus sumber PMOS $Q_7$ menjadi $I_{D7,\text{baru}} = 90\,\mu\text{A} \times (36/30) = 108\,\mu\text{A}$, sementara arus nominal $Q_6$ tetap $90\,\mu\text{A}$. Kelebihan arus sebesar $\Delta I = 108 - 90 = +18{,}0\,\mu\text{A}$ mengalir ke resistansi keluaran Tahap~2. Dengan memakai nilai nominal $R_2 = 55{,}56\text{ k}\Omega$ (ataupun nilai eksak $R_{2,\text{baru}} = 111{,}1 \pLl 92{,}59 = 50{,}51\text{ k}\Omega$ pada $r_{o7,\text{baru}} = 10/0{,}108 = 92{,}59\text{ k}\Omega$), diperoleh hasil $V_{OS,\text{sys}}$ yang identik secara eksak dari Persamaan~\eqref{eq:vos_sys}:
+\begin{align*}
+\Delta V_O &= \Delta I \cdot R_2 = (+18{,}0\,\mu\text{A})(55{,}56\text{ k}\Omega) = +1{,}00\text{ V} \quad (\text{eksak dengan } r_{o7,\text{baru}}:\; +0{,}909\text{ V}), \\
+V_{OS,\text{sys}} &= \frac{\Delta I}{g_{m1}(r_{o2} \pLl r_{o4}) g_{m6}} = \frac{18{,}0\,\mu\text{A}}{(31{,}62)(0{,}5692\text{ mA/V})} = 1{,}00\text{ mV}.
+\end{align*}
+\end{sedraexample}
+
+\begin{sedraexercise}{4.2}
+Sebuah penguat dua tahap CMOS masukan NMOS (Gambar~\ref{fig:cmos_2stage_nmos}, \textit{Sedra Problem~9.114}) memiliki rasio aspek $(W/L)_4 = 12$, $(W/L)_5 = 20$, dan $(W/L)_7 = 50$. Apabila penguat dicatu suplai simetris $\pm 1{,}8\text{ V}$ dengan $V_{tn} = |V_{tp}| = 0{,}50\text{ V}$ dan $|V_{OV}| = 0{,}20\text{ V}$ pada seluruh transistor, tentukan $(W/L)_6$ agar bebas \textit{systematic DC offset}, rentang ICMR, serta rentang ayunan tegangan keluaran.
+\sedraanswer{$(W/L)_6 = 12 \times 2(50/20) = 60$; $\text{ICMR} = [-0{,}90\text{ V},\; +1{,}60\text{ V}]$; dan ayunan keluaran $v_O \in [-1{,}60\text{ V},\; +1{,}60\text{ V}]$.}
+\end{sedraexercise}
+
+\section{Penguat Bertingkat CMOS Dua dan Tiga Tahap dengan Penyangga \textit{Source Follower}}
+
+Meskipun penguat dua tahap pada Seksi~4.3 menghasilkan penguatan tegangan terbuka sebesar $1.000\text{ V/V}$ ($60\text{ dB}$), resistansi keluarannya bernilai tinggi ($R_{\text{out}} = r_{o6} \pLl r_{o7} = 55{,}56\text{ k}\Omega$). Apabila sebuah resistor beban eksternal $R_L = 1{,}0\text{--}2{,}0\text{ k}\Omega$ dihubungkan langsung ke keluaran Tahap~2, beban efektif Tahap~2 seketika runtuh dari $R_2$ menjadi $R_2 \pLl R_L \approx R_L$, sehingga penguatan Tahap~2 merosot puluhan kali lipat. Untuk mengatasi keruntuhan tersebut sekaligus menjamin pergeseran level DC ke $0\text{ V}$, perancang menambahkan tahap keluaran berupa \textit{IC MOS source follower}.
+
+\subsection{Penguat Dua Tahap dengan \textit{Source Follower} sebagai Penggeser Level DC}
+
+Salah satu implementasi ringkas penguat bertingkat CMOS dua tahap yang memadukan pasangan diferensial dan \textit{source follower} ditunjukkan pada Gambar~\ref{fig:ujian2018_sf} (topologi Ujian~I EL3009~2018 Soal~1). Pasangan diferensial masukan NMOS ($Q_1, Q_2$) berbeban \textit{current mirror} aktif PMOS ($Q_3, Q_4$) dicatu oleh suplai simetris $\pm 2{,}5\text{ V}$, sementara cermin arus referensi NMOS ($Q_6, Q_7, Q_8$) menyuplai arus ekor $Q_7$ dan arus bias penyangga $Q_8$.
+
+\begin{sedrafig}
+\begin{circuitikz}[scale=0.84, transform shape]
+  % Top rail +VDD and bottom rail -VSS
+  \draw (-4.5, 4.5) -- (4.8, 4.5);
+  \node[above=2pt, sedra label] at (0.15, 4.5) {$+V_{DD} = +2{,}5\text{ V}$};
+  \draw (-4.5, -2.6) -- (4.8, -2.6);
+  \node[below=2pt, sedra label] at (0.15, -2.6) {$-V_{SS} = -2{,}5\text{ V}$};
+
+  % Active PMOS mirror load Q3 (left, diode) and Q4 (right)
+  \draw (-1.65, 4.5) -- (-1.65, 4.05) node[pmos, xscale=-1, anchor=S] (Q3) {};
+  \node[left=3pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw ( 1.65, 4.5) -- ( 1.65, 4.05) node[pmos, anchor=S] (Q4) {};
+  \node[right=3pt, sedra label] at (Q4.center) {$Q_4$};
+  \draw (Q3.G) -- (Q4.G) coordinate[pos=0.28] (Gm34);
+  \draw (Q3.D) -- (-1.65, 2.35) coordinate (D13);
+  \draw (D13) node[node dot]{} -| (Gm34) node[node dot]{};
+
+  % Input diff pair NMOS Q1 (+In) and Q2 (-In)
+  \draw (D13) -- (-1.65, 1.55) node[nmos, anchor=D] (Q1) {};
+  \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (Q4.D) -- ( 1.65, 2.35) coordinate (D24) -- ( 1.65, 1.55) node[nmos, xscale=-1, anchor=D] (Q2) {};
+  \node[left=3pt, sedra label] at (Q2.center) {$Q_2$};
+
+  \draw (Q1.G) -- ++(-0.6, 0) node[term dot]{} node[left, sedra label]{$+v_{\text{in}}$};
+  \draw (Q2.G) -- ++( 0.6, 0) node[term dot]{} node[right, sedra label]{$-v_{\text{in}}$};
+
+  % Shared source S and tail NMOS Q7
+  \draw (Q1.S) -- (-1.65, -0.1) -- (0.0, -0.1) coordinate (S12) -- (1.65, -0.1) -- (Q2.S);
+  \node[node dot] at (S12) {};
+  \draw (S12) -- (0.0, -0.75) node[nmos, anchor=D] (Q7) {};
+  \node[below right=2pt and 4pt, sedra label] at (Q7.center) {$Q_7$};
+  \draw (Q7.S) -- (0.0, -2.6);
+
+  % Reference resistor 80k and diode NMOS Q6 (bottom left)
+  \draw (-3.7, 4.5) to[R, l_=$R_{\text{REF}}$] (-3.7, 0.2) -- (-3.7, -0.75) node[nmos, anchor=D] (Q6) {};
+  \node[below right=2pt and 4pt, sedra label] at (Q6.center) {$Q_6$};
+  \draw (Q6.S) -- (-3.7, -2.6);
+  \draw (-3.7, -0.35) node[node dot]{} -- ++(0.85, 0) |- (Q6.G);
+
+  % Stage 2 Source Follower Q5 (drain to +VDD) + current sink Q8
+  \draw (3.8, 4.5) -- (3.8, 3.0) node[nmos, anchor=D] (Q5) {};
+  \node[right=3pt, sedra label] at (Q5.center) {$Q_5$};
+  \draw (D24) node[node dot]{} -- (2.95, 2.35) |- (Q5.G);
+  \node[above=2pt, dc label] at (2.45, 2.45) {$V_{D4} = +1{,}50\text{ V}$};
+
+  \draw (Q5.S) -- (3.8, 0.75) coordinate (VoNode) -- (3.8, -0.75) node[nmos, xscale=-1, anchor=D] (Q8) {};
+  \node[below left=2pt and 4pt, sedra label] at (Q8.center) {$Q_8$};
+  \draw (Q8.S) -- (3.8, -2.6);
+
+  % Common bias gate line across Q6, Q7, Q8
+  \draw (Q6.G) -- (Q7.G) node[blue dot]{} -- (Q8.G);
+
+  % Output terminal
+  \draw (VoNode) node[node dot]{} -- ++(0.95, 0) node[term dot]{} node[right, sedra label]{$v_O$};
+  \node[below right=2pt and 3pt, dc label] at (VoNode) {$V_O = V_{D4} - V_{GS5} = 0\text{ V}$};
+\end{circuitikz}
+\caption{Penguat CMOS dua tahap \textit{Diff-Pair + Source Follower} (Ujian~I EL3009~2018): \textit{source follower} $Q_5$ menggeser potensial tenang $V_{D4} = +1{,}50\text{ V}$ ke bawah sebesar $V_{GS5}$ hingga keluaran tepat berada pada $V_O = 0\text{ V}$.}
+\label{fig:ujian2018_sf}
+\end{sedrafig}
+
+Persoalan utama pada antarmuka keluaran Tahap~1 adalah potensial DC di \textit{drain} $Q_4$. Ketika kedua masukan ditanahkan ($0\text{ V}$), simetri cermin arus PMOS $Q_3$--$Q_4$ mengunci potensial tenang \textit{drain} $Q_4$ pada nilai yang sama dengan \textit{drain} diode $Q_3$:
+\begin{equation}
+V_{D4} = V_{D3} = +V_{DD} - |V_{SG3}| = +V_{DD} - \left(|V_{tp}| + |V_{OV3}|\right). \label{eq:ujian2018_vd4}
+\end{equation}
+Untuk $+V_{DD} = +2{,}5\text{ V}$, $|V_{tp}| = 0{,}75\text{ V}$, dan $|V_{OV3}| = 0{,}25\text{ V}$, titik kerja $V_{D4}$ terjebak tinggi di $+1{,}50\text{ V}$, jauh di atas $0\text{ V}$. Dengan memasang NMOS \textit{source follower} $Q_5$ yang dibias sumber arus $Q_8$, tegangan DC keluaran digeser turun sebesar $V_{GS5}$:
+\begin{equation}
+V_O = V_{D4} - V_{GS5} = 0\text{ V} \implies V_{GS5} = V_{D4} \implies V_{OV5} = V_{D4} - V_{tn}. \label{eq:ujian2018_vov5}
+\end{equation}
+Dari nilai $V_{OV5}$ yang dituntut oleh Persamaan~\eqref{eq:ujian2018_vov5}, rasio aspek $(W/L)_5 = 2I_{D8} / (k_n' V_{OV5}^2)$ dirancang secara khusus agar keluaran berada tepat di $0\text{ V}$ meskipun seluruh transistor lainnya bekerja pada nilai $V_{OV}$ seragam yang lebih kecil. Pada domain sinyal kecil, karena masukan tak-membalik ($+v_{\text{in}}$) masuk ke $Q_1$ dan keluaran Tahap~1 diambil di sisi kanan ($D_4$), penguatan Tahap~1 bertanda positif sebesar $A_1 = +g_{m1}(r_{o2} \pLl r_{o4})$, diikuti penguatan \textit{source follower} $A_2 = R_{L5}' / (R_{L5}' + 1/g_{m5})$ dengan $R_{L5}' = (1/g_{mb5}) \pLl r_{o5} \pLl r_{o8}$.
+
+\subsection{Penguat Tiga Tahap CMOS dengan Penyangga \textit{Source Follower} untuk Beban Resistif}
+
+Apabila sistem membutuhkan penguatan tegangan orde ribuan sekaligus kemampuan menggerakkan beban resistif kecil $R_L = 0{,}5\text{--}2\text{ k}\Omega$ (\textit{Sedra Problem~9.128}), arsitektur penguat dua tahap pada Gambar~\ref{fig:cmos_2stage_940}(a) diperluas menjadi penguat tiga tahap dengan menyisipkan \textit{IC MOS source follower} NMOS ($Q_9$--$Q_{10}$) pada keluarannya, sebagaimana digambarkan pada Gambar~\ref{fig:cmos_3stage_sf}.
+
+\begin{sedrafig}
+\subcaptionbox{Skematik penguat tiga tahap CMOS (pasangan diferensial $Q_1$--$Q_4$, tahap CS $Q_6$--$Q_7$, dan penyangga \textit{source follower} $Q_9$--$Q_{10}$).\label{fig:cmos_3stage_sch}}[0.96\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  % Top rail +VDD and bottom rail -VSS
+  \draw (-4.8, 4.7) -- (7.0, 4.7);
+  \node[above=2pt, sedra label] at (1.1, 4.7) {$+V_{DD}$};
+  \draw (-4.8, -2.6) -- (7.0, -2.6);
+  \node[below=2pt, sedra label] at (1.1, -2.6) {$-V_{SS}$};
+
+  % Bias Q8 (left)
+  \draw (-4.1, 4.7) -- (-4.1, 4.25) node[pmos, anchor=S] (Q8) {};
+  \node[below right=4pt and 2pt, sedra label] at (Q8.D) {$Q_8$};
+  \draw (Q8.D) -- (-4.1, 2.35) coordinate (D8) to[isource, l_=$I_{\text{REF}}$] (-4.1, -2.6);
+  \draw (D8) node[node dot]{} -- ++(0.85, 0) |- (Q8.G);
+
+  % Stage 1 PMOS Q5, Q1, Q2 + NMOS mirror Q3, Q4
+  \draw (-0.6, 4.7) -- (-0.6, 4.25) node[pmos, anchor=S] (Q5) {};
+  \node[below right=2pt and 3pt, sedra label] at (Q5.D) {$Q_5$};
+  \draw (Q5.D) -- (-0.6, 2.2) coordinate (S12);
+  \node[node dot] at (S12) {};
+  \draw (S12) -- (-2.1, 2.2) -- (-2.1, 1.85) node[pmos, anchor=S] (Q1) {};
+  \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (S12) -- ( 0.9, 2.2) -- ( 0.9, 1.85) node[pmos, xscale=-1, anchor=S] (Q2) {};
+  \node[left=3pt, sedra label] at (Q2.center) {$Q_2$};
+  \draw (Q1.G) -- ++(-0.5, 0) node[term dot]{} node[left, sedra label]{$-$};
+  \draw (Q2.G) -- ++( 0.5, 0) node[term dot]{} node[right, sedra label]{$+$};
+
+  \draw (Q1.D) -- (-2.1, -0.35) coordinate (D13) -- (-2.1, -0.75) node[nmos, xscale=-1, anchor=D] (Q3) {};
+  \node[left=3pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw (Q2.D) -- ( 0.9, -0.35) coordinate (D24) -- ( 0.9, -0.75) node[nmos, anchor=D] (Q4) {};
+  \node[right=3pt, sedra label] at (Q4.center) {$Q_4$};
+  \draw (Q3.S) -- (-2.1, -2.6);
+  \draw (Q4.S) -- ( 0.9, -2.6);
+  \draw (Q3.G) -- (Q4.G) coordinate[pos=0.28] (Gm34);
+  \draw (D13) node[node dot]{} -| (Gm34) node[node dot]{};
+
+  % Stage 2 CS Q6 + PMOS load Q7
+  \draw (2.75, 4.7) -- (2.75, 4.25) node[pmos, xscale=-1, anchor=S] (Q7) {};
+  \node[below left=2pt and 3pt, sedra label] at (Q7.D) {$Q_7$};
+  \draw (Q8.G) -- (Q5.G) node[blue dot]{} -- (Q7.G);
+
+  \draw (Q7.D) -- (2.75, 1.55) coordinate (Vo2) -- (2.75, -0.75) node[nmos, anchor=D] (Q6) {};
+  \node[right=3pt, sedra label] at (Q6.center) {$Q_6$};
+  \draw (Q6.S) -- (2.75, -2.6);
+  \draw (D24) node[node dot]{} -- (1.6, -0.35) |- (Q6.G);
+  \node[above=2pt, dc label] at (1.65, -0.35) {$A$};
+
+  % Stage 3 Source Follower Q9 + bias sink Q10 driving RL
+  \draw (5.05, 4.7) -- (5.05, 3.15) node[nmos, anchor=D] (Q9) {};
+  \node[right=3pt, sedra label] at (Q9.center) {$Q_9$};
+  \draw (Vo2) node[node dot]{} -- (3.85, 1.55) |- (Q9.G);
+  \node[above=2pt, dc label] at (3.75, 1.55) {$B$};
+
+  \draw (Q9.S) -- (5.05, 0.25) coordinate (Vo3) to[isource, l_=$I_{10}$] (5.05, -2.1) -- (5.05, -2.6);
+  \node[right=4pt, dc label] at (5.35, -1.1) {$Q_{10}$};
+  \draw (Vo3) node[node dot]{} -- (6.5, 0.25) node[term dot]{} node[above=2pt, sedra label]{$v_o$};
+  \draw (6.5, 0.25) to[R, l=$R_L$] (6.5, -1.55) node[ground]{};
+\end{circuitikz}%
+}\par\vspace{8pt}
+\subcaptionbox{Rangkaian ekuivalen sinyal kecil tiga tahap yang menunjukkan isolasi $R_2 = r_{o6}\pLl r_{o7}$ dari beban $R_L$ serta pengaruh \textit{body effect} $1/g_{mb9}$.\label{fig:cmos_3stage_ss}}[0.96\linewidth]{%
+\begin{circuitikz}[scale=0.78, transform shape]
+  % Stage 1
+  \draw (0, 1.55) coordinate (N1) to[cI, l_=$g_{m1}v_{id}$] (0, 0) node[ground]{};
+  \draw (N1) -- (1.4, 1.55) to[R, l_=$R_1$] (1.4, 0) node[ground]{};
+  \node[node dot] at (N1) {};
+  \draw (1.4, 1.55) -- (2.5, 1.55) node[term dot]{} node[above=2pt, dc label]{$v_{o1}$};
+  \node[below=2pt, dc label] at (2.3, 1.45) {$R_{i2}=\infty$};
+
+  % Stage 2
+  \draw (4.15, 1.55) coordinate (N2) to[cI, l_=$g_{m6}v_{o1}$] (4.15, 0) node[ground]{};
+  \draw (N2) -- (5.55, 1.55) to[R, l_=$R_2$] (5.55, 0) node[ground]{};
+  \node[node dot] at (N2) {};
+  \draw (5.55, 1.55) -- (6.55, 1.55) node[term dot]{} node[above=2pt, dc label]{$v_{o2}$};
+  \node[below=2pt, dc label] at (6.35, 1.45) {$R_{i3}=\infty$};
+
+  % Stage 3 Source Follower (Model-T)
+  \draw (7.25, 1.55) node[term dot]{} node[above=2pt, dc label]{$v_{o2}$} -- (8.0, 1.55) coordinate (G9);
+  \draw (9.0, 2.75) node[ground, yscale=-1]{} to[cI, l_=$i_9$] (9.0, 1.55) coordinate (X9);
+  \draw (G9) -- (X9);
+  \node[node dot] at (X9) {};
+  \draw (X9) to[R, l_=$1/g_{m9}$] (9.0, 0.25) coordinate (S9);
+
+  \draw (S9) node[node dot]{} -- (10.75, 0.25) coordinate (B1) to[R, color=SedraBlue, l_=\dc{$1/g_{mb9}$}] (10.75, -1.2) node[ground]{};
+  \draw (B1) node[blue dot]{} -- (12.8, 0.25) coordinate (B2) to[R, l_=$r_{o9}\pLl r_{o10}$] (12.8, -1.2) node[ground]{};
+  \draw (B2) node[node dot]{} -- (14.5, 0.25) to[R, l=$R_L$] (14.5, -1.2) node[ground]{};
+  \draw (14.5, 0.25) node[node dot]{} -- ++(0.65, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+\end{circuitikz}%
+}
+\caption{Penguat bertingkat CMOS tiga tahap untuk menggerakkan beban resistif kecil $R_L$: (a) penyisipan \textit{source follower} $Q_9$--$Q_{10}$ di belakang tahap CS $Q_6$--$Q_7$; (b) model sinyal kecil yang memisahkan $R_2 = r_{o6}\pLl r_{o7}$ dari $R_L$ karena $R_{i3} = \infty$.}
+\label{fig:cmos_3stage_sf}
+\end{sedrafig}
+
+Pada Gambar~\ref{fig:cmos_3stage_sf}(a), penyangga $Q_9$ berfungsi sebagai antarmuka berimpedansi masukan tak hingga ($R_{i3} = \infty$) antara simpul keluaran Tahap~2 ($B$) dan beban $R_L$. Akibatnya, penguatan Tahap~1 dan Tahap~2 ($A_1 A_2$) tetap utuh tanpa teredam oleh $R_L$. Untuk menjaga agar potensial DC keluaran akhir tepat di $V_O = 0\text{ V}$, titik tenang keluaran Tahap~2 dirancang pada $V_B = +V_{GS9} = V_{tn} + V_{OV9}$ (nilai positif kecil yang tetap menjaga baik $Q_6$ maupun $Q_7$ beroperasi nyaman di daerah saturasi).
+
+Berdasarkan model sinyal kecil pada Gambar~\ref{fig:cmos_3stage_sf}(b) yang memasukkan pengaruh \textit{body effect} $1/g_{mb9}$ pada substrat-$p$ bersama, beban efektif total pada terminal \textit{source} $Q_9$ adalah:
+\begin{equation}
+R_{L9} = r_{o9} \pLl r_{o10} \pLl \frac{1}{g_{mb9}} \pLl R_L. \label{eq:cmos3_RL9}
+\end{equation}
+Dengan menerapkan Persamaan~\eqref{eq:ic_sf_Av} dan~\eqref{eq:ic_sf_Rout} untuk Tahap~3, diperoleh penguatan penyangga $A_3$, penguatan tegangan total $A_{v,\text{total}}$, dan resistansi keluaran penguat (melihat ke simpul $v_o$ sebelum $R_L$):
+\begin{equation}
+A_3 = \frac{R_{L9}}{R_{L9} + 1/g_{m9}}, \qquad A_{v,\text{total}} = A_1 \cdot A_2 \cdot A_3, \qquad R_{\text{out}} = \frac{1}{g_{m9}} \pLl \frac{1}{g_{mb9}} \pLl r_{o9} \pLl r_{o10}. \label{eq:cmos3_Av_Rout}
+\end{equation}
+Selain parameter sinyal kecil, perancang juga wajib memeriksa batas ayunan tegangan negatif sinyal besar pada penyangga Kelas~A ini. Ketika sinyal keluaran berayun positif ($v_O > 0$), transistor $Q_9$ menaikkan $v_{GS9}$ untuk menyuplai arus ke $R_L$. Sebaliknya, ketika keluaran berayun negatif ($v_O < 0$), arus harus ditarik dari \textit{ground} melewati $R_L$ menuju sumber arus bawah konstan $Q_{10}$. Saat $Q_9$ mendekati kondisi padam ($i_{D9} \to 0$), arus maksimum yang dapat ditenggelamkan dari $R_L$ dibatasi oleh $I_{10}$, sehingga batas ayunan negatif keluaran adalah:
+\begin{equation}
+v_{O,\min} = \max\left(-V_{SS} + V_{OV10},\; -I_{10} R_L\right). \label{eq:cmos3_swing_min}
+\end{equation}
+
+\begin{sedraexample}{4.3}{Penyelamatan Penguatan oleh Penyangga \textit{Source Follower} pada Beban $R_L = 1{,}0\text{ k}\Omega$}
+Inti penguat dua tahap dari Contoh~4.2 ($A_1 = -31{,}62\text{ V/V}$, $g_{m6} = 0{,}5692\text{ mA/V}$, dan $R_2 = r_{o6} \pLl r_{o7} = 55{,}56\text{ k}\Omega$) digunakan untuk menggerakkan beban resistif eksternal $R_L = 1{,}0\text{ k}\Omega$ pada suplai $\pm 2{,}5\text{ V}$.
+\begin{enumerate}
+\item[(a)] Hitunglah penguatan tegangan total apabila $R_L = 1{,}0\text{ k}\Omega$ dipasang langsung pada keluaran Tahap~2 tanpa penyangga.
+\item[(b)] Sekarang sisipkan Tahap~3 berupa \textit{IC source follower} NMOS $Q_9$--$Q_{10}$ (Gambar~\ref{fig:cmos_3stage_sf}(a)) dengan arus bias $I_{D9} = I_{D10} = 1{,}0\text{ mA}$, $V_{OV9} = V_{OV10} = 0{,}25\text{ V}$, $k_n' = 120\,\mu\text{A/V}^2$, $|V_A| = 10\text{ V}$, dan parameter \textit{body effect} $\chi = 0{,}20$. Hitunglah $(W/L)_9$, $g_{m9}$, $g_{mb9}$, $A_3$, resistansi keluaran $R_{\text{out}}$, penguatan tegangan total yang baru, serta batas ayunan negatif $v_{O,\min}$.
+\end{enumerate}
+
+\sedrasolution
+\textbf{Bagian (a): Penggerak Langsung Tanpa Penyangga.}
+Pemasangan langsung $R_L = 1{,}0\text{ k}\Omega$ memparalelkan $R_2 = 55{,}56\text{ k}\Omega$ dengan $1{,}0\text{ k}\Omega$:
+\begin{align*}
+R_{2,\text{eff}} &= R_2 \pLl R_L = 55{,}56\text{ k}\Omega \pLl 1{,}0\text{ k}\Omega = 0{,}9823\text{ k}\Omega, \\
+A_{2,\text{tanpa buf}} &= -g_{m6} R_{2,\text{eff}} = -(0{,}5692\text{ mA/V})(0{,}9823\text{ k}\Omega) = -0{,}5591\text{ V/V}, \\
+A_{v,\text{tanpa buf}} &= A_1 \cdot A_{2,\text{tanpa buf}} = (-31{,}62)(-0{,}5591) = +17{,}68\text{ V/V}.
+\end{align*}
+Penguatan anjlok dari $+1.000\text{ V/V}$ menjadi hanya $+17{,}68\text{ V/V}$ (kehilangan $98{,}2\%$ penguatan akibat pembebanan resistif).
+
+\textbf{Bagian (b): Penambahan Penyangga \textit{IC Source Follower} ($Q_9$--$Q_{10}$).}
+Rasio aspek transistor penyangga dihitung dari arus bias $I_{D9} = I_{D10} = 1{,}0\text{ mA}$ dan $V_{OV9} = 0{,}25\text{ V}$:
+\begin{equation*}
+\left(\frac{W}{L}\right)_9 = \left(\frac{W}{L}\right)_{10} = \frac{2I_{D9}}{k_n' V_{OV9}^2} = \frac{2(1.000\,\mu\text{A})}{(120\,\mu\text{A/V}^2)(0{,}25\text{ V})^2} = 266{,}7.
+\end{equation*}
+Parameter sinyal kecil Tahap~3 adalah:
+\begin{align*}
+g_{m9} &= \frac{2 I_{D9}}{V_{OV9}} = \frac{2(1{,}0\text{ mA})}{0{,}25\text{ V}} = 8{,}00\text{ mA/V} \quad \left(\frac{1}{g_{m9}} = 125{,}0\,\Omega\right), \\
+g_{mb9} &= \chi g_{m9} = 0{,}20(8{,}00\text{ mA/V}) = 1{,}60\text{ mA/V} \quad \left(\frac{1}{g_{mb9}} = 625{,}0\,\Omega\right), \\
+r_{o9} &= r_{o10} = \frac{|V_A|}{I_{D9}} = \frac{10\text{ V}}{1{,}0\text{ mA}} = 10{,}0\text{ k}\Omega \implies r_{o9} \pLl r_{o10} = 5{,}00\text{ k}\Omega.
+\end{align*}
+Dengan Persamaan~\eqref{eq:cmos3_RL9} dan~\eqref{eq:cmos3_Av_Rout}, diperoleh beban efektif, penguatan Tahap~3, dan resistansi keluaran penyangga:
+\begin{align*}
+R_{L9} &= 5.000\,\Omega \pLl 625{,}0\,\Omega \pLl 1.000\,\Omega = \frac{1}{0{,}0002 + 0{,}0016 + 0{,}0010} = 357{,}1\,\Omega, \\
+A_3 &= \frac{R_{L9}}{R_{L9} + 1/g_{m9}} = \frac{357{,}1}{357{,}1 + 125{,}0} = +0{,}7407\text{ V/V}, \\
+R_{\text{out}} &= 125{,}0\,\Omega \pLl 625{,}0\,\Omega \pLl 5.000\,\Omega = \frac{1}{0{,}0080 + 0{,}0016 + 0{,}0002} = 102{,}0\,\Omega.
+\end{align*}
+Karena $R_{i3} = \infty$ memulihkan $A_1 A_2 = +1.000\text{ V/V}$ secara penuh, penguatan keseluruhan pulih $41{,}9\times$ lipat menjadi:
+\begin{equation*}
+A_{v,\text{total}} = (1.000)(0{,}7407) = +740{,}7\text{ V/V} \quad (57{,}39\text{ dB}).
+\end{equation*}
+Akhirnya, batas ayunan negatif menurut Persamaan~\eqref{eq:cmos3_swing_min} dibatasi oleh kemampuan arus sumber bawah $I_{10} = 1{,}0\text{ mA}$ pada beban $R_L = 1{,}0\text{ k}\Omega$:
+\begin{equation*}
+v_{O,\min} = \max\left(-2{,}5 + 0{,}25,\; -(1{,}0\text{ mA})(1{,}0\text{ k}\Omega)\right) = \max(-2{,}25\text{ V},\; -1{,}00\text{ V}) = -1{,}00\text{ V}.
+\end{equation*}
+\end{sedraexample}
+
+\begin{sedraexercise}{4.3}
+Pada rangkaian penguat CMOS dua tahap dengan \textit{source follower} Gambar~\ref{fig:ujian2018_sf} (Ujian~I EL3009~2018 Soal~1), rangkaian dicatu oleh $\pm 2{,}5\text{ V}$ dengan $V_{tn} = |V_{tp}| = 0{,}75\text{ V}$, $k_n' = 100\,\mu\text{A/V}^2$, $k_p' = 50\,\mu\text{A/V}^2$, $|V_A| = 10\text{ V}$, serta $\chi = 0{,}20$ pada $Q_5$. Diketahui $I_{D1} = I_{D2} = 50\,\mu\text{A}$, $I_{D5} = I_{D8} = 250\,\mu\text{A}$, dan seluruh transistor kecuali $Q_5$ dirancang bekerja pada $|V_{OV}| = 0{,}25\text{ V}$. Tentukanlah potensial $V_{D4}$, nilai $V_{OV5}$ serta rasio $(W/L)_5$ agar $V_O = 0\text{ V}$, transkonduktansi $g_{m1}$ dan $g_{m5}$, resistansi keluaran $R_{\text{out}}$, serta penguatan tegangan tanpa beban $A_v$.
+\sedraanswer{$V_{D4} = +1{,}50\text{ V}$; $V_{OV5} = 0{,}75\text{ V}$ dengan $(W/L)_5 = 8{,}89$; $g_{m1} = 0{,}40\text{ mA/V}$ dan $g_{m5} = 0{,}667\text{ mA/V}$; $R_{\text{out}} = 1{,}176\text{ k}\Omega$; $A_1 = +40{,}0\text{ V/V}$, $A_2 = +0{,}784\text{ V/V}$, dan $A_v = +31{,}4\text{ V/V}$.}
+\end{sedraexercise}
+
+\section{Pembanding: Penguat Bertingkat BJT Empat Tahap}
+
+Berbeda dari penguat bertingkat CMOS yang berimpedansi gerbang tak hingga, penguat bertingkat BJT menghadapi dua tantangan struktural sekaligus: keharusan menyisipkan penggeser level tegangan DC antar-tahap karena dua tahap NPN berurutan terus menaikkan potensial kolektor mendekati rel positif $+V_{CC}$, serta pembebanan resistansi masukan berhingga di setiap antarmuka basis sehingga analisis sinyal kecil tidak dapat dipisahkan secara independen. Seksi ini mengulas penguat bertingkat BJT empat tahap klasik (\textit{Sedra \S 9.6.2}, Gambar~9.41--9.47) sebagai pembanding langsung terhadap arsitektur CMOS.
+
+\begin{sedrafig}
+\begin{circuitikz}[scale=0.80, transform shape]
+  % Top rail +15V and bottom rail -15V
+  \draw (-6.0, 5.2) -- (7.8, 5.2);
+  \node[above=2pt, sedra label] at (0.9, 5.2) {$+V_{CC} = +15\text{ V}$};
+  \draw (-6.0, -3.1) -- (7.8, -3.1);
+  \node[below=2pt, sedra label] at (0.9, -3.1) {$-V_{EE} = -15\text{ V}$};
+
+  % Reference bias transistor Q9 + R_REF (far left)
+  \draw (-5.5, 5.2) to[R, l=$R_{\text{REF}}$] (-5.5, -0.5) coordinate (C9);
+  \draw (C9) -- (-5.5, -1.2) node[npn, anchor=C] (Q9) {};
+  \node[right=3pt, sedra label] at (Q9.center) {$Q_9$};
+  \draw (Q9.E) -- (-5.5, -3.1);
+  \draw (C9) node[node dot]{} -- ++(0.75, 0) |- (Q9.B);
+  \node[left=3pt, dc label] at (-5.5, 1.3) {$0{,}5\text{ mA}$};
+
+  % Stage 1: Q1, Q2 NPN diff pair with R1=20k, R2=20k and tail Q3 (0.5 mA)
+  \draw (-3.3, 5.2) to[R, l_=$R_1\;(20\text{ k}\Omega)$] (-3.3, 2.9) coordinate (C1);
+  \draw (-0.7, 5.2) to[R, l=$R_2\;(20\text{ k}\Omega)$] (-0.7, 2.9) coordinate (C2);
+  \draw (C1) -- (-3.3, 2.0) node[npn, anchor=C] (Q1) {};
+  \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (C2) -- (-0.7, 2.0) node[npn, xscale=-1, anchor=C] (Q2) {};
+  \node[left=3pt, sedra label] at (Q2.center) {$Q_2$};
+
+  \draw (Q1.B) -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$v_{i1}$};
+  \draw (Q2.B) -- ++( 0.45, 0) node[term dot]{} node[above right=1pt and 1pt, sedra label]{$v_{i2}$};
+
+  \draw (Q1.E) -- (-3.3, 0.25) -- (-2.0, 0.25) coordinate (E12) -- (-0.7, 0.25) -- (Q2.E);
+  \node[node dot] at (E12) {};
+  \draw (E12) -- (-2.0, -1.2) node[npn, anchor=C] (Q3) {};
+  \node[below right=2pt and 4pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw (Q3.E) -- (-2.0, -3.1);
+
+  % Stage 2: Q4, Q5 NPN diff pair with R3=3k on Q5 and tail Q6 (2.0 mA)
+  \draw (1.55, 5.2) -- (1.55, 1.8) node[npn, anchor=C] (Q4) {};
+  \node[right=3pt, sedra label] at (Q4.center) {$Q_4$};
+  \draw (3.6, 5.2) to[R, l=$R_3\;(3\text{ k}\Omega)$] (3.6, 2.8) coordinate (C5) -- (3.6, 1.8) node[npn, xscale=-1, anchor=C] (Q5) {};
+  \node[left=3pt, sedra label] at (Q5.center) {$Q_5$};
+
+  % Differential coupling from C1->B4 and C2->B5 cleanly separated
+  \draw (C1) node[node dot]{} -- (-2.0, 2.9) -- (-2.0, 3.45) -- (0.75, 3.45) |- (Q4.B);
+  \draw (C2) node[node dot]{} -- (0.45, 2.9) -- (0.45, 0.75) -- (4.35, 0.75) |- (Q5.B);
+  \node[above=1pt, dc label] at (-2.65, 2.9) {$+10\text{ V}$};
+
+  \draw (Q4.E) -- (1.55, 0.15) -- (2.55, 0.15) coordinate (E45) -- (3.6, 0.15) -- (Q5.E);
+  \node[node dot] at (E45) {};
+  \draw (E45) -- (2.55, -1.2) node[npn, anchor=C] (Q6) {};
+  \node[below right=2pt and 4pt, sedra label] at (Q6.center) {$Q_6$};
+  \draw (Q6.E) -- (2.55, -3.1);
+
+  % Bias base tie Q9 -> Q3 -> Q6
+  \draw (Q9.B) -- (Q3.B) node[blue dot]{} -- (Q6.B);
+  \node[below=2pt, dc label] at (-2.0, -2.55) {$0{,}5\text{ mA}$};
+  \node[below=2pt, dc label] at ( 2.55, -2.55) {$2{,}0\text{ mA}$};
+
+  % Stage 3: PNP Q7 with R4=2.3k (emitter to +15V) and R5=15.7k (collector to -15V)
+  \draw (5.45, 5.2) to[R, l=$R_4\;(2{,}3\text{ k}\Omega)$] (5.45, 3.5) coordinate (E7) -- (5.45, 2.9) node[pnp, anchor=E] (Q7) {};
+  \node[right=3pt, sedra label] at (Q7.center) {$Q_7$};
+  \draw (C5) node[node dot]{} -- (4.55, 2.8) |- (Q7.B);
+  \node[above=1pt, dc label] at (4.2, 2.8) {$+12\text{ V}$};
+  \node[below right=1pt and 2pt, dc label] at (5.45, 3.8) {$+12{,}7\text{ V}$};
+
+  \draw (Q7.C) -- (5.45, 0.65) coordinate (C7) to[R, l=$R_5\;(15{,}7\text{ k}\Omega)$] (5.45, -3.1);
+  \node[left=2pt, dc label] at (5.45, 0.85) {$+0{,}7\text{ V}$};
+
+  % Stage 4: NPN Emitter Follower Q8 with R6=3k (emitter to -15V)
+  \draw (7.45, 5.2) -- (7.45, 1.45) node[npn, anchor=C] (Q8) {};
+  \node[right=3pt, sedra label] at (Q8.center) {$Q_8$};
+  \draw (C7) node[node dot]{} -- (Q8.B);
+  \draw (Q8.E) -- (7.45, -0.35) coordinate (VoNode) to[R, l=$R_6\;(3\text{ k}\Omega)$] (7.45, -3.1);
+  \draw (VoNode) node[node dot]{} -- ++(0.95, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+  \node[above=2pt, dc label] at (8.2, -0.25) {$0\text{ V}\;(5\text{ mA})$};
+\end{circuitikz}
+\caption{Skematik penguat bertingkat BJT empat tahap ($Q_1$--$Q_9$, Sedra Gambar~9.41) beserta peta tegangan dan arus DC tenang untuk suplai $\pm 15\text{ V}$, $\beta = 100$, dan $|V_{BE}| = 0{,}7\text{ V}$.}
+\label{fig:bjt_4stage_941}
+\end{sedrafig}
+
+\subsection{Pelacakan Titik Kerja DC dan Peran Penggeser Level PNP \texorpdfstring{$Q_7$}{Q7}}
+
+Rangkaian penguat empat tahap pada Gambar~\ref{fig:bjt_4stage_941} dicatu oleh $\pm 15\text{ V}$ dengan parameter transistor $\beta = 100$, $|V_{BE}| = 0{,}7\text{ V}$, dan $V_T = 25\text{ mV}$ ($V_A \to \infty$). Cermin arus referensi NPN $Q_9$ bekerja pada $I_{\text{REF}} = 0{,}5\text{ mA}$ (disuplai dari $+15\text{ V}$ melalui $R_{\text{REF}} = 58{,}6\text{ k}\Omega$) serta menetapkan arus ekor Tahap~1 ($I_{C3} = 0{,}5\text{ mA}$) dan Tahap~2 ($I_{C6} = 2{,}0\text{ mA}$, luas emitor $4\times$). Dengan mengabaikan arus basis kecil ($\alpha \approx 1$) dalam taksiran titik kerja DC awal dan kedua terminal masukan berada pada $0\text{ V}$, pelacakan dari kiri ke kanan menghasilkan distribusi tegangan berikut (\textit{Sedra Example 9.7}):
+\begin{enumerate}
+\item \textbf{Tahap~1 (Pasangan Diferensial NPN $Q_1, Q_2$):} Arus ekor $0{,}5\text{ mA}$ terbagi merata sehingga $I_{E1} = I_{E2} = 0{,}25\text{ mA}$. Penurunan tegangan melintasi $R_1 = R_2 = 20\text{ k}\Omega$ menempatkan kedua kolektor pada potensial tinggi:
+\begin{equation}
+V_{C1} = V_{C2} = +15 - (0{,}25\text{ mA})(20\text{ k}\Omega) = +10{,}0\text{ V}. \label{eq:bjt4_vc12}
+\end{equation}
+\item \textbf{Tahap~2 (Pasangan Diferensial NPN $Q_4, Q_5$):} Kedua basis menerima $+10{,}0\text{ V}$, sehingga $V_{E4,5} = +9{,}3\text{ V}$ dan arus cabang $I_{E4} = I_{E5} = 1{,}0\text{ mA}$. Kolektor $Q_4$ diikat ke $+15\text{ V}$, sementara kolektor $Q_5$ melalui $R_3 = 3{,}0\text{ k}\Omega$ naik lebih dekat ke rel positif:
+\begin{equation}
+V_{C5} = +15 - (1{,}0\text{ mA})(3{,}0\text{ k}\Omega) = +12{,}0\text{ V}. \label{eq:bjt4_vc5}
+\end{equation}
+\item \textbf{Tahap~3 (Penguat \textit{Common-Emitter} PNP $Q_7$ sebagai Penggeser Level DC):} Dua tahap NPN berturut-turut mendorong potensial sinyal ke $+12{,}0\text{ V}$, sangat dekat dengan $+15\text{ V}$. Untuk menggeser level DC kembali turun menuju $0\text{ V}$ sekaligus menambah penguatan tegangan, digunakan transistor komplementer PNP $Q_7$. Dengan basis pada $+12{,}0\text{ V}$, emitor PNP berada di $V_{E7} = +12{,}0 + 0{,}7 = +12{,}7\text{ V}$, sehingga resistor $R_4 = 2{,}3\text{ k}\Omega$ menyetel arus bias:
+\begin{equation}
+I_{E7} = \frac{15 - 12{,}7}{2{,}3\text{ k}\Omega} = 1{,}0\text{ mA} \implies V_{C7} = -15 + (1{,}0\text{ mA})(15{,}7\text{ k}\Omega) = +0{,}7\text{ V}. \label{eq:bjt4_vc7}
+\end{equation}
+\item \textbf{Tahap~4 (\textit{Emitter Follower} NPN $Q_8$):} Basis $Q_8$ berada pada $+0{,}7\text{ V}$, sehingga susut $V_{BE8} = 0{,}7\text{ V}$ tepat menempatkan potensial DC keluaran pada $V_O = 0\text{ V}$ dengan arus bias emitor $I_{E8} = (0 - (-15))/3{,}0\text{ k}\Omega = 5{,}0\text{ mA}$.
+\end{enumerate}
+
+Untuk memeriksa spesifikasi masukan dan daya disipasi pada kondisi tenang, dengan $\beta = 100$, arus bias masukan adalah $I_B = I_{E1}/(\beta + 1) \approx 0{,}25\text{ mA} / 101 = 2{,}48\,\mu\text{A}$. Batas atas ICMR ditentukan oleh jenuhnya $Q_1, Q_2$ saat tegangan basis melebihi kolektor ($V_{C1,2} = +10{,}0\text{ V}$), sehingga $V_{ICM,\max} \approx +10{,}0\text{ V}$; batas bawah ICMR dijaga oleh saturasi $Q_3$ ($V_{CE3,\min} \approx 0{,}3\text{ V} \implies V_{E1,2,\min} = -14{,}7\text{ V}$), memberikan $V_{ICM,\min} \approx -14{,}0\text{ V}$. Total arus yang ditarik dari catu daya adalah $0{,}5 + 0{,}5 + 2{,}0 + 1{,}0 + 5{,}0 = 9{,}0\text{ mA}$, sehingga disipasi daya tenang totalnya bernilai $P_D = (30\text{ V})(9{,}0\text{ mA}) = 270\text{ mW}$.
+
+\subsection{Dekomposisi Sinyal Kecil Tahap demi Tahap (\textit{Sedra Figs.~9.44--9.46})}
+
+Karena setiap antarmuka antartahap pada Gambar~\ref{fig:bjt_4stage_941} membebani tahap di depannya, analisis sinyal kecil (\textit{Sedra Example 9.8}) dimulai dengan menghitung resistansi emitor dinamis seluruh transistor ($r_e = V_T / I_E$ pada $V_T = 25\text{ mV}$):
+\begin{equation}
+r_{e1,2} = \frac{25\text{ mV}}{0{,}25\text{ mA}} = 100\,\Omega, \quad r_{e4,5} = \frac{25\text{ mV}}{1{,}0\text{ mA}} = 25\,\Omega, \quad r_{e7} = \frac{25\text{ mV}}{1{,}0\text{ mA}} = 25\,\Omega, \quad r_{e8} = \frac{25\text{ mV}}{5{,}0\text{ mA}} = 5{,}0\,\Omega. \label{eq:bjt4_re}
+\end{equation}
+Dengan menggunakan \textbf{model-T} dan pendekatan $\alpha \approx 1$, rangkaian diuraikan menjadi empat sub-rangkaian berurutan pada Gambar~\ref{fig:bjt_4stage_decomp}, di mana resistansi masukan tahap berikutnya ($R_{i2}, R_{i3}, R_{i4}$) dicantumkan dalam warna biru sebagai beban antartahap.
+
+\begin{sedrafig}
+\subcaptionbox{Tahap~1 ($Q_1$--$Q_2$) terbebani oleh resistansi masukan diferensial Tahap~2 ($\dc{R_{i2}}$).\label{fig:bjt4_s1}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \draw (-1.75, 2.8) node[ground, yscale=-1]{} to[R, l_=$R_1$] (-1.75, 1.55) coordinate (C1);
+  \draw ( 1.75, 2.8) node[ground, yscale=-1]{} to[R, l=$R_2$] ( 1.75, 1.55) coordinate (C2);
+  \draw (C1) -- (-1.75, 1.2) node[npn, anchor=C] (Q1) {};
+  \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (C2) -- ( 1.75, 1.2) node[npn, xscale=-1, anchor=C] (Q2) {};
+  \node[left=3pt, sedra label] at (Q2.center) {$Q_2$};
+
+  \draw (Q1.B) -- ++(-0.55, 0) node[term dot]{} node[left, dc label]{$+\frac{v_{id}}{2}$};
+  \draw (Q2.B) -- ++( 0.55, 0) node[term dot]{} node[right, dc label]{$-\frac{v_{id}}{2}$};
+  \draw (Q1.E) -- (-1.75, -0.25) -- (0, -0.25) node[ground]{} -- (1.75, -0.25) -- (Q2.E);
+
+  % Loading Ri2 across collectors C1 and C2 in SedraBlue
+  \draw (C1) node[node dot]{} -- (-0.9, 1.55) to[R, color=SedraBlue, l=\dc{$R_{i2}$}] (0.9, 1.55) -- (C2) node[node dot]{};
+  \node[below=2pt, dc label] at (0, 1.35) {$v_{o1}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Tahap~2 ($Q_4$--$Q_5$) dengan keluaran sepihak di kolektor $Q_5$ terbebani $\dc{R_{i3}}$.\label{fig:bjt4_s2}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \draw (-1.65, 2.8) node[ground, yscale=-1]{} -- (-1.65, 1.2) node[npn, anchor=C] (Q4) {};
+  \node[right=3pt, sedra label] at (Q4.center) {$Q_4$};
+  \draw ( 1.65, 2.8) node[ground, yscale=-1]{} to[R, l_=$R_3$] (1.65, 1.55) coordinate (C5) -- (1.65, 1.2) node[npn, xscale=-1, anchor=C] (Q5) {};
+  \node[left=3pt, sedra label] at (Q5.center) {$Q_5$};
+
+  \draw (Q4.B) -- ++(-0.55, 0) node[term dot]{} node[left, dc label]{$+\frac{v_{o1}}{2}$};
+  \draw (Q5.B) -- ++( 0.55, 0) node[term dot]{} node[below=2pt, dc label]{$-\frac{v_{o1}}{2}$};
+  \draw (Q4.E) -- (-1.65, -0.25) -- (0, -0.25) node[ground]{} -- (1.65, -0.25) -- (Q5.E);
+
+  \draw (C5) node[node dot]{} -- (3.35, 1.55) to[R, color=SedraBlue, l=\dc{$R_{i3}$}] (3.35, 0.05) node[ground]{};
+  \draw (3.35, 1.55) node[blue dot]{} -- ++(0.65, 0) node[term dot]{} node[right, dc label]{$v_{o2}$};
+\end{circuitikz}%
+}\par\vspace{8pt}
+\subcaptionbox{Tahap~3 (PNP $Q_7$ dengan degenerasi $R_4$) terbebani oleh $\dc{R_{i4}}$.\label{fig:bjt4_s3}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \draw (0, 3.0) node[ground, yscale=-1]{} to[R, l_=$R_4$] (0, 1.75) -- (0, 1.4) node[pnp, anchor=E] (Q7) {};
+  \node[right=3pt, sedra label] at (Q7.center) {$Q_7$};
+  \draw (Q7.B) -- ++(-0.8, 0) node[term dot]{} node[left, dc label]{$v_{o2}$};
+  \draw (Q7.C) -- (0, -0.45) coordinate (C7) to[R, l_=$R_5$] (0, -1.85) node[ground]{};
+  \draw (C7) node[node dot]{} -- (1.6, -0.45) to[R, color=SedraBlue, l=\dc{$R_{i4}$}] (1.6, -1.85) node[ground]{};
+  \draw (1.6, -0.45) node[blue dot]{} -- ++(0.7, 0) node[term dot]{} node[right, dc label]{$v_{o3}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Tahap~4 (\textit{emitter follower} $Q_8$) dan lintasan refleksi $R_{\text{out}}$.\label{fig:bjt4_s4}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \draw (-1.4, 0.9) node[ground]{} to[sV, l=$v_{o3,\text{oc}}$] (-1.4, 2.2) to[R, color=SedraBlue, l=\dc{$R_5$}] (0.4, 2.2) -- (0.75, 2.2);
+  \draw (1.5, 3.1) node[ground, yscale=-1]{} -- (1.5, 2.65) node[npn, anchor=C] (Q8) {};
+  \node[right=3pt, sedra label] at (Q8.center) {$Q_8$};
+  \draw (0.75, 2.2) -- (Q8.B);
+  \draw (Q8.E) -- (1.5, 0.4) coordinate (Vo) to[R, l_=$R_6$] (1.5, -1.0) node[ground]{};
+  \draw (Vo) node[node dot]{} -- ++(1.15, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+  \draw[ac arrow] (2.65, -0.2) -- (1.9, -0.2) node[midway, below=2pt, dc label]{$R_{\text{out}}$};
+\end{circuitikz}%
+}
+\caption{Dekomposisi sinyal kecil tahap demi tahap pada penguat 4-tahap BJT (Sedra Gambar~9.44--9.46) dengan penekanan beban masukan tahap berikutnya ($\dc{R_{i2}, R_{i3}, R_{i4}}$) berwarna biru.}
+\label{fig:bjt_4stage_decomp}
+\end{sedrafig}
+
+Dari Gambar~\ref{fig:bjt_4stage_decomp}, resistansi masukan, penguatan masing-masing tahap, dan resistansi keluaran diturunkan secara berantai:
+\begin{enumerate}
+\item \textbf{Resistansi Masukan Penguat ($R_{\text{in}}$) dan Tahap~1 ($A_1$):} Antara kedua basis masukan $Q_1$ dan $Q_2$, terlihat resistansi $r_{e1} + r_{e2} = 2r_{e1}$ yang dipantulkan ke basis sebesar $(\beta + 1)$:
+\begin{equation}
+R_{\text{in}} = R_{i1} = 2(\beta + 1)r_{e1} = 2(101)(100\,\Omega) = 20{,}2\text{ k}\Omega. \label{eq:bjt4_Rin}
+\end{equation}
+Dengan pola identik pada Tahap~2, resistansi masukan diferensial di antara basis $Q_4$ dan $Q_5$ adalah $R_{i2} = 2(\beta + 1)r_{e4} = 2(101)(25\,\Omega) = 5{,}05\text{ k}\Omega$. Pada Gambar~\ref{fig:bjt_4stage_decomp}(a), beban diferensial $R_{i2}$ terhubung melintasi kedua kolektor yang masing-masing terhubung ke \textit{AC ground} melalui $R_1$ dan $R_2$, sehingga hambatan ekuivalen Thevenin antarkolektor adalah $R_1 + R_2 = 40\text{ k}\Omega$ paralel dengan $R_{i2}$. Dengan demikian:
+\begin{equation}
+A_1 = \frac{v_{o1}}{v_{id}} = \frac{(R_1 + R_2) \pLl R_{i2}}{2 r_{e1}} = \frac{40\text{ k}\Omega \pLl 5{,}05\text{ k}\Omega}{200\,\Omega} = \frac{4{,}484\text{ k}\Omega}{200\,\Omega} = +22{,}42\text{ V/V}. \label{eq:bjt4_A1}
+\end{equation}
+\item \textbf{Tahap~2 ($A_2$) Terbebani Tahap~3 ($R_{i3}$):} Karena PNP $Q_7$ memiliki resistor degenerasi emitor $R_4 = 2{,}3\text{ k}\Omega$, resistansi masukan Tahap~3 bernilai jauh lebih besar daripada $R_3 = 3{,}0\text{ k}\Omega$:
+\begin{equation}
+R_{i3} = (\beta + 1)(r_{e7} + R_4) = 101(25\,\Omega + 2{,}30\text{ k}\Omega) = 234{,}8\text{ k}\Omega. \label{eq:bjt4_Ri3}
+\end{equation}
+Pada Gambar~\ref{fig:bjt_4stage_decomp}(b), sinyal diferensial $v_{o1}$ terbagi di antara $r_{e4}$ dan $r_{e5}$ ($i_{e5} = v_{o1}/(2r_{e4})$), menghasilkan penguatan membalik di kolektor $Q_5$:
+\begin{equation}
+A_2 = \frac{v_{o2}}{v_{o1}} = -\frac{R_3 \pLl R_{i3}}{2 r_{e4}} = -\frac{3{,}0\text{ k}\Omega \pLl 234{,}8\text{ k}\Omega}{50\,\Omega} = -\frac{2{,}962\text{ k}\Omega}{50\,\Omega} = -59{,}24\text{ V/V}. \label{eq:bjt4_A2}
+\end{equation}
+\item \textbf{Tahap~3 ($A_3$) Terbebani Tahap~4 ($R_{i4}$):} Tahap \textit{emitter follower} $Q_8$ memantulkan $R_6 = 3{,}0\text{ k}\Omega$ menjadi $R_{i4} = (\beta + 1)(r_{e8} + R_6) = 101(3{,}005\text{ k}\Omega) = 303{,}5\text{ k}\Omega$. Dari Gambar~\ref{fig:bjt_4stage_decomp}(c):
+\begin{equation}
+A_3 = \frac{v_{o3}}{v_{o2}} = -\frac{R_5 \pLl R_{i4}}{r_{e7} + R_4} = -\frac{15{,}7\text{ k}\Omega \pLl 303{,}5\text{ k}\Omega}{2{,}325\text{ k}\Omega} = -\frac{14{,}928\text{ k}\Omega}{2{,}325\text{ k}\Omega} = -6{,}421\text{ V/V}. \label{eq:bjt4_A3}
+\end{equation}
+\item \textbf{Tahap~4 ($A_4$), Penguatan Total ($A_v$), dan Resistansi Keluaran ($R_{\text{out}}$):} Dari pembagi tegangan \textit{emitter follower} $Q_8$ pada Gambar~\ref{fig:bjt_4stage_decomp}(d):
+\begin{equation}
+A_4 = \frac{v_o}{v_{o3}} = \frac{R_6}{R_6 + r_{e8}} = \frac{3{,}000\text{ k}\Omega}{3{,}005\text{ k}\Omega} = +0{,}9983\text{ V/V}, \label{eq:bjt4_A4}
+\end{equation}
+sehingga penguatan tegangan rangkaian terbuka keseluruhan adalah:
+\begin{equation}
+A_v = A_1 A_2 A_3 A_4 = (22{,}42)(-59{,}24)(-6{,}421)(0{,}9983) = +8.514\text{ V/V} \quad (78{,}60\text{ dB}). \label{eq:bjt4_Av}
+\end{equation}
+Untuk menghitung $R_{\text{out}}$ dengan $v_{id} = 0$, basis $Q_8$ melihat resistansi keluaran Tahap~3 sebesar $R_5 = 15{,}7\text{ k}\Omega$ ke \textit{AC ground}, yang dipantulkan ke emitor dengan faktor pembagi $1/(\beta + 1)$:
+\begin{equation}
+R_{\text{out}} = R_6 \pLl \left( r_{e8} + \frac{R_5}{\beta + 1} \right) = 3{,}000 \pLl \left( 5{,}0 + \frac{15.700}{101} \right) = 3.000 \pLl 160{,}4 = 152{,}3\,\Omega. \label{eq:bjt4_Rout}
+\end{equation}
+\end{enumerate}
+
+Sebagai alternatif analitis yang tidak memerlukan pendekatan $\alpha \approx 1$, metode transmisi arus (\textit{Sedra Gambar~9.47}) melacak rasio arus dari masukan ke emitor keluaran $Q_8$ melalui rantai perkalian $\beta$ dan pembagi arus antartahap:
+\begin{equation}
+\frac{i_{e8}}{i_i} = (\beta + 1)\left(\frac{R_5}{R_5 + R_{i4}}\right)\beta\left(\frac{R_3}{R_3 + R_{i3}}\right)\beta\left(\frac{R_1 + R_2}{R_1 + R_2 + R_{i2}}\right)\beta = 55.639\text{ A/A}, \label{eq:bjt4_chain}
+\end{equation}
+yang menghasilkan $A_{v,\text{eksak}} = (R_6 / R_{i1})(i_{e8}/i_i) = (3{,}0/20{,}2)(55.639) = +8.263\text{ V/V}$, tepat berbeda faktor $\alpha^3 = (100/101)^3 \approx 0{,}971$ ($3\%$) dari Persamaan~\eqref{eq:bjt4_Av}.
+
+\begin{sedraexample}{4.4}{Evaluasi Lengkap Penguat 4-Tahap BJT dengan Sumber dan Beban (\textit{Sedra Examples 9.7--9.8 \& Exercise 9.23})}
+Penguat operasional BJT empat tahap pada Gambar~\ref{fig:bjt_4stage_941} dihubungkan ke sumber sinyal berimpedansi dalam $R_{\text{sig}} = 10\text{ k}\Omega$ serta resistor beban eksternal $R_L = 1{,}0\text{ k}\Omega$.
+\begin{enumerate}
+\item[(a)] Rangkum hasil titik kerja DC, $R_{\text{in}}$, $A_v$ terbuka, dan $R_{\text{out}}$ berdasarkan Seksi~4.5.1--4.5.2.
+\item[(b)] Hitunglah penguatan tegangan ujung-ke-ujung keseluruhan $G_v = v_o / v_{\text{sig}}$ dengan menyertakan pelemahan oleh $R_{\text{sig}}$ dan $R_L$.
+\item[(c)] Jelaskan secara singkat mengapa $R_{i3} = 234{,}8\text{ k}\Omega$ bernilai lebih dari $46$ kali lebih besar daripada $R_{i2} = 5{,}05\text{ k}\Omega$ meskipun arus kolektor tenang $Q_5$ dan $Q_7$ sama-sama bernilai $1{,}0\text{ mA}$.
+\end{enumerate}
+
+\sedrasolution
+\textbf{Bagian (a): Ringkasan Parameter Inti Penguat.}
+Dari analisis Seksi~4.5, titik kerja DC tenang keluaran berada tepat di $V_O = 0\text{ V}$ berkat pergeseran level $-11{,}3\text{ V}$ oleh PNP $Q_7$ (dari $+12{,}0\text{ V}$ ke $+0{,}7\text{ V}$) dan $-0{,}7\text{ V}$ oleh $Q_8$, dengan disipasi daya tenang $P_D = 270\text{ mW}$ dan $I_B = 2{,}48\,\mu\text{A}$. Model dua-\textit{port} ujung-ke-ujung penguat ini dicirikan oleh $R_{\text{in}} = 20{,}2\text{ k}\Omega$, $A_{vo} = +8.514\text{ V/V}$ (atau $+8.263\text{ V/V}$ tanpa pendekatan $\alpha \approx 1$), dan $R_{\text{out}} = 152{,}3\,\Omega$.
+
+\textbf{Bagian (b): Penguatan Keseluruhan dengan $R_{\text{sig}}$ dan $R_L$.}
+Dengan menggunakan Persamaan~\eqref{eq:cascade_total} untuk satu blok penguat dua-\textit{port} ujung-ke-ujung:
+\begin{align*}
+G_v = \frac{v_o}{v_{\text{sig}}} &= \left( \frac{R_{\text{in}}}{R_{\text{in}} + R_{\text{sig}}} \right) \cdot A_{vo} \cdot \left( \frac{R_L}{R_L + R_{\text{out}}} \right) \\
+&= \left( \frac{20{,}2\text{ k}\Omega}{20{,}2\text{ k}\Omega + 10{,}0\text{ k}\Omega} \right) \cdot 8.514 \cdot \left( \frac{1.000\,\Omega}{1.000\,\Omega + 152{,}3\,\Omega} \right) \\
+&= (0{,}6689)(8.514)(0{,}8678) = +4.942\text{ V/V} \quad (73{,}88\text{ dB}).
+\end{align*}
+Pelemahan masukan sebesar $33{,}1\%$ dan pembagian keluaran sebesar $13{,}2\%$ bersama-sama menurunkan penguatan dari $8.514\text{ V/V}$ menjadi $4.942\text{ V/V}$.
+
+\textbf{Bagian (c): Pengaruh Degenerasi Emitor terhadap $R_{i3}$.}
+Meskipun $r_{e4} = r_{e5} = r_{e7} = 25\,\Omega$, transistor $Q_4$ dan $Q_5$ tidak memiliki resistor degenerasi emitor sehingga $R_{i2} = 101(25 + 25) = 5{,}05\text{ k}\Omega$. Sebaliknya, Tahap~3 ($Q_7$) memiliki resistor degenerasi $R_4 = 2{,}3\text{ k}\Omega$ di kakinya yang dipantulkan $(\beta + 1) = 101$ kali ke basis, mengangkat $R_{i3} = 101(25 + 2.300) = 234{,}8\text{ k}\Omega$ dan melindungi Tahap~2 dari pembebanan berat.
+\end{sedraexample}
+
+\section{Ringkasan Perbandingan Penguat Bertingkat CMOS dan BJT}
+
+Analisis komparatif sepanjang bab ini memperlihatkan bahwa pemilihan teknologi transistor secara langsung menentukan urutan analisis, mekanisme penyesuaian level DC, sumber galat \textit{offset}, serta metode penyanggaan keluaran pada suatu penguat bertingkat. Tabel~\ref{tab:cmos_vs_bjt_multistage} merangkum perbedaan fundamental antara arsitektur CMOS dan BJT beserta persamaan perancangan kuncinya.
+
+\begin{table}[htbp]
+\centering
+\caption{Ringkasan perbandingan penguat bertingkat CMOS dan penguat bertingkat BJT.}
+\label{tab:cmos_vs_bjt_multistage}
+\footnotesize
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.15cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Aspek Perancangan} & \textbf{Penguat Bertingkat CMOS (Seksi~4.2--4.4)} & \textbf{Penguat Bertingkat BJT (Seksi~4.5)} \\
+\midrule
+Pembebanan antartahap (\textit{interstage loading}) &
+$R_{i,k+1} = \infty$ saat memasuki \textit{gate}; penguatan tiap tahap dapat dihitung terpisah, kecuali antarmuka ke beban luar $R_L$ atau masukan \textit{source} (CG). &
+$R_{i,k+1} = (\beta+1)(r_e + R_E)$ terbatas; analisis wajib melacak pantulan $R_{i,k+1}$ dari tahap belakang ke depan sebelum menghitung $A_k$. \\
+\addlinespace[4pt]
+Resistansi masukan $R_{\text{in}}$ dan arus bias &
+$R_{\text{in}} = \infty$, $I_G = 0$; bebas pelemahan oleh $R_{\text{sig}}$ pada frekuensi rendah. &
+$R_{\text{in}} = 2(\beta+1)r_{e1}$ (orde $10\text{--}50\text{ k}\Omega$); menarik arus bias basis $I_B \approx I_E/(\beta+1)$ orde mikroampere. \\
+\addlinespace[4pt]
+Penggeseran level DC (\textit{level shifting}) &
+Mengandalkan pasangan komplementer PMOS--NMOS (Tahap~1 PMOS ke Tahap~2 CS NMOS) atau tahap \textit{source follower} khusus ($V_O = V_{D4} - V_{GS5}$). &
+Tahap NPN berurutan menaikkan potensial DC mendekati $+V_{CC}$, sehingga memerlukan transistor komplementer PNP ($Q_7$) untuk menarik level turun ke $+0{,}7\text{ V}$. \\
+\addlinespace[4pt]
+\textit{Offset} sistematis dan acak &
+Bebas \textit{systematic offset} menuntut $\frac{(W/L)_6}{(W/L)_4} = 2\,\frac{(W/L)_7}{(W/L)_5}$; \textit{random offset} didominasi $\Delta V_t$ ($2\text{--}10\text{ mV}$). &
+Tidak bergantung pada variasi ambang oksida sehingga $V_{OS}$ jauh lebih kecil ($0{,}1\text{--}2\text{ mV}$), namun rentan terhadap galat arus basis pada sumber berimpedansi tidak simetris. \\
+\addlinespace[4pt]
+Penyangga keluaran (\textit{output buffer}) &
+\textit{IC source follower}: $A_v \le \frac{1}{1+\chi}$ akibat \textit{body effect} ($1/g_{mb}$ ke \textit{AC ground}), $R_{\text{out}} \approx \frac{1}{g_m+g_{mb}}$, ayunan negatif dibatasi oleh $-I_{\text{sink}} R_L$. &
+\textit{Emitter follower}: bebas \textit{body effect}, $A_v = \frac{R_E}{R_E+r_e} \approx 1$, $R_{\text{out}} = R_E \pLl \left(r_e + \frac{R_{\text{src}}}{\beta+1}\right)$ rendah dan tangguh menggerakkan $R_L$. \\
+\addlinespace[4pt]
+Rentang penguatan terbuka tipikal &
+Dua tahap sederhana menghasilkan $A_v \sim 500\text{--}2.000\text{ V/V}$ ($54\text{--}66\text{ dB}$); memerlukan beban \textit{cascode} untuk melampaui $80\text{ dB}$. &
+Empat tahap berbeban resistor menghasilkan $A_v \sim 8.500\text{ V/V}$ ($78{,}6\text{ dB}$); dengan beban cermin aktif mudah melampaui $100\text{ dB}$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

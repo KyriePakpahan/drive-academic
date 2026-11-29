@@ -1,0 +1,965 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3009-sedra}
+\usepackage{el3009-circuits}
+
+\ctikzset{
+  tripoles/mos style/arrows,
+  tripoles/pmos style/nocircle,
+  transistors/arrow pos=end
+}
+
+\begin{document}
+
+\makeelheader{BS-02}{Bank Soal dan Penyelesaian}{Arsip Kisi-Kisi UAS 2021, UTS 2022/2023, dan HME Buck-Boost}{Arsip Resmi Ujian EL3009 Teknik Elektro ITB dengan Penyelesaian Lengkap Bergaya Sedra \& Smith}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL LATIHAN MANDIRI
+% ==============================================================================
+\elpartbanner{BAGIAN I: NASKAH SOAL LATIHAN MANDIRI}{Enam soal pilihan dari arsip resmi UAS 2021, UTS 2022/2023, dan HME 2022 yang selaras dengan lima topik kisi-kisi Ujian 2 EL3009, disajikan bersih bebas petunjuk rumus untuk latihan mandiri.}
+
+\begin{examproblem}{Soal 1}{UAS 2021 \#1 $\cdot$ Penguat \textit{Cascode} NMOS}
+Rancanglah penguat \textit{cascode} NMOS ($Q_1$ dan $Q_2$ dengan sumber arus beban ideal $I$) pada Gambar~\ref{fig:soal-1} agar diperoleh transkonduktansi $g_m = 2\text{ mA/V}$ dan resistansi keluaran $R_o = 200\text{ k}\Omega$. Diketahui parameter proses $V_{tn} = 0{,}5\text{ V}$, parameter tegangan Early per satuan panjang $V_A' = 5\text{ V}/\mu\text{m}$, dan $k_n' = 400\,\mu\text{A/V}^2$. Kedua transistor dibuat identik dengan tegangan \textit{overdrive} $V_{OV} = 0{,}25\text{ V}$, dan perancangan harus memberikan ayunan sinyal negatif maksimum pada simpul keluaran $v_O$.
+
+\begin{sedrafig}
+  \begin{circuitikz}
+    \draw (1.8,5.1) to[isource, l=$I$] (1.8,3.6);
+    \draw (1.8,2.65) node[nmos] (Q2) {$Q_2$};
+    \draw (1.8,1.0) node[nmos] (Q1) {$Q_1$};
+    \draw (Q2.D) -- (1.8,3.6);
+    \draw (Q2.S) -- (Q1.D);
+    \draw (Q1.S) -- (1.8,0.15) node[ground]{};
+    \draw (Q2.G) -- ++(-1.1,0) node[term dot]{} node[left, sedra label] {$V_{G2}$};
+    \draw (Q1.G) -- ++(-1.1,0) node[term dot]{} node[left, sedra label] {$v_i$};
+    \draw (1.8,3.55) to[short, *-o] (3.4,3.55) node[right, sedra label] {$v_O$};
+  \end{circuitikz}
+  \caption{Rangkaian penguat \textit{cascode} NMOS dengan beban sumber arus ideal untuk Soal~1.}\label{fig:soal-1}
+\end{sedrafig}
+
+\begin{enumerate}[label=\alph*)]
+  \item Tentukan panjang kanal $L$, rasio aspek $W/L$, tegangan bias gerbang $V_{G2}$, dan arus bias $I$.
+  \item Berapakah tegangan keluaran minimum ($v_{O,\min}$) yang diizinkan agar kedua transistor tetap beroperasi di daerah saturasi?
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2}{UAS 2021 \#2 $\cdot$ Penguat Diferensial PMOS dengan Resistor Referensi $R$}
+Suatu penguat diferensial pasangan PMOS ($Q_1, Q_2$) dengan beban aktif sumber arus NMOS ($Q_4, Q_5$), cermin arus ekor PMOS ($Q_3, Q_6$), serta resistor referensi $R$ di antara $Q_6$ dan $Q_7$ pada catu daya $\pm 1{,}5\text{ V}$ ditunjukkan pada Gambar~\ref{fig:soal-2}. Rangkaian dirancang untuk memenuhi spesifikasi penguatan diferensial $A_d = 50\text{ V/V}$, arus referensi dan arus ekor $I_{\text{REF}} = I = 200\,\mu\text{A}$, serta tegangan gerbang $V_{G6} = V_{G3} = +0{,}8\text{ V}$ dan $V_{G7} = V_{G4} = V_{G5} = -0{,}8\text{ V}$. Parameter proses diberikan oleh $\mu_n C_{ox} = 2{,}5\,\mu_p C_{ox} = 250\,\mu\text{A/V}^2$, $V_{tn} = -V_{tp} = 0{,}5\text{ V}$, dan $V_{An} = |V_{Ap}| = 10\text{ V}$ (abaikan efek modulasi panjang kanal $\lambda$ pada perhitungan bias DC).
+
+\begin{sedrafig}
+  \begin{circuitikz}[scale=0.92, transform shape]
+    \draw (0.4,7.1) -- (9.8,7.1) node[midway, above, sedra label] {$+V_{DD} = +1{,}5\text{ V}$};
+
+    % Left reference branch Q6 - R - Q7
+    \draw (1.6,6.05) node[pmos, xscale=-1] (Q6) {};
+    \node[anchor=east, sedra label] at ($(Q6.center)+(-0.34,0)$) {$Q_6$};
+    \draw (Q6.S) -- (1.6,7.1);
+    \draw (Q6.D) to[short, *-] (Q6.D -| Q6.G) to[short, -*] (Q6.G);
+
+    \draw (1.6,1.65) node[nmos, xscale=-1] (Q7) {};
+    \node[anchor=east, sedra label] at ($(Q7.center)+(-0.34,0)$) {$Q_7$};
+    \draw (Q7.S) -- (1.6,0);
+    \draw (Q7.D) to[short, *-] (Q7.D -| Q7.G) to[short, -*] (Q7.G);
+
+    \draw (Q6.D) -- (1.6,4.95) to[R, l_=$R$, i=$I_{\text{REF}}$] (1.6,2.75) -- (Q7.D);
+
+    % Tail PMOS Q3
+    \draw (6.6,6.05) node[pmos] (Q3) {$Q_3$};
+    \draw (Q3.S) -- (6.6,7.1);
+    \draw (Q6.G) -- (Q3.G);
+
+    % Differential pair Q1, Q2 (PMOS)
+    \draw (5.0,3.85) node[pmos] (Q1) {$Q_1$};
+    \draw (8.2,3.85) node[pmos, xscale=-1] (Q2) {};
+    \node[anchor=east, sedra label] at ($(Q2.center)+(-0.34,0)$) {$Q_2$};
+    \draw (Q3.D) -- (6.6,4.95) -- (5.0,4.95) -- (Q1.S);
+    \draw (6.6,4.95) to[short, *-] (8.2,4.95) -- (Q2.S);
+    \draw (Q1.G) -- ++(-0.95,0) node[term dot]{} node[left, sedra label] {$v_1$};
+    \draw (Q2.G) -- ++(0.95,0) node[term dot]{} node[right, sedra label] {$v_2$};
+
+    % Active load Q4, Q5 (NMOS)
+    \draw (5.0,1.65) node[nmos] (Q4) {$Q_4$};
+    \draw (8.2,1.65) node[nmos] (Q5) {$Q_5$};
+    \draw (Q1.D) -- (Q4.D);
+    \draw (Q2.D) -- (Q5.D);
+    \draw (Q4.S) -- (5.0,0);
+    \draw (Q5.S) -- (8.2,0);
+
+    % Outputs
+    \draw (5.0,2.75) to[short, *-o] (5.95,2.75) node[above, sedra label] {$v_{o1}$ ($-$)};
+    \draw (8.2,2.75) to[short, *-o] (7.25,2.75) node[above, sedra label] {$v_{o2}$ ($+$)};
+
+    % Bottom gate bus Q7 -> Q4 -> Q5 routed cleanly below Q4
+    \draw (Q7.G) -- (Q4.G);
+    \draw (3.1,1.65) to[short, *-] (3.1,0.55) -- (6.9,0.55) |- (Q5.G);
+
+    \draw (0.4,0) -- (9.8,0) node[midway, below, sedra label] {$-V_{SS} = -1{,}5\text{ V}$};
+  \end{circuitikz}
+  \caption{Penguat diferensial PMOS berbeban aktif dengan cabang referensi resistor $R$ untuk Soal~2.}\label{fig:soal-2}
+\end{sedrafig}
+
+\begin{enumerate}[label=\alph*)]
+  \item Tentukan nilai resistor referensi $R$ yang dibutuhkan.
+  \item Tentukan rasio aspek $(W/L)$, arus $I_D$ ($\text{mA}$), dan besar tegangan $|V_{GS}|$ ($\text{V}$) untuk seluruh transistor $Q_1$ sampai $Q_7$ dalam bentuk tabel.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 3}{UAS 2021 \#3 $\cdot$ Penguat Operasional CMOS Dua Tahap}
+Rangkaian penguat operasional CMOS dua tahap pada teknologi $L = 1\,\mu\text{m}$ dengan catu daya $\pm 2{,}5\text{ V}$ ditunjukkan pada Gambar~\ref{fig:soal-3}. Resistor bias $R_{\text{bias}} = 80\text{ k}\Omega$ menghubungkan $+2{,}5\text{ V}$ ke \textit{drain} transistor referensi $Q_6$, yang membentuk cermin arus bersama transistor ekor $Q_7$ dan beban tahap kedua $Q_8$. Tahap pertama berupa pasangan diferensial NMOS ($Q_1, Q_2$) berbeban cermin arus aktif PMOS ($Q_3, Q_4$), sedangkan tahap kedua berupa penguat \textit{common-source} PMOS ($Q_5$). Parameter proses diketahui berupa $\mu_n C_{ox} = 100\,\mu\text{A/V}^2$, $\mu_p C_{ox} = 50\,\mu\text{A/V}^2$, $V_{tn} = -V_{tp} = 0{,}75\text{ V}$, dan $V_A' = 10\text{ V}/\mu\text{m}$.
+
+Spesifikasi bias DC menetapkan $I_{D1} = I_{D2} = 50\,\mu\text{A}$, $I_{D5} = 250\,\mu\text{A}$, tegangan keluaran tenang $V_o = 0\text{ V}$, dan tegangan \textit{overdrive} $|V_{OV}| = 0{,}25\text{ V}$ untuk seluruh transistor (kecuali transistor $Q_5$). Diasumsikan $Q_1$ dan $Q_2$ \textit{matched}, demikian pula $Q_3$ dan $Q_5$ memiliki dimensi yang \textit{matched}.
+
+\begin{sedrafig}
+  \scalebox{0.88}{%
+  \begin{circuitikz}
+    \draw (0.4,7.0) -- (12.8,7.0) node[midway, above, sedra label] {$+V_{DD} = +2{,}5\text{ V}$};
+
+    % Reference branch R_bias = 80 kOhm and Q6 (NMOS)
+    \draw (1.2,7.0) to[R, l_=$R_{\text{bias}}{=}80\text{ k}\Omega$] (1.2,2.7);
+    \draw (1.2,1.6) node[nmos, xscale=-1] (Q6) {};
+    \node[anchor=east, sedra label] at ($(Q6.center)+(-0.34,0)$) {$Q_6$};
+    \draw (1.2,2.7) -- (Q6.D);
+    \draw (Q6.D) to[short, *-] (Q6.D -| Q6.G) to[short, -*] (Q6.G);
+
+    % Active mirror load Q3, Q4 (PMOS)
+    \draw (4.2,5.9) node[pmos, xscale=-1] (Q3) {};
+    \node[anchor=east, sedra label] at ($(Q3.center)+(-0.34,0)$) {$Q_3$};
+    \draw (7.4,5.9) node[pmos] (Q4) {$Q_4$};
+    \draw (Q3.S) -- (4.2,7.0);
+    \draw (Q4.S) -- (7.4,7.0);
+    \draw (Q3.G) -- (Q4.G);
+    \draw (Q3.D) to[short, *-] (Q3.D -| Q3.G) to[short, -*] (Q3.G);
+
+    % Diff pair Q1, Q2 (NMOS)
+    \draw (4.2,3.6) node[nmos] (Q1) {$Q_1$};
+    \draw (7.4,3.6) node[nmos, xscale=-1] (Q2) {};
+    \node[anchor=east, sedra label] at ($(Q2.center)+(-0.34,0)$) {$Q_2$};
+    \draw (Q3.D) -- (Q1.D);
+    \draw (Q4.D) -- (Q2.D);
+    \draw (Q1.G) -- ++(-0.9,0) node[term dot]{} node[left, sedra label] {$v_-$};
+    \draw (Q2.G) -- ++(0.9,0) node[term dot]{} node[right, sedra label] {$v_+$};
+
+    % Tail Q7 (NMOS)
+    \draw (5.8,1.6) node[nmos] (Q7) {$Q_7$};
+    \draw (Q1.S) -- (4.2,2.55) -- (7.4,2.55) -- (Q2.S);
+    \draw (5.8,2.55) to[short, *-] (Q7.D);
+
+    % Stage 2 Q5 (PMOS) and Q8 (NMOS)
+    \draw (11.8,5.1) node[pmos] (Q5) {$Q_5$};
+    \draw (11.8,1.6) node[nmos] (Q8) {$Q_8$};
+    \draw (Q5.S) -- (11.8,7.0);
+    \draw (Q5.D) -- (Q8.D);
+    \draw (7.4,4.75) to[short, *-] (10.1,4.75) |- (Q5.G);
+
+    % Miller CC branch and output
+    \draw (9.7,4.75) to[short, *-] (9.7,3.15) to[C, l_=$C_C$] (11.8,3.15);
+    \draw (11.8,3.15) to[short, *-o] (13.3,3.15) node[right, sedra label] {$v_o$};
+
+    % Bottom NMOS gate bus Q6 -> Q7 -> Q8 routed cleanly below Q7
+    \draw (Q6.G) -- (Q7.G);
+    \draw (3.1,1.6) to[short, *-] (3.1,0.55) -- (10.7,0.55) |- (Q8.G);
+
+    % Bottom rail -VSS
+    \draw (0.4,0) -- (12.8,0) node[midway, below, sedra label] {$-V_{SS} = -2{,}5\text{ V}$};
+    \draw (Q6.S) -- (1.2,0);
+    \draw (Q7.S) -- (5.8,0);
+    \draw (Q8.S) -- (11.8,0);
+  \end{circuitikz}%
+  }
+  \caption{Topologi \textit{two-stage CMOS op-amp} delapan transistor untuk Soal~3.}\label{fig:soal-3}
+\end{sedrafig}
+
+\begin{enumerate}[label=\alph*)]
+  \item Tentukan arus bias $I_D$ dan rasio aspek $W/L$ untuk setiap transistor ($Q_1$ sampai $Q_8$).
+  \item Tentukan rentang tegangan masukan \textit{common-mode} ($V_{ICM}$) yang diizinkan.
+  \item Tentukan nilai transkonduktansi $g_m$ untuk $Q_1$, $Q_2$, dan $Q_5$.
+  \item Tentukan nilai resistansi keluaran intrinsik $r_o$ untuk setiap transistor ($Q_1$ sampai $Q_8$).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 4}{UTS 2022/2023 \#1 $\cdot$ Cermin Arus Terdegenerasi Resistor $R_S$}
+Rangkaian sumber arus \textit{current mirror} NMOS ($Q_1, Q_2$ \textit{matched}) dengan arus referensi $I_{\text{REF}} = 100\,\mu\text{A}$ dipasangi dua resistor degenerasi identik $R_S$ pada terminal \textit{source} masing-masing transistor (Gambar~\ref{fig:soal-4}) untuk meningkatkan resistansi keluarannya $R_{\text{out}}$. Diketahui transkonduktansi $g_{m2} = 1\text{ mA/V}$ dan tegangan Early $V_A = 10\text{ V}$ (abaikan efek badan). Jika jatuh tegangan DC maksimum yang diizinkan pada masing-masing resistor $R_S$ adalah $0{,}3\text{ V}$, tentukan resistansi keluaran maksimum ($R_{\text{out,max}}$) yang dapat dicapai.
+
+\begin{sedrafig}
+  \begin{circuitikz}
+    \draw (0.8,4.0) to[isource, l=$I_{\text{REF}}$] (0.8,2.55);
+    \draw (0.8,1.55) node[nmos, xscale=-1] (Q1) {};
+    \node[anchor=east, sedra label] at ($(Q1.center)+(-0.34,0)$) {$Q_1$};
+    \draw (4.2,1.55) node[nmos] (Q2) {$Q_2$};
+    \draw (0.8,2.55) -- (Q1.D);
+    \draw (Q1.G) -- (Q2.G);
+    \draw (Q1.D) to[short, *-] (Q1.D -| Q1.G) to[short, -*] (Q1.G);
+    \draw (Q1.S) to[R, l_=$R_S$] (0.8,-0.55) node[ground]{};
+    \draw (Q2.S) to[R, l=$R_S$] (4.2,-0.55) node[ground]{};
+    \draw (Q2.D) to[short, -o] (4.2,3.45) node[above, sedra label] {$V_O$};
+    \draw[->] (4.65,3.35) -- (4.65,2.55) node[midway, right, sedra label] {$I_O$};
+  \end{circuitikz}
+  \caption{Rangkaian cermin arus NMOS dengan degenerasi resistor $R_S$ untuk Soal~4.}\label{fig:soal-4}
+\end{sedrafig}
+\end{examproblem}
+
+\begin{examproblem}{Soal 5}{UTS 2022/2023 \#2 $\cdot$ Penguat Diferensial Suplai Tunggal $+5\text{ V}$}
+Penguat diferensial NMOS berbeban resistor $R_D$ dengan catu daya tunggal $V_{DD} = +5{,}0\text{ V}$ terhadap \textit{ground} ($0\text{ V}$) ditunjukkan pada Gambar~\ref{fig:soal-5}. Rangkaian menggunakan sebuah resistor ekor $R_{SS} = 1\text{ k}\Omega$ untuk membangkitkan arus bias ekor total $I = 1\text{ mA}$ pada kondisi masukan tenang $V_{G1} = V_{G2} = V_{CM}$. Parameter transistor diberikan oleh $k_n'(W/L) = 2{,}5\text{ mA/V}^2$, $V_t = 0{,}7\text{ V}$, dan $\lambda = 0$.
+
+\begin{sedrafig}
+  \begin{circuitikz}
+    \draw (0.6,5.2) -- (7.4,5.2) node[midway, above, sedra label] {$+V_{DD} = +5{,}0\text{ V}$};
+    \draw (2.2,5.2) to[R, l_=$R_D$] (2.2,3.4);
+    \draw (5.8,5.2) to[R, l=$R_D$] (5.8,3.4);
+    \draw (2.2,2.35) node[nmos] (Q1) {$Q_1$};
+    \draw (5.8,2.35) node[nmos, xscale=-1] (Q2) {};
+    \node[anchor=east, sedra label] at ($(Q2.center)+(-0.34,0)$) {$Q_2$};
+    \draw (2.2,3.4) -- (Q1.D);
+    \draw (5.8,3.4) -- (Q2.D);
+    \draw (2.2,3.4) to[short, *-o] (3.2,3.4) node[above, sedra label] {$v_{o1}$ ($-$)};
+    \draw (5.8,3.4) to[short, *-o] (4.8,3.4) node[above, sedra label] {$v_{o2}$ ($+$)};
+    \draw (Q1.G) -- ++(-0.95,0) node[term dot]{} node[left, sedra label] {$V_{CM}+v_{id}/2$};
+    \draw (Q2.G) -- ++(0.95,0) node[term dot]{} node[right, sedra label] {$V_{CM}-v_{id}/2$};
+    \draw (Q1.S) -- (2.2,1.35) -- (5.8,1.35) -- (Q2.S);
+    \draw (4.0,1.35) to[R, l={$R_{SS}=1\text{ k}\Omega$}, i={$I=1\text{ mA}$}, *-] (4.0,-0.45) node[ground]{};
+  \end{circuitikz}
+  \caption{Rangkaian penguat diferensial NMOS suplai tunggal $+5{,}0\text{ V}$ untuk Soal~5.}\label{fig:soal-5}
+\end{sedrafig}
+
+\begin{enumerate}[label=\alph*)]
+  \item Tentukan tegangan masukan \textit{common-mode} DC ($V_{CM}$) yang diperlukan.
+  \item Tentukan besar resistansi beban $R_D$ agar penguatan diferensial bernilai $A_d = 8\text{ V/V}$.
+  \item Tentukan penguatan \textit{common-mode} pada keluaran \textit{single-ended}.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 6}{Arsip HME 2022 \#4 $\cdot$ Konverter DC-DC \textit{Buck-Boost} Ideal}
+Rangkaian konverter DC-DC \textit{Buck-Boost} ideal pada Gambar~\ref{fig:soal-6} dirancang untuk menghasilkan tegangan keluaran DC $V_o = -36\text{ V}$ pada beban resistif $R = 10\,\Omega$ dari sumber tegangan masukan $V_s = 12\text{ V}$ pada frekuensi \textit{switching} $f_s = 100\text{ kHz}$. Diasumsikan seluruh komponen ideal dan konverter bekerja pada kondisi \textit{steady-state} dalam mode konduksi kontinu (CCM).
+
+\begin{sedrafig}
+  \begin{circuitikz}
+    \draw (0,2.8) to[V, l_=$V_s$] (0,0);
+    \draw (0,2.8) -- (0.7,2.8) to[cspst, l=$S$ ($DT$)] (2.9,2.8)
+          to[diode, l=$D_1$, invert] (5.5,2.8) -- (8.1,2.8)
+          to[R, l_=$R$, v^=$v_o$] (8.1,0) -- (0,0);
+    \draw (2.9,2.8) to[L, l_=$L$, v^=$v_L$, *-*] (2.9,0);
+    \draw[->] (3.65,1.95) -- (3.65,0.85) node[midway, right, sedra label] {$i_L$};
+    \draw (6.0,2.8) to[C, l=$C$, i=$i_C$, *-*] (6.0,0);
+    \draw[->] (7.7,3.18) -- (6.7,3.18) node[midway, above, sedra label] {$I_o$};
+  \end{circuitikz}
+  \caption{Rangkaian konverter DC-DC \textit{Buck-Boost} ideal untuk Soal~6.}\label{fig:soal-6}
+\end{sedrafig}
+
+\begin{enumerate}[label=\alph*)]
+  \item Lakukan analisis sistematis untuk menentukan \textit{duty ratio} $D$ dari sakelar.
+  \item Tentukan nilai induktansi $L$ agar arus induktor minimum bernilai sebesar $40\%$ dari nilai rata-ratanya.
+  \item Tentukan nilai kapasitansi $C$ untuk membatasi \textit{ripple} tegangan keluaran sebesar $0{,}5\%$.
+\end{enumerate}
+\end{examproblem}
+
+\clearpage
+
+% ==============================================================================
+% BAGIAN II: PENYELESAIAN LENGKAP MANDIRI
+% ==============================================================================
+\elpartbanner{BAGIAN II: PENYELESAIAN LENGKAP MANDIRI}{Penurunan fisis lengkap tanpa lompatan langkah, transisi analisis DC ke sinyal kecil atau sub-rangkaian pensaklaran bergaya Sedra \& Smith, serta verifikasi numerik dan catatan audit arsip ITB.}
+
+% ==============================================================================
+\section{Penyelesaian Soal 1: Penguat \textit{Cascode} NMOS (UAS 2021 \#1)}
+% ==============================================================================
+
+Penguat \textit{cascode} pada Gambar~\ref{fig:soal-1} menyusun transistor penguat \textit{common-source} ($Q_1$) di bawah transistor pelindung \textit{common-gate} ($Q_2$) dalam satu jalur arus vertikal yang dicatu oleh sumber arus beban ideal $I$. Karena kedua transistor berada pada cabang seri tanpa percabangan arus di simpul antara $D_1$ dan $S_2$, arus \textit{drain} DC yang mengalir menembus keduanya identik ($I_{D1} = I_{D2} = I$). Dengan spesifikasi perancangan bahwa $Q_1$ dan $Q_2$ identik dalam dimensi $(W/L)$ dan panjang kanal $L$, keduanya memiliki tegangan \textit{overdrive} seragam sebesar $V_{OV1} = V_{OV2} = V_{OV} = 0{,}25\text{ V}$, transkonduktansi yang sama ($g_{m1} = g_{m2} = g_m$), serta resistansi keluaran intrinsik yang sama ($r_{o1} = r_{o2} = r_o$). Dalam perancangan penguat awal ini, efek badan pada $Q_2$ diabaikan ($g_{mb2} = 0$) sesuai spesifikasi parameter soal.
+
+Agar simpul keluaran $v_O$ dapat berayun negatif serendah mungkin sebelum salah satu transistor keluar dari daerah saturasi, pemilihan tegangan bias gerbang $V_{G2}$ harus disetel berdasarkan kondisi \textit{wide-swing} pada Gambar~\ref{fig:sol-1}(a). Transistor bawah $Q_1$ tetap berada di daerah saturasi selama $V_{D1} \ge V_{OV1}$. Dengan menetapkan tegangan simpul tengah $V_{D1}$ tepat di tepi batas saturasi $Q_1$, yaitu $V_{D1,\min} = V_{OV1}$, tanpa menyisakan ruang tegangan berlebih, potensial gerbang $Q_2$ wajib dinaikkan sebesar $V_{GS2} = V_{tn} + V_{OV2}$ di atas $V_{S2} = V_{D1,\min}$, yakni $V_{G2} = V_{tn} + 2V_{OV}$. Dengan pengaturan ini, transistor atas $Q_2$ tetap beroperasi di daerah saturasi selama $V_{DS2} \ge V_{OV2}$ (setara dengan $v_O \ge V_{G2} - V_{tn}$), sehingga batas tegangan keluaran minimum yang dicapai turun hingga $v_{O,\min} = 2V_{OV}$, menghemat satu tegangan ambang $V_{tn}$ dibandingkan pembiasan bertingkat standar ($V_{G2} = 2V_{tn} + 2V_{OV}$).
+
+Untuk menurunkan ekspresi resistansi keluaran $R_o$ melihat ke bawah ke terminal \textit{drain} $Q_2$, seluruh sumber independen sinyal kecil dinonaktifkan. Tegangan sinyal masukan di gerbang $Q_1$ dibuat nol ($v_i = 0 \implies v_{g1} = 0$), sementara tegangan bias DC konstan $V_{G2}$ memiliki perubahan nol ($\Delta V_{G2} = 0$) sehingga menjadi \textit{AC ground} ($v_{g2} = 0$). Sumber arus beban DC ideal $I$ memiliki arus konstan ($\Delta I = 0$) sehingga menjadi rangkaian terbuka pada domain AC. Karena $v_{g1} = 0$ dan \textit{source} $Q_1$ terhubung langsung ke \textit{ground} ($v_{s1} = 0$), tegangan kendali $v_{gs1} = 0$ memadamkan sumber arus dependen $g_{m1}v_{gs1} = 0$ seluruhnya. Akibatnya, transistor $Q_1$ menyusut menjadi resistor murni $r_{o1}$ dari simpul tengah $S_2$ menuju \textit{AC ground}. Pada tahap ini, model \textit{hybrid-$\pi$} dengan sumber tegangan uji eksternal $(v_x, i_x)$ di \textit{drain} $Q_2$ (Gambar~\ref{fig:sol-1}(b)) merupakan pilihan yang paling transparan karena arus gerbang MOSFET nol memaksa seluruh arus uji $i_x$ mengalir keluar melewati $r_{o1}$.
+
+\begin{sedrafig}
+  \subcaptionbox{Peta batas tegangan DC \textit{wide-swing}\label{fig:sol-1-dc}}[0.46\linewidth]{%
+    \begin{circuitikz}[scale=0.88, transform shape]
+      \draw (1.9,5.3) to[isource, l=$I$] (1.9,4.0);
+      \draw[dc arrow] (2.45,5.1) -- (2.45,4.2) node[midway, right=1pt, dc label] {$I$};
+      \draw (1.9,3.0) node[nmos] (Q2) {$Q_2$};
+      \draw (1.9,1.15) node[nmos] (Q1) {$Q_1$};
+      \draw (Q2.D) -- (1.9,4.0);
+      \draw (Q2.S) -- (Q1.D) coordinate[midway] (Mid);
+      \fill[SedraBlue] (Mid) circle (1.5pt) node[right=3pt, dc label] {$V_{D1,\min}=V_{OV}$};
+      \draw (Q1.S) -- (1.9,0.2) node[ground]{};
+      \draw (Q2.G) -- ++(-0.9,0) node[term dot]{} node[left, dc label] {$V_{G2}=V_{tn}+2V_{OV}$};
+      \draw (Q1.G) -- ++(-0.9,0) node[term dot]{} node[left, sedra label] {$V_{G1}$};
+      \draw (1.9,3.9) to[short, *-o] (3.1,3.9) node[right, dc label] {$v_{O,\min}=2V_{OV}$};
+    \end{circuitikz}%
+  }\hfill
+  \subcaptionbox{Ekivalen \textit{hybrid-$\pi$} sumber uji $(v_x, i_x)$\label{fig:sol-1-ro}}[0.52\linewidth]{%
+    \begin{circuitikz}[scale=0.84, transform shape]
+      % G2 at AC ground on far left
+      \draw (-0.7,1.4) node[ground]{} -- (-0.7,2.2) -- (0.3,2.2) node[above=2pt, dc label] {$v_{g2}=0$};
+      \draw (0.3,2.2) node[term dot]{} to[open, v_=$v_{gs2}$] (0.3,0.9);
+      \draw[dashed, color=SedraRule] (0.3,0.9) -- (2.6,0.9);
+
+      % S2 node and collapsed Q1 -> ro1
+      \draw (2.6,0.9) coordinate (S2) node[node dot]{} to[R, l=$\dc{r_{o1}}$] (2.6,-0.75) node[ground]{};
+      \node[right=3pt, sedra label] at (2.6,0.62) {$S_2$};
+      \draw[dc arrow] (2.10,0.45) -- (2.10,-0.25) node[midway, left=1pt, dc label] {$i_x$};
+
+      % Q2 hybrid-pi: gm2*vgs2 and ro2
+      \draw (2.6,2.85) coordinate (D2) to[cI, l_=$g_{m2}v_{gs2}$] (S2);
+      \draw (D2) -- (4.1,2.85) to[R, l=$r_{o2}$] (4.1,0.9) -- (S2);
+      \node[node dot] at (D2) {};
+      \node[above=2pt, sedra label] at (D2) {$D_2$};
+
+      % Test source vx, ix
+      \draw (D2) -- (5.2,2.85) coordinate (vxnode) node[term dot]{};
+      \draw (vxnode) to[V, l_=$\dc{v_x}$] (5.2,-0.75) node[ground]{};
+      \draw[dc arrow] (4.95,3.25) -- (4.25,3.25) node[midway, above=1pt, dc label] {$i_x$};
+    \end{circuitikz}%
+  }
+  \caption{Analisis dua tahap pada Soal~1: (a) peta pembagian tegangan DC \textit{wide-swing} untuk memaksimalkan ayunan negatif $v_O$; (b) rangkaian ekivalen sinyal kecil \textit{hybrid-$\pi$} dengan sumber uji $(v_x, i_x)$ yang menunjukkan $Q_1$ menyusut menjadi $r_{o1}$.}\label{fig:sol-1}
+\end{sedrafig}
+
+Berdasarkan rangkaian uji pada Gambar~\ref{fig:sol-1}(b), penerapan hukum Kirchhoff menghasilkan ekspresi eksak $R_o$ langkah demi langkah:
+\begin{enumerate}
+  \item \textbf{KCL di simpul tengah $S_2$:} Karena tidak ada arus yang masuk ke terminal gerbang $Q_2$, seluruh arus uji $i_x$ mengalir turun melalui $r_{o1}$ menuju \textit{AC ground}, sehingga:
+  \begin{equation*}
+    v_{s2} = i_x r_{o1} \implies v_{gs2} = v_{g2} - v_{s2} = 0 - i_x r_{o1} = -i_x r_{o1}.
+  \end{equation*}
+  \item \textbf{KCL di simpul keluaran $D_2$:} Arus yang mengalir ke bawah melalui resistansi keluaran $r_{o2}$ adalah selisih arus uji dan arus sumber dependen:
+  \begin{equation*}
+    i_{ro2} = i_x - g_{m2}v_{gs2} = i_x - g_{m2}(-i_x r_{o1}) = i_x\left(1 + g_{m2}r_{o1}\right).
+  \end{equation*}
+  \item \textbf{KVL dari \textit{ground} ke simpul $v_x$:} Menjumlahkan jatuh tegangan sepanjang $r_{o1}$ dan $r_{o2}$ memberikan:
+  \begin{align}
+    v_x &= v_{s2} + i_{ro2}r_{o2} = i_x r_{o1} + i_x\left(1 + g_{m2}r_{o1}\right)r_{o2}, \nonumber\\
+    R_o &= \frac{v_x}{i_x} = r_{o2} + r_{o1}\left(1 + g_{m2}r_{o2}\right) = g_{m2}r_{o2}r_{o1} + r_{o1} + r_{o2}. \label{eq:s1-ro}
+  \end{align}
+\end{enumerate}
+Untuk $Q_1$ dan $Q_2$ yang identik ($g_{m1} = g_{m2} = g_m$ serta $r_{o1} = r_{o2} = r_o$), Persamaan~\eqref{eq:s1-ro} menyederhana menjadi $R_o = g_m r_o^2 + 2r_o \approx g_m r_o^2$.
+
+\paragraph{Bagian (a): Penentuan $I$, $W/L$, $L$, dan $V_{G2}$.}
+Karena nilai transkonduktansi $g_m = 2\text{ mA/V}$ dan tegangan \textit{overdrive} $V_{OV} = 0{,}25\text{ V}$ telah ditetapkan secara langsung, arus bias $I$ diperoleh dari relasi kuadratik $g_m = 2I/V_{OV}$, kemudian diikuti rasio aspek $W/L$ dari persamaan arus saturasi $I = \frac{1}{2}k_n'(W/L)V_{OV}^2$:
+\begin{align*}
+  I &= \frac{1}{2}\,g_m\,V_{OV} = \frac{1}{2}\left(2\text{ mA/V}\right)\left(0{,}25\text{ V}\right) = \boxed{250\,\mu\text{A}} \\
+  \frac{W}{L} &= \frac{2I}{k_n'\,V_{OV}^2} = \frac{2\left(250\,\mu\text{A}\right)}{\left(400\,\mu\text{A/V}^2\right)\left(0{,}25\text{ V}\right)^2} = \frac{500}{25} = \boxed{20}
+\end{align*}
+Selanjutnya, untuk mencapai resistansi keluaran $R_o = 200\text{ k}\Omega$ menggunakan hampiran standar buku teks $R_o \approx g_m r_o^2$, resistansi keluaran intrinsik masing-masing transistor dan panjang kanal $L$ (melalui $r_o = V_A' L / I$) berturut-turut bernilai:
+\begin{align*}
+  r_o &\approx \sqrt{\frac{R_o}{g_m}} = \sqrt{\frac{200 \times 10^3\,\Omega}{2 \times 10^{-3}\text{ A/V}}} = \sqrt{10^8} = 10{,}0\text{ k}\Omega \\
+  L &= \frac{r_o\,I}{V_A'} = \frac{\left(10{,}0\text{ k}\Omega\right)\left(250\,\mu\text{A}\right)}{5\text{ V}/\mu\text{m}} = \frac{2{,}50\text{ V}}{5\text{ V}/\mu\text{m}} = \boxed{0{,}50\,\mu\text{m}}
+\end{align*}
+Sebagai verifikasi ketelitian, penyelesaian persamaan kuadrat lengkap $g_m r_o^2 + 2r_o - 200\text{ k}\Omega = 0$ menghasilkan $r_{o,\text{eksak}} = 9{,}512\text{ k}\Omega$ dan $L_{\text{eksak}} = 0{,}476\,\mu\text{m}$ (selisih $4{,}9\%$), sehingga desain standar $L = 0{,}50\,\mu\text{m}$ sudah memenuhi target $R_o = 220\text{ k}\Omega > 200\text{ k}\Omega$. Untuk menjamin ayunan negatif maksimum di keluaran dengan menjaga $V_{D1,\min} = V_{OV1} = 0{,}25\text{ V}$, tegangan bias gerbang $Q_2$ ditetapkan sebesar:
+\begin{equation*}
+  V_{G2} = V_{D1,\min} + V_{GS2} = V_{OV1} + \left(V_{tn} + V_{OV2}\right) = V_{tn} + 2V_{OV} = 0{,}50\text{ V} + 2\left(0{,}25\text{ V}\right) = \boxed{1{,}00\text{ V}}
+\end{equation*}
+
+\paragraph{Bagian (b): Tegangan Keluaran Minimum ($v_{O,\min}$).}
+Transistor atas $Q_2$ mempertahankan operasi di daerah saturasi selama $v_O \ge V_{G2} - V_{tn}$ (setara dengan $V_{DS2} \ge V_{OV2}$). Dengan $V_{G2} = 1{,}00\text{ V}$ dan $V_{tn} = 0{,}50\text{ V}$:
+\begin{equation*}
+  v_{O,\min} = V_{G2} - V_{tn} = 1{,}00\text{ V} - 0{,}50\text{ V} = \boxed{0{,}50\text{ V}} \quad \left(= 2V_{OV}\right)
+\end{equation*}
+Pada titik batas $v_O = 0{,}50\text{ V}$ tersebut, $V_{DS1} = 0{,}25\text{ V} = V_{OV1}$ dan $V_{DS2} = 0{,}50 - 0{,}25 = 0{,}25\text{ V} = V_{OV2}$, sehingga kedua transistor mencapai tepi daerah saturasi secara serentak tanpa membuang ruang ayunan tegangan.
+
+% ==============================================================================
+\section{Penyelesaian Soal 2: Penguat Diferensial PMOS dengan Resistor Referensi $R$ (UAS 2021 \#2)}
+% ==============================================================================
+
+Rangkaian pada Gambar~\ref{fig:soal-2} memadukan jaringan pembangkit arus referensi berbasis resistor $R$ ($Q_6$ PMOS terhubung diode di atas, $R$ di tengah, dan $Q_7$ NMOS terhubung diode di bawah) dengan penguat diferensial pasangan masukan PMOS ($Q_1, Q_2$) berbeban sumber arus aktif NMOS ($Q_4, Q_5$). Pada kondisi tenang DC ($v_1 = v_2$), arus referensi $I_{\text{REF}} = 200\,\mu\text{A}$ mengalir vertikal menembus $Q_6$, resistor $R$, dan $Q_7$, sehingga $I_{D6} = I_{D7} = 200\,\mu\text{A}$. Pada bagian atas, gerbang dan \textit{source} $Q_3$ terhubung paralel dengan $Q_6$ sehingga menetapkan arus ekor sebesar $I_{D3} = I = 200\,\mu\text{A}$. Melalui KCL pada simpul \textit{source} bersama $S$ serta simetri pasangan $Q_1, Q_2$, arus ekor terbagi rata menjadi $I_{D1} = I_{D2} = I/2 = 100\,\mu\text{A}$, yang selanjutnya ditarik turun ke $-V_{SS}$ oleh sumber arus beban aktif sehingga $I_{D4} = I_{D5} = 100\,\mu\text{A}$, sebagaimana dipetakan pada Gambar~\ref{fig:sol-2-dc}.
+
+\begin{sedrafig}
+  \begin{circuitikz}[scale=0.90, transform shape]
+    \draw (0.2,7.1) -- (10.4,7.1) node[midway, above, sedra label] {$+V_{DD} = +1{,}5\text{ V}$};
+
+    \draw (2.2,6.05) node[pmos, xscale=-1] (Q6) {};
+    \node[anchor=east, sedra label] at ($(Q6.center)+(-0.34,0)$) {$Q_6$};
+    \draw (Q6.S) -- (2.2,7.1);
+    \draw (Q6.D) to[short, *-] (Q6.D -| Q6.G) to[short, -*] (Q6.G);
+
+    \draw (2.2,1.65) node[nmos, xscale=-1] (Q7) {};
+    \node[anchor=east, sedra label] at ($(Q7.center)+(-0.34,0)$) {$Q_7$};
+    \draw (Q7.S) -- (2.2,0);
+    \draw (Q7.D) to[short, *-] (Q7.D -| Q7.G) to[short, -*] (Q7.G);
+
+    \draw (Q6.D) -- (2.2,4.95) to[R, l=$R$] (2.2,2.75) -- (Q7.D);
+    \fill[SedraBlue] (2.2,4.95) circle (1.6pt) node[left=3pt, dc label] {$V_{G6}=+0{,}8\text{ V}$};
+    \fill[SedraBlue] (2.2,2.75) circle (1.6pt) node[left=3pt, dc label] {$V_{G7}=-0{,}8\text{ V}$};
+    \draw[dc arrow] (1.65,4.45) -- (1.65,3.25) node[midway, left=1pt, dc label] {$200\,\mu\text{A}$};
+
+    \draw (7.0,6.05) node[pmos] (Q3) {$Q_3$};
+    \draw (Q3.S) -- (7.0,7.1);
+    \draw (Q6.G) -- (Q3.G);
+    \draw[dc arrow] (7.55,5.6) -- (7.55,4.95) node[midway, right=1pt, dc label] {$200\,\mu\text{A}$};
+
+    \draw (5.4,3.85) node[pmos] (Q1) {$Q_1$};
+    \draw (8.6,3.85) node[pmos, xscale=-1] (Q2) {};
+    \node[anchor=east, sedra label] at ($(Q2.center)+(-0.34,0)$) {$Q_2$};
+    \draw (Q3.D) -- (7.0,4.85) coordinate (Snode) -- (5.4,4.85) -- (Q1.S);
+    \draw (Snode) to[short, *-] (8.6,4.85) -- (Q2.S);
+    \fill[SedraBlue] (Snode) circle (1.6pt) node[below=2pt, dc label] {$S$};
+
+    \draw (5.4,1.65) node[nmos] (Q4) {$Q_4$};
+    \draw (8.6,1.65) node[nmos] (Q5) {$Q_5$};
+    \draw (Q1.D) -- (Q4.D);
+    \draw (Q2.D) -- (Q5.D);
+    \draw (Q4.S) -- (5.4,0);
+    \draw (Q5.S) -- (8.6,0);
+    \draw[dc arrow] (4.85,3.1) -- (4.85,2.4) node[midway, left=1pt, dc label] {$100\,\mu\text{A}$};
+    \draw[dc arrow] (9.15,3.1) -- (9.15,2.4) node[midway, right=1pt, dc label] {$100\,\mu\text{A}$};
+
+    \draw (Q7.G) -- (Q4.G);
+    \draw (3.7,1.65) to[short, *-] (3.7,0.55) -- (7.3,0.55) |- (Q5.G);
+    \draw (0.2,0) -- (10.4,0) node[midway, below, sedra label] {$-V_{SS} = -1{,}5\text{ V}$};
+  \end{circuitikz}
+  \caption{Peta titik kerja DC distribusi arus dan tegangan bias gerbang pada rangkaian Soal~2.}\label{fig:sol-2-dc}
+\end{sedrafig}
+
+\paragraph{Bagian (a): Nilai Resistor Referensi $R$.}
+Pada Gambar~\ref{fig:sol-2-dc}, ujung atas resistor $R$ terhubung ke terminal \textit{drain}-\textit{gate} $Q_6$ berpotensial $V_{G6} = +0{,}8\text{ V}$, sedangkan ujung bawahnya terhubung ke terminal \textit{drain}-\textit{gate} $Q_7$ berpotensial $V_{G7} = -0{,}8\text{ V}$. Penerapan KVL dan hukum Ohm melintasi resistor $R$ yang dialiri arus $I_{\text{REF}} = 200\,\mu\text{A}$ langsung menghasilkan:
+\begin{equation*}
+  R = \frac{V_{G6} - V_{G7}}{I_{\text{REF}}} = \frac{+0{,}80\text{ V} - \left(-0{,}80\text{ V}\right)}{200\,\mu\text{A}} = \frac{1{,}60\text{ V}}{0{,}20\text{ mA}} = \boxed{8{,}00\text{ k}\Omega}
+\end{equation*}
+
+\paragraph{Bagian (b): Penurunan $A_d$ melalui Model Sinyal Kecil dan Dimensi $Q_1$--$Q_7$.}
+Sebelum menentukan ukuran seluruh transistor, tegangan \textit{overdrive} masing-masing kelompok transistor terlebih dahulu diekstrak dari rel bias dan spesifikasi penguatan diferensial. Untuk kelompok sumber arus atas ($Q_6$ dan $Q_3$) serta kelompok beban bawah ($Q_7, Q_4,$ dan $Q_5$), nilai tegangan \textit{overdrive} ditetapkan langsung oleh selisih tegangan gerbang terhadap rel catu masing-masing:
+\begin{align*}
+  V_{SG3} = V_{SG6} &= V_{DD} - V_{G6} = 1{,}50\text{ V} - 0{,}80\text{ V} = 0{,}70\text{ V} \implies |V_{OV3,6}| = V_{SG3} - |V_{tp}| = 0{,}70 - 0{,}50 = 0{,}20\text{ V} \\
+  V_{GS4} = V_{GS5} = V_{GS7} &= V_{G7} - \left(-V_{SS}\right) = -0{,}80\text{ V} - \left(-1{,}50\text{ V}\right) = 0{,}70\text{ V} \implies V_{OV4,5,7} = V_{GS7} - V_{tn} = 0{,}70 - 0{,}50 = 0{,}20\text{ V}
+\end{align*}
+
+Selanjutnya, untuk mengekstrak $|V_{OV1}| = |V_{OV2}|$ dari spesifikasi penguatan diferensial $A_d = 50\text{ V/V}$, rangkaian pada Gambar~\ref{fig:sol-2-dc} direduksi ke domain sinyal kecil AC. Kedua rel catu daya tetap $+V_{DD} = +1{,}5\text{ V}$ dan $-V_{SS} = -1{,}5\text{ V}$ memiliki $\Delta V = 0$ sehingga menjadi \textit{AC ground}. Cabang referensi tengah yang hanya mengikat potensial DC konstan mengunci gerbang $Q_3, Q_4,$ dan $Q_5$ pada $v_{g3} = v_{g4} = v_{g5} = 0$ (\textit{AC ground}). Karena $v_{sg3} = 0$ dan $v_{gs4} = v_{gs5} = 0$, sumber arus dependen ketiga transistor tersebut padam, menyisakan $r_{o3}$ dari simpul bersama $S$ ke \textit{AC ground} serta $r_{o4}$ dan $r_{o5}$ masing-masing di \textit{drain} $Q_1$ dan $Q_2$.
+
+Untuk eksitasi diferensial murni ($v_1 = +v_{id}/2$, $v_2 = -v_{id}/2$), simetri antisimetris menyebabkan perubahan arus pada $Q_1$ dan $Q_2$ sama besar namun berlawanan tanda sehingga saling meniadakan di simpul $S$ ($i_{ro3} = 0 \implies v_s = 0$, \textit{virtual ground}). Karena terminal \textit{source} pasangan diferensial tertambat di \textit{AC ground}, analisis dapat diwakili oleh satu \textit{differential half-circuit} berbasis model \textit{hybrid-$\pi$} untuk separuh kiri (Gambar~\ref{fig:sol-2-ac}). Pada model \textit{hybrid-$\pi$} PMOS ini, tegangan kendali $v_{sg1} = v_{s1} - v_{g1} = 0 - v_{id}/2 = -v_{id}/2$ membangkitkan sumber arus dependen $g_{m1}v_{sg1}$ yang mengalir dari terminal \textit{source} (\textit{AC ground}) menuju simpul keluaran $v_{o1}$, berhadapan dengan kombinasi paralel $r_{o1} \parallel r_{o4}$.
+
+\begin{sedrafig}
+  \subcaptionbox{Eksitasi diferensial dan \textit{virtual ground} $v_s=0$\label{fig:sol-2-diff}}[0.48\linewidth]{%
+    \begin{circuitikz}[scale=0.82, transform shape]
+      \draw[sym axis] (0,-1.85) -- (0,3.35) node[above, dc label] {Sumbu simetri};
+      \draw (0,2.85) node[ground, yscale=-1]{} to[R, l_=$r_{o3}$] (0,1.65) coordinate (S);
+      \fill[SedraBlue] (S) circle (1.5pt) node[below right=1pt and 2pt, dc label] {$v_s=0$};
+      \draw (-1.8,1.65) -- (1.8,1.65);
+      \draw (-1.8,1.65) -- (-1.8,1.35) node[pmos, anchor=S] (Q1) {$Q_1$};
+      \draw ( 1.8,1.65) -- ( 1.8,1.35) node[pmos, xscale=-1, anchor=S] (Q2) {};
+      \node[anchor=east, sedra label] at ($(Q2.center)+(-0.34,0)$) {$Q_2$};
+      \draw (Q1.G) -- ++(-0.65,0) node[term dot]{} node[left, dc label] {$+\frac{v_{id}}{2}$};
+      \draw (Q2.G) -- ++( 0.65,0) node[term dot]{} node[right, dc label] {$-\frac{v_{id}}{2}$};
+      \draw (Q1.D) -- (-1.8,-0.25) coordinate (D1) to[R, l_=$r_{o4}$] (-1.8,-1.65) node[ground]{};
+      \draw (Q2.D) -- ( 1.8,-0.25) coordinate (D2) to[R, l=$r_{o5}$] ( 1.8,-1.65) node[ground]{};
+      \draw (D1) to[short, *-o] (-0.75,-0.25) node[above, dc label] {$v_{o1}$};
+      \draw (D2) to[short, *-o] ( 0.75,-0.25) node[above, dc label] {$v_{o2}$};
+    \end{circuitikz}%
+  }\hfill
+  \subcaptionbox{Setengah rangkaian kiri model \textit{hybrid-$\pi$} PMOS\label{fig:sol-2-pi}}[0.49\linewidth]{%
+    \begin{circuitikz}[scale=0.84, transform shape]
+      \draw (0,2.1) node[term dot]{} node[left, dc label] {$+\frac{v_{id}}{2}$} -- (1.1,2.1) node[above=2pt, sedra label] {$G_1$} node[term dot]{};
+      \draw (1.1,0.3) node[ground]{} node[left=3pt, sedra label] {$S_1$} node[term dot]{};
+      \draw (1.1,0.3) to[open, v=$v_{sg1}$] (1.1,2.1);
+
+      \draw (1.1,0.3) -- (7.2,0.3);
+      % PMOS dependent current source gm1*vsg1 flows FROM Source (ground) TO Drain (vo1)
+      \draw (3.8,0.3) to[cI, l=$g_{m1}v_{sg1}$] (3.8,2.25) coordinate (D1);
+      \draw (D1) -- (7.2,2.25);
+      \draw (5.4,2.25) to[R, l_=$r_{o1}$] (5.4,0.3);
+      \draw (7.2,2.25) to[R, l=$\dc{r_{o4}}$] (7.2,0.3);
+      \node[node dot] at (D1) {};
+      \node[node dot] at (5.4,2.25) {};
+      \node[node dot] at (7.2,2.25) {};
+      \draw (7.2,2.25) -- (7.85,2.25) node[term dot]{} node[right, dc label] {$v_{o1}$};
+    \end{circuitikz}%
+  }
+  \caption{Dekomposisi sinyal kecil mode diferensial pada Soal~2: (a) pembatalan arus di simpul ekor membentuk \textit{virtual ground} $v_s=0$; (b) model \textit{hybrid-$\pi$} setengah rangkaian kiri dengan arus $g_{m1}v_{sg1}$ mengalir dari $S_1$ ke $D_1$.}\label{fig:sol-2-ac}
+\end{sedrafig}
+
+Menerapkan KCL pada simpul keluaran $v_{o1}$ di Gambar~\ref{fig:sol-2-pi} dengan $v_{sg1} = -v_{id}/2$ menghasilkan:
+\begin{equation*}
+  \frac{v_{o1}}{r_{o1}} + \frac{v_{o1}}{r_{o4}} = g_{m1}v_{sg1} \implies v_{o1} = g_{m1}\left(r_{o1} \parallel r_{o4}\right)\left(-\frac{v_{id}}{2}\right) = -\frac{1}{2}g_{m1}\left(r_{o1} \parallel r_{o4}\right)v_{id}.
+\end{equation*}
+Melalui simetri berlawanan fasa di separuh kanan ($v_{o2} = +\frac{1}{2}g_{m1}(r_{o1} \parallel r_{o4})v_{id}$), penguatan diferensial penuh untuk keluaran $v_{od} = v_{o2} - v_{o1}$ adalah:
+\begin{equation*}
+  A_d = \frac{v_{o2} - v_{o1}}{v_{id}} = g_{m1}\left(r_{o1} \parallel r_{o4}\right).
+\end{equation*}
+Dengan menyubstitusikan $g_{m1} = 2I_{D1}/|V_{OV1}|$ serta $r_{o1} = |V_{Ap}|/I_{D1}$ dan $r_{o4} = V_{An}/I_{D1}$ (karena $I_{D4} = I_{D1}$ dan $V_{An} = |V_{Ap}| = |V_A| = 10\text{ V}$), arus cabang $I_{D1}$ saling meniadakan:
+\begin{equation*}
+  A_d = \left(\frac{2I_{D1}}{|V_{OV1}|}\right)\left(\frac{|V_A|/I_{D1}}{2}\right) = \frac{|V_A|}{|V_{OV1}|} \implies |V_{OV1}| = \frac{10\text{ V}}{50} = 0{,}20\text{ V}.
+\end{equation*}
+Dengan demikian, pasangan masukan $Q_1, Q_2$ juga bekerja pada $|V_{OV1,2}| = 0{,}20\text{ V}$, memberikan $V_{SG1,2} = |V_{tp}| + |V_{OV1,2}| = 0{,}50 + 0{,}20 = 0{,}70\text{ V}$.
+
+Menggunakan persamaan arus saturasi $W/L = 2I_D / (k' |V_{OV}|^2)$ dengan $k_n' = 250\,\mu\text{A/V}^2$, $k_p' = k_n'/2{,}5 = 100\,\mu\text{A/V}^2$, dan $|V_{OV}|^2 = 0{,}04\text{ V}^2$ untuk seluruh tujuh transistor, hasil perancangan dirangkum dalam Tabel~\ref{tab:s2-trans}.
+
+\begin{table}[!ht]
+  \centering
+  \caption{Ringkasan rasio aspek $(W/L)$, arus $I_D$, dan $|V_{GS}|$ untuk seluruh transistor $Q_1$ sampai $Q_7$ pada Soal~2.}\label{tab:s2-trans}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Transistor & Tipe & Substitusi $W/L = 2I_D / (k'|V_{OV}|^2)$ & Nilai $(W/L)$ & $I_D$ ($\text{mA}$) & $|V_{GS}|$ ($\text{V}$) \\
+    \midrule
+    $Q_1, Q_2$ & PMOS & $2(100\,\mu\text{A}) / (100\,\mu\text{A/V}^2 \times 0{,}04\text{ V}^2)$ & $\mathbf{50}$ & $0{,}10$ & $0{,}70$ \\
+    $Q_3, Q_6$ & PMOS & $2(200\,\mu\text{A}) / (100\,\mu\text{A/V}^2 \times 0{,}04\text{ V}^2)$ & $\mathbf{100}$ & $0{,}20$ & $0{,}70$ \\
+    $Q_4, Q_5$ & NMOS & $2(100\,\mu\text{A}) / (250\,\mu\text{A/V}^2 \times 0{,}04\text{ V}^2)$ & $\mathbf{20}$ & $0{,}10$ & $0{,}70$ \\
+    $Q_7$      & NMOS & $2(200\,\mu\text{A}) / (250\,\mu\text{A/V}^2 \times 0{,}04\text{ V}^2)$ & $\mathbf{40}$ & $0{,}20$ & $0{,}70$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Penyelesaian Soal 3: Penguat Operasional CMOS Dua Tahap (UAS 2021 \#3)}
+% ==============================================================================
+
+Struktur \textit{two-stage CMOS op-amp} delapan transistor pada Gambar~\ref{fig:soal-3} terdiri atas tiga cabang utama: (1) kolom referensi $R_{\text{bias}}$--$Q_6$ yang membangkitkan tegangan gerbang bersama pada rel bawah untuk mencatu transistor ekor $Q_7$ dan beban tahap kedua $Q_8$; (2) tahap penguatan diferensial pertama ($Q_1, Q_2$ dengan cermin aktif PMOS $Q_3, Q_4$); dan (3) tahap penguatan \textit{common-source} kedua ($Q_5$) yang digerakkan langsung oleh simpul keluaran tahap pertama ($D_2/D_4$). Peta aliran arus DC serta tegangan simpul pada kondisi tenang ($v_+ = v_- = V_{CM}$) disajikan pada Gambar~\ref{fig:sol-3-dc}.
+
+\begin{sedrafig}
+  \scalebox{0.86}{%
+  \begin{circuitikz}
+    \draw (0.4,6.7) -- (12.8,6.7) node[midway, above, sedra label] {$+V_{DD} = +2{,}5\text{ V}$};
+
+    % Reference branch
+    \draw (1.2,6.7) to[R, l_=$80\text{ k}\Omega$] (1.2,2.7);
+    \draw (1.2,1.6) node[nmos, xscale=-1] (Q6) {};
+    \node[anchor=east, sedra label] at ($(Q6.center)+(-0.34,0)$) {$Q_6$};
+    \draw (1.2,2.7) -- (Q6.D);
+    \draw (Q6.D) to[short, *-] (Q6.D -| Q6.G) to[short, -*] (Q6.G);
+    \fill[SedraBlue] (1.2,2.45) circle (1.6pt) node[right=2pt, dc label] {$V_{D6}=-1{,}50\text{ V}$};
+    \draw[dc arrow] (0.7,4.2) -- (0.7,3.3) node[midway, left=1pt, dc label] {$50\,\mu\text{A}$};
+
+    % Stage 1 active load Q3, Q4
+    \draw (4.4,5.65) node[pmos, xscale=-1] (Q3) {};
+    \node[anchor=east, sedra label] at ($(Q3.center)+(-0.34,0)$) {$Q_3$};
+    \draw (7.4,5.65) node[pmos] (Q4) {$Q_4$};
+    \draw (Q3.S) -- (4.4,6.7);
+    \draw (Q4.S) -- (7.4,6.7);
+    \draw (Q3.G) -- (Q4.G);
+    \draw (Q3.D) to[short, *-] (Q3.D -| Q3.G) to[short, -*] (Q3.G);
+
+    % Stage 1 input pair Q1, Q2
+    \draw (4.4,3.45) node[nmos] (Q1) {$Q_1$};
+    \draw (7.4,3.45) node[nmos, xscale=-1] (Q2) {};
+    \node[anchor=east, sedra label] at ($(Q2.center)+(-0.34,0)$) {$Q_2$};
+    \draw (Q3.D) -- (Q1.D);
+    \draw (Q4.D) -- (Q2.D);
+    \draw (Q1.G) -- ++(-0.7,0) node[term dot]{} node[left, dc label] {$V_{CM}$};
+    \draw (Q2.G) -- ++(0.65,0) node[term dot]{} node[below=2pt, dc label] {$V_{CM}$};
+
+    % Tail Q7
+    \draw (5.9,1.6) node[nmos] (Q7) {$Q_7$};
+    \draw (Q1.S) -- (4.4,2.45) -- (7.4,2.45) -- (Q2.S);
+    \draw (5.9,2.45) to[short, *-] (Q7.D);
+
+    % Stage 2 Q5, Q8
+    \draw (12.2,4.95) node[pmos] (Q5) {$Q_5$};
+    \draw (12.2,1.6) node[nmos] (Q8) {$Q_8$};
+    \draw (Q5.S) -- (12.2,6.7);
+    \draw (Q5.D) -- (Q8.D);
+    \draw (7.4,4.55) coordinate (N1) to[short, *-] (10.3,4.55) |- (Q5.G);
+    \fill[SedraBlue] (4.4,4.55) circle (1.6pt) node[left=2pt, dc label] {$+1{,}50\text{ V}$};
+    \fill[SedraBlue] (N1) circle (1.6pt) node[above right=1pt and 2pt, dc label] {$V_{G5}$};
+
+    % Open CC marker at DC cleanly shifted right of V_CM
+    \draw[dashed, color=SedraBlue] (9.7,4.55) -- (9.7,3.15) -- (12.2,3.15);
+    \node[fill=white, inner sep=1.2pt, dc label] at (10.95,3.15) {$C_C$ terbuka DC};
+    \draw (12.2,3.15) to[short, *-o] (13.4,3.15) node[right, dc label] {$V_o=0\text{ V}$};
+
+    % Gate bus Q6-Q7-Q8
+    \draw (Q6.G) -- (Q7.G);
+    \draw (3.3,1.6) to[short, *-] (3.3,0.55) -- (11.1,0.55) |- (Q8.G);
+
+    % DC current arrows
+    \draw[dc arrow] (3.95,4.25) -- (3.95,3.65) node[midway, left=1pt, dc label] {$50\,\mu\text{A}$};
+    \draw[dc arrow] (7.85,4.25) -- (7.85,3.65) node[midway, right=1pt, dc label] {$50\,\mu\text{A}$};
+    \draw[dc arrow] (6.35,2.35) -- (6.35,1.75) node[midway, right=1pt, dc label] {$100\,\mu\text{A}$};
+    \draw[dc arrow] (12.65,4.35) -- (12.65,3.55) node[midway, right=1pt, dc label] {$250\,\mu\text{A}$};
+    \draw[dc arrow] (12.65,2.75) -- (12.65,2.05) node[midway, right=1pt, dc label] {$250\,\mu\text{A}$};
+
+    \draw (0.4,0) -- (13.2,0) node[midway, below, sedra label] {$-V_{SS} = -2{,}5\text{ V}$};
+    \draw (Q6.S) -- (1.2,0);
+    \draw (Q7.S) -- (5.9,0);
+    \draw (Q8.S) -- (12.2,0);
+  \end{circuitikz}%
+  }
+  \caption{Peta titik kerja DC pada Soal~3 yang memperlihatkan distribusi arus cabang serta simpul tegangan antar-tahap dengan indeks transistor asli UAS 2021 ($Q_6$ referensi, $Q_7$ ekor, $Q_5$ tahap-2, $Q_8$ beban tahap-2).}\label{fig:sol-3-dc}
+\end{sedrafig}
+
+\paragraph{Bagian (a): Penentuan Arus Bias $I_D$ dan Rasio Aspek $W/L$.}
+Penelusuran arus dimulai dari cabang referensi paling kiri. Karena $Q_6$ terhubung diode pada rel negatif $-V_{SS} = -2{,}5\text{ V}$ dan beroperasi dengan $V_{OV6} = 0{,}25\text{ V}$, potensial \textit{drain}-nya bernilai $V_{D6} = -V_{SS} + V_{tn} + V_{OV6} = -2{,}50 + 0{,}75 + 0{,}25 = -1{,}50\text{ V}$. Penerapan hukum Ohm pada resistor $R_{\text{bias}} = 80\text{ k}\Omega$ menghasilkan arus referensi:
+\begin{equation*}
+  I_{D6} = I_{\text{REF}} = \frac{+V_{DD} - V_{D6}}{R_{\text{bias}}} = \frac{+2{,}50\text{ V} - \left(-1{,}50\text{ V}\right)}{80\text{ k}\Omega} = \frac{4{,}00\text{ V}}{80\text{ k}\Omega} = \boxed{50\,\mu\text{A}}
+\end{equation*}
+Melalui KCL pada simpul \textit{source} bersama pasangan input, arus ekor $Q_7$ bernilai $I_{D7} = I_{D1} + I_{D2} = 50\,\mu\text{A} + 50\,\mu\text{A} = 100\,\mu\text{A}$. Karena $Q_3$ dan $Q_4$ menerima arus dari masing-masing sisi pasangan input pada kondisi seimbang, $I_{D3} = I_{D4} = 50\,\mu\text{A}$. Pada tahap kedua tanpa beban arus DC eksternal, KCL di simpul keluaran $V_o$ memaksakan $I_{D8} = I_{D5} = 250\,\mu\text{A}$.
+
+Dengan tegangan \textit{overdrive} standar $|V_{OV}| = 0{,}25\text{ V}$ ($V_{OV}^2 = 0{,}0625\text{ V}^2$) untuk $Q_1$--$Q_4$ dan $Q_6$--$Q_8$, serta $k_n' = 100\,\mu\text{A/V}^2$ dan $k_p' = 50\,\mu\text{A/V}^2$, penerapan persamaan $W/L = 2I_D / (k'|V_{OV}|^2)$ menghasilkan $(W/L)_{1,2} = (W/L)_6 = 16$, $(W/L)_7 = 32$, $(W/L)_8 = 80$, dan $(W/L)_{3,4} = 32$. Khusus untuk transistor $Q_5$, soal mensyaratkan $Q_5$ \textit{matched} dengan $Q_3$ sehingga $(W/L)_5 = (W/L)_3 = 32$. Karena $Q_5$ mengalirkan arus lima kali lipat arus $Q_3$ ($250\,\mu\text{A}$ dibandingkan $50\,\mu\text{A}$), tegangan \textit{overdrive} $Q_5$ otomatis membesar sebesar faktor $\sqrt{5}$:
+\begin{equation*}
+  |V_{OV5}| = \sqrt{\frac{2I_{D5}}{k_p'\,(W/L)_5}} = \sqrt{\frac{2\left(250\,\mu\text{A}\right)}{\left(50\,\mu\text{A/V}^2\right)(32)}} = \sqrt{0{,}3125\text{ V}^2} = \frac{\sqrt{5}}{4}\text{ V} \approx 0{,}5590\text{ V}.
+\end{equation*}
+
+\begin{table}[!ht]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4.5pt}
+  \caption{Ringkasan arus $I_D$, $|V_{OV}|$, rasio $(W/L)$, $g_m$, dan $r_o$ seluruh delapan transistor pada Soal~3 ($L = 1\,\mu\text{m}$, $|V_A| = 10\text{ V}$).}\label{tab:s3-all}
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Transistor & Tipe & $I_D$ ($\mu\text{A}$) & $|V_{OV}|$ ($\text{V}$) & $(W/L)$ & $g_m$ ($\text{mA/V}$) & $r_o$ ($\text{k}\Omega$) \\
+    \midrule
+    $Q_1, Q_2$ & NMOS & $50$  & $0{,}250$ & $\mathbf{16}$ & $\mathbf{0{,}400}$ & $\mathbf{200}$ \\
+    $Q_3, Q_4$ & PMOS & $50$  & $0{,}250$ & $\mathbf{32}$ & $0{,}400$          & $\mathbf{200}$ \\
+    $Q_5$ (\textit{matched} $Q_3$) & PMOS & $250$ & $0{,}559$ & $\mathbf{32}$ & $\mathbf{0{,}894}$ & $\mathbf{40}$ \\
+    $Q_6$      & NMOS & $50$  & $0{,}250$ & $\mathbf{16}$ & $0{,}400$          & $\mathbf{200}$ \\
+    $Q_7$      & NMOS & $100$ & $0{,}250$ & $\mathbf{32}$ & $0{,}800$          & $\mathbf{100}$ \\
+    $Q_8$      & NMOS & $250$ & $0{,}250$ & $\mathbf{80}$ & $2{,}000$          & $\mathbf{40}$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{auditnote}{Catatan Audit Arsip (UAS 2021 Soal 3: Syarat \textit{Matching} $Q_3$--$Q_5$ dan \textit{Systematic Offset})}
+Syarat eksplisit naskah bahwa $Q_3$ dan $Q_5$ \textit{matched} ($(W/L)_5 = (W/L)_3 = 32$) ketika $I_{D5} = 5I_{D3}$ memaksa $|V_{OV5}| = 0{,}559\text{ V} \neq |V_{OV3}| = 0{,}250\text{ V}$ (sehingga $V_{SG5} = 1{,}309\text{ V}$, bukan $1{,}00\text{ V}$). Kondisi ini menimbulkan \textit{systematic DC offset} di masukan sebesar $V_{OS,\text{sys}} = -(1{,}309 - 1{,}00)/|A_1| \approx -7{,}73\text{ mV}$ agar simpul antar-tahap tertarik ke $+1{,}191\text{ V}$ dan menghasilkan $V_o = 0\text{ V}$. Sebaliknya, apabila kriteria desain bebas \textit{systematic offset} yang diterapkan ($|V_{OV5}| = 0{,}250\text{ V}$), maka diperlukan $(W/L)_5 = 5 \times 32 = 160$ dan $g_{m5} = 2{,}00\text{ mA/V}$.
+\end{auditnote}
+
+\paragraph{Bagian (b): Rentang Masukan \textit{Common-Mode} ($V_{ICM}$).}
+Pada pasangan diferensial NMOS $Q_1, Q_2$, batas bawah $V_{ICM,\min}$ ditentukan oleh kebutuhan agar sumber arus ekor $Q_7$ tetap mempertahankan jatuh tegangan saturasi minimum $V_{OV7} = 0{,}25\text{ V}$ di atas rel negatif $-V_{SS}$, ditambah $V_{GS1} = V_{tn} + V_{OV1}$ menuju gerbang masukan. Sebaliknya, batas atas $V_{ICM,\max}$ ditentukan oleh syarat agar $Q_1, Q_2$ tidak memasuki daerah triode terhadap tegangan \textit{drain} tenang $V_{D1} = V_{DD} - V_{SG3} = V_{DD} - (|V_{tp}| + |V_{OV3}|) = +1{,}50\text{ V}$, yakni $V_G - V_D \le V_{tn}$:
+\begin{align*}
+  V_{ICM,\min} &= -V_{SS} + V_{OV7} + V_{tn} + V_{OV1} = -2{,}50 + 0{,}25 + 0{,}75 + 0{,}25 = \boxed{-1{,}25\text{ V}} \\
+  V_{ICM,\max} &= V_{DD} - |V_{tp}| - |V_{OV3}| + V_{tn} = +2{,}50 - 0{,}75 - 0{,}25 + 0{,}75 = \boxed{+2{,}25\text{ V}}
+\end{align*}
+Selain itu, ayunan tegangan keluaran saturasi dibatasi di bawah oleh $Q_8$ ($v_{O,\min} = -V_{SS} + V_{OV8} = -2{,}25\text{ V}$) dan di atas oleh $Q_5$ ($v_{O,\max} = V_{DD} - |V_{OV5}| = +1{,}941\text{ V}$), sehingga titik kerja $V_o = 0\text{ V}$ berada dengan aman di tengah rentang saturasi tahap keluaran.
+
+\paragraph{Bagian (c) dan (d): Transkonduktansi $g_m$, Resistansi Keluaran $r_o$, dan Ekivalen Sinyal Kecil.}
+Dengan $g_m = 2I_D/|V_{OV}|$ dan $r_o = |V_A|/I_D$ (di mana $|V_A| = V_A'\cdot L = 10\text{ V}$ untuk seluruh transistor), diperoleh:
+\begin{equation*}
+  g_{m1} = g_{m2} = \frac{2(50\,\mu\text{A})}{0{,}25\text{ V}} = \boxed{0{,}400\text{ mA/V}}, \qquad g_{m5} = \frac{2(250\,\mu\text{A})}{0{,}5590\text{ V}} = \boxed{0{,}894\text{ mA/V}},
+\end{equation*}
+serta $r_{o1} = r_{o2} = r_{o3} = r_{o4} = r_{o6} = 200\text{ k}\Omega$, $r_{o7} = 100\text{ k}\Omega$, dan $r_{o5} = r_{o8} = 40\text{ k}\Omega$, seperti dirangkum lengkap pada Tabel~\ref{tab:s3-all}.
+
+Pada analisis sinyal kecil AC (Gambar~\ref{fig:sol-3-ac}), rel $+V_{DD}$, $-V_{SS}$, dan bus gerbang bias tetap ($Q_6, Q_7, Q_8$) menjadi \textit{AC ground}, sehingga $Q_8$ mereduksi menjadi $r_{o8}$ dan $Q_7$ menjadi $r_{o7}$. Karena \textit{source} $Q_5$ tertambat di $+V_{DD}$ (\textit{AC ground}) dan tahap pertama menyalurkan arus hubung singkat diferensial $g_{m1}v_{id}$ ke beban $R_1 = r_{o2} \parallel r_{o4}$, penggunaan model \textit{hybrid-$\pi$} dua tahap memberikan penguatan DC lingkar terbuka (saat $C_C$ terbuka):
+\begin{equation*}
+  A_1 = -g_{m1}\left(r_{o2} \parallel r_{o4}\right) = -(0{,}400)(100) = -40\text{ V/V}, \quad A_2 = -g_{m5}\left(r_{o5} \parallel r_{o8}\right) = -(0{,}8944)(20) = -17{,}89\text{ V/V},
+\end{equation*}
+sehingga penguatan DC total bernilai $A_v = A_1 A_2 = +715{,}5\text{ V/V}$ ($57{,}09\text{ dB}$) dengan resistansi keluaran lingkar terbuka $R_o = r_{o5} \parallel r_{o8} = 20{,}0\text{ k}\Omega$.
+
+\begin{sedrafig}
+  \begin{circuitikz}[scale=0.90, transform shape]
+    \draw (0.6,-0.2) node[ground]{} to[cI, l_=$g_{m1}v_{id}$] (0.6,2.1) -- (4.2,2.1) coordinate (N1);
+    \draw (2.5,2.1) to[R, l=$R_1{=}r_{o2}\pLl r_{o4}$, *-] (2.5,-0.2) node[ground]{};
+    \fill[SedraBlue] (N1) circle (1.6pt) node[above=2pt, dc label] {Simpul 1 ($v_1$)};
+
+    \draw (N1) to[C, l=$\dc{C_C}$] (6.8,2.1) coordinate (N2);
+
+    \draw (6.8,2.1) -- (10.6,2.1) coordinate (Out);
+    \draw (7.5,2.1) to[cI, l=$g_{m5}v_1$, *-] (7.5,-0.2) node[ground]{};
+    \draw (9.5,2.1) to[R, l=$R_2{=}r_{o5}\pLl r_{o8}$, *-] (9.5,-0.2) node[ground]{};
+    \fill[SedraBlue] (Out) circle (1.6pt);
+    \draw (Out) -- (11.3,2.1) node[term dot]{} node[right, dc label] {$v_o$};
+  \end{circuitikz}
+  \caption{Model ekivalen sinyal kecil \textit{hybrid-$\pi$} dua tahap pada Soal~3 untuk memverifikasi penguatan DC lingkar terbuka $A_v = A_1 A_2$.}\label{fig:sol-3-ac}
+\end{sedrafig}
+
+% ==============================================================================
+\section{Penyelesaian Soal 4: Cermin Arus Terdegenerasi Resistor $R_S$ (UTS 2022/2023 \#1)}
+% ==============================================================================
+
+Pada cermin arus NMOS dasar tanpa resistor sumber, resistansi keluaran terbatas pada $R_{\text{out}} = r_{o2}$. Dengan menyisipkan resistor degenerasi identik $R_S$ pada kaki \textit{source} kedua transistor $Q_1$ dan $Q_2$ (Gambar~\ref{fig:soal-4}), simetri gerbang dan \textit{source} tetap terjaga: $V_{G1} = V_{G2} = V_{GS1} + I_{\text{REF}}R_S$, sehingga pada kondisi \textit{matched} dan mengabaikan efek modulasi panjang kanal dalam perbandingan DC, arus keluaran tetap menyalin arus referensi sebesar $I_O = I_{\text{REF}} = 100\,\mu\text{A}$ (Gambar~\ref{fig:sol-4}(a)). Kompromi fisis penyisipan $R_S$ adalah kenaikan tegangan minimum saturasi keluaran sebesar jatuh tegangan pada $R_S$ ($V_{O,\min} = V_{OV2} + I_O R_S$). Karena $R_{\text{out}}$ membesar secara monoton terhadap $R_S$, resistansi keluaran maksimum dicapai dengan memilih $R_S$ sebesar mungkin yang tepat memenuhi batas jatuh tegangan DC yang diizinkan ($V_{RS,\max} = 0{,}30\text{ V}$).
+
+Pada domain sinyal kecil AC, sumber arus referensi DC $I_{\text{REF}}$ memiliki arus tetap ($\Delta I_{\text{REF}} = 0$) sehingga terbuka secara AC. Tidak ada sinyal AC yang dapat memodulasi gerbang bersama $Q_1$--$Q_2$, yang mengunci potensial gerbang $Q_2$ pada \textit{AC ground} ($v_{g2} = 0$). Dengan memilih model \textit{hybrid-$\pi$} dan memasang sumber tegangan uji $(v_x, i_x)$ pada terminal \textit{drain} $Q_2$ (Gambar~\ref{fig:sol-4}(b)), mekanisme umpan balik negatif lokal terlihat secara langsung: karena arus gerbang nol, seluruh arus uji $i_x$ yang masuk ke $D_2$ terpaksa mengalir turun melewati $R_S$ ke \textit{ground}.
+
+\begin{sedrafig}
+  \subcaptionbox{Peta DC dan batas jatuh tegangan $V_{RS}$\label{fig:sol-4-dc}}[0.46\linewidth]{%
+    \begin{circuitikz}[scale=0.88, transform shape]
+      \draw (0.8,4.0) to[isource, l=$I_{\text{REF}}$] (0.8,2.55);
+      \draw[dc arrow] (0.3,3.7) -- (0.3,2.9) node[midway, left=1pt, dc label] {$100\,\mu\text{A}$};
+      \draw (0.8,1.55) node[nmos, xscale=-1] (Q1) {};
+      \node[anchor=east, sedra label] at ($(Q1.center)+(-0.34,0)$) {$Q_1$};
+      \draw (3.9,1.55) node[nmos] (Q2) {$Q_2$};
+      \draw (0.8,2.55) -- (Q1.D);
+      \draw (Q1.G) -- (Q2.G);
+      \draw (Q1.D) to[short, *-] (Q1.D -| Q1.G) to[short, -*] (Q1.G);
+      \draw (Q1.S) to[R, l_=$R_S$] (0.8,-0.55) node[ground]{};
+      \draw (Q2.S) to[R, l=$R_S$] (3.9,-0.55) node[ground]{};
+      \fill[SedraBlue] (3.9,0.5) circle (1.5pt) node[right=3pt, dc label] {$V_{RS}\le 0{,}3\text{ V}$};
+      \draw (Q2.D) to[short, -o] (3.9,3.35) node[above, dc label] {$V_O$};
+      \draw[dc arrow] (4.35,3.25) -- (4.35,2.45) node[midway, right=1pt, dc label] {$100\,\mu\text{A}$};
+    \end{circuitikz}%
+  }\hfill
+  \subcaptionbox{Ekivalen \textit{hybrid-$\pi$} sumber uji $(v_x, i_x)$\label{fig:sol-4-ro}}[0.52\linewidth]{%
+    \begin{circuitikz}[scale=0.84, transform shape]
+      \draw (-0.7,1.4) node[ground]{} -- (-0.7,2.2) -- (0.3,2.2) node[above=2pt, dc label] {$v_{g2}=0$};
+      \draw (0.3,2.2) node[term dot]{} to[open, v_=$v_{gs2}$] (0.3,0.9);
+      \draw[dashed, color=SedraRule] (0.3,0.9) -- (2.6,0.9);
+
+      \draw (2.6,0.9) coordinate (S2) node[node dot]{} to[R, l=$\dc{R_S}$] (2.6,-0.75) node[ground]{};
+      \node[right=3pt, sedra label] at (2.6,0.62) {$S_2$};
+      \draw[dc arrow] (2.10,0.45) -- (2.10,-0.25) node[midway, left=1pt, dc label] {$i_x$};
+
+      \draw (2.6,2.85) coordinate (D2) to[cI, l_=$g_{m2}v_{gs2}$] (S2);
+      \draw (D2) -- (4.1,2.85) to[R, l=$r_{o2}$] (4.1,0.9) -- (S2);
+      \node[node dot] at (D2) {};
+      \node[above=2pt, sedra label] at (D2) {$D_2$};
+
+      \draw (D2) -- (5.2,2.85) coordinate (vxnode) node[term dot]{};
+      \draw (vxnode) to[V, l_=$\dc{v_x}$] (5.2,-0.75) node[ground]{};
+      \draw[dc arrow] (4.95,3.25) -- (4.25,3.25) node[midway, above=1pt, dc label] {$i_x$};
+    \end{circuitikz}%
+  }
+  \caption{Analisis Soal~4: (a) peta arus DC dan batas jatuh tegangan $V_{RS}$ pada degenerasi sumber; (b) ekivalen sinyal kecil \textit{hybrid-$\pi$} dengan sumber uji $(v_x, i_x)$ yang ekuivalen secara topologi dengan struktur \textit{cascode} saat $r_{o1} \leftarrow R_S$.}\label{fig:sol-4}
+\end{sedrafig}
+
+Dari Gambar~\ref{fig:sol-4}(b), penerapan hukum Kirchhoff memberikan $v_{s2} = i_x R_S$, $v_{gs2} = -i_x R_S$, arus cabang $i_{ro2} = i_x - g_{m2}v_{gs2} = i_x(1 + g_{m2}R_S)$, dan KVL menuju $v_x$:
+\begin{equation*}
+  v_x = i_x R_S + i_x\left(1 + g_{m2}R_S\right)r_{o2} \implies R_{\text{out}} = \frac{v_x}{i_x} = r_{o2} + R_S\left(1 + g_{m2}r_{o2}\right).
+\end{equation*}
+Nilai resistor degenerasi maksimum dan resistansi keluaran intrinsik $Q_2$ dihitung terlebih dahulu pada $I_O = I_{\text{REF}} = 100\,\mu\text{A}$:
+\begin{equation*}
+  R_{S,\max} = \frac{V_{RS,\max}}{I_O} = \frac{0{,}30\text{ V}}{100\,\mu\text{A}} = 3{,}00\text{ k}\Omega, \qquad r_{o2} = \frac{V_A}{I_O} = \frac{10\text{ V}}{100\,\mu\text{A}} = 100\text{ k}\Omega.
+\end{equation*}
+Substitusi ke dalam persamaan eksak resistansi keluaran cermin terdegenerasi menghasilkan:
+\begin{align*}
+  R_{\text{out,max}} &= r_{o2} + R_{S,\max}\left(1 + g_{m2}r_{o2}\right) \\
+  &= 100\text{ k}\Omega + 3{,}00\text{ k}\Omega\left[1 + \left(1\text{ mA/V}\right)\left(100\text{ k}\Omega\right)\right] \\
+  &= 100\text{ k}\Omega + 3{,}00\text{ k}\Omega\,(101) = 100\text{ k}\Omega + 303\text{ k}\Omega = \boxed{403\text{ k}\Omega}
+\end{align*}
+Dengan hanya mengorbankan ruang tegangan sebesar $0{,}30\text{ V}$ di kaki \textit{source}, resistansi keluaran cermin arus meningkat sebesar $4{,}03$ kali lipat dibandingkan cermin dasar ($100\text{ k}\Omega$). Perlu dicatat bahwa penggunaan rumus pendekatan cepat $r_{o2}(1 + g_{m2}R_S)$ memberikan $400\text{ k}\Omega$ (selisih $0{,}74\%$ dari nilai eksak), dan apabila efek badan $g_{mb2}$ turut diperhitungkan maka suku $g_{m2}$ digantikan oleh $(g_{m2} + g_{mb2})$.
+
+% ==============================================================================
+\section{Penyelesaian Soal 5: Penguat Diferensial Suplai Tunggal $+5\text{ V}$ (UTS 2022/2023 \#2)}
+% ==============================================================================
+
+Berbeda dari penguat diferensial dengan catu daya simetris $\pm V_{DD}$, rangkaian pada Gambar~\ref{fig:soal-5} dicatu secara tunggal antara $+V_{DD} = +5{,}0\text{ V}$ dan \textit{ground} ($0\text{ V}$). Oleh karena kaki bawah resistor ekor $R_{SS} = 1\text{ k}\Omega$ tertambat langsung ke $0\text{ V}$, aliran arus ekor DC $I = 1\text{ mA}$ menaikkan potensial simpul \textit{source} bersama $S$ ke nilai positif $V_S = +1{,}00\text{ V}$ (Gambar~\ref{fig:sol-5-dc}). Akibatnya, gerbang masukan pasangan diferensial NMOS tidak dapat dibias pada $0\text{ V}$ melainkan wajib diangkat sebesar $V_{GS} = V_t + V_{OV}$ di atas $V_S$ untuk mempertahankan operasi di daerah saturasi dengan arus $I_{D1} = I_{D2} = I/2 = 0{,}50\text{ mA}$.
+
+\begin{sedrafig}
+  \begin{circuitikz}[scale=0.90, transform shape]
+    \draw (0.5,5.1) -- (8.3,5.1) node[midway, above, sedra label] {$+V_{DD} = +5{,}0\text{ V}$};
+    \draw (2.2,5.1) to[R, l_=$R_D{=}5{,}06\text{ k}\Omega$] (2.2,3.4);
+    \draw (6.6,5.1) to[R, l=$R_D{=}5{,}06\text{ k}\Omega$] (6.6,3.4);
+    \draw (2.2,2.35) node[nmos] (Q1) {$Q_1$};
+    \draw (6.6,2.35) node[nmos, xscale=-1] (Q2) {};
+    \node[anchor=east, sedra label] at ($(Q2.center)+(-0.34,0)$) {$Q_2$};
+    \draw (2.2,3.4) -- (Q1.D);
+    \draw (6.6,3.4) -- (Q2.D);
+
+    \fill[SedraBlue] (2.2,3.3) circle (1.6pt) node[right=2pt, dc label] {$V_D=+2{,}47\text{ V}$};
+    \fill[SedraBlue] (6.6,3.3) circle (1.6pt) node[left=2pt, dc label] {$V_D=+2{,}47\text{ V}$};
+    \draw[dc arrow] (1.65,3.1) -- (1.65,2.45) node[midway, left=1pt, dc label] {$0{,}5\text{ mA}$};
+    \draw[dc arrow] (7.15,3.1) -- (7.15,2.45) node[midway, right=1pt, dc label] {$0{,}5\text{ mA}$};
+
+    \draw (Q1.G) -- ++(-0.9,0) node[term dot]{} node[left, dc label] {$V_{CM}=2{,}332\text{ V}$};
+    \draw (Q2.G) -- ++(0.9,0) node[term dot]{} node[right, dc label] {$V_{CM}=2{,}332\text{ V}$};
+
+    \draw (Q1.S) -- (2.2,1.35) -- (6.6,1.35) -- (Q2.S);
+    \fill[SedraBlue] (4.4,1.35) circle (1.8pt) node[above, dc label] {$V_S=+1{,}00\text{ V}$};
+    \draw (4.4,1.35) to[R, l=$R_{SS}{=}1\text{ k}\Omega$] (4.4,-0.45) node[ground]{};
+    \draw[dc arrow] (3.85,0.9) -- (3.85,0.15) node[midway, left=1pt, dc label] {$1{,}0\text{ mA}$};
+  \end{circuitikz}
+  \caption{Peta potensial dan arus DC penguat diferensial suplai tunggal $+5{,}0\text{ V}$ pada Soal~5.}\label{fig:sol-5-dc}
+\end{sedrafig}
+
+\paragraph{Bagian (a): Tegangan Masukan \textit{Common-Mode} DC ($V_{CM}$).}
+Pada titik kerja diam, arus ekor $I = 1\text{ mA}$ terbagi rata menjadi $I_{D1} = I_{D2} = 0{,}50\text{ mA}$ dan membangkitkan tegangan simpul \textit{source} bersama $V_S$ melalui hukum Ohm pada $R_{SS} = 1\text{ k}\Omega$. Tegangan \textit{overdrive} $V_{OV}$ serta $V_{CM}$ kemudian diperoleh secara berurutan:
+\begin{align*}
+  V_S &= I\,R_{SS} = \left(1{,}0\text{ mA}\right)\left(1{,}0\text{ k}\Omega\right) = 1{,}00\text{ V} \\
+  V_{OV} &= \sqrt{\frac{2I_{D1}}{k_n'\,(W/L)}} = \sqrt{\frac{2\left(0{,}50\text{ mA}\right)}{2{,}5\text{ mA/V}^2}} = \sqrt{0{,}40\text{ V}^2} = 0{,}6325\text{ V} \\
+  V_{CM} &= V_S + V_t + V_{OV} = 1{,}00\text{ V} + 0{,}70\text{ V} + 0{,}6325\text{ V} = \boxed{2{,}332\text{ V}}
+\end{align*}
+
+\paragraph{Bagian (b) dan (c): Reduksi Sinyal Kecil untuk $R_D$ dan $A_{cm,\text{se}}$.}
+Untuk menganalisis penguatan sinyal kecil pada mode diferensial dan \textit{common-mode}, rel catu tetap $+V_{DD} = +5{,}0\text{ V}$ direduksi menjadi \textit{AC ground}, sedangkan karena $\lambda = 0$ maka resistansi keluaran intrinsik $r_o \to \infty$ (rangkaian terbuka).
+\begin{itemize}
+  \item \textbf{Mode Diferensial ($v_{g1} = +v_{id}/2$, $v_{g2} = -v_{id}/2$):} Perubahan arus sinyal $+i_d$ dan $-i_d$ saling meniadakan di simpul $S$ sehingga $i_{RSS} = 0$ dan terbentuk \textit{virtual ground} ($v_s = 0$). Karena \textit{source} tertambat di \textit{AC ground}, model \textit{hybrid-$\pi$} setengah rangkaian (Gambar~\ref{fig:sol-5-ac}(a)) langsung memberikan $v_{gs1} = +v_{id}/2$ dan KCL di $D_1$ menghasilkan $v_{o1} = -g_m R_D (v_{id}/2)$. Secara simetris di kanan, $v_{o2} = +g_m R_D (v_{id}/2)$, sehingga penguatan diferensial penuh ($v_{od} = v_{o2} - v_{o1}$) bernilai $A_d = g_m R_D$.
+  \item \textbf{Mode \textit{Common-Mode} ($v_{g1} = v_{g2} = v_{icm}$):} Kedua transistor bekerja sefase sehingga sumbu simetri membelah resistor ekor tunggal $R_{SS}$ menjadi dua resistor paralel identik bernilai $2R_{SS} = 2{,}00\text{ k}\Omega$ masing-masing di bawah $Q_1$ dan $Q_2$ ($2R_{SS} \parallel 2R_{SS} = R_{SS}$). Karena adanya degenerasi $2R_{SS}$ pada \textit{source}, model-T (Gambar~\ref{fig:sol-5-ac}(b)) jauh lebih langsung: arus cabang $i_{cm}$ mengalir seri melalui $1/g_m$ dan $2R_{SS}$, sehingga $i_{cm} = v_{icm} / (1/g_m + 2R_{SS})$ dan tegangan keluaran \textit{single-ended} memenuhi $v_{o1,cm} = -i_{cm}R_D$.
+\end{itemize}
+
+\begin{sedrafig}
+  \subcaptionbox{\textit{Differential half-circuit} (\textit{hybrid-$\pi$})\label{fig:sol-5-diff}}[0.48\linewidth]{%
+    \begin{circuitikz}[scale=0.84, transform shape]
+      \draw (0,2.2) node[term dot]{} node[left, dc label] {$+\frac{v_{id}}{2}$} -- (1.0,2.2) node[above=2pt, sedra label] {$G_1$} node[term dot]{};
+      \draw (1.0,0.4) node[ground]{} node[left=3pt, sedra label] {$S_1$} node[term dot]{};
+      \draw (1.0,2.2) to[open, v_=$v_{gs1}$] (1.0,0.4);
+      \draw (1.0,0.4) -- (4.8,0.4);
+      \draw (3.2,2.2) coordinate (D1) to[cI, l_=$g_m v_{gs1}$] (3.2,0.4);
+      \draw (D1) -- (4.8,2.2) to[R, l=$\dc{R_D}$] (4.8,0.4);
+      \node[node dot] at (D1) {};
+      \node[node dot] at (4.8,2.2) {};
+      \draw (4.8,2.2) -- (5.5,2.2) node[term dot]{} node[right, dc label] {$v_{o1}$};
+    \end{circuitikz}%
+  }\hfill
+  \subcaptionbox{\textit{Common-mode half-circuit} (model-T)\label{fig:sol-5-cm}}[0.48\linewidth]{%
+    \begin{circuitikz}[scale=0.82, transform shape]
+      \draw (0,0.75) node[term dot]{} node[left, dc label] {$v_{icm}$} -- (1.5,0.75) coordinate (G1);
+      \node[above=2pt, sedra label] at (G1) {$G_1$};
+      \draw (3.0,3.2) node[ground, yscale=-1]{} to[R, l_=$R_D$] (3.0,1.95) coordinate (D1);
+      \draw (D1) to[cI, l=$i_{cm}$] (3.0,0.75) coordinate (X);
+      \draw (G1) -- (X);
+      \draw (X) to[R, l=$1/g_m$] (3.0,-0.55) coordinate (S1) to[R, l=$\dc{2R_{SS}}$] (3.0,-2.05) node[ground]{};
+      \node[node dot] at (D1) {};
+      \draw (D1) -- (3.95,1.95) node[term dot]{} node[right, dc label] {$v_{o1,cm}$};
+      \draw[dc arrow] (2.4,0.4) -- (2.4,-0.3) node[midway, left=1pt, dc label] {$i_{cm}$};
+    \end{circuitikz}%
+  }
+  \caption{Setengah rangkaian sinyal kecil Soal~5 ($\lambda = 0 \implies r_o = \infty$): (a) mode diferensial menggunakan model \textit{hybrid-$\pi$}; (b) mode \textit{common-mode} menggunakan model-T dengan resistansi ekor terbelah $2R_{SS}$.}\label{fig:sol-5-ac}
+\end{sedrafig}
+
+Pada bagian (b), nilai transkonduktansi $g_m$ dan resistansi beban $R_D$ untuk target $A_d = 8\text{ V/V}$ adalah:
+\begin{equation*}
+  g_m = \frac{2I_{D1}}{V_{OV}} = \frac{2\left(0{,}50\text{ mA}\right)}{0{,}6325\text{ V}} = 1{,}5811\text{ mA/V} \implies R_D = \frac{A_d}{g_m} = \frac{8{,}0}{1{,}5811\text{ mA/V}} = \boxed{5{,}06\text{ k}\Omega}
+\end{equation*}
+Sebagai verifikasi syarat saturasi pada titik kerja DC, tegangan \textit{drain} tenang bernilai $V_D = V_{DD} - I_{D1}R_D = 5{,}00 - (0{,}50\text{ mA})(5{,}060\text{ k}\Omega) = +2{,}47\text{ V}$, sehingga $V_{DS} = 2{,}47 - 1{,}00 = +1{,}47\text{ V} \ge V_{OV} = 0{,}6325\text{ V}$ dan kedua transistor dijamin tetap berada di daerah saturasi.
+
+\begin{auditnote}{Catatan Audit Keluaran Diferensial vs \textit{Single-Ended} (UTS 2022/2023 Soal 2b)}
+Spesifikasi $A_d = 8\text{ V/V}$ pada bagian (b) merujuk secara konsisten pada penguatan diferensial penuh $A_d = v_{od}/v_{id} = g_m R_D$. Apabila penguatan \textit{single-ended} ($A_{d,\text{se}} = \frac{1}{2}g_m R_D = 8\text{ V/V}$) dipaksakan, maka diperlukan $R_D = 10{,}12\text{ k}\Omega$, yang menghasilkan jatuh tegangan DC $I_{D1}R_D = 5{,}06\text{ V} > V_{DD} = 5{,}00\text{ V}$ dan menarik $V_D$ menjadi $-0{,}06\text{ V} < V_S = +1{,}00\text{ V}$ sehingga kedua transistor keluar dari daerah saturasi.
+\end{auditnote}
+
+Pada bagian (c), karena besaran $2g_m R_{SS} = 2(1{,}5811\text{ mA/V})(1{,}0\text{ k}\Omega) = 3{,}162$ tidak jauh lebih besar daripada $1$, suku $1/g_m = 0{,}6325\text{ k}\Omega$ wajib dipertahankan dalam perhitungan model-T pada Gambar~\ref{fig:sol-5-ac}(b):
+\begin{equation*}
+  A_{cm,\text{se}} = -\frac{R_D}{\dfrac{1}{g_m} + 2R_{SS}} = -\frac{5{,}060\text{ k}\Omega}{0{,}6325\text{ k}\Omega + 2{,}00\text{ k}\Omega} = -\frac{5{,}060}{2{,}6325} = \boxed{-1{,}922\text{ V/V}}
+\end{equation*}
+Mengabaikan $1/g_m$ akan menghasilkan nilai hampiran $-R_D / (2R_{SS}) = -2{,}530\text{ V/V}$ yang menyimpang sebesar $31{,}6\%$ dari nilai eksak. Selain itu, rasio penolakan \textit{common-mode} pada keluaran \textit{single-ended} hanya bernilai $\text{CMRR}_{\text{se}} = |A_{d,\text{se}}| / |A_{cm,\text{se}}| = 4{,}00 / 1{,}922 = 2{,}081$ ($6{,}37\text{ dB}$), yang menegaskan keterbatasan resistor ekor pasif $1\text{ k}\Omega$ dibandingkan sumber arus cermin aktif.
+
+% ==============================================================================
+\section{Penyelesaian Soal 6: Konverter DC-DC \textit{Buck-Boost} Ideal (Arsip HME 2022 \#4)}
+% ==============================================================================
+
+Konverter \textit{Buck-Boost} ideal pada Gambar~\ref{fig:soal-6} bekerja melalui mekanisme transfer energi tidak langsung antara sumber masukan $V_s$ dan cabang beban paralel $C \pLl R$. Dalam satu periode \textit{switching} $T = 1/f_s$, sakelar $S$ dan dioda $D_1$ memecah kerja rangkaian secara periodik menjadi dua sub-rangkaian linear seperti ditunjukkan pada Gambar~\ref{fig:sol-6-sub}.
+
+\begin{sedrafig}
+  \subcaptionbox{Fase ON ($0 < t \le DT$): $S$ menutup, $D_1$ OFF\label{fig:sol-6-on}}[0.48\linewidth]{%
+    \begin{circuitikz}[scale=0.78, transform shape]
+      \draw (0,2.6) to[V, l_=$V_s$] (0,0) -- (2.2,0) to[L, l_=$L$, invert] (2.2,2.6) -- (0,2.6);
+      \draw[dashed, color=SedraSlate] (2.2,2.6) -- (3.1,2.6);
+      \draw[dashed, color=SedraSlate] (3.9,2.6) -- (4.8,2.6);
+      \node[term dot] at (3.1,2.6) {};
+      \node[term dot] at (3.9,2.6) {};
+      \node[font=\footnotesize, color=SedraSlate] at (3.5,2.95) {$D_1\text{ OFF}$};
+      \draw (4.8,2.6) to[C, l_=$C$] (4.8,0) -- (6.1,0) to[R, l_=$R$] (6.1,2.6) -- (4.8,2.6);
+      \node[dc label] at (1.05,1.35) {$v_L = +V_s$};
+      \draw[dc arrow] (2.75,1.95) -- (2.75,0.75) node[midway, right=1pt, dc label] {$i_L\uparrow$};
+      \draw[dc arrow] (5.95,2.95) -- (5.00,2.95) node[midway, above=1pt, dc label] {$i_C=-I_o$};
+      \node[dc label] at (6.95,1.3) {$V_o<0$};
+    \end{circuitikz}%
+  }\hfill
+  \subcaptionbox{Fase OFF ($DT < t \le T$): $S$ terbuka, $D_1$ ON\label{fig:sol-6-off}}[0.48\linewidth]{%
+    \begin{circuitikz}[scale=0.80, transform shape]
+      \draw (0,2.6) to[V, l_=$V_s$] (0,0) -- (5.8,0);
+      \draw (0,2.6) -- (0.7,2.6) node[term dot]{};
+      \draw (1.7,2.6) node[term dot]{} -- (2.4,2.6) -- (5.8,2.6) to[R, l_=$R$] (5.8,0);
+      \draw (2.4,2.6) to[L, l_=$L$, *-*] (2.4,0);
+      \draw (4.2,2.6) to[C, l_=$C$, *-*] (4.2,0);
+      \node[font=\footnotesize, color=SedraSlate] at (1.2,2.95) {$S\text{ OFF}$};
+      \node[dc label] at (1.15,1.35) {$v_L = V_o$};
+      \draw[dc arrow] (2.82,1.95) -- (2.82,0.75) node[midway, right=1pt, dc label] {$i_L\downarrow$};
+      \draw[dc arrow] (4.65,1.0) -- (4.65,2.05) node[midway, right=1pt, dc label] {$i_C$};
+      \node[dc label] at (6.75,1.3) {$V_o<0$};
+    \end{circuitikz}%
+  }
+  \caption{Pemisahan topologi \textit{Buck-Boost Converter} menjadi dua sub-rangkaian linear pada Soal~6.}\label{fig:sol-6-sub}
+\end{sedrafig}
+
+Mekanisme pembalikan polaritas keluaran dapat dijelaskan langsung dari kedua fase pada Gambar~\ref{fig:sol-6-sub}:
+\begin{enumerate}
+  \item \textbf{Fase ON ($0 < t \le DT$, Gambar~\ref{fig:sol-6-on}):} Sakelar $S$ menutup sehingga sumber $V_s$ terpasang penuh melintasi induktor $L$, memberikan $v_{L,\text{ON}} = +V_s > 0$. Arus induktor $i_L(t)$ menanjak dari atas ke bawah untuk menyimpan energi medan magnetik. Karena katoda dioda $D_1$ berada pada $+V_s$ sedangkan anodanya berada pada $V_o < 0$, dioda terbias mundur (OFF) dan terputus. Kapasitor $C$ seorang diri menopang beban dengan melepas arus konstan $I_o = |V_o|/R$ dari \textit{ground} ke simpul negatif atas ($i_{C,\text{ON}} = -I_o$, dengan konvensi pelat positif di \textit{ground}).
+  \item \textbf{Fase OFF ($DT < t \le T$, Gambar~\ref{fig:sol-6-off}):} Ketika sakelar $S$ terbuka, arus induktor $i_L(t)$ yang mengalir ke bawah tidak boleh terputus secara mendadak, sehingga mengaktifkan dioda $D_1$ (ON) dan menarik arus dari referensi bawah (\textit{ground}) naik melewati cabang paralel $C \pLl R$ menuju ujung atas induktor. Arah arus dari bawah ke atas melalui resistor beban $R$ memaksa potensial terminal atas keluaran bernilai negatif terhadap \textit{ground} ($V_o = -|V_o| < 0$). Sesuai konvensi polaritas $v_o$ pada Gambar~\ref{fig:soal-6}, KVL pada kalang induktor dan beban memberikan $v_{L,\text{OFF}} = V_o = -|V_o| < 0$, serta KCL pada simpul keluaran memberikan $i_{C,\text{OFF}} = i_L(t) - I_o$.
+\end{enumerate}
+
+\paragraph{Bagian (a): Penurunan Sistematis \textit{Duty Ratio} $D$.}
+Pada kondisi \textit{steady-state} periodik, arus induktor kembali ke nilai awal pada akhir periode ($i_L(T) = i_L(0)$), sehingga nilai rata-rata tegangan induktor selama satu siklus wajib bernilai nol (\textit{inductor volt-second balance}):
+\begin{equation*}
+  \frac{1}{T}\int_0^T v_L(t)\,dt = \frac{1}{T}\left[V_s\,(DT) + V_o\,(1 - D)T\right] = 0 \implies \frac{V_o}{V_s} = -\frac{D}{1 - D}.
+\end{equation*}
+Dengan menyubstitusikan tegangan masukan $V_s = 12\text{ V}$ dan keluaran $V_o = -36\text{ V}$ ($|V_o|/V_s = 3$):
+\begin{equation*}
+  \frac{D}{1 - D} = \frac{|-36\text{ V}|}{12\text{ V}} = 3 \implies D = 3 - 3D \implies 4D = 3 \implies \boxed{D = 0{,}75} \quad \left(75\%\right).
+\end{equation*}
+
+\paragraph{Bagian (b): Induktansi $L$ untuk Syarat $I_{L,\min} = 0{,}40\,I_L$.}
+Pada kondisi \textit{steady-state}, arus rata-rata kapasitor selama satu periode adalah nol (\textit{capacitor charge balance}). Dengan mengaproksimasikan $i_L(t) \approx I_L$ dalam perhitungan daya rata-rata:
+\begin{equation*}
+  \langle i_C \rangle = \left(-I_o\right)D + \left(I_L - I_o\right)(1 - D) = 0 \implies I_L = \frac{I_o}{1 - D}.
+\end{equation*}
+Dengan $I_o = |V_o|/R = 36\text{ V}/10\,\Omega = 3{,}60\text{ A}$ dan $D = 0{,}75$, diperoleh arus induktor rata-rata $I_L = 3{,}60 / (1 - 0{,}75) = 14{,}40\text{ A}$ (yang juga dapat diverifikasi lewat kesetimbangan daya ideal $V_s(D I_L) = |V_o| I_o$). Syarat lembah arus $I_{L,\min} = 0{,}40\,I_L$ menetapkan riak arus puncak-ke-puncak $\Delta i_L$:
+\begin{equation*}
+  I_L - \frac{\Delta i_L}{2} = 0{,}40\,I_L \implies \Delta i_L = 1{,}20\,I_L = 1{,}20\left(14{,}40\text{ A}\right) = 17{,}28\text{ A}.
+\end{equation*}
+Menggunakan selang fase ON ($v_{L,\text{ON}} = V_s = L\,\Delta i_L / (DT)$) pada frekuensi $f_s = 100\text{ kHz}$, besar induktansi $L$ yang diperlukan adalah:
+\begin{equation*}
+  L = \frac{V_s\,D}{f_s\,\Delta i_L} = \frac{\left(12\text{ V}\right)\left(0{,}75\right)}{\left(100 \times 10^3\text{ Hz}\right)\left(17{,}28\text{ A}\right)} = \frac{9{,}0}{1{,}728 \times 10^6} = \boxed{5{,}208\,\mu\text{H}}
+\end{equation*}
+Sebagai verifikasi profil arus induktor (Gambar~\ref{fig:sol-6-wave}), nilai minimum dan maksimum arus masing-masing bernilai $I_{L,\min} = 14{,}40 - 8{,}64 = 5{,}76\text{ A}$ (tepat $40\%$ dari $14{,}40\text{ A}$) dan $I_{L,\max} = 14{,}40 + 8{,}64 = 23{,}04\text{ A}$.
+
+\begin{sedrafig}
+  \begin{tikzpicture}
+    \begin{axis}[
+      sedra plot,
+      name=bbax1,
+      width=0.76\linewidth, height=2.9cm,
+      xmin=0, xmax=2, ymin=-46, ymax=28,
+      xtick={0,0.75,1,1.75,2}, xticklabels={},
+      ylabel={$v_L(t)$ (V)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick, const plot] coordinates {(0,12) (0.75,-36) (1.0,12) (1.75,-36) (2.0,12)};
+      \addlegendentry{$v_L(t)$}
+      \addplot[SedraSlate, thin] coordinates {(0,0) (2,0)};
+      \node[dc label] at (axis cs:0.375,20.5) {$+V_s=+12\text{ V}$};
+      \node[dc label] at (axis cs:1.375,-24) {$V_o=-36\text{ V}$};
+    \end{axis}
+
+    \begin{axis}[
+      sedra plot,
+      name=bbax2, at={(bbax1.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.76\linewidth, height=3.1cm,
+      xmin=0, xmax=2, ymin=0, ymax=27,
+      xtick={0,0.75,1,1.75,2}, xticklabels={},
+      ylabel={$i_L(t)$ (A)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick] coordinates {(0,5.76) (0.75,23.04) (1.0,5.76) (1.75,23.04) (2.0,5.76)};
+      \addlegendentry{$i_L(t)$}
+      \addplot[SedraSlate, dashed] coordinates {(0,14.4) (2,14.4)};
+      \addlegendentry{$I_L = 14{,}40\text{ A}$}
+      \addplot[SedraDarkBlue, dotted, thick] coordinates {(0,5.76) (2,5.76)};
+      \addlegendentry{$I_{L,\min} = 5{,}76\text{ A}$}
+      \draw[<->, color=SedraInk, line width=0.55pt] (axis cs:0.75,5.76) -- (axis cs:0.75,23.04);
+      \node[sedra label, anchor=west] at (axis cs:0.78,19.0) {$\Delta i_L=17{,}28\text{ A}$};
+    \end{axis}
+
+    \begin{axis}[
+      sedra plot,
+      name=bbax3, at={(bbax2.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.76\linewidth, height=3.0cm,
+      xmin=0, xmax=2, ymin=-6.5, ymax=23.5,
+      xtick={0,0.75,1,1.75,2}, xticklabels={},
+      ylabel={$i_C(t)$ (A)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[fill=SedraBlue!14, draw=none, forget plot] coordinates {(0,0) (0,-3.6) (0.75,-3.6) (0.75,0)} -- cycle;
+      \addplot[fill=SedraBlue!14, draw=none, forget plot] coordinates {(1,0) (1,-3.6) (1.75,-3.6) (1.75,0)} -- cycle;
+      \addplot[SedraBlue, thick] coordinates {(0,-3.6) (0.749,-3.6) (0.751,19.44) (1.0,2.16) (1.001,-3.6) (1.749,-3.6) (1.751,19.44) (2.0,2.16)};
+      \addlegendentry{$i_C(t)$}
+      \addplot[SedraSlate, thin] coordinates {(0,0) (2,0)};
+      \node[dc label] at (axis cs:0.375,-1.8) {$-\Delta Q$};
+      \node[dc label] at (axis cs:1.375,-1.8) {$-\Delta Q$};
+      \node[dc label] at (axis cs:0.875,6.5) {$+\Delta Q$};
+    \end{axis}
+
+    \begin{axis}[
+      sedra plot,
+      name=bbax4, at={(bbax3.below south west)}, anchor=above north west, yshift=-0.22cm,
+      width=0.76\linewidth, height=2.9cm,
+      xmin=0, xmax=2, ymin=35.80, ymax=36.20,
+      xtick={0,0.75,1,1.75,2},
+      xticklabels={$0$, $DT$, $T$, $T{+}DT$, $2T$},
+      xlabel={Waktu $t$},
+      ylabel={$|v_o(t)|$ (V)},
+      legend style={at={(1.03,0.5)}, anchor=west}
+    ]
+      \addplot[SedraBlue, thick] coordinates {(0,36.09) (0.75,35.91) (1.0,36.09) (1.75,35.91) (2.0,36.09)};
+      \addlegendentry{$|v_o(t)|$}
+      \addplot[SedraSlate, dashed] coordinates {(0,36.0) (2,36.0)};
+      \addlegendentry{$|V_o| = 36\text{ V}$}
+      \draw[<->, color=SedraInk, line width=0.55pt] (axis cs:1.75,35.91) -- (axis cs:1.75,36.09);
+      \node[sedra label, anchor=east, fill=white, inner sep=1pt] at (axis cs:1.72,35.87) {$\Delta v_o=0{,}18\text{ V}$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Bentuk gelombang \textit{steady-state} pada \textit{Buck-Boost Converter} Soal~6 ($D = 0{,}75$, $I_L = 14{,}40\text{ A}$, $\Delta i_L = 17{,}28\text{ A}$, dan $\Delta v_o = 180\text{ mV}$).}\label{fig:sol-6-wave}
+\end{sedrafig}
+
+\paragraph{Bagian (c): Kapasitansi $C$ untuk Membatasi \textit{Ripple} Tegangan $0{,}5\%$.}
+Selama fase ON ($0 < t \le DT$), dioda $D_1$ terbuka sehingga kapasitor menyuplai seluruh arus beban konstan sebesar $I_o = |V_o|/R$. Besar muatan pelepasan $|\Delta Q|$ selama selang waktu $DT = D/f_s$ menghasilkan ayunan tegangan puncak-ke-puncak $\Delta v_o = |\Delta Q|/C$:
+\begin{equation*}
+  |\Delta Q| = I_o\,DT = \frac{|V_o|}{R}\cdot\frac{D}{f_s} \implies \frac{\Delta v_o}{|V_o|} = \frac{D}{R\,C\,f_s}.
+\end{equation*}
+Dengan menyusun ulang persamaan untuk $C$ pada spesifikasi $\Delta v_o / |V_o| = 0{,}5\% = 0{,}005$:
+\begin{equation*}
+  C = \frac{D}{R\,f_s\,\left(\Delta v_o / |V_o|\right)} = \frac{0{,}75}{\left(10\,\Omega\right)\left(100 \times 10^3\text{ Hz}\right)\left(0{,}005\right)} = \frac{0{,}75}{5.000} = \boxed{150\,\mu\text{F}}
+\end{equation*}
+
+\begin{auditnote}{Catatan Audit Arsip (HME 2022 NIM \texttt{13219031} Soal 4)}
+Nilai numerik akhir pada berkas solusi mahasiswa arsip HME 2022 ($D = 75\%$, nilai induktor $5{,}208$, dan kapasitor $C = 150\,\mu\text{F}$) telah tepat, namun terdapat dua kekeliruan kritis yang wajib dihindari pada ujian: (1) tercatat salah ketik satuan induktansi menjadi \texttt{5,208 $\mu$F} (satuan kapasitansi) alih-alih nilai fisisnya $5{,}208\,\mu\text{H}$, serta (2) pada bagian (a) mahasiswa langsung menuliskan rumus jadi $V_o/V_s = -D/(1-D)$ tanpa menurunkan sub-rangkaian ON/OFF dan keseimbangan \textit{volt-second} induktor sebagaimana diminta dalam instruksi analisis sistematis.
+\end{auditnote}
+
+\end{document}
