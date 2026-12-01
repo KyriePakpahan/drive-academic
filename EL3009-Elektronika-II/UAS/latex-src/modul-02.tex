@@ -384,7 +384,7 @@ Terjadi kenaikan arus sekitar $+10{,}7\%$ akibat perbedaan tegangan $V_{DS}$ seb
 
 \begin{sedraexercise}{2.1}
 Sebuah cermin arus dasar NMOS dengan rasio dimensi $(W/L)_2 / (W/L)_1 = 2{,}5$ dicatu oleh $I_{\text{REF}} = 100\,\mu\text{A}$, memiliki $V_{tn} = 0{,}50\text{ V}$, $V_{OV} = 0{,}25\text{ V}$, dan $V_{An} = 15{,}0\text{ V}$. Hitunglah arus keluaran nominal $I_O$, resistansi keluaran $R_o$, serta arus keluaran eksak pada $V_O = 2{,}25\text{ V}$. Selanjutnya, apabila disisipkan resistor degenerasi $R_S = 2{,}0\text{ k}\Omega$ di \textit{source} kedua transistor ($g_{mb} = 0$), tentukan nilai $R_o$ dan batas tegangan minimum saturasi $V_{O,\min}$ yang baru.
-\sedraanswer{$I_{O,\text{nom}} = 250\,\mu\text{A}$, $R_o = 60{,}0\text{ k}\Omega$, $I_O(2{,}25\text{ V}) = 273{,}8\,\mu\text{A}$; dengan degenerasi $R_S = 2{,}0\text{ k}\Omega$, diperoleh $g_{m2} = 2{,}00\text{ mA/V}$, $R_{o,\text{degen}} = 302{,}0\text{ k}\Omega$, dan $V_{O,\min} = 0{,}75\text{ V}$.}
+\sedraanswer{Dengan $I_{\text{REF}} = 100\,\mu\text{A}$ dan rasio $(W/L)_2/(W/L)_1 = 2{,}5$, nilai nominal $I_{O,\text{nom}} = 250\,\mu\text{A}$ dan Persamaan~\eqref{eq:mirror_ro_basic} memberi $R_o = r_{o2} = V_{An}/I_O = 60{,}0\text{ k}\Omega$. Kenaikan $V_O = 2{,}25\text{ V}$ di atas $V_{GS} = V_{tn} + V_{OV} = 0{,}75\text{ V}$ meningkatkan arus lewat Persamaan~\eqref{eq:mirror_ratio_lambda} menjadi $I_O(2{,}25\text{ V}) = 250(1 + 2{,}25/15)/(1 + 0{,}75/15) = 273{,}8\,\mu\text{A}$. Dengan degenerasi $R_S = 2{,}0\text{ k}\Omega$, diperoleh $g_{m2} = 2I_O/V_{OV} = 2{,}00\text{ mA/V}$, lalu Persamaan~\eqref{eq:mirror_ro_degen} menaikkan $R_{o,\text{degen}} = r_{o2} + R_S(1 + g_{m2}r_{o2}) = 302{,}0\text{ k}\Omega$ dengan $V_{O,\min} = V_{OV} + I_O R_S = 0{,}75\text{ V}$.}
 \end{sedraexercise}
 
 \section{Cermin Arus BJT Dasar, Kompensasi Basis, \textit{Wilson}, dan \textit{Widlar}}
@@ -665,7 +665,7 @@ R_{o,\text{Widlar}} \approx (5{,}00\text{ M}\Omega)\left[1 + (0{,}600\text{ mA/V
 
 \begin{sedraexercise}{2.2}
 Sebuah cermin arus \textit{Wilson} MOS identik seperti pada Gambar~\ref{fig:wilson_circuits}(c) dioperasikan pada $I_{\text{REF}} = 100\,\mu\text{A}$ dengan $V_{tn} = 0{,}50\text{ V}$, $V_{OV} = 0{,}20\text{ V}$, dan $V_{An} = 12{,}0\text{ V}$. Hitunglah $g_m$, $r_o$, resistansi keluaran $R_o$ (menggunakan rumus pendekatan serta bentuk lengkap Persamaan~\eqref{eq:wilson_mos_ro}), dan batas tegangan minimum saturasi $V_{O,\min}$.
-\sedraanswer{$g_m = 1{,}00\text{ mA/V}$, $r_o = 120{,}0\text{ k}\Omega$, $R_{o,\text{approx}} = 14{,}40\text{ M}\Omega$ ($R_{o,\text{eksak}} = 14{,}64\text{ M}\Omega$), dan $V_{O,\min} = 0{,}90\text{ V}$.}
+\sedraanswer{Dari parameter bias cermin \textit{Wilson} MOS, $g_m = 2I_O/V_{OV} = 1{,}00\text{ mA/V}$ dan $r_o = V_A/I_O = 120{,}0\text{ k}\Omega$. Karena umpan balik seri-seri mengangkat resistansi keluaran sebanding dengan $g_{m3}r_{o3}r_{o2}$, Persamaan~\eqref{eq:wilson_mos_ro} memberi $R_{o,\text{approx}} = g_m r_o^2 = 14{,}40\text{ M}\Omega$ (nilai eksak $R_{o,\text{eksak}} = 1/g_{m2} + r_{o3} + g_{m3}r_{o3}(r_{o2} + 1/g_{m2}) = 14{,}64\text{ M}\Omega$), sedangkan batas minimum saturasi $M_3$ adalah $V_{O,\min} = V_{GS1} + V_{OV3} = 0{,}90\text{ V}$.}
 \end{sedraexercise}
 
 \section{Penguat \textit{Common-Gate} Berbeban Aktif dan Efek Badan}
@@ -682,9 +682,11 @@ Berbeda dari penguat \textit{common-source} yang memiliki impedansi masukan tak 
   \draw (0.8, 4.1) to[R, l_=$R_L$] (0.8, 2.55) coordinate (Dnode);
   \draw (Dnode) node[node dot]{} -- ++(0.95, 0) node[term dot]{} node[right, sedra label]{$v_o$};
 
-  % NMOS Q1
+  % NMOS Q1 with explicit Body B tied to ground
   \draw (Dnode) -- (0.8, 2.2) node[nmos, anchor=D] (Q1) {};
-  \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
+  \node[above right=1pt and 2pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (Q1.B) -- ++(0.65, 0) node[ground]{};
+  \node[below right=0pt and 2pt, font=\scriptsize, text=SedraBlue] at (Q1.B) {$B$};
   \draw (Q1.G) -- ++(-0.55, 0) node[term dot]{} node[left, dc label]{$V_{\text{BIAS}}$};
 
   % Source node and input
@@ -787,32 +789,35 @@ Struktur penguat \textit{cascode} NMOS dan varian penuhnya (\textit{telescopic c
 
 \begin{sedrafig}
 \subcaptionbox{Peta bias DC \textit{telescopic cascode}.\label{fig:casc_dc}}[0.48\linewidth]{%
-\begin{circuitikz}[scale=0.84, transform shape]
-  \draw (-1.4, 5.1) -- (2.2, 5.1);
-  \node[above=2pt, sedra label] at (0.4, 5.1) {$+V_{DD}$};
+\begin{circuitikz}[scale=0.80, transform shape]
+  \draw (-1.4, 6.4) -- (2.2, 6.4);
+  \node[above=2pt, sedra label] at (0.4, 6.4) {$+V_{DD}$};
 
   % PMOS cascode load Q4 (top) and Q3 (bottom of top stack)
-  \draw (0.6, 5.1) -- (0.6, 4.85) node[pmos, anchor=S] (Q4) {};
+  \draw (0.6, 6.4) -- (0.6, 6.15) node[pmos, anchor=S] (Q4) {};
   \node[right=3pt, sedra label] at (Q4.center) {$Q_4$};
   \draw (Q4.G) -- ++(-0.55, 0) node[term dot]{} node[left, dc label]{$V_{BP2}$};
 
-  \draw (Q4.D) -- (0.6, 3.65) node[pmos, anchor=S] (Q3) {};
-  \node[right=3pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw (Q4.D) -- (0.6, 4.55) node[pmos, anchor=S] (Q3) {};
+  \node[above right=1pt and 2pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw (Q3.B) -- ++(0.75, 0) node[above right=0pt and 2pt, font=\scriptsize, text=SedraBlue]{$B_3(+V_{DD})$};
   \draw (Q3.G) -- ++(-0.55, 0) node[term dot]{} node[left, dc label]{$V_{BP1}$};
 
   % Output node Vo
-  \draw (Q3.D) -- (0.6, 2.4) coordinate (Vo) -- (0.6, 2.15) node[nmos, anchor=D] (Q2) {};
-  \node[right=3pt, sedra label] at (Q2.center) {$Q_2$};
+  \draw (Q3.D) -- (0.6, 2.95) coordinate (Vo) -- (0.6, 2.6) node[nmos, anchor=D] (Q2) {};
+  \node[above right=1pt and 2pt, sedra label] at (Q2.center) {$Q_2$};
+  \draw (Q2.B) -- ++(0.75, 0) node[ground]{};
+  \node[below right=0pt and 2pt, font=\scriptsize, text=SedraBlue] at (Q2.B) {$B_2$};
   \draw (Vo) node[node dot]{} -- ++(1.0, 0) node[term dot]{} node[right, sedra label]{$v_o$};
   \node[left=3pt, dc label] at (Vo) {$R_{op}\!\uparrow\;\; R_{on}\!\downarrow$};
 
   % NMOS Q2 and Q1
   \draw (Q2.G) -- ++(-0.55, 0) node[term dot]{} node[left, dc label]{$V_{\text{BIAS2}}$};
-  \draw (Q2.S) -- (0.6, 1.0) coordinate (D1) -- (0.6, 0.8) node[nmos, anchor=D] (Q1) {};
+  \draw (Q2.S) -- (0.6, 1.15) coordinate (D1) -- (0.6, 0.85) node[nmos, anchor=D] (Q1) {};
   \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
   \node[left=3pt, dc label] at (D1) {$V_{D1}$};
   \draw (Q1.G) -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$v_i$};
-  \draw (Q1.S) -- (0.6, -0.4) node[ground]{};
+  \draw (Q1.S) -- (0.6, -0.55) node[ground]{};
 \end{circuitikz}%
 }\hfill
 \subcaptionbox{Uji $(v_x, i_x)$ untuk menghitung $R_{on}$.\label{fig:casc_ro_test}}[0.54\linewidth]{%
@@ -894,21 +899,23 @@ yang secara tepat mengunci tegangan \textit{drain} $Q_2$ sebesar $V_{DS2} = V_{G
 
 \begin{sedrafig}
 \subcaptionbox{Cermin \textit{cascode} standar ($V_{O,\min} = V_{tn}+2V_{OV}$).\label{fig:cm_std}}[0.48\linewidth]{%
-\begin{circuitikz}[scale=0.84, transform shape]
+\begin{circuitikz}[scale=0.80, transform shape]
   % Input current source
   \draw (0.4, 4.4) to[isource, l_=$I_{\text{REF}}$] (0.4, 3.25) coordinate (D4);
   % Q4 (diode) on top of Q1 (diode)
   \draw (D4) -- (0.4, 2.95) node[nmos, xscale=-1, anchor=D] (Q4) {};
   \node[left=3pt, sedra label] at (Q4.center) {$Q_4$};
-  \draw (Q4.S) -- (0.4, 1.8) coordinate (D1) -- (0.4, 1.35) node[nmos, xscale=-1, anchor=D] (Q1) {};
+  \draw (Q4.S) -- (0.4, 1.65) coordinate (D1) -- (0.4, 1.35) node[nmos, xscale=-1, anchor=D] (Q1) {};
   \node[left=3pt, sedra label] at (Q1.center) {$Q_1$};
 
-  % Q3 on top of Q2 (widened x=3.4 so gate label 2Vtn+2Vov fits cleanly without crossing wire)
-  \draw (3.4, 4.35) node[term dot]{} node[above=2pt, sedra label]{$V_O$} -- (3.4, 2.95) node[nmos, anchor=D] (Q3) {};
-  \node[right=3pt, sedra label] at (Q3.center) {$Q_3$};
-  \draw[dc arrow] (3.85, 4.2) -- (3.85, 3.45) node[midway, right=1pt, dc label]{$I_O$};
+  % Q3 on top of Q2 (widened x=3.9 so gate label 2Vtn+2Vov fits cleanly)
+  \draw (3.9, 4.35) node[term dot]{} node[above=2pt, sedra label]{$V_O$} -- (3.9, 2.95) node[nmos, anchor=D] (Q3) {};
+  \node[above right=1pt and 2pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw (Q3.B) -- ++(0.65, 0) node[ground]{};
+  \node[below right=0pt and 2pt, font=\scriptsize, text=SedraBlue] at (Q3.B) {$B_3$};
+  \draw[dc arrow] (4.35, 4.2) -- (4.35, 3.45) node[midway, right=1pt, dc label]{$I_O$};
 
-  \draw (Q3.S) -- (3.4, 1.8) coordinate (D2) -- (3.4, 1.35) node[nmos, anchor=D] (Q2) {};
+  \draw (Q3.S) -- (3.9, 1.65) coordinate (D2) -- (3.9, 1.35) node[nmos, anchor=D] (Q2) {};
   \node[right=3pt, sedra label] at (Q2.center) {$Q_2$};
 
   % Diode connections and shared gates
@@ -919,32 +926,33 @@ yang secara tepat mengunci tegangan \textit{drain} $Q_2$ sebesar $V_{DS2} = V_{G
 
   % Node annotations in blue placed cleanly outside wires
   \node[right=3pt, dc label] at (D2) {$V_{D2}=V_{tn}+V_{OV}$};
-  \node[above=2pt, dc label] at ($(Q4.G)!0.66!(Q3.G)$) {$2V_{tn}+2V_{OV}$};
+  \node[above=2pt, dc label] at ($(Q4.G)!0.60!(Q3.G)$) {$2V_{tn}+2V_{OV}$};
   \node[left=3pt, dc label] at (D4) {$V_{G3}$};
 
   % Ground rail
-  \draw (Q1.S) -- (0.4, -0.15) -- (3.4, -0.15) -- (Q2.S);
-  \draw (1.9, -0.15) node[node dot]{} -- (1.9, -0.5) node[ground]{};
+  \draw (Q1.S) -- (0.4, -0.15) -- (3.9, -0.15) -- (Q2.S);
+  \draw (2.15, -0.15) node[node dot]{} -- (2.15, -0.5) node[ground]{};
 \end{circuitikz}%
 }\hfill
 \subcaptionbox{Cermin \textit{wide-swing cascode} ($V_{O,\min} = 2V_{OV}$).\label{fig:cm_ws}}[0.48\linewidth]{%
-\begin{circuitikz}[scale=0.84, transform shape]
+\begin{circuitikz}[scale=0.80, transform shape]
   % Input current source to Q1 diode
   \draw (0.4, 4.4) to[isource, l_=$I_{\text{REF}}$] (0.4, 2.05) coordinate (D1);
   \draw (D1) -- (0.4, 1.35) node[nmos, xscale=-1, anchor=D] (Q1) {};
   \node[left=3pt, sedra label] at (Q1.center) {$Q_1$};
 
-  % Q3 on top of Q2 (widened x=3.6 so VBIAS label does not collide with IREF source)
-  \draw (3.6, 4.35) node[term dot]{} node[above=2pt, sedra label]{$V_O$} -- (3.6, 2.95) node[nmos, anchor=D] (Q3) {};
-  \node[right=3pt, sedra label] at (Q3.center) {$Q_3$};
-  \draw[dc arrow] (4.05, 4.2) -- (4.05, 3.45) node[midway, right=1pt, dc label]{$I_O$};
+  % Q3 on top of Q2
+  \draw (3.9, 4.35) node[term dot]{} node[above=2pt, sedra label]{$V_O$} -- (3.9, 2.95) node[nmos, anchor=D] (Q3) {};
+  \node[above right=1pt and 2pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw (Q3.B) -- ++(0.65, 0) node[ground]{};
+  \node[below right=0pt and 2pt, font=\scriptsize, text=SedraBlue] at (Q3.B) {$B_3$};
+  \draw[dc arrow] (4.35, 4.2) -- (4.35, 3.45) node[midway, right=1pt, dc label]{$I_O$};
 
-  \draw (Q3.S) -- (3.6, 1.8) coordinate (D2) -- (3.6, 1.35) node[nmos, anchor=D] (Q2) {};
+  \draw (Q3.S) -- (3.9, 1.65) coordinate (D2) -- (3.9, 1.35) node[nmos, anchor=D] (Q2) {};
   \node[right=3pt, sedra label] at (Q2.center) {$Q_2$};
 
-  % Separate bias VBIAS on Q3.G placed cleanly to the left of Q3.G above D1 wire
-  \draw (Q3.G) -- (2.25, 2.95) node[term dot]{};
-  \node[above=2pt, dc label] at (2.25, 3.0) {$V_{\text{BIAS}}\!=\!V_{tn}\!+\!2V_{OV}$};
+  % Strictly horizontal bias wire on Q3.G
+  \draw (Q3.G) -- ++(-0.95, 0) node[term dot]{} node[above=3pt, dc label]{$V_{\text{BIAS}}\!=\!V_{tn}\!+\!2V_{OV}$};
   \draw (Q1.G) -- (Q2.G);
   \draw (D1) node[node dot]{} -| ($(Q1.G)!0.22!(Q2.G)$) node[node dot]{};
 
@@ -952,8 +960,8 @@ yang secara tepat mengunci tegangan \textit{drain} $Q_2$ sebesar $V_{DS2} = V_{G
   \node[right=3pt, dc label] at (D2) {$V_{D2}=V_{OV}$};
 
   % Ground rail
-  \draw (Q1.S) -- (0.4, -0.15) -- (3.6, -0.15) -- (Q2.S);
-  \draw (2.0, -0.15) node[node dot]{} -- (2.0, -0.5) node[ground]{};
+  \draw (Q1.S) -- (0.4, -0.15) -- (3.9, -0.15) -- (Q2.S);
+  \draw (2.15, -0.15) node[node dot]{} -- (2.15, -0.5) node[ground]{};
 \end{circuitikz}%
 }
 \caption{Perbandingan arsitektur cermin arus \textit{cascode}: (a) \textit{cascode} standar dengan dua transistor diode bertumpuk yang memboroskan satu $V_{tn}$ sehingga $V_{O,\min} = V_{tn} + 2V_{OV}$; (b) \textit{wide-swing cascode} dengan bias terpisah $V_{\text{BIAS}} = V_{tn} + 2V_{OV}$ yang menekan batas minimum saturasi menjadi $V_{O,\min} = 2V_{OV}$.}
@@ -1021,7 +1029,7 @@ Batas ayunan keluaran saturasi \textit{wide-swing} merentang dari $v_{O,\min} = 
 
 \begin{sedraexercise}{2.3}
 Sebuah cermin arus \textit{cascode} NMOS standar seperti Gambar~\ref{fig:cascode_mirror}(a) menggunakan empat transistor identik dengan $k_n'(W/L) = 0{,}64\text{ mA/V}^2$, $V_{tn} = 0{,}60\text{ V}$, $V_A = 10{,}0\text{ V}$, dan arus referensi $I_{\text{REF}} = 200\,\mu\text{A}$ (abaikan $g_{mb}$). Hitunglah $V_{OV}$, $V_{DS2}$, batas $V_{O,\min}$ pada konfigurasi standar vs \textit{wide-swing}, serta nilai eksak resistansi keluaran $R_o$. Selanjutnya, bandingkan $R_o$ tersebut dengan \textit{cascode} BJT pada arus $I_C = 200\,\mu\text{A}$, $V_A = 10{,}0\text{ V}$, $V_T = 25\text{ mV}$, dan $\beta = 100$.
-\sedraanswer{$V_{OV} = 0{,}791\text{ V}$, $V_{DS2} = 1{,}391\text{ V}$, $V_{O,\min,\text{standar}} = 2{,}181\text{ V}$, $V_{O,\min,\text{wide-swing}} = 1{,}581\text{ V}$, dan $R_{o,\text{MOS}} = 1{,}365\text{ M}\Omega$ (pendekatan $1{,}265\text{ M}\Omega$); sedangkan pada BJT, $r_o = 50{,}0\text{ k}\Omega$, $r_\pi = 12{,}5\text{ k}\Omega$, sehingga $R_{o,\text{BJT}} = 4{,}060\text{ M}\Omega$ dengan batas atas $\beta r_o = 5{,}00\text{ M}\Omega$.}
+\sedraanswer{Dari hubungan kuadratik $I_D = \frac{1}{2}k_n'(W/L)V_{OV}^2$, diperoleh $V_{OV} = 0{,}791\text{ V}$, sehingga $V_{DS2} = V_{GS1} = V_{tn} + V_{OV} = 1{,}391\text{ V}$. Menggunakan Persamaan~\eqref{eq:casc_std_vomin} dan~\eqref{eq:casc_ws_vomin}, batas ayunan bernilai $V_{O,\min,\text{standar}} = V_{tn} + 2V_{OV} = 2{,}181\text{ V}$ dan $V_{O,\min,\text{wide-swing}} = 2V_{OV} = 1{,}581\text{ V}$. Dengan $g_m = 2I_O/V_{OV} = 0{,}506\text{ mA/V}$ dan $r_o = V_A/I_O = 50{,}0\text{ k}\Omega$, Persamaan~\eqref{eq:casc_ron} memberi $R_{o,\text{MOS}} = r_{o3} + r_{o2}(1 + g_m r_{o3}) = 1{,}365\text{ M}\Omega$ (pendekatan $g_m r_o^2 = 1{,}265\text{ M}\Omega$). Pada BJT, $r_o = 50{,}0\text{ k}\Omega$ dan $r_\pi = \beta V_T/I_C = 12{,}5\text{ k}\Omega$, sehingga Persamaan~\eqref{eq:casc_bjt_limit} menghasilkan $R_{o,\text{BJT}} = r_o + (r_o \pLl r_\pi)(1 + g_m r_o) = 4{,}060\text{ M}\Omega$ dengan batas asimtotik $\beta r_o = 5{,}00\text{ M}\Omega$.}
 \end{sedraexercise}
 
 \section{Ringkasan Perbandingan Blok Pembangun IC}

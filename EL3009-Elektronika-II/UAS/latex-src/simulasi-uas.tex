@@ -2,12 +2,6 @@
 \usepackage{el3009-sedra}
 \usepackage{el3009-circuits}
 
-\ctikzset{
-  tripoles/mos style/arrows,
-  tripoles/pmos style/nocircle,
-  transistors/arrow pos=end
-}
-
 \begin{document}
 
 \makeelheader{SIM-01}{Simulasi Prediksi Ujian 2}{Simulasi UAS EL3009 Elektronika II (150 Menit $\cdot$ 100 Poin)}{Naskah Simulasi Tutup Buku dan Penyelesaian Lengkap Bergaya Sedra \& Smith}
@@ -107,9 +101,10 @@ Dirancang suatu cermin arus \textit{Cascode} NMOS (Gambar~\ref{fig:sim-soal-2}(b
       \draw[->] (3.85,4.05) -- (3.85,3.3) node[midway, right=1pt, sedra label]{$I_O$};
       \draw (Q3.S) -- (3.4,1.8) -- (3.4,1.35) node[nmos, anchor=D] (Q2) {};
       \node[right=3pt, sedra label] at (Q2.center) {$Q_2$};
-      \draw (Q3.G) -- (1.95,2.95) node[term dot]{} node[above=2pt, sedra label]{$V_{\text{BIAS}}$};
+      \draw (Q3.G) -- ++(-0.85,0) node[term dot]{} node[above=2pt, sedra label]{$V_{\text{BIAS}}$};
       \draw (Q1.G) -- (Q2.G);
-      \draw (D1) node[node dot]{} -| ($(Q1.G)!0.24!(Q2.G)$) node[node dot]{};
+      \coordinate (Gm12c) at ($(Q1.G)!0.24!(Q2.G)$);
+      \draw (D1) node[node dot]{} -| (Gm12c) node[node dot]{};
       \draw (Q1.S) -- (0.5,-0.15) -- (3.4,-0.15) -- (Q2.S);
       \draw (1.95,-0.15) node[node dot]{} -- (1.95,-0.5) node[ground]{};
     \end{circuitikz}%
@@ -177,10 +172,10 @@ Perhatikan penguat bertingkat CMOS tiga tahap berkopling langsung pada Gambar~\r
     \draw (-4.8,-2.6) -- (7.4,-2.6) node[midway, below, sedra label] {$-V_{SS} = -1{,}8\text{ V}$};
 
     % Bias reference Q8 + IREF
-    \draw (-4.1,4.7) -- (-4.1,4.25) node[pmos, anchor=S] (Q8) {};
-    \node[below right=4pt and 2pt, sedra label] at (Q8.D) {$Q_8$};
+    \draw (-4.1,4.7) -- (-4.1,4.25) node[pmos, xscale=-1, anchor=S] (Q8) {};
+    \node[left=3pt, sedra label] at (Q8.center) {$Q_8$};
     \draw (Q8.D) -- (-4.1,2.35) coordinate (D8) to[isource, l_=$I_{\text{REF}}$] (-4.1,-2.6);
-    \draw (D8) node[node dot]{} -- ++(0.85,0) |- (Q8.G);
+    \draw (D8) node[node dot]{} -| (Q8.G) node[node dot]{};
 
     % Stage 1: PMOS tail Q5, diff pair Q1-Q2, NMOS active mirror Q3-Q4
     \draw (-0.6,4.7) -- (-0.6,4.25) node[pmos, anchor=S] (Q5) {};
@@ -213,9 +208,10 @@ Perhatikan penguat bertingkat CMOS tiga tahap berkopling langsung pada Gambar~\r
     \draw (D24) node[node dot]{} -- (1.6,-0.35) |- (Q6.G);
     \node[above=2pt, sedra label] at (1.65,-0.35) {$A$};
 
-    % Stage 3: IC Source Follower Q9 + current sink Q10 + external RL (widened to x=5.65 so Q6 and VB3 never collide)
+    % Stage 3: IC Source Follower Q9 + current sink Q10 + external RL (explicit Q9.B tie to -VSS)
     \draw (5.65,4.7) -- (5.65,3.15) node[nmos, anchor=D] (Q9) {};
     \node[right=3pt, sedra label] at (Q9.center) {$Q_9$};
+    \draw (Q9.B) -- ++(0.65,0) |- (6.30,-2.6) node[node dot]{};
     \draw (Vo2) node[node dot]{} -- (4.65,1.55) |- (Q9.G);
     \node[above=2pt, sedra label] at (3.70,1.55) {$D_6$};
 
@@ -326,7 +322,7 @@ Rangkaian penguat operasional CMOS \textit{Folded-Cascode} 11 transistor ($Q_1$ 
 % ------------------------------------------------------------------------------
 \section{Penyelesaian Soal 1: Konverter DC-DC \textit{Buck-Boost} dengan Sumber Bervariasi}
 
-Konverter \textit{Buck-Boost} pada Gambar~\ref{fig:sim-soal-1} bekerja melalui mekanisme transfer energi tidak langsung dalam mode konduksi kontinu (CCM). Pada setiap periode \textit{switching} $T = 1/f_s$, operasi sakelar $S$ dan dioda $D_1$ berlangsung secara komplementer sehingga membagi satu siklus menjadi dua sub-rangkaian linear yang terpisah, sebagaimana dipetakan pada Gambar~\ref{fig:sim-sol-1}.
+Konverter \textit{Buck-Boost} pada Gambar~\ref{fig:sim-soal-1} (\textbf{Modul 01, Subbab 1.4}, Persamaan~(1.33)--(1.38)) bekerja melalui mekanisme transfer energi tidak langsung dalam mode konduksi kontinu (CCM). Pada setiap periode \textit{switching} $T = 1/f_s$, operasi sakelar $S$ dan dioda $D_1$ berlangsung secara komplementer sehingga membagi satu siklus menjadi dua sub-rangkaian linear yang terpisah, sebagaimana dipetakan pada Gambar~\ref{fig:sim-sol-1}.
 
 \begin{sedrafig}
   \subcaptionbox{Fase ON ($0 < t \le DT$): $S$ menutup, $D_1$ bias balik (OFF)\label{fig:sim-sol-1-on}}[0.48\linewidth]{%
@@ -460,10 +456,10 @@ Untuk menurunkan resistansi keluaran sinyal kecil $R_o$ melihat ke terminal \tex
       \node[right=3pt, sedra label] at (Q3.center) {$Q_3$};
       \draw (Q3.S) -- (3.4,1.8) coordinate (D2) -- (3.4,1.35) node[nmos, anchor=D] (Q2) {};
       \node[right=3pt, sedra label] at (Q2.center) {$Q_2$};
-      \draw (Q3.G) -- (2.05,2.95) node[term dot]{};
-      \node[above=2pt, dc label] at (2.05,3.0) {$V_{\text{BIAS}}{=}V_{tn}{+}2V_{OV}$};
+      \draw (Q3.G) -- ++(-0.85,0) node[term dot]{} node[above=2pt, dc label] {$V_{\text{BIAS}}{=}V_{tn}{+}2V_{OV}$};
       \draw (Q1.G) -- (Q2.G);
-      \draw (D1) node[node dot]{} -| ($(Q1.G)!0.22!(Q2.G)$) node[node dot]{};
+      \coordinate (Gm12ws) at ($(Q1.G)!0.22!(Q2.G)$);
+      \draw (D1) node[node dot]{} -| (Gm12ws) node[node dot]{};
       \node[right=2pt, dc label] at (D2) {$V_{OV}$};
       \draw (Q1.S) -- (0.5,-0.15) -- (3.4,-0.15) -- (Q2.S);
       \draw (1.95,-0.15) node[node dot]{} -- (1.95,-0.5) node[ground]{};
@@ -482,11 +478,11 @@ Untuk menurunkan resistansi keluaran sinyal kecil $R_o$ melihat ke terminal \tex
       \draw (D3) -- (4.45,2.35) to[R, l=$r_{o3}$] (4.45,0.35) -- (S3);
       \node[node dot] at (D3) {};
       \draw (D3) -- (5.5,2.35) coordinate (vxn) node[term dot]{};
-      \draw (vxn) to[V, l=$\dc{v_x}$, invert] (5.5,-1.15) node[ground]{};
+      \draw (vxn) to[V, l=$\dc{v_x}$] (5.5,-1.15) node[ground]{};
       \draw[ac arrow] (5.3,2.72) -- (4.65,2.72) node[midway, above=1pt, dc label]{$i_x$};
     \end{circuitikz}%
   }
-  \caption{Analisis Soal~2: (a) peta tegangan DC \textit{cascode} standar yang menyisakan kelebihan $V_{tn}$ pada simpul $D_2$; (b) konfigurasi \textit{wide-swing} dengan $V_{\text{BIAS}}$ terpisah; (c) rangkaian uji sinyal kecil $(v_x, i_x)$ dengan $Q_2$ menyusut menjadi $r_{o2}$.}\label{fig:sim-sol-2}
+  \caption{Analisis Soal~2 (\textbf{Modul 02, Subbab 2.4}, Persamaan~(2.33)--(2.42)): (a) peta tegangan DC \textit{cascode} standar yang menyisakan kelebihan $V_{tn}$ pada simpul $D_2$; (b) konfigurasi \textit{wide-swing} dengan $V_{\text{BIAS}}$ terpisah; (c) rangkaian uji sinyal kecil $(v_x, i_x)$ dengan $Q_2$ menyusut menjadi $r_{o2}$.}\label{fig:sim-sol-2}
 \end{sedrafig}
 
 \subsection*{Bagian (a): Rasio Aspek $(W/L)$ Cabang Referensi dan Keluaran (5 Poin)}
@@ -567,7 +563,7 @@ Untuk mereduksi rangkaian menjadi analisis sinyal kecil AC, kedua rel catu daya 
   }\hfill
   \subcaptionbox{Pembelahan \textit{common-mode} dengan $\Delta R_D$\label{fig:sim-sol-3-cm}}[0.48\linewidth]{%
     \begin{circuitikz}[scale=0.80, transform shape]
-      \draw (0.5,3.6) -- (6.3,3.6) node[midway, above, dc label] {AC \textit{ground}};
+      \draw (0.5,3.6) -- (6.3,3.6) node[midway, above, dc label, fill=white, inner sep=1pt] {AC \textit{ground}};
       \draw (1.8,3.6) to[R, l_=$R_D$] (1.8,2.1) coordinate (D1);
       \draw (5.0,3.6) to[R, l=$R_D+\Delta R_D$] (5.0,2.1) coordinate (D2);
       \draw (1.8,1.25) node[nmos] (Q1c) {$Q_1$};
@@ -578,12 +574,12 @@ Untuk mereduksi rangkaian menjadi analisis sinyal kecil AC, kedua rel catu daya 
       \draw (Q2c.G) -- ++(0.7,0) node[term dot]{} node[right, dc label] {$v_{icm}$};
       \draw (Q1c.S) -- (1.8,0.2) to[R, l_=$\dc{2R_{SS}}$] (1.8,-1.25) node[ground]{};
       \draw (Q2c.S) -- (5.0,0.2) to[R, l=$\dc{2R_{SS}}$] (5.0,-1.25) node[ground]{};
-      \draw[sym axis] (3.4,3.8) -- (3.4,-1.4);
+      \draw[sym axis] (3.4,3.55) -- (3.4,-1.4);
       \draw (D1) to[short, *-o] (2.6,2.1) node[below right, dc label] {$v_{o1}$};
       \draw (D2) to[short, *-o] (4.2,2.1) node[below left, dc label] {$v_{o2}$};
     \end{circuitikz}%
   }
-  \caption{Analisis Soal~3: (a) peta arus DC dan tegangan simpul batas saturasi; (b) pemecahan resistansi ekor menjadi $2R_{SS}$ pada mode \textit{common-mode} dengan \textit{mismatch} $\Delta R_D$.}\label{fig:sim-sol-3}
+  \caption{Analisis Soal~3 (\textbf{Modul 03, Subbab 3.1--3.3}, Persamaan~(3.10)--(3.11), (3.21), (3.26)--(3.29)): (a) peta arus DC dan tegangan simpul batas saturasi; (b) pemecahan resistansi ekor menjadi $2R_{SS}$ pada mode \textit{common-mode} dengan \textit{mismatch} $\Delta R_D$.}\label{fig:sim-sol-3}
 \end{sedrafig}
 
 \subsection*{Bagian (a): Parameter $I_{D1}, g_m, W/L, W$, dan Penguatan $A_d$ (6 Poin)}
@@ -631,10 +627,10 @@ Arsitektur pada Gambar~\ref{fig:sim-soal-4} membagi tanggung jawab penguatan ke 
     \begin{circuitikz}[scale=0.78, transform shape]
       \draw (-4.8,4.7) -- (7.4,4.7) node[midway, above, sedra label] {$+1{,}8\text{ V}$};
       \draw (-4.8,-2.6) -- (7.4,-2.6) node[midway, below, sedra label] {$-1{,}8\text{ V}$};
-      \draw (-4.1,4.7) -- (-4.1,4.25) node[pmos, anchor=S] (Q8) {};
-      \node[below right=4pt and 2pt, sedra label] at (Q8.D) {$Q_8$};
+      \draw (-4.1,4.7) -- (-4.1,4.25) node[pmos, xscale=-1, anchor=S] (Q8) {};
+      \node[left=3pt, sedra label] at (Q8.center) {$Q_8$};
       \draw (Q8.D) -- (-4.1,2.35) coordinate (D8) to[isource, l_=$100\,\mu\text{A}$] (-4.1,-2.6);
-      \draw (D8) node[node dot]{} -- ++(0.85,0) |- (Q8.G);
+      \draw (D8) node[node dot]{} -| (Q8.G) node[node dot]{};
 
       \draw (-0.6,4.7) -- (-0.6,4.25) node[pmos, anchor=S] (Q5) {};
       \node[below right=2pt and 3pt, sedra label] at (Q5.D) {$Q_5$};
@@ -645,6 +641,8 @@ Arsitektur pada Gambar~\ref{fig:sim-soal-4} membagi tanggung jawab penguatan ke 
       \node[right=3pt, sedra label] at (Q1.center) {$Q_1$};
       \draw (S12) -- (0.9,2.2) -- (0.9,1.85) node[pmos, xscale=-1, anchor=S] (Q2) {};
       \node[left=3pt, sedra label] at (Q2.center) {$Q_2$};
+      \draw (Q1.G) -- ++(-0.5,0) node[term dot]{} node[left, dc label] {$0\text{ V}$};
+      \draw (Q2.G) -- ++(0.5,0) node[term dot]{} node[right, dc label] {$0\text{ V}$};
       \draw (Q1.D) -- (-2.1,-0.35) coordinate (D13) -- (-2.1,-0.75) node[nmos, xscale=-1, anchor=D] (Q3) {};
       \node[left=3pt, sedra label] at (Q3.center) {$Q_3$};
       \draw (Q2.D) -- (0.9,-0.35) coordinate (D24) -- (0.9,-0.75) node[nmos, anchor=D] (Q4) {};
@@ -665,6 +663,7 @@ Arsitektur pada Gambar~\ref{fig:sim-soal-4} membagi tanggung jawab penguatan ke 
       \node[above=2pt, dc label] at (1.85,-0.32) {$V_A=-1{,}10\text{ V}$};
       \draw (5.65,4.7) -- (5.65,3.15) node[nmos, anchor=D] (Q9) {};
       \node[right=3pt, sedra label] at (Q9.center) {$Q_9$};
+      \draw (Q9.B) -- ++(0.65,0) |- (6.30,-2.6) node[node dot]{};
       \draw (Vo2) node[node dot]{} -- (4.65,1.55) |- (Q9.G);
       \node[above=2pt, dc label] at (3.68,1.58) {$V_{D6}=+0{,}80\text{ V}$};
       \draw[dc arrow] (3.2,3.45) -- (3.2,2.75) node[midway, right=1pt, dc label] {$400\,\mu\text{A}$};
@@ -688,21 +687,21 @@ Arsitektur pada Gambar~\ref{fig:sim-soal-4} membagi tanggung jawab penguatan ke 
       \draw (4.15,1.55) coordinate (N2) to[cI, l_=$g_{m6}v_{o1}$] (4.15,0) node[ground]{};
       \draw (N2) -- (5.55,1.55) to[R, l_=$R_2$] (5.55,0) node[ground]{};
       \node[node dot] at (N2) {};
-      \draw (5.55,1.55) -- (6.55,1.55) node[term dot]{} node[above=2pt, dc label]{$v_{o2}$};
-      \node[below=2pt, dc label] at (6.35,1.45) {$R_{i3}=\infty$};
+      \draw (5.55,1.55) -- (7.6,1.55) coordinate (G9);
+      \node[above=2pt, dc label] at (6.6,1.55) {$v_{o2}$};
+      \node[below=2pt, dc label] at (6.6,1.45) {$R_{i3}=\infty$};
 
-      \draw (7.25,1.55) node[term dot]{} node[above=2pt, dc label]{$v_{o2}$} -- (8.0,1.55) coordinate (G9);
-      \draw (9.0,2.75) node[ground, yscale=-1]{} to[cI, l_=$i_9$] (9.0,1.55) coordinate (X9);
+      \draw (8.7,2.75) node[ground, yscale=-1]{} to[cI, l_=$i_9$] (8.7,1.55) coordinate (X9);
       \draw (G9) -- (X9);
       \node[node dot] at (X9) {};
-      \draw (X9) to[R, l_=$1/g_{m9}$] (9.0,0.25) coordinate (S9);
-      \draw (S9) node[node dot]{} -- (10.75,0.25) coordinate (B1) to[R, color=SedraBlue, l_=\dc{$1/g_{mb9}$}] (10.75,-1.2) node[ground]{};
-      \draw (B1) node[blue dot]{} -- (12.8,0.25) coordinate (B2) to[R, l_=$r_{o9}\pLl r_{o10}$] (12.8,-1.2) node[ground]{};
-      \draw (B2) node[node dot]{} -- (14.5,0.25) to[R, l=$R_L$] (14.5,-1.2) node[ground]{};
-      \draw (14.5,0.25) node[node dot]{} -- ++(0.65,0) node[term dot]{} node[right, dc label]{$v_o$};
+      \draw (X9) to[R, l_=$1/g_{m9}$] (8.7,0.25) coordinate (S9);
+      \draw (S9) node[node dot]{} -- (10.5,0.25) coordinate (B1) to[R, color=SedraBlue, l_=\dc{$1/g_{mb9}$}] (10.5,-1.2) node[ground]{};
+      \draw (B1) node[blue dot]{} -- (12.6,0.25) coordinate (B2) to[R, l_=$r_{o9}\pLl r_{o10}$] (12.6,-1.2) node[ground]{};
+      \draw (B2) node[node dot]{} -- (14.3,0.25) to[R, l=$R_L$] (14.3,-1.2) node[ground]{};
+      \draw (14.3,0.25) node[node dot]{} -- ++(0.65,0) node[term dot]{} node[right, dc label]{$v_o$};
     \end{circuitikz}%
   }
-  \caption{Analisis Soal~4: (a) distribusi arus bias dan pergeseran level potensial DC tiga tahap; (b) rangkaian sinyal kecil terisolasi yang membuktikan peran penyangga \textit{source follower} serta penyerapan efek badan $g_{mb9}$ menjadi $1/g_{mb9}$.}\label{fig:sim-sol-4}
+  \caption{Analisis Soal~4 (\textbf{Modul 04, Subbab 4.2--4.4}, Persamaan~(4.4)--(4.10), (4.14)--(4.31)): (a) distribusi arus bias dan pergeseran level potensial DC tiga tahap; (b) rangkaian sinyal kecil terisolasi yang membuktikan peran penyangga \textit{source follower} serta penyerapan efek badan $g_{mb9}$ menjadi $1/g_{mb9}$.}\label{fig:sim-sol-4}
 \end{sedrafig}
 
 \subsection*{Bagian (a): Arus Bias, Syarat Bebas \textit{Systematic Offset}, $(W/L)_{9,10}$, dan $V_{D6}$ (5 Poin)}
@@ -786,47 +785,58 @@ Oleh karena $-1{,}50\text{ V}$ dicapai lebih awal daripada $-2{,}40\text{ V}$, b
 % ------------------------------------------------------------------------------
 \section{Penyelesaian Soal 5: Penguat Operasional CMOS \textit{Folded-Cascode}}
 
-Pada \textit{folded-cascode CMOS op-amp} Gambar~\ref{fig:sim-soal-5}, tahap masukan pasangan diferensial NMOS ($Q_1, Q_2, Q_{11}$) dipisahkan dari tahap penguatan \textit{common-gate} PMOS ($Q_3, Q_4$) melalui dua simpul pelipatan arus $X$ dan $Y$, kemudian kedua cabang sinyal digabungkan oleh cermin arus \textit{cascode} NMOS ($Q_5$--$Q_8$) di sisi bawah. Peta aliran arus DC dari $+V_{DD}$ hingga $-V_{SS}$ serta dekomposisi sinyal kecilnya disajikan pada Gambar~\ref{fig:sim-sol-5}.
+Pada \textit{folded-cascode CMOS op-amp} Gambar~\ref{fig:sim-soal-5} (\textbf{Modul 05, Subbab 5.4}, Persamaan~(5.26)--(5.37)), tahap masukan pasangan diferensial NMOS ($Q_1, Q_2, Q_{11}$) dipisahkan dari tahap penguatan \textit{common-gate} PMOS ($Q_3, Q_4$) melalui dua simpul pelipatan arus $X$ dan $Y$, kemudian kedua cabang sinyal digabungkan oleh cermin arus \textit{cascode} NMOS ($Q_5$--$Q_8$) di sisi bawah. Peta aliran arus DC dari $+V_{DD}$ hingga $-V_{SS}$ serta dekomposisi sinyal kecilnya disajikan pada Gambar~\ref{fig:sim-sol-5}.
 
 \begin{sedrafig}
   \subcaptionbox{Peta KCL DC pada simpul lipatan $X, Y$ dan arus suplai $2I_B$\label{fig:sim-sol-5-dc}}[0.48\linewidth]{%
-    \begin{circuitikz}[scale=0.60, transform shape]
-      \draw (0.3,6.6) -- (11.7,6.6) node[midway, above, sedra label] {$+1{,}8\text{ V}$};
+    \begin{circuitikz}[scale=0.54, transform shape]
+      \draw (0.3,7.6) -- (11.7,7.6) node[midway, above, sedra label] {$+1{,}8\text{ V}$};
       \draw (0.3,0.0) -- (11.7,0.0) node[midway, below, sedra label] {$-1{,}8\text{ V}$};
-      \draw (2.8,5.65) node[pmos, xscale=-1] (Q9) {};
+      \draw (2.8,6.6) node[pmos, xscale=-1] (Q9) {};
       \node[anchor=east, sedra label] at ($(Q9.center)+(-0.34,0)$) {$Q_9$};
-      \draw (9.2,5.65) node[pmos] (Q10) {$Q_{10}$};
-      \draw (Q9.S) -- (2.8,6.6); \draw (Q10.S) -- (9.2,6.6);
-      \fill[SedraBlue] (2.8,4.35) circle (2.2pt) node[above left=2pt, dc label] {$X$};
-      \fill[SedraBlue] (9.2,4.35) circle (2.2pt) node[above right=2pt, dc label] {$Y$};
-      \draw (Q9.D) -- (2.8,4.35); \draw (Q10.D) -- (9.2,4.35);
-      \draw (4.7,2.75) node[nmos] (Q1) {$Q_1$};
-      \draw (7.3,2.75) node[nmos, xscale=-1] (Q2) {};
+      \draw (9.2,6.6) node[pmos] (Q10) {$Q_{10}$};
+      \draw (Q9.S) -- (2.8,7.6); \draw (Q10.S) -- (9.2,7.6);
+      \draw (Q9.G) -- (Q10.G) node[midway, above=1pt, dc label] {$V_{\text{BIAS1}}$};
+      \fill[SedraBlue] (2.8,5.15) circle (2.2pt) node[above left=2pt, dc label] {$X$};
+      \fill[SedraBlue] (9.2,5.15) circle (2.2pt) node[above right=2pt, dc label] {$Y$};
+      \draw (Q9.D) -- (2.8,5.15); \draw (Q10.D) -- (9.2,5.15);
+      \draw (4.8,3.6) node[nmos] (Q1) {$Q_1$};
+      \draw (7.2,3.6) node[nmos, xscale=-1] (Q2) {};
       \node[anchor=east, sedra label] at ($(Q2.center)+(-0.34,0)$) {$Q_2$};
-      \draw (6.0,1.0) node[nmos] (Q11) {$Q_{11}$};
-      \draw (Q1.S) |- (6.0,1.95) -| (Q2.S); \draw (6.0,1.95) -- (Q11.D); \draw (Q11.S) -- (6.0,0.0);
-      \draw (Q1.D) -- (4.7,4.35) -- (2.8,4.35);
-      \draw (Q2.D) -- (7.3,4.35) -- (9.2,4.35);
-      \draw (2.8,3.25) node[pmos, xscale=-1] (Q3) {};
+      \draw (Q1.G) -- ++(-0.55,0) node[term dot]{} node[left, sedra label] {$V_{CM}$};
+      \draw (Q2.G) -- ++(0.55,0) node[term dot]{} node[right, sedra label] {$V_{CM}$};
+      \draw (6.0,1.75) node[nmos] (Q11) {$Q_{11}$};
+      \draw (Q11.G) -- ++(-0.55,0) node[term dot]{} node[left, dc label] {$V_B$};
+      \draw (Q1.S) |- (6.0,2.65) -| (Q2.S); \draw (6.0,2.65) -- (Q11.D); \draw (Q11.S) -- (6.0,0.0);
+      \draw (Q1.D) -- (4.8,5.15) -- (2.8,5.15);
+      \draw (Q2.D) -- (7.2,5.15) -- (9.2,5.15);
+      \draw (2.8,4.05) node[pmos, xscale=-1] (Q3) {};
       \node[anchor=east, sedra label] at ($(Q3.center)+(-0.34,0)$) {$Q_3$};
-      \draw (9.2,3.25) node[pmos] (Q4) {$Q_4$};
-      \draw (2.8,4.35) -- (Q3.S); \draw (9.2,4.35) -- (Q4.S);
-      \draw (2.8,1.95) node[nmos, xscale=-1] (Q5) {};
+      \draw (9.2,4.05) node[pmos] (Q4) {$Q_4$};
+      \draw (Q3.G) -- ++(0.45,0) node[term dot]{} node[right, dc label] {$V_{\text{B2}}$};
+      \draw (Q4.G) -- ++(-0.45,0) node[term dot]{} node[left, dc label] {$V_{\text{B2}}$};
+      \draw (2.8,5.15) -- (Q3.S); \draw (9.2,5.15) -- (Q4.S);
+      \draw (2.8,2.4) node[nmos, xscale=-1] (Q5) {};
       \node[anchor=east, sedra label] at ($(Q5.center)+(-0.34,0)$) {$Q_5$};
-      \draw (9.2,1.95) node[nmos] (Q6) {$Q_6$};
-      \draw (2.8,0.85) node[nmos, xscale=-1] (Q7) {};
+      \draw (9.2,2.4) node[nmos] (Q6) {$Q_6$};
+      \draw (Q5.G) -- ++(0.45,0) node[term dot]{} node[right, dc label] {$V_{\text{B3}}$};
+      \draw (Q6.G) -- ++(-0.45,0) node[term dot]{} node[left, dc label] {$V_{\text{B3}}$};
+      \draw (2.8,0.95) node[nmos, xscale=-1] (Q7) {};
       \node[anchor=east, sedra label] at ($(Q7.center)+(-0.34,0)$) {$Q_7$};
-      \draw (9.2,0.85) node[nmos] (Q8) {$Q_8$};
+      \draw (9.2,0.95) node[nmos] (Q8) {$Q_8$};
       \draw (Q3.D) -- (Q5.D); \draw (Q4.D) -- (Q6.D);
       \draw (Q5.S) -- (Q7.D); \draw (Q6.S) -- (Q8.D);
       \draw (Q7.S) -- (2.8,0.0); \draw (Q8.S) -- (9.2,0.0);
-      \draw (9.2,2.55) to[short, *-o] (11.1,2.55) node[right, dc label] {$v_o$};
-      \draw[dc arrow] (1.65,6.25) -- (1.65,5.4) node[midway, left, dc label] {$160\,\mu\text{A}$};
-      \draw[dc arrow] (10.35,6.25) -- (10.35,5.4) node[midway, right, dc label] {$160\,\mu\text{A}$};
-      \draw[dc arrow] (4.15,4.0) -- (4.15,3.35) node[midway, left, dc label] {$120\,\mu\text{A}$};
-      \draw[dc arrow] (7.85,4.0) -- (7.85,3.35) node[midway, right, dc label] {$120\,\mu\text{A}$};
-      \draw[dc arrow] (1.65,4.05) -- (1.65,3.25) node[midway, left, dc label] {$40\,\mu\text{A}$};
-      \draw[dc arrow] (10.35,4.05) -- (10.35,3.25) node[midway, right, dc label] {$40\,\mu\text{A}$};
+      \coordinate (Gm78) at ($(Q7.G)!0.22!(Q8.G)$);
+      \draw (Q7.G) -- (Q8.G);
+      \draw (2.8,3.2) to[short, *-] (Gm78 |- 2.8,3.2) -- (Gm78) node[node dot]{};
+      \draw (9.2,3.2) to[short, *-o] (11.1,3.2) node[right, dc label] {$v_o$};
+      \draw[dc arrow] (1.65,7.15) -- (1.65,6.25) node[midway, left, dc label] {$160\,\mu\text{A}$};
+      \draw[dc arrow] (10.35,7.15) -- (10.35,6.25) node[midway, right, dc label] {$160\,\mu\text{A}$};
+      \draw[dc arrow] (4.2,4.8) -- (4.2,4.15) node[midway, left, dc label] {$120\,\mu\text{A}$};
+      \draw[dc arrow] (7.8,4.8) -- (7.8,4.15) node[midway, right, dc label] {$120\,\mu\text{A}$};
+      \draw[dc arrow] (1.65,4.85) -- (1.65,4.05) node[midway, left, dc label] {$40\,\mu\text{A}$};
+      \draw[dc arrow] (10.35,4.85) -- (10.35,4.05) node[midway, right, dc label] {$40\,\mu\text{A}$};
     \end{circuitikz}%
   }\hfill
   \subcaptionbox{Sumber uji $(v_x, i_x)$ pada simpul $v_o$ untuk $R_{o4} \pLl R_{o6}$\label{fig:sim-sol-5-ro}}[0.48\linewidth]{%
@@ -834,18 +844,18 @@ Pada \textit{folded-cascode CMOS op-amp} Gambar~\ref{fig:sim-soal-5}, tahap masu
       \draw (0,0) node[ground]{} to[V, l=$\dc{v_x}$, invert] (0,2.2) -- (1.9,2.2) coordinate (O);
       \fill[SedraBlue] (O) circle (1.6pt) node[below left=2pt, dc label] {$v_o$};
       \draw[dc arrow] (0.35,2.55) -- (1.45,2.55) node[midway, above, dc label] {$i_x$};
-      \draw (O) -- (1.9,3.4) -- (2.5,3.4);
-      \draw (2.5,3.4) node[pmos] (Q4u) {$Q_4$};
-      \draw (Q4u.G) -- ++(-0.7,0) node[ground]{};
-      \draw (Q4u.S) -- (3.2,4.35) -- (4.5,4.35);
-      \draw (3.2,4.35) to[R, l=$\dc{r_{o10}}$, *-] (3.2,5.6) node[ground, yscale=-1]{};
-      \draw (4.5,4.35) to[R, l_=$\dc{r_{o2}}$] (4.5,5.6) node[ground, yscale=-1]{};
-      \node[dc label] at (1.45,4.0) {$R_{o4}$};
-      \draw (O) -- (1.9,1.0) -- (2.5,1.0);
-      \draw (2.5,1.0) node[nmos] (Q6u) {$Q_6$};
-      \draw (Q6u.G) -- ++(-0.7,0) node[ground]{};
-      \draw (Q6u.S) to[R, l=$\dc{r_{o8}}$] (2.5,-0.8) node[ground]{};
-      \node[dc label] at (1.45,0.35) {$R_{o6}$};
+      \draw (2.9,2.9) node[pmos, anchor=D] (Q4u) {$Q_4$};
+      \draw (O) |- (Q4u.D);
+      \draw (Q4u.G) -- ++(-0.55,0) node[ground]{};
+      \draw (Q4u.S) -- ++(0,0.25) coordinate (S4top) -- ++(1.4,0) coordinate (S4r);
+      \draw (S4top) to[R, l=$\dc{r_{o10}}$, *-] ++(0,1.25) node[ground, yscale=-1]{};
+      \draw (S4r) to[R, l_=$\dc{r_{o2}}$] ++(0,1.25) node[ground, yscale=-1]{};
+      \node[dc label] at (1.35,3.75) {$R_{o4}$};
+      \draw (2.9,1.5) node[nmos, anchor=D] (Q6u) {$Q_6$};
+      \draw (O) |- (Q6u.D);
+      \draw (Q6u.G) -- ++(-0.55,0) node[ground]{};
+      \draw (Q6u.S) to[R, l=$\dc{r_{o8}}$] ++(0,-1.45) node[ground]{};
+      \node[dc label] at (1.35,0.5) {$R_{o6}$};
     \end{circuitikz}%
   }
   \caption{Analisis Soal~5: (a) KCL simpul lipatan $X, Y$ dan aliran arus DC total $2I_B = 320\,\mu\text{A}$ dari $+V_{DD}$; (b) sumber uji $(v_x, i_x)$ di simpul keluaran $v_o$ untuk menentukan $R_o = R_{o4} \pLl R_{o6}$.}\label{fig:sim-sol-5}

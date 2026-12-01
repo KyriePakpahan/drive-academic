@@ -3,12 +3,6 @@
 \usepackage{el3009-circuits}
 \elsetchapterseq{5}
 
-\ctikzset{
-  tripoles/mos style/arrows,
-  tripoles/pmos style/nocircle,
-  transistors/arrow pos=end
-}
-
 \begin{document}
 
 \makeelheader{MOD-05}{Topik 5: Penguat Operasional CMOS dan BJT}{Two-Stage CMOS, Kompensasi Miller, Folded-Cascode, dan $\mu$A741}{Referensi Utama: Sedra \& Smith, \textit{Microelectronic Circuits} Ed.\ 7/8, Bab 13 (\S 13.1--\S 13.2 dan \S 13.4)}
@@ -75,7 +69,7 @@ Struktur baku penguat operasional CMOS dua tahap dengan masukan PMOS (\textit{Se
   \draw (0.6, 5.7) -- (0.6, 5.2) node[pmos, xscale=-1, anchor=S] (Q8) {};
   \node[left=3pt, sedra label] at (Q8.center) {$Q_8$};
   \draw (Q8.D) -- (0.6, 2.8) to[isource, l_=$I_{\text{REF}}$] (0.6, 0.35) -- (0.6, -1.6);
-  \draw (Q8.D) node[node dot]{} -- (1.45, 3.45) |- (Q8.G) node[node dot]{};
+  \draw (Q8.D) node[node dot]{} -- ++(0.95, 0) |- (Q8.G) node[node dot]{};
 
   % Tail PMOS Q5 at x=4.4
   \draw (4.4, 5.7) -- (4.4, 5.2) node[pmos, anchor=S] (Q5) {};
@@ -85,9 +79,9 @@ Struktur baku penguat operasional CMOS dua tahap dengan masukan PMOS (\textit{Se
   \draw (10.2, 5.7) -- (10.2, 5.2) node[pmos, anchor=S] (Q7) {};
   \node[right=3pt, sedra label] at (Q7.center) {$Q_7$};
 
-  % Common gate bias bus for Q8, Q5, Q7 routed cleanly at y=3.85
-  \draw (Q8.G) -- (1.45, 4.45) -- (1.45, 3.85) -- (9.0, 3.85) |- (Q7.G);
-  \draw (Q5.G) -- (3.45, 4.45) -- (3.45, 3.85) node[node dot]{};
+  % Common gate bias bus for Q8, Q5, Q7 routed orthogonally at y=3.85
+  \draw (Q8.G) -- ++(0.25, 0) coordinate (BusL1) -- (BusL1 |- 0, 3.85) -- (9.0, 3.85) |- (Q7.G);
+  \draw (Q5.G) -- (Q5.G |- 0, 3.85) node[node dot]{};
 
   % Differential pair Q1 (x=3.0) and Q2 (x=5.8)
   \draw (Q5.D) -- (4.4, 3.35) coordinate (S12);
@@ -154,7 +148,7 @@ I = I_{D5} = I_{\text{REF}} \frac{(W/L)_5}{(W/L)_8}, \qquad I_{D7} = I_{\text{RE
   \draw (0.5, 5.5) -- (0.5, 5.0) node[pmos, xscale=-1, anchor=S] (Q8) {};
   \node[left=3pt, sedra label] at (Q8.center) {$Q_8$};
   \draw (Q8.D) -- (0.5, 2.75) to[isource, l_=$I_{\text{REF}}$] (0.5, 0.35) -- (0.5, -1.6);
-  \draw (Q8.D) node[node dot]{} -- (1.35, 3.35) |- (Q8.G) node[node dot]{};
+  \draw (Q8.D) node[node dot]{} -- ++(0.95, 0) |- (Q8.G) node[node dot]{};
 
   % Q5 at x=4.9, Q7 at x=10.6
   \draw (4.9, 5.5) -- (4.9, 5.0) node[pmos, anchor=S] (Q5) {};
@@ -162,8 +156,8 @@ I = I_{D5} = I_{\text{REF}} \frac{(W/L)_5}{(W/L)_8}, \qquad I_{D7} = I_{\text{RE
   \draw (10.6, 5.5) -- (10.6, 5.0) node[pmos, anchor=S] (Q7) {};
   \node[right=3pt, sedra label] at (Q7.center) {$Q_7$};
 
-  \draw (Q8.G) -- (1.35, 4.35) -- (1.35, 3.75) -- (9.35, 3.75) |- (Q7.G);
-  \draw (Q5.G) -- (3.95, 4.35) -- (3.95, 3.75) node[node dot]{};
+  \draw (Q8.G) -- ++(0.25, 0) coordinate (BusL2) -- (BusL2 |- 0, 3.75) -- (9.35, 3.75) |- (Q7.G);
+  \draw (Q5.G) -- (Q5.G |- 0, 3.75) node[node dot]{};
 
   % Diff pair Q1 (x=3.5) and Q2 (x=6.3) with V_CM
   \draw (Q5.D) -- (4.9, 3.25) coordinate (S12);
@@ -177,7 +171,7 @@ I = I_{D5} = I_{\text{REF}} \frac{(W/L)_5}{(W/L)_8}, \qquad I_{D7} = I_{\text{RE
 
   % Q3 (x=3.5), Q4 (x=6.3), Q6 (x=10.6)
   \draw (3.5, 0.25) node[nmos, xscale=-1, anchor=D] (Q3) {};
-  \node[right=3pt, sedra label] at (Q3.center) {$Q_3$};
+  \node[left=3pt, sedra label] at (Q3.center) {$Q_3$};
   \draw (6.3, 0.25) node[nmos, anchor=D] (Q4) {};
   \node[right=3pt, sedra label] at (Q4.center) {$Q_4$};
   \draw (Q1.D) -- (Q3.D);
@@ -247,8 +241,9 @@ Untuk menurunkan penguatan DC lingkar terbuka dan resistansi keluaran, rangkaian
 
 \begin{sedrafig}
 \begin{circuitikz}[scale=0.92, transform shape]
-  % Stage 1 Norton equivalent: Gm1*vid in parallel with R1 = ro2 || ro4
-  \draw (0.6, -0.2) node[ground]{} to[cI, l_=$g_{m1}v_{id}$] (0.6, 2.2) -- (4.2, 2.2) coordinate (N1);
+  % Stage 1 Norton equivalent: Gm1*vid in parallel with R1 = ro2 || ro4 (inverting: current downward)
+  \draw (0.6, 2.2) to[cI, l=$g_{m1}v_{id}$] (0.6, -0.2) node[ground]{};
+  \draw (0.6, 2.2) -- (4.2, 2.2) coordinate (N1);
   \draw (2.5, 2.2) to[R, l=$R_1{=}r_{o2}\pLl r_{o4}$, *-] (2.5, -0.2) node[ground]{};
   \node[blue dot] at (N1) {};
   \node[above=2pt, dc label] at (N1) {Simpul 1 ($v_1$)};
@@ -362,7 +357,7 @@ Untuk versi masukan NMOS, batas atas ICMR diberikan oleh $V_{ICM,\max} = V_{DD} 
 \end{equation*}
 
 \textbf{Langkah 4 (Tahap Kedua $Q_6$ PMOS: Syarat Fasa, Nol \textit{Systematic Offset}, dan \textit{Slew Rate} Sekunder):}
-Untuk mencapai $\text{PM} \ge 60^\circ$ tanpa $R_z$, syarat lokasi \textit{pole} kedua ($f_{P2} \ge 2{,}2 f_t$) dan RHP \textit{zero} ($f_z \ge 10 f_t$, yang akan dibuktikan pada Seksi~5.3) menuntut $g_{m6} \ge \max(2{,}2 \cdot 2\pi f_t C_L,\, 10 g_{m1}) = \max(691{,}2,\, 942{,}5)\,\mu\text{A/V}$. Selain itu, agar $Q_7$ memenuhi batas \textit{slew rate} sekunder $I_{D7} \ge I_{D5}(1 + C_L/C_C) = 30{,}0(1 + 10/3) = 130\,\mu\text{A}$ sementara bebas \textit{systematic offset} menuntut $|V_{OV6}| = |V_{OV4}| = 0{,}25\text{ V}$, dipilih $g_{m6} = 1{,}08\text{ mA/V}$ ($> 942{,}5\,\mu\text{A/V}$), menghasilkan:
+Untuk mencapai $\text{PM} \ge 60^\circ$ tanpa $R_z$, syarat lokasi \textit{pole} kedua ($f_{P2} \approx g_{m6}/(2\pi C_L) \ge 2{,}2 f_t$, Persamaan~\eqref{eq:m5_wp2}) dan RHP \textit{zero} ($f_z = g_{m6}/(2\pi C_C) \ge 10 f_t$, Persamaan~\eqref{eq:m5_wz_rhp} yang diturunkan pada Subbab~5.3) menuntut $g_{m6} \ge \max(2{,}2 \cdot 2\pi f_t C_L,\, 10 g_{m1}) = \max(691{,}2,\, 942{,}5)\,\mu\text{A/V}$. Selain itu, agar $Q_7$ memenuhi batas \textit{slew rate} sekunder pada Persamaan~\eqref{eq:m5_sr_sec} ($I_{D7} \ge I_{D5}(1 + C_L/C_C) = 30{,}0(1 + 10/3) = 130\,\mu\text{A}$) sementara syarat bebas \textit{systematic offset} Persamaan~\eqref{eq:m5_zero_offset} menuntut $|V_{OV6}| = |V_{OV4}| = 0{,}25\text{ V}$, dipilih $g_{m6} = 1{,}08\text{ mA/V}$ ($> 942{,}5\,\mu\text{A/V}$), menghasilkan:
 \begin{equation*}
 I_{D6} = I_{D7} = \frac{1}{2}g_{m6}|V_{OV6}| = \frac{1}{2}(1{,}08\text{ mA/V})(0{,}25\text{ V}) = 135{,}0\,\mu\text{A} > 130\,\mu\text{A},
 \end{equation*}
@@ -377,13 +372,13 @@ Dari syarat $V_{ICM,\min} = -V_{SS} + V_{OV5} + V_{tn} + V_{OV1} \le -1{,}0\text
 \end{equation*}
 
 \textbf{Langkah 6 (Verifikasi Akhir $A_0$ dan PM):}
-Dengan $r_{o2} \pLl r_{o4} = [I_{D1}(\lambda_n + \lambda_p)]^{-1}$ dan $r_{o6} \pLl r_{o7} = [I_{D6}(\lambda_n + \lambda_p)]^{-1}$:
+Dengan $r_{o2} \pLl r_{o4} = [I_{D1}(\lambda_n + \lambda_p)]^{-1}$ dan $r_{o6} \pLl r_{o7} = [I_{D6}(\lambda_n + \lambda_p)]^{-1}$ dari Persamaan~\eqref{eq:m5_a1_a2}--\eqref{eq:m5_a0_ro}:
 \begin{align*}
 A_1 &= \frac{g_{m1}}{I_{D1}(\lambda_n + \lambda_p)} = \frac{94{,}25\,\mu\text{A/V}}{15{,}0\,\mu\text{A}\,(0{,}04 + 0{,}05)\text{ V}^{-1}} = 69{,}81\text{ V/V}, \\
 A_2 &= \frac{g_{m6}}{I_{D6}(\lambda_n + \lambda_p)} = \frac{1{,}08\text{ mA/V}}{135{,}0\,\mu\text{A}\,(0{,}09\text{ V}^{-1})} = 88{,}89\text{ V/V}, \\
 A_0 &= A_1 \cdot A_2 = 69{,}81 \times 88{,}89 = 6.206\text{ V/V} \quad (75{,}86\text{ dB} > 5.000).
 \end{align*}
-Frekuensi \textit{pole} kedua dan RHP \textit{zero} bernilai $f_{P2} \approx \frac{g_{m6}}{2\pi C_L} = \frac{1{,}08\text{ m}}{2\pi(10\text{ p})} = 17{,}19\text{ MHz}$ dan $f_z = \frac{g_{m6}}{2\pi C_C} = \frac{1{,}08\text{ m}}{2\pi(3{,}0\text{ p})} = 57{,}30\text{ MHz}$, sehingga margin fasa menjadi:
+Frekuensi \textit{pole} kedua dan RHP \textit{zero} dari Persamaan~\eqref{eq:m5_wp2} dan~\eqref{eq:m5_wz_rhp} bernilai $f_{P2} \approx \frac{g_{m6}}{2\pi C_L} = \frac{1{,}08\text{ m}}{2\pi(10\text{ p})} = 17{,}19\text{ MHz}$ dan $f_z = \frac{g_{m6}}{2\pi C_C} = \frac{1{,}08\text{ m}}{2\pi(3{,}0\text{ p})} = 57{,}30\text{ MHz}$, sehingga margin fasa (Persamaan~\eqref{eq:m5_pm_rhp}) menjadi:
 \begin{equation*}
 \text{PM} = 90^\circ - \arctan\left(\frac{5{,}0}{17{,}19}\right) - \arctan\left(\frac{5{,}0}{57{,}30}\right) = 90^\circ - 16{,}22^\circ - 4{,}99^\circ = 68{,}79^\circ > 60^\circ.
 \end{equation*}
@@ -392,7 +387,7 @@ Seluruh spesifikasi desain terpenuhi dengan margin fasa yang aman dan bebas pemo
 
 \begin{sedraexercise}{5.1}
 Sebuah \textit{two-stage CMOS op-amp} masukan PMOS (Gambar~\ref{fig:twostage_full}) beroperasi pada catu daya rendah $\pm 0{,}90\text{ V}$ dengan tegangan ambang $V_{tn} = |V_{tp}| = 0{,}40\text{ V}$, tegangan \textit{overdrive} seragam $|V_{OV}| = 0{,}20\text{ V}$ pada seluruh transistor, arus ekor $I_{D5} = 200\,\mu\text{A}$, arus tahap kedua $I_{D6} = 200\,\mu\text{A}$, dan kapasitor kompensasi $C_C = 2{,}0\text{ pF}$. Tentukan rentang $\text{ICMR}$, ayunan keluaran $v_O$, frekuensi penguatan satuan $f_t$, serta \textit{slew rate} primer $\text{SR}$.
-\sedraanswer{$\text{ICMR} = [-0{,}70\text{ V},\, +0{,}10\text{ V}]$, $v_O \in [-0{,}70\text{ V},\, +0{,}70\text{ V}]$, $g_{m1} = 1{,}00\text{ mA/V}$, $f_t = 79{,}58\text{ MHz}$, dan $\text{SR} = 100\text{ V}/\mu\text{s}$.}
+\sedraanswer{Pada pasangan masukan PMOS, Persamaan~\eqref{eq:m5_icmr_min} dan~\eqref{eq:m5_icmr_max} memberi $\text{ICMR} = [-0{,}70\text{ V},\, +0{,}10\text{ V}]$, sedangkan ayunan keluaran Persamaan~\eqref{eq:m5_swing} adalah $v_O \in [-0{,}70\text{ V},\, +0{,}70\text{ V}]$. Dengan $I_{D1} = I_{D5}/2 = 100\,\mu\text{A}$, diperoleh $g_{m1} = 2I_{D1}/|V_{OV1}| = 1{,}00\text{ mA/V}$, sehingga Persamaan~\eqref{eq:m5_wt} dan~\eqref{eq:m5_sr_basic} menghasilkan $f_t = g_{m1}/(2\pi C_C) = 79{,}58\text{ MHz}$ dan $\text{SR} = I_{D5}/C_C = 100\text{ V}/\mu\text{s}$.}
 \end{sedraexercise}
 
 % ==============================================================================
@@ -654,7 +649,7 @@ Nilai $R_z = 1{,}74\text{ k}\Omega$ memindahkan \textit{zero} ke bidang kiri di 
 
 \begin{sedraexercise}{5.2}
 Suatu penguat operasional CMOS dua tahap memiliki parameter $g_{m1} = 0{,}50\text{ mA/V}$, $R_1 = 120\text{ k}\Omega$, $g_{m6} = 3{,}00\text{ mA/V}$, $R_2 = 50\text{ k}\Omega$, $C_1 = 0{,}25\text{ pF}$, $C_2 = 8{,}0\text{ pF}$, dan $C_C = 2{,}5\text{ pF}$. Tentukan $A_0$, $f_t$, frekuensi \textit{pole} kedua $f_{P2}$ (menggunakan rumus eksak dari $b_2$), RHP \textit{zero} $f_z$, $\text{PM}$ saat $R_z = 0$, serta nilai $R_z$ untuk menempatkan LHP \textit{zero} membatalkan $f_{P2}$.
-\sedraanswer{$A_0 = 9.000\text{ V/V}$ ($79{,}08\text{ dB}$), $f_t = 31{,}83\text{ MHz}$, $f_{P2} = 52{,}76\text{ MHz}$, $f_z = 190{,}99\text{ MHz}$, $\text{PM}_{R_z=0} = 49{,}44^\circ$, dan $R_z = 1{,}40\text{ k}\Omega$.}
+\sedraanswer{Dari Persamaan~\eqref{eq:m5_a0_ro}, penguatan DC bernilai $A_0 = (g_{m1}R_1)(g_{m6}R_2) = 9.000\text{ V/V}$ ($79{,}08\text{ dB}$). Dengan pemisahan \textit{pole} Miller, Persamaan~\eqref{eq:m5_wt} memberi $f_t = g_{m1}/(2\pi C_C) = 31{,}83\text{ MHz}$, sedangkan Persamaan~\eqref{eq:m5_wp2} dan~\eqref{eq:m5_wz_rhp} menghasilkan $f_{P2} = g_{m6}C_C / [2\pi(C_1 C_2 + C_C(C_1 + C_2))] = 52{,}76\text{ MHz}$ serta $f_z = g_{m6}/(2\pi C_C) = 190{,}99\text{ MHz}$. Substitusi ke Persamaan~\eqref{eq:m5_pm_rhp} memberi $\text{PM}_{R_z=0} = 49{,}44^\circ$, dan pembatalan $f_{P2}$ via Persamaan~\eqref{eq:m5_rz_cancel} menuntut $R_z = (C_2 + C_C)/(g_{m6}C_C) = 1{,}40\text{ k}\Omega$.}
 \end{sedraexercise}
 
 % ==============================================================================
@@ -702,16 +697,16 @@ Arsitektur \textbf{\textit{folded-cascode CMOS op-amp}} 11 transistor pada Gamba
   \draw (Q11.S) -- (3.8, 0.0);
   \draw (Q11.G) -- ++(-1.0, 0) node[term dot]{} node[left, sedra label] {$V_{\text{BIAS3}}$};
 
-  % Folding nodes X and Y & common-gate PMOS Q3, Q4
+  % Folding nodes X and Y & common-gate PMOS Q3, Q4 (Y above X to avoid double crossing)
   \draw (8.8, 5.15) node[pmos, xscale=-1] (Q3) {};
   \node[anchor=east, sedra label] at ($(Q3.center)+(-0.34,0)$) {$Q_3$};
   \draw (12.2, 5.15) node[pmos] (Q4) {$Q_4$};
   \draw (2.2, 6.05) coordinate (Xnode) to[short, *-] (8.8, 6.05) -- (Q3.S);
   \node[blue dot] at (Xnode) {};
   \node[above left=1pt and 2pt, dc label] at (Xnode) {$X$};
-  \draw (5.4, 5.65) coordinate (Ynode) to[short, *-] (7.5, 5.65) -- (7.5, 6.45) -- (12.2, 6.45) -- (Q4.S);
+  \draw (5.4, 6.45) coordinate (Ynode) to[short, *-] (12.2, 6.45) -- (Q4.S);
   \node[blue dot] at (Ynode) {};
-  \node[below left=1pt and 2pt, dc label] at (Ynode) {$Y$};
+  \node[above left=1pt and 2pt, dc label] at (Ynode) {$Y$};
   \draw (Q3.G) -- (Q4.G);
   \draw (10.5, 5.15) to[short, *-o] (10.5, 4.45) node[below, sedra label] {$V_{\text{BIAS1}}$};
 
@@ -728,8 +723,10 @@ Arsitektur \textbf{\textit{folded-cascode CMOS op-amp}} 11 transistor pada Gamba
   \draw (Q6.S) -- (Q8.D);
   \draw (Q5.G) -- (Q6.G);
   \draw (Q7.G) -- (Q8.G);
-  \draw (Q5.D) to[short, *-] (Q5.D -| Q5.G) to[short, -*] (Q5.G);
-  \draw (Q7.D) to[short, *-] (Q7.D -| Q7.G) to[short, -*] (Q7.G);
+  \coordinate (Gm56) at ($(Q5.G)!0.3!(Q6.G)$);
+  \coordinate (Gm78) at ($(Q7.G)!0.3!(Q8.G)$);
+  \draw (Q5.D) to[short, *-] (Q5.D -| Gm56) to[short, -*] (Gm56);
+  \draw (Q7.D) to[short, *-] (Q7.D -| Gm78) to[short, -*] (Gm78);
   \draw (Q7.S) -- (8.8, 0.0);
   \draw (Q8.S) -- (12.2, 0.0);
 
@@ -740,60 +737,73 @@ Arsitektur \textbf{\textit{folded-cascode CMOS op-amp}} 11 transistor pada Gamba
 }
 }\par\vspace{6pt}
 \subcaptionbox{Peta KCL distribusi arus DC tenang pada simpul lipatan $X$ dan $Y$.\label{fig:folded_dc_kcl}}[0.96\linewidth]{%
-\scalebox{0.78}{%
+\scalebox{0.76}{%
 \begin{circuitikz}
-  \draw (0.4, 6.2) -- (12.4, 6.2);
-  \node[above=2pt, sedra label] at (6.4, 6.2) {$+V_{DD}$};
+  \draw (0.4, 7.6) -- (12.4, 7.6);
+  \node[above=2pt, sedra label] at (6.4, 7.6) {$+V_{DD}$};
   \draw (0.4, 0.0) -- (12.4, 0.0);
   \node[below=2pt, sedra label] at (6.4, 0.0) {$-V_{SS}$};
 
-  % Q9, Q10
-  \draw (2.6, 5.25) node[pmos, xscale=-1] (Q9) {};
+  % Q9, Q10 with connected gates
+  \draw (2.6, 6.6) node[pmos, xscale=-1] (Q9) {};
   \node[anchor=east, sedra label] at ($(Q9.center)+(-0.34,0)$) {$Q_9$};
-  \draw (10.2, 5.25) node[pmos] (Q10) {$Q_{10}$};
-  \draw (Q9.S) -- (2.6, 6.2); \draw (Q10.S) -- (10.2, 6.2);
+  \draw (10.2, 6.6) node[pmos] (Q10) {$Q_{10}$};
+  \draw (Q9.S) -- (2.6, 7.6); \draw (Q10.S) -- (10.2, 7.6);
+  \draw (Q9.G) -- (Q10.G);
+  \draw (6.4, 6.6) to[short, *-o] (6.4, 7.05) node[below=1pt, font=\scriptsize, text=SedraSlate]{$V_{BP}$};
 
   % Folding nodes X and Y
-  \fill[SedraBlue] (2.6, 4.05) circle (2.2pt) node[above left=2pt, dc label] {$X$};
-  \fill[SedraBlue] (10.2, 4.05) circle (2.2pt) node[above right=2pt, dc label] {$Y$};
-  \draw (Q9.D) -- (2.6, 4.05); \draw (Q10.D) -- (10.2, 4.05);
+  \fill[SedraBlue] (2.6, 5.4) circle (2.2pt) node[above left=2pt, dc label] {$X$};
+  \fill[SedraBlue] (10.2, 5.4) circle (2.2pt) node[above right=2pt, dc label] {$Y$};
+  \draw (Q9.D) -- (2.6, 5.4); \draw (Q10.D) -- (10.2, 5.4);
 
-  % Diff pair Q1, Q2, Q11 in center
-  \draw (4.9, 2.55) node[nmos] (Q1) {$Q_1$};
-  \draw (7.9, 2.55) node[nmos, xscale=-1] (Q2) {};
+  % Diff pair Q1, Q2, Q11 in center with connected gates
+  \draw (4.9, 3.2) node[nmos] (Q1) {$Q_1$};
+  \draw (7.9, 3.2) node[nmos, xscale=-1] (Q2) {};
   \node[anchor=east, sedra label] at ($(Q2.center)+(-0.34,0)$) {$Q_2$};
-  \draw (6.4, 0.95) node[nmos] (Q11) {$Q_{11}$};
-  \draw (Q1.S) |- (6.4, 1.8) -| (Q2.S);
-  \draw (6.4, 1.8) -- (Q11.D);
+  \draw (Q1.G) -- ++(-0.5, 0) node[term dot]{} node[left, dc label]{$V_{CM}$};
+  \draw (Q2.G) -- ++( 0.5, 0) node[term dot]{} node[right, dc label]{$V_{CM}$};
+  \draw (6.4, 1.2) node[nmos] (Q11) {$Q_{11}$};
+  \draw (Q11.G) -- ++(-0.5, 0) node[term dot]{} node[left, font=\scriptsize, text=SedraSlate]{$V_{BN}$};
+  \draw (Q1.S) |- (6.4, 2.2) node[node dot]{} -| (Q2.S);
+  \draw (6.4, 2.2) -- (Q11.D);
   \draw (Q11.S) -- (6.4, 0.0);
-  \draw (Q1.D) -- (4.9, 4.05) -- (2.6, 4.05);
-  \draw (Q2.D) -- (7.9, 4.05) -- (10.2, 4.05);
+  \draw (Q1.D) -- (4.9, 5.4) -- (2.6, 5.4);
+  \draw (Q2.D) -- (7.9, 5.4) -- (10.2, 5.4);
 
-  % Outer cascode columns Q3..Q8
-  \draw (2.6, 3.05) node[pmos, xscale=-1] (Q3) {};
+  % Outer cascode columns Q3..Q8 with >=1.6 cm vertical pitch and all gates connected
+  \draw (2.6, 4.25) node[pmos, xscale=-1] (Q3) {};
   \node[anchor=east, sedra label] at ($(Q3.center)+(-0.34,0)$) {$Q_3$};
-  \draw (10.2, 3.05) node[pmos] (Q4) {$Q_4$};
-  \draw (2.6, 4.05) -- (Q3.S); \draw (10.2, 4.05) -- (Q4.S);
+  \draw (10.2, 4.25) node[pmos] (Q4) {$Q_4$};
+  \draw (2.6, 5.4) -- (Q3.S); \draw (10.2, 5.4) -- (Q4.S);
+  \draw (Q3.G) -- (Q4.G);
+  \draw (6.4, 4.25) to[short, *-o] (6.4, 4.65) node[above=1pt, font=\scriptsize, text=SedraSlate]{$V_{\text{BIAS1}}$};
 
-  \draw (2.6, 1.85) node[nmos, xscale=-1] (Q5) {};
+  \draw (2.6, 2.55) node[nmos, xscale=-1] (Q5) {};
   \node[anchor=east, sedra label] at ($(Q5.center)+(-0.34,0)$) {$Q_5$};
-  \draw (10.2, 1.85) node[nmos] (Q6) {$Q_6$};
-  \draw (2.6, 0.75) node[nmos, xscale=-1] (Q7) {};
+  \draw (10.2, 2.55) node[nmos] (Q6) {$Q_6$};
+  \draw (2.6, 0.95) node[nmos, xscale=-1] (Q7) {};
   \node[anchor=east, sedra label] at ($(Q7.center)+(-0.34,0)$) {$Q_7$};
-  \draw (10.2, 0.75) node[nmos] (Q8) {$Q_8$};
+  \draw (10.2, 0.95) node[nmos] (Q8) {$Q_8$};
   \draw (Q3.D) -- (Q5.D); \draw (Q4.D) -- (Q6.D);
   \draw (Q5.S) -- (Q7.D); \draw (Q6.S) -- (Q8.D);
+  \draw (Q5.G) -- (Q6.G);
+  \draw (Q7.G) -- (Q8.G);
+  \coordinate (Gm56d) at ($(Q5.G)!0.22!(Q6.G)$);
+  \coordinate (Gm78d) at ($(Q7.G)!0.22!(Q8.G)$);
+  \draw (Q5.D) to[short, *-] (Q5.D -| Gm56d) to[short, -*] (Gm56d);
+  \draw (Q7.D) to[short, *-] (Q7.D -| Gm78d) to[short, -*] (Gm78d);
   \draw (Q7.S) -- (2.6, 0.0); \draw (Q8.S) -- (10.2, 0.0);
-  \draw (10.2, 2.45) to[short, *-o] (12.0, 2.45) node[right, dc label] {$v_O$};
+  \draw (10.2, 3.4) to[short, *-o] (12.0, 3.4) node[right, dc label] {$v_O$};
 
   % DC current arrows
-  \draw[dc arrow] (1.6, 5.9) -- (1.6, 5.0) node[midway, left=1pt, dc label] {$I_B$};
-  \draw[dc arrow] (11.2, 5.9) -- (11.2, 5.0) node[midway, right=1pt, dc label] {$I_B$};
-  \draw[dc arrow] (4.35, 3.75) -- (4.35, 3.05) node[midway, left=1pt, dc label] {$I/2$};
-  \draw[dc arrow] (8.45, 3.75) -- (8.45, 3.05) node[midway, right=1pt, dc label] {$I/2$};
-  \draw[dc arrow] (5.75, 1.5) -- (5.75, 0.75) node[midway, left=1pt, dc label] {$I$};
-  \draw[dc arrow] (1.55, 3.85) -- (1.55, 2.95) node[midway, left=1pt, dc label] {$I_B{-}\frac{I}{2}$};
-  \draw[dc arrow] (11.25, 3.85) -- (11.25, 2.95) node[midway, right=1pt, dc label] {$I_B{-}\frac{I}{2}$};
+  \draw[dc arrow] (1.6, 7.25) -- (1.6, 6.35) node[midway, left=1pt, dc label] {$I_B$};
+  \draw[dc arrow] (11.2, 7.25) -- (11.2, 6.35) node[midway, right=1pt, dc label] {$I_B$};
+  \draw[dc arrow] (4.35, 5.05) -- (4.35, 4.35) node[midway, left=1pt, dc label] {$I/2$};
+  \draw[dc arrow] (8.45, 5.05) -- (8.45, 4.35) node[midway, right=1pt, dc label] {$I/2$};
+  \draw[dc arrow] (5.75, 1.95) -- (5.75, 1.25) node[midway, left=1pt, dc label] {$I$};
+  \draw[dc arrow] (1.55, 5.15) -- (1.55, 4.25) node[midway, left=1pt, dc label] {$I_B{-}\frac{I}{2}$};
+  \draw[dc arrow] (11.25, 5.15) -- (11.25, 4.25) node[midway, right=1pt, dc label] {$I_B{-}\frac{I}{2}$};
 \end{circuitikz}%
 }
 }
@@ -848,12 +858,12 @@ Pada domain sinyal kecil AC, seluruh rel suplai dan tegangan bias tetap ($V_{\te
   % Left: ro10 and ro2 at x=0.2 and x=1.7, both labeled cleanly
   \draw (0.2, 4.2) node[ground, yscale=-1]{} to[R, l_=$r_{o10}$] (0.2, 2.5) coordinate (Yn);
   \draw (1.7, 4.2) node[ground, yscale=-1]{} to[R, l_=$r_{o2}$] (1.7, 2.5) -- (Yn);
-  \draw (1.7, 2.5) -- (3.6, 2.5) -- (3.6, 1.35) coordinate (X4);
+  \draw (1.7, 2.5) -- (3.6, 2.5) coordinate (Ytop);
   \node[blue dot] at (Yn) {};
   \node[below=2pt, dc label] at (Yn) {$Y$};
 
   % T-model for Q4 (PMOS CG: 1/gm4 between Y-wire and AC gnd, controlled source down to vo)
-  \draw (3.6, 1.35) to[R, l_=$1/g_{m4}$] (3.6, 2.5);
+  \draw (3.6, 1.35) coordinate (X4) to[R, l_=$1/g_{m4}$] (Ytop);
   \draw[ac arrow] (3.2, 1.55) -- (3.2, 2.3) node[midway, left=1pt, dc label]{$i_{d4}$};
   \draw (X4) -- (4.7, 1.35) node[ground]{};
   \node[right=1pt, sedra label] at (4.7, 1.35) {\textit{AC gnd}};
@@ -870,24 +880,24 @@ Pada domain sinyal kecil AC, seluruh rel suplai dan tegangan bias tetap ($V_{\te
 \subcaptionbox{Sumber uji $(v_x, i_x)$ di keluaran $v_O$ untuk $R_{o4} \pLl R_{o6}$.\label{fig:folded_ss_ro}}[0.48\linewidth]{%
 \begin{circuitikz}[scale=0.84, transform shape]
   % Test source vx, ix on left
-  \draw (0.2, -0.6) node[ground]{} to[V, l=$\dc{v_x}$, invert] (0.2, 1.8) -- (2.1, 1.8) coordinate (O);
+  \draw (0.2, -0.6) node[ground]{} to[V, l=$\dc{v_x}$, invert] (0.2, 1.8) -- (2.7, 1.8) coordinate (O);
   \fill[SedraBlue] (O) circle (1.6pt) node[below left=2pt, dc label] {$v_O$};
   \draw[dc arrow] (0.6, 2.2) -- (1.7, 2.2) node[midway, above, dc label] {$i_x$};
 
-  % Upper branch Q4 degenerated by ro10 || ro2
-  \draw (O) -- (2.1, 3.0) -- (2.7, 3.0);
-  \draw (2.7, 3.0) node[pmos] (Q4u) {$Q_4$};
+  % Upper branch Q4 degenerated by ro10 || ro2 (anchor=D, orthogonal Manhattan routing)
+  \draw (O) -- (2.7, 2.45) node[pmos, anchor=D] (Q4u) {};
+  \node[right=3pt, sedra label] at (Q4u.center) {$Q_4$};
   \draw (Q4u.G) -- ++(-0.75, 0) node[ground]{};
-  \draw (Q4u.S) -- (3.4, 4.0) -- (4.8, 4.0);
-  \draw (3.4, 4.0) to[R, l=$r_{o10}$, *-] (3.4, 5.25) node[ground, yscale=-1]{};
-  \draw (4.8, 4.0) to[R, l_=$r_{o2}$] (4.8, 5.25) node[ground, yscale=-1]{};
+  \draw (Q4u.S) -- (2.7, 4.0) -- (4.4, 4.0);
+  \draw (2.7, 4.0) to[R, l=$r_{o10}$, *-] (2.7, 5.25) node[ground, yscale=-1]{};
+  \draw (4.4, 4.0) to[R, l_=$r_{o2}$] (4.4, 5.25) node[ground, yscale=-1]{};
   \node[dc label] at (1.55, 3.7) {$R_{o4}$};
 
-  % Lower branch Q6 degenerated by ro8 alone
-  \draw (O) -- (2.1, 0.5) -- (2.7, 0.5);
-  \draw (2.7, 0.5) node[nmos] (Q6u) {$Q_6$};
+  % Lower branch Q6 degenerated by ro8 alone (anchor=D)
+  \draw (O) to[short, *-] (2.7, 1.15) node[nmos, anchor=D] (Q6u) {};
+  \node[right=3pt, sedra label] at (Q6u.center) {$Q_6$};
   \draw (Q6u.G) -- ++(-0.75, 0) node[ground]{};
-  \draw (Q6u.S) to[R, l=$r_{o8}$] (2.7, -1.25) node[ground]{};
+  \draw (Q6u.S) to[R, l=$r_{o8}$] (2.7, -1.35) node[ground]{};
   \node[dc label] at (1.55, -0.2) {$R_{o6}$};
 \end{circuitikz}%
 }
@@ -976,7 +986,7 @@ f_P &= \frac{1}{2\pi(9{,}615\text{ M}\Omega)(9{,}0\text{ pF})} = 1{,}84\text{ kH
 
 \begin{sedraexercise}{5.3}
 Rancang sebuah \textit{folded-cascode CMOS op-amp} dengan kondisi desain $I_B = I$, tegangan Early seragam $|V_A| = 12\text{ V}$, tegangan \textit{overdrive} seragam $|V_{OV}|$, dan panjang kanal $L = 1{,}0\,\mu\text{m}$ untuk memenuhi penguatan DC $A_v = 80\text{ dB}$ ($10.000\text{ V/V}$) dan $f_t = 20\text{ MHz}$ pada beban $C_L = 10\text{ pF}$. Jika $k_n' = 400\,\mu\text{A/V}^2$ dan $k_p' = 160\,\mu\text{A/V}^2$, tentukan $|V_{OV}|$, $g_{m1}$, arus $I = I_B$, \textit{slew rate} $\text{SR}$, serta lebar kanal $W$ seluruh 11 transistor ($Q_1$ sampai $Q_{11}$).
-\sedraanswer{$|V_{OV}| = 0{,}120\text{ V}$, $g_{m1} = 1{,}257\text{ mA/V}$, $I = I_B = 150{,}80\,\mu\text{A}$, $\text{SR} = 15{,}08\text{ V}/\mu\text{s}$; $W_{1,2,5..8} = 26{,}18\,\mu\text{m}$, $W_{11} = 52{,}36\,\mu\text{m}$, $W_{3,4} = 65{,}45\,\mu\text{m}$, dan $W_{9,10} = 130{,}90\,\mu\text{m}$.}
+\sedraanswer{Pada kondisi khusus $I_B = I$, Persamaan~\eqref{eq:m5_folded_ib_eq_i} memberi $A_v = (V_A/V_{OV})^2 = 10.000 \implies |V_{OV}| = 12/100 = 0{,}120\text{ V}$. Dari kompensasi beban $C_L$ Persamaan~\eqref{eq:m5_folded_freq}, diperoleh $g_{m1} = 2\pi f_t C_L = 1{,}257\text{ mA/V}$, sehingga $I = I_B = g_{m1}|V_{OV}| = 150{,}80\,\mu\text{A}$ dan Persamaan~\eqref{eq:m5_folded_sr} memberi $\text{SR} = I/C_L = 15{,}08\text{ V}/\mu\text{s}$. Dengan $I_D = I/2 = 75{,}4\,\mu\text{A}$ pada $Q_{1,2,5..8}$, $I_{11} = 150{,}8\,\mu\text{A}$, dan $I_{9,10} = 150{,}8\,\mu\text{A}$ pada $L = 1{,}0\,\mu\text{m}$, relasi kuadratik $W = 2I_D L / (k' V_{OV}^2)$ menghasilkan $W_{1,2,5..8} = 26{,}18\,\mu\text{m}$, $W_{11} = 52{,}36\,\mu\text{m}$, $W_{3,4} = 65{,}45\,\mu\text{m}$, dan $W_{9,10} = 130{,}90\,\mu\text{m}$.}
 \end{sedraexercise}
 
 % ==============================================================================
@@ -1027,7 +1037,7 @@ Sebagai pembanding lintas teknologi terhadap kedua topologi CMOS modern, penguat
   \draw (1.5, 2.0) node[npn] (Q18) {};
   \node[right=3pt, sedra label] at (Q18.center) {$Q_{18}$};
   \draw (TopB) -- (Q18.C);
-  \draw (TopB) -- (0.3, 3.6) to[R, l_=$R_{B1}$] (0.3, 2.0) -- (Q18.B);
+  \draw (TopB) -- (0.3, 3.6) to[R, l_=$R_{B1}$] (0.3, 2.0) node[node dot]{} -- (Q18.B);
   \draw (Q18.B) -- (0.3, 2.0) to[R, l_=$R_{B2}$] (0.3, 0.4) -- (1.5, 0.4) coordinate (BotB);
   \draw (Q18.E) -- (BotB);
 
@@ -1037,14 +1047,14 @@ Sebagai pembanding lintas teknologi terhadap kedua topologi CMOS modern, penguat
   \draw (Q17.E) -- (1.5, -1.2);
   \draw (Q17.B) -- ++(-0.55, 0) node[term dot]{} node[left, dc label]{$v_2$};
 
-  % Complementary push-pull pair Q14 (NPN) and Q20 (PNP)
-  \draw (4.6, 3.55) node[npn, anchor=B] (Q14) {};
+  % Complementary push-pull pair Q14 (NPN) and Q20 (PNP) centered at x=4.6
+  \draw (4.6, 3.55) node[npn] (Q14) {};
   \node[right=4pt, sedra label] at (Q14.center) {$Q_{14}$};
-  \draw (4.6, 0.45) node[pnp, anchor=B] (Q20) {};
-  \node[right=4pt, sedra label] at (Q20.center) {$Q_{20}$};
+  \draw (4.6, 0.45) node[pnp] (Q20) {};
+  \node[below right=2pt and 4pt, sedra label] at (Q20.center) {$Q_{20}$};
 
-  \draw (TopB) node[node dot]{} -- (Q14.B);
-  \draw (BotB) node[node dot]{} -- (Q20.B);
+  \draw (TopB) node[node dot]{} |- (Q14.B);
+  \draw (BotB) node[node dot]{} |- (Q20.B);
   \draw (Q14.C) -- (4.6, 5.2);
   \draw (Q20.C) -- (4.6, -1.2);
   \draw (Q14.E) -- (4.6, 2.0) coordinate (OutAB) -- (Q20.E);
@@ -1095,7 +1105,7 @@ Secara analitis, substitusi $I = 4 G_{m1} V_T$ ke rumus SR menunjukkan bahwa pad
 
 \begin{sedraexercise}{5.4}
 Pada rangkaian pengali $V_{BE}$ tahap keluaran Kelas AB Gambar~\ref{fig:ua741_arch}(b), diinginkan tegangan bias antarbasis $V_{BB} = 1{,}26\text{ V}$ saat transistor $Q_{18}$ memiliki $V_{BE18} = 0{,}63\text{ V}$ (abaikan arus basis $Q_{18}$). Tentukan rasio resistor $R_{B1}/R_{B2}$ yang diperlukan. Selain itu, hitung \textit{slew rate} baru pada Contoh~5.4 apabila $C_C$ diperkecil menjadi $15\text{ pF}$ dengan arus ekor tetap $I = 19\,\mu\text{A}$.
-\sedraanswer{$R_{B1}/R_{B2} = 1{,}0$ (resistor identik) dan $\text{SR}_{\text{baru}} = 1{,}27\text{ V}/\mu\text{s}$ dengan $f_t = 2{,}02\text{ MHz}$.}
+\sedraanswer{Dari persamaan pengali $V_{BE}$ pada Persamaan~\eqref{eq:m5_vbe_mult}, $V_{BB} = V_{BE18}(1 + R_{B1}/R_{B2}) = 1{,}26\text{ V}$ dengan $V_{BE18} = 0{,}63\text{ V}$ menuntut $R_{B1}/R_{B2} = (1{,}26/0{,}63) - 1 = 1{,}0$ (resistor identik). Ketika $C_C$ diperkecil separuhnya menjadi $15\text{ pF}$, Persamaan~\eqref{eq:m5_sr_basic} dan~\eqref{eq:m5_wt} menggandakan laju perubahan tegangan serta frekuensi penguatan satuan menjadi $\text{SR}_{\text{baru}} = I/C_C = 1{,}27\text{ V}/\mu\text{s}$ dan $f_t = G_{m1}/(2\pi C_C) = 2{,}02\text{ MHz}$.}
 \end{sedraexercise}
 
 % ==============================================================================

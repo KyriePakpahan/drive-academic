@@ -263,7 +263,7 @@ Kenaikan tegangan ambang sebesar $+171{,}3\text{ mV}$ ini mengurangi sisa ruang 
 
 \begin{sedraexercise}{0.1}
 Sebuah transistor PMOS memiliki parameter proses $k_p' = 80\,\mu\text{A/V}^2$, $|V_{tp}| = 0{,}50\text{ V}$, dan $V_A' = 10\text{ V}/\mu\text{m}$, dengan dimensi $W = 40\,\mu\text{m}$ dan $L = 0{,}8\,\mu\text{m}$. Terminal \textit{source} terhubung ke catu $+1{,}8\text{ V}$ dan transistor mengalirkan arus tenang $I_D = 100\,\mu\text{A}$ (mengabaikan $\lambda$ untuk titik kerja DC). Tentukan tegangan \textit{overdrive} $|V_{OV}|$, tegangan bias gerbang $V_G$, batas maksimum tegangan \textit{drain} $V_{D,\max}$ agar tetap saturasi, serta nilai $g_m$, $r_o$, dan $A_0$.
-\sedraanswer{$|V_{OV}| = 0{,}2236\text{ V}$, $V_G = 1{,}076\text{ V}$, $V_{D,\max} = 1{,}576\text{ V}$, $g_m = 0{,}8944\text{ mA/V}$, $r_o = 80{,}0\text{ k}\Omega$, dan $A_0 = 71{,}55\text{ V/V}$.}
+\sedraanswer{Dari Persamaan~\eqref{eq:mos_sat_ideal}, tegangan \textit{overdrive} PMOS diperoleh melalui $|V_{OV}| = \sqrt{2I_D/[k_p'(W/L)]} = 0{,}2236\text{ V}$, sehingga $V_G = V_S - |V_{tp}| - |V_{OV}| = 1{,}076\text{ V}$ dan batas saturasi $V_{D,\max} = V_S - |V_{OV}| = 1{,}576\text{ V}$. Parameter sinyal kecil dari Persamaan~\eqref{eq:gm_three_forms}--\eqref{eq:A0_mos} menghasilkan $g_m = 2I_D/|V_{OV}| = 0{,}8944\text{ mA/V}$, $r_o = |V_A'|L/I_D = 80{,}0\text{ k}\Omega$, dan $A_0 = g_m r_o = 71{,}55\text{ V/V}$.}
 \end{sedraexercise}
 
 \section{Linearisasi Sinyal Kecil: Model Hybrid-\texorpdfstring{$\pi$}{pi} dan Model-T}
@@ -324,41 +324,47 @@ Berdasarkan definisi $g_m, g_{mb},$ dan $r_o$, perilaku terminal sinyal kecil se
   \node[node dot] at (D1) {};
   \node[node dot] at (D2) {};
   \node[node dot] at (D3) {};
-  \draw (4.0, -0.55) node[node dot]{} -- (4.0, -1.25) node[term dot]{} node[below, sedra label]{$S$};
+  \draw (4.0, -0.55) node[node dot]{} -- (4.0, -1.35) node[term dot]{} node[below, sedra label]{$S$};
 
-  % Body terminal at bottom left with vbs reference
+  % Body terminal at bottom left with open voltage vbs to shared Source rail
   \draw (0, -1.35) node[term dot]{} node[left, sedra label]{$B$} -- (1.95, -1.35) coordinate (Bref);
-  \draw[dc arrow] (Bref) -- (1.95, -0.62) node[midway, right=1pt, dc label]{$v_{bs}$};
+  \draw (Bref) to[open, v^=$v_{bs}$] (1.95, -0.55);
+  \node[below=2pt, font=\scriptsize, text=SedraSlate] at (0.95, -1.35) {$i_b=0$};
 \end{circuitikz}%
 }\hfill
-\subcaptionbox{\textit{Model-T} ekuivalen ($1/g_m \parallel 1/g_{mb}$ ke $B$ pada \textit{AC ground}).\label{fig:mos_t_full}}[0.48\linewidth]{%
-\begin{circuitikz}[scale=0.86, transform shape]
-  % Gate input
-  \draw (0, 0.35) node[term dot]{} node[left, sedra label]{$G$} -- (1.45, 0.35) coordinate (Xleft);
-  \node[above=2pt, font=\scriptsize, text=SedraSlate] at (0.72, 0.35) {$i_g=0$};
+\subcaptionbox{\textit{Model-T} ekuivalen 4-terminal dengan cabang $G$ dan $B$ terpisah.\label{fig:mos_t_full}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  % Gate input isolated from Body
+  \draw (0, 0.35) node[term dot]{} node[left, sedra label]{$G$} -- (2.35, 0.35) coordinate (Xnode);
+  \node[above=2pt, font=\scriptsize, text=SedraSlate] at (0.9, 0.35) {$i_g=0$};
 
-  % Top Drain rail with dependent current source i and ro
-  \draw (3.25, 2.05) coordinate (Dtop) to[cI, l_=$i_s$] (3.25, 0.35) coordinate (Xnode);
-  \draw (Xleft) -- (Xnode);
+  % Left branch: gm*vgs and 1/gm
+  \draw (2.35, 2.05) coordinate (D1) to[cI, l_=$g_m v_{gs}$] (Xnode);
+  \draw (Xnode) to[R, l_=$\frac{1}{g_m}$] (2.35, -1.25) coordinate (S1);
   \node[node dot] at (Xnode) {};
-  \draw (Dtop) -- (5.3, 2.05) coordinate (Dro) to[R, l=$r_o$] (5.3, -1.25) coordinate (Sro);
-  \draw (Dtop) node[node dot]{} -- (5.95, 2.05) node[term dot]{} node[right, sedra label]{$D$};
 
-  % Parallel 1/gm and 1/gmb (when B at AC ground) or single 1/(gm+gmb)
-  \draw (Xnode) -- (2.25, 0.35) to[R, l_=$\frac{1}{g_m}$] (2.25, -1.25) coordinate (Sleft);
-  \draw (Xnode) -- (4.15, 0.35) to[R, l=$\frac{1}{g_{mb}}$] (4.15, -1.25) coordinate (Sright);
-  \draw (4.15, 0.35) -- (4.55, 0.35) node[term dot]{} node[right, dc label]{$B$};
-  \draw (Sleft) -- (Sright) -- (Sro);
-  \node[node dot] at (3.25, -1.25) {};
-  \draw (3.25, -1.25) -- (3.25, -1.75) node[term dot]{} node[below, sedra label]{$S$};
-  \draw[ac arrow] (2.95, 0.1) -- (2.95, -0.75) node[midway, right=1pt, dc label]{$i_s$};
+  % Right branch: gmb*vbs and 1/gmb with independent Body terminal B
+  \draw (D1) -- (4.25, 2.05) coordinate (D2) to[cI, l_=$g_{mb} v_{bs}$] (4.25, 0.35) coordinate (Bnode);
+  \draw (Bnode) to[R, l_=$\frac{1}{g_{mb}}$] (4.25, -1.25) coordinate (S2);
+  \draw (Bnode) node[node dot]{} -- (5.15, 0.35) node[term dot]{} node[right, dc label]{$B$};
+  \node[above=2pt, font=\scriptsize, text=SedraSlate] at (4.75, 0.35) {$i_b=0$};
+
+  % Output resistance ro and Drain/Source terminals
+  \draw (D2) -- (6.05, 2.05) coordinate (Dro) to[R, l=$r_o$] (6.05, -1.25) coordinate (Sro);
+  \draw (D2) node[node dot]{} -- (6.65, 2.05) node[term dot]{} node[right, sedra label]{$D$};
+  \node[node dot] at (D1) {};
+  \node[node dot] at (Dro) {};
+  \draw (S1) -- (S2) -- (Sro);
+  \node[node dot] at (3.3, -1.25) {};
+  \node[node dot] at (S2) {};
+  \draw (3.3, -1.25) -- (3.3, -1.75) node[term dot]{} node[below, sedra label]{$S$};
 \end{circuitikz}%
 }
-\caption{Dua model sinyal kecil MOSFET yang setara secara eksak: (a) model \textit{hybrid-$\pi$} dengan gerbang terisolasi, sumber arus terkendali $g_m v_{gs}$ dan $g_{mb}v_{bs}$, serta $r_o$; (b) \textit{model-T} yang memperlihatkan resistansi $1/g_m$ dan penyerapan efek bodi $1/g_{mb}$ ketika terminal \textit{body} ($B$) dan \textit{gate} ($G$) berada pada acuan sinyal yang sama.}
+\caption{Dua model sinyal kecil MOSFET yang setara secara eksak: (a) model \textit{hybrid-$\pi$} dengan gerbang serta bodi terisolasi, sumber arus terkendali $g_m v_{gs}$ dan $g_{mb}v_{bs}$, serta $r_o$; (b) \textit{model-T} empat-terminal dengan cabang $1/g_m$ ke simpul $G$ dan cabang $1/g_{mb}$ ke simpul $B$ yang terpisah secara elektrik sehingga $i_g = 0$ dan $i_b = 0$ tetap berlaku pada segala kondisi.}
 \label{fig:mos_pi_vs_t}
 \end{sedrafig}
 
-Pembuktian aljabar kesetaraan kedua model dilakukan dengan menguji arus di ketiga terminal pada kondisi \textit{body} diikat ke \textit{AC ground} dan mengabaikan sementara cabang $r_o$ (yang dalam kedua model tetap terhubung identik di antara $D$ dan $S$). Pada model \textit{hybrid-$\pi$} (Gambar~\ref{fig:mos_pi_vs_t}(a)), arus memasuki simpul \textit{drain} sebesar $i_d = g_m v_{gs} + g_{mb} v_{bs}$, arus \textit{gate} bernilai $i_g = 0$, dan KCL di simpul \textit{source} memaksa arus keluar dari \textit{source} sebesar $i_s = g_m v_{gs} + g_{mb} v_{bs}$. Sekarang perhatikan \textit{model-T} (Gambar~\ref{fig:mos_pi_vs_t}(b)) ketika \textit{gate} $G$ terhubung ke simpul tengah $X$ dan terminal $B$ berada pada \textit{AC ground} ($v_b = 0$, sehingga $v_x = v_g$ terukur terhadap $S$ sebesar $v_{gs}$ dan $v_{bs} = -v_s$). Arus yang mengalir ke bawah melalui cabang resistansi $1/g_m$ bernilai $v_{gs}/(1/g_m) = g_m v_{gs}$, sedangkan arus yang mengalir melalui cabang $1/g_{mb}$ ke simpul $S$ bernilai $v_{bs}/(1/g_{mb}) = g_{mb}v_{bs}$, sehingga arus total di kaki \textit{source} adalah $i_s = g_m v_{gs} + g_{mb} v_{bs}$. Karena sumber arus terkendali pada kaki \textit{drain} dipaksa menyalin arus yang sama persis ($i_d = i_s$), penerapan KCL pada simpul tengah $X$ memberikan $i_g = i_s - i_d = 0$. Ketiga arus terminal ($i_g, i_d, i_s$) identik secara matematis antara kedua model. Apabila baik \textit{gate} maupun \textit{body} berada pada \textit{AC ground}, kedua resistansi $1/g_m$ dan $1/g_{mb}$ berada tepat paralel di antara \textit{source} dan \textit{AC ground} sehingga tersederhanakan menjadi satu resistansi tunggal $1/(g_m + g_{mb})$.
+Pembuktian aljabar kesetaraan kedua model dilakukan dengan menguji arus di keempat terminal dan mengabaikan sementara cabang $r_o$ (yang dalam kedua model tetap terhubung identik di antara $D$ dan $S$). Pada model \textit{hybrid-$\pi$} (Gambar~\ref{fig:mos_pi_vs_t}(a)), arus memasuki simpul \textit{drain} sebesar $i_d = g_m v_{gs} + g_{mb} v_{bs}$, arus \textit{gate} dan \textit{body} bernilai $i_g = i_b = 0$, dan KCL di simpul \textit{source} memaksa arus keluar dari \textit{source} sebesar $i_s = g_m v_{gs} + g_{mb} v_{bs}$. Sekarang perhatikan \textit{model-T} empat-terminal pada Gambar~\ref{fig:mos_pi_vs_t}(b): karena cabang \textit{gate} dan cabang \textit{body} terpisah, arus yang mengalir ke bawah melalui resistansi $1/g_m$ bernilai $v_{gs}/(1/g_m) = g_m v_{gs}$ dan sama persis dengan sumber arus $g_m v_{gs}$ di atas simpul $G$, sehingga KCL pada simpul $G$ memaksa $i_g = 0$. Secara serupa, arus yang melewati $1/g_{mb}$ bernilai $v_{bs}/(1/g_{mb}) = g_{mb} v_{bs}$ dan sama persis dengan sumber arus $g_{mb} v_{bs}$ di atas simpul $B$, sehingga $i_b = 0$ dan arus total \textit{drain} maupun \textit{source} bernilai $i_d = i_s = g_m v_{gs} + g_{mb} v_{bs}$. Apabila baik \textit{gate} maupun \textit{body} berada pada \textit{AC ground} ($v_g = v_b = 0$), kedua resistansi $1/g_m$ dan $1/g_{mb}$ berada paralel tepat di antara \textit{source} dan \textit{AC ground} sehingga tersederhanakan menjadi satu resistansi tunggal $1/(g_m + g_{mb})$.
 
 Pemilihan di antara model \textit{hybrid-$\pi$} dan \textit{model-T} mengikuti dua aturan praktis berikut:
 \begin{itemize}
@@ -382,9 +388,8 @@ Proses menganalisis rangkaian penguat analog dari gambar skematik lengkap hingga
   \node[right=2pt, sedra label] at (Q1.center) {$Q_1$};
   \draw (Dnode) node[node dot]{} -- ++(0.85, 0) node[term dot]{} node[right, sedra label]{$v_O$};
   \draw (Q1.S) -- (0, -0.15) node[ground]{};
-  \draw (Q1.G) -- ++(-0.2, 0) to[C, l_=$C_C$] (-1.6, 0.58) coordinate (Vin);
-  \draw (Vin) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
-  \draw (-0.8, 0.58) node[node dot]{} to[R, l=$R_G$] (-0.8, -0.15) node[ground]{};
+  \draw (Q1.G) -- ++(-0.15, 0) coordinate (Gbus) to[C, l_=$C_C$] ++(-0.95, 0) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
+  \draw (Gbus) node[node dot]{} to[R, l=$R_G$] (Gbus |- 0, -0.15) node[ground]{};
 \end{circuitikz}%
 }\hfill
 \subcaptionbox{Reduksi analisis DC.\label{fig:pipe_2}}[0.225\linewidth]{%
@@ -399,9 +404,10 @@ Proses menganalisis rangkaian penguat analog dari gambar skematik lengkap hingga
   \draw[dc arrow] (0.52, 2.55) -- (0.52, 1.95) node[midway, right=1pt, dc label]{$I_D$};
   \draw (Dnode) node[node dot]{} -- ++(0.75, 0) node[right, dc label]{$V_D$};
   \draw (Q1.S) -- (0, -0.15) node[ground]{};
-  \draw (Q1.G) -- (-0.8, 0.58) to[R, l=$R_G$] (-0.8, -0.15) node[ground]{};
-  \node[left, dc label] at (-0.9, 0.58) {$V_G$};
-  \draw[dashed, color=SedraSlate] (-1.1, 0.85) -- (-1.5, 0.85) node[left, font=\scriptsize, text=SedraSlate]{$C_C$ buka};
+  \draw (Q1.G) -- ++(-0.15, 0) coordinate (Gbus) to[R, l=$R_G$] (Gbus |- 0, -0.15) node[ground]{};
+  \draw (Gbus) node[node dot]{} -- ++(-0.35, 0) node[term dot]{};
+  \node[above=2pt, dc label] at (Gbus) {$V_G$};
+  \draw[dashed, color=SedraSlate] (Gbus) ++(-0.48, 0) -- ++(-0.42, 0) node[left, font=\scriptsize, text=SedraSlate]{$C_C$ buka};
 \end{circuitikz}%
 }\hfill
 \subcaptionbox{Reduksi \textit{AC ground}.\label{fig:pipe_3}}[0.215\linewidth]{%
@@ -412,8 +418,8 @@ Proses menganalisis rangkaian penguat analog dari gambar skematik lengkap hingga
   \node[right=2pt, sedra label] at (Q1.center) {$Q_1$};
   \draw (Dnode) node[node dot]{} -- ++(0.85, 0) node[term dot]{} node[right, sedra label]{$v_o$};
   \draw (Q1.S) -- (0, -0.15) node[ground]{};
-  \draw (Q1.G) -- (-1.2, 0.58) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
-  \draw (-0.7, 0.58) node[node dot]{} to[R, l=$R_G$] (-0.7, -0.15) node[ground]{};
+  \draw (Q1.G) -- ++(-0.15, 0) coordinate (Gbus) -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
+  \draw (Gbus) node[node dot]{} to[R, l=$R_G$] (Gbus |- 0, -0.15) node[ground]{};
 \end{circuitikz}%
 }\hfill
 \subcaptionbox{Model \textit{hybrid-$\pi$} \& KCL.\label{fig:pipe_4}}[0.30\linewidth]{%
@@ -473,6 +479,8 @@ Gambar~\ref{fig:test_source_ro} memperlihatkan penerapan metode sumber uji Th\'e
 \begin{circuitikz}[scale=0.80, transform shape]
   \draw (0, 1.75) node[ground]{} -- (0.7, 1.75) node[above=2pt, sedra label]{$G$} node[term dot]{};
   \draw (0.7, 1.75) to[open, v_=$v_{gs}$] (0.7, 0.05) coordinate (Sref);
+  \draw (3.95, 1.75) node[ground]{} -- (3.95, 1.15) node[right=2pt, sedra label]{$B$} node[term dot]{};
+  \draw (3.95, 1.15) to[open, v_=$v_{bs}$] (3.95, 0.05);
   \draw[dashed, color=SedraSlate] (Sref) -- (2.7, 0.05);
 
   % Controlled source + ro from D down to S (2.4cm separation between cI sources)
@@ -496,7 +504,7 @@ Gambar~\ref{fig:test_source_ro} memperlihatkan penerapan metode sumber uji Th\'e
   \node[below=2pt, dc label] at (1.5, 0.05) {$v_s = i_x R_S$};
 \end{circuitikz}%
 }
-\caption{Penentuan resistansi keluaran $R_o$ pada terminal \textit{drain} dengan sumber uji $(v_x, i_x)$ dan $v_g = 0$: (a) kasus tanpa degenerasi menghasilkan $R_o = r_o$; (b) degenerasi resistor $R_S$ di terminal \textit{source} menaikkan potensial $v_s = i_x R_S$, menghasilkan $v_{gs} = v_{bs} = -i_x R_S$ yang melawan arus uji dan melipatgandakan $R_o$.}
+\caption{Penentuan resistansi keluaran $R_o$ pada terminal \textit{drain} dengan sumber uji $(v_x, i_x)$ dan $v_g = v_b = 0$: (a) kasus tanpa degenerasi menghasilkan $R_o = r_o$; (b) degenerasi resistor $R_S$ di terminal \textit{source} menaikkan potensial $v_s = i_x R_S$, menghasilkan $v_{gs} = v_{bs} = -i_x R_S$ yang melawan arus uji dan melipatgandakan $R_o$.}
 \label{fig:test_source_ro}
 \end{sedrafig}
 
@@ -534,7 +542,9 @@ Penurunan serupa menggunakan metode sumber uji dan \textit{model-T} (atau \texti
   \draw (0, 3.2) node[ground, yscale=-1]{} to[R, l_=$R_D$] (0, 1.95) coordinate (D);
   \draw (D) node[node dot]{} -- (0.85, 1.95) node[term dot]{} node[right, sedra label]{$v_o$};
   \draw (D) -- (0, 1.65) node[nmos, anchor=D] (Q) {};
-  \node[right=2pt, sedra label] at (Q.center) {$Q_1$};
+  \node[above right=1pt and 2pt, sedra label] at (Q.center) {$Q_1$};
+  \draw (Q.B) -- ++(0.65, 0) node[ground]{};
+  \node[below right=0pt and 2pt, font=\scriptsize, text=SedraBlue] at (Q.B) {$B$};
   \draw (Q.G) -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
   \draw (Q.S) to[R, l_=$R_S$] (0, -1.25) node[ground]{};
 \end{circuitikz}%
@@ -544,7 +554,9 @@ Penurunan serupa menggunakan metode sumber uji dan \textit{model-T} (atau \texti
   \draw (0, 3.2) node[ground, yscale=-1]{} to[R, l_=$R_D$] (0, 1.95) coordinate (D);
   \draw (D) node[node dot]{} -- (0.85, 1.95) node[term dot]{} node[right, sedra label]{$v_o$};
   \draw (D) -- (0, 1.65) node[nmos, anchor=D] (Q) {};
-  \node[right=2pt, sedra label] at (Q.center) {$Q_1$};
+  \node[above right=1pt and 2pt, sedra label] at (Q.center) {$Q_1$};
+  \draw (Q.B) -- ++(0.65, 0) node[ground]{};
+  \node[below right=0pt and 2pt, font=\scriptsize, text=SedraBlue] at (Q.B) {$B$};
   \draw (Q.G) -- ++(-0.55, 0) node[ground]{};
   \draw (Q.S) -- (0, -0.15) coordinate (Snode) to[R, l=$R_S$] (0, -1.35) node[ground]{};
   \draw (Snode) node[node dot]{} -- ++(-0.95, 0) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
@@ -554,14 +566,16 @@ Penurunan serupa menggunakan metode sumber uji dan \textit{model-T} (atau \texti
 \subcaptionbox{\textit{Source Follower} (CD).\label{fig:amp_cd}}[0.33\linewidth]{%
 \begin{circuitikz}[scale=0.82, transform shape]
   \draw (0, 3.0) node[ground, yscale=-1]{} -- (0, 2.15) node[nmos, anchor=D] (Q) {};
-  \node[right=2pt, sedra label] at (Q.center) {$Q_1$};
+  \node[above right=1pt and 2pt, sedra label] at (Q.center) {$Q_1$};
+  \draw (Q.B) -- ++(0.65, 0) node[ground]{};
+  \node[below right=0pt and 2pt, font=\scriptsize, text=SedraBlue] at (Q.B) {$B$};
   \draw (Q.G) -- ++(-0.65, 0) node[term dot]{} node[left, sedra label]{$v_{\text{in}}$};
   \draw (Q.S) -- (0, 0.2) coordinate (Snode) to[R, l_=$R_L$] (0, -1.15) node[ground]{};
   \draw (Snode) node[node dot]{} -- (0.85, 0.2) node[term dot]{} node[right, sedra label]{$v_o$};
   \draw[dc arrow] (0.95, -0.35) -- (0.3, -0.35) node[midway, below=2pt, dc label]{$R_{\text{out}}$};
 \end{circuitikz}%
 }
-\caption{Rangkaian ekuivalen AC tiga konfigurasi penguat satu-transistor MOSFET: (a) \textit{common-source} (CS) dengan degenerasi $R_S$; (b) \textit{common-gate} (CG) berimpedansi masukan rendah; (c) \textit{common-drain} atau \textit{source follower} (CD) sebagai penyangga tegangan berimpedansi keluaran rendah.}
+\caption{Rangkaian ekuivalen AC tiga konfigurasi penguat satu-transistor MOSFET dengan terminal \textit{body} ($B$) terikat ke \textit{AC ground}: (a) \textit{common-source} (CS) dengan degenerasi $R_S$; (b) \textit{common-gate} (CG) berimpedansi masukan rendah; (c) \textit{common-drain} atau \textit{source follower} (CD) sebagai penyangga tegangan berimpedansi keluaran rendah.}
 \label{fig:single_mos_amps}
 \end{sedrafig}
 
@@ -637,7 +651,7 @@ Sebagai verifikasi, rumus pendekatan tanpa $r_o$ dan tanpa efek bodi hanya membe
 
 \begin{sedraexercise}{0.2}
 Sebuah transistor NMOS berparameter $g_m = 2{,}0\text{ mA/V}$, $\chi = g_{mb}/g_m = 0{,}25$, dan $r_o = 50\text{ k}\Omega$ (\textit{body} terhubung ke \textit{AC ground}) digunakan dalam dua rangkaian terpisah: (a) sebagai \textit{source follower} (CD) dengan beban $R_L = 5{,}0\text{ k}\Omega$; dan (b) sebagai penguat \textit{common-gate} (CG) yang diberi beban aktif PMOS dengan resistansi keluaran $R_D = r_{op} = 50\text{ k}\Omega$. Hitung $A_v$ dan $R_{\text{out}}$ untuk konfigurasi (a), serta $R_{\text{in},\text{CG}}$ eksak untuk konfigurasi (b) dibandingkan dengan pendekatan $1/g_m$.
-\sedraanswer{(a) $A_{v,\text{CD}} = 0{,}7353\text{ V/V}$ dan $R_{\text{out},\text{CD}} = 396{,}8\,\Omega$; (b) $R_{\text{in},\text{CG}} = 793{,}7\,\Omega$, jauh lebih besar daripada nilai pendekatan $1/g_m = 500\,\Omega$.}
+\sedraanswer{(a) Karena terminal \textit{body} berada di \textit{AC ground}, berlaku $g_{mb} = \chi g_m = 0{,}50\text{ mA/V}$. Dari Persamaan~\eqref{eq:av_cd_exact} pada konfigurasi \textit{source follower}, $A_{v,\text{CD}} = g_m / (g_m + g_{mb} + 1/r_o + 1/R_L) = 0{,}7353\text{ V/V}$ dan $R_{\text{out},\text{CD}} = 1/(g_m + g_{mb} + 1/r_o) = 396{,}8\,\Omega$. (b) Untuk konfigurasi \textit{common-gate} dengan beban aktif $R_D = r_{op}$, substitusi ke Persamaan~\eqref{eq:rin_cg_exact} menghasilkan $R_{\text{in},\text{CG}} = (r_o + R_D)/[1 + (g_m + g_{mb})r_o] = 793{,}7\,\Omega$, jauh lebih besar daripada nilai pendekatan $1/g_m = 500\,\Omega$.}
 \end{sedraexercise}
 
 \section{Fondasi BJT dan Perbandingan Langsung dengan MOSFET}
@@ -923,7 +937,7 @@ Perhatikan bahwa arus induktor $I_L = 6{,}00\text{ A}$ bernilai tiga kali lipat 
 
 \begin{sedraexercise}{0.3}
 Suatu sistem beban $V_o = 5{,}0\text{ V}$ dan $I_o = 2{,}0\text{ A}$ dicatu dari sumber DC $V_s = 15{,}0\text{ V}$. Hitunglah rugi daya panas dan efisiensi apabila digunakan regulator linear, lalu bandingkan dengan efisiensi teoritis serta arus rata-rata sumber $I_s$ apabila digunakan konverter \textit{buck} ideal pada \textit{duty ratio} $D = 1/3$.
-\sedraanswer{Regulator linear: $P_{\text{rugi}} = 20{,}0\text{ W}$ dan $\eta_{\text{linear}} = 33{,}33\%$; konverter \textit{buck} ideal: $\eta = 100\%$ dan $I_s = D I_o = 0{,}667\text{ A}$.}
+\sedraanswer{Pada regulator linear (Persamaan~\eqref{eq:eta_linear}), seluruh arus beban $I_o$ melewati transistor seri sehingga $P_{\text{rugi}} = (V_s - V_o)I_o = 20{,}0\text{ W}$ dan $\eta_{\text{linear}} = V_o/V_s = 33{,}33\%$. Pada konverter \textit{buck} ideal, kekekalan daya Persamaan~\eqref{eq:power_cons} ($V_s I_s = V_o I_o$) dengan $V_o = D V_s$ menghasilkan $\eta = 100\%$ dan arus sumber rata-rata $I_s = D I_o = 0{,}667\text{ A}$.}
 \end{sedraexercise}
 
 \end{document}
