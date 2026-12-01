@@ -88,7 +88,7 @@ Konsekuensi langsung dari kopling langsung DC adalah keterikatan potensial tenan
 
   % Stage N
   \draw (12.25, 1.7) coordinate (VinN) -- (13.1, 1.7) to[R, l_=$R_{iN}$] (13.1, 0) node[ground]{};
-  \node[above=2pt, dc label] at (12.55, 1.7) {$v_{iN}$};
+  \node[above=2pt, dc label] at (12.15, 1.7) {$v_{iN}$};
   \draw (15.1, 0) node[ground]{} to[cV, l=$A_{voN} v_{iN}$, invert] (15.1, 1.7) to[R, l=$R_{oN}$] (16.95, 1.7) coordinate (Vo);
   \draw[dashed, color=SedraSlate] (12.45, -0.45) rectangle (16.6, 2.25);
   \node[below=2pt, font=\footnotesize\sffamily\bfseries, text=SedraDarkBlue] at (14.52, -0.45) {Tahap $N$};
@@ -136,18 +136,15 @@ Pada rangkaian MOSFET diskrit, terminal badan atau substrat ($B$) umumnya dihubu
   \draw (-2.3, 3.2) -- (1.85, 3.2);
   \node[above=2pt, sedra label] at (-0.25, 3.2) {$+V_{DD}$};
 
-  % Q1 NMOS with explicit Body B tied orthogonally to -VSS while keeping source arrow
-  \draw (0.9, 3.2) -- (0.9, 2.7) node[nmos, anchor=D] (Q1) {};
-  \node[above right=1pt and 2pt, sedra label] at (Q1.center) {$Q_1$};
+  % Q1 NMOS 4-terminal (nfet) dengan substrat B terikat ke rel lokal -VSS
+  \draw (0.9, 3.2) -- (0.9, 2.7) node[nfet, anchor=D] (Q1) {};
+  \node[left=3pt, sedra label] at ($(Q1.D)+(0,-0.1)$) {$Q_1$};
   \draw (Q1.G) -- ++(-0.7, 0) node[term dot]{} node[left, sedra label]{$v_I$};
+  \bodyto{Q1}{$-V_{SS}$}
 
   % Output node S
   \draw (Q1.S) -- (0.9, 0.7) coordinate (Snode);
-  \draw (Snode) node[node dot]{} -- ++(0.95, 0) node[term dot]{} node[right, sedra label]{$v_O$};
-
-  % Bulk tie to -VSS cleanly routed orthogonally to right then down
-  \draw (Q1.B) -- ++(0.65, 0) coordinate (Btie) |- (0.9, -1.65) node[node dot]{};
-  \node[above right=1pt and 5pt, dc label] at (Q1.B) {$B$};
+  \draw (Snode) node[node dot]{} -- ++(1.15, 0) node[term dot]{} node[right, sedra label]{$v_O$};
 
   % Current mirror Q2-Q3 at bottom
   \draw (-1.45, 3.2) to[isource, l_=$I_{\text{REF}}$] (-1.45, 1.2) coordinate (D2top);
@@ -167,8 +164,8 @@ Pada rangkaian MOSFET diskrit, terminal badan atau substrat ($B$) umumnya dihubu
   \node[below=2pt, sedra label] at (-0.25, -1.65) {$-V_{SS}$};
 
   % DC current annotation
-  \draw[dc arrow] (0.55, 3.10) -- (0.55, 2.55) node[midway, left=1pt, dc label]{$I$};
-  \node[above left=2pt and 4pt, dc label, fill=white, inner sep=1pt] at (Snode) {$V_O = V_I - V_{GS1}$};
+  \draw[dc arrow] (1.25, 3.10) -- (1.25, 2.55) node[midway, right=1pt, dc label]{$I$};
+  \node[below right=2pt and 1pt, dc label] at (Snode) {$V_O = V_I - V_{GS1}$};
 \end{circuitikz}%
 }\hfill
 \subcaptionbox{Rangkaian sinyal kecil \textit{model-T} lengkap beserta sumber dependen $g_{mb1}v_{bs1}$.\label{fig:ic_sf_modelt_raw}}[0.52\linewidth]{%
@@ -187,13 +184,13 @@ Pada rangkaian MOSFET diskrit, terminal badan atau substrat ($B$) umumnya dihubu
   \draw (Xnode) to[R, l_=$1/g_{m1}$] (2.5, -0.8) coordinate (Snode);
 
   % Parallel branches at Snode: gmb*vbs, ro1, ro3 (generous horizontal gap)
-  \draw (Dtop) -- (4.5, 2.45) to[cI, l_=$g_{mb1}v_{bs1}$] (4.5, -0.8) -- (Snode);
-  \draw (4.5, 2.45) -- (6.2, 2.45) to[R, l=$r_{o1}$] (6.2, -0.8) -- (4.5, -0.8);
-  \draw (Snode) -- (7.45, -0.8) to[R, l=$r_{o3}$] (7.45, -2.1) node[ground]{};
+  \draw (Dtop) -- (4.85, 2.45) to[cI, l_=$g_{mb1}v_{bs1}$] (4.85, -0.8) -- (Snode);
+  \draw (4.85, 2.45) -- (6.5, 2.45) to[R, l=$r_{o1}$] (6.5, -0.8) -- (4.85, -0.8);
+  \draw (Snode) -- (7.75, -0.8) to[R, l=$r_{o3}$] (7.75, -2.1) node[ground]{};
   \node[node dot] at (Snode) {};
-  \node[node dot] at (4.5, -0.8) {};
-  \node[node dot] at (6.2, -0.8) {};
-  \draw (7.45, -0.8) node[node dot]{} -- ++(0.6, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+  \node[node dot] at (4.85, -0.8) {};
+  \node[node dot] at (6.5, -0.8) {};
+  \draw (7.75, -0.8) node[node dot]{} -- ++(0.6, 0) node[term dot]{} node[right, sedra label]{$v_o$};
 
   % Bulk potential note
   \node[below=4pt, dc label, align=left] at (2.5, -0.9) {$v_{b1} = 0 \implies v_{bs1} = -v_o$};
@@ -270,10 +267,9 @@ Dengan memasangkan \textit{source follower} (CD) secara kaskade bersama penguat 
   \node[above=2pt, sedra label] at (0.4, 3.3) {$+V_{DD}$};
 
   % Q1 CD with Body B tied to -VSS
-  \draw (-0.65, 3.3) -- (-0.65, 2.8) node[nmos, anchor=D] (Q1) {};
-  \node[above right=1pt and 2pt, sedra label] at (Q1.center) {$Q_1$};
-  \draw (Q1.B) -- ++(0.55, 0) coordinate (B1tie) |- (-0.1, -1.1) node[node dot]{};
-  \node[above right=0pt and 2pt, font=\scriptsize, text=SedraBlue] at (Q1.B) {$B_1$};
+  \draw (-0.65, 3.3) -- (-0.65, 2.8) node[nfet, anchor=D] (Q1) {};
+  \node[left=3pt, sedra label] at ($(Q1.D)+(0,-0.1)$) {$Q_1$};
+  \bodyto{Q1}{$-V_{SS}$}
   \draw (Q1.G) -- ++(-0.65, 0) node[term dot]{} node[left, sedra label]{$v_{\text{sig}}$};
 
   % Tail current source I1
@@ -287,7 +283,7 @@ Dengan memasangkan \textit{source follower} (CD) secara kaskade bersama penguat 
 
   % Coupling S1 to G2
   \draw (S1) node[node dot]{} -- (Q2.G);
-  \node[above=2pt, dc label] at (0.35, 0.9) {$v_{o1}$};
+  \node[above=2pt, dc label] at (0.65, 0.9) {$v_{o1}$};
 
   % Output
   \draw (D2) node[node dot]{} -- ++(0.75, 0) node[term dot]{} node[right, sedra label]{$v_o$};
@@ -304,14 +300,12 @@ Dengan memasangkan \textit{source follower} (CD) secara kaskade bersama penguat 
   \node[above=2pt, sedra label] at (0, 3.3) {$+V_{DD}$};
 
   % Q1 (CD) drain directly to VDD; Q2 (CG) drain through RD; both B tied to -VSS
-  \draw (-1.55, 3.3) -- (-1.55, 1.6) node[nmos, anchor=D] (Q1) {};
-  \node[above right=1pt and 2pt, sedra label] at (Q1.center) {$Q_1$};
-  \draw (Q1.B) -- ++(0.55, 0) |- (-1.0, -1.65) node[node dot]{};
-  \node[above right=0pt and 1pt, font=\scriptsize, text=SedraBlue] at (Q1.B) {$B_1$};
-  \draw ( 1.55, 3.3) to[R, l=$R_D$] (1.55, 1.85) coordinate (D2) -- (1.55, 1.6) node[nmos, xscale=-1, anchor=D] (Q2) {};
-  \node[above left=1pt and 2pt, sedra label] at (Q2.center) {$Q_2$};
-  \draw (Q2.B) -- ++(-0.55, 0) |- (1.0, -1.65) node[node dot]{};
-  \node[above left=0pt and 1pt, font=\scriptsize, text=SedraBlue] at (Q2.B) {$B_2$};
+  \draw (-1.55, 3.3) -- (-1.55, 1.6) node[nfet, anchor=D] (Q1) {};
+  \node[left=3pt, sedra label] at ($(Q1.D)+(0,-0.1)$) {$Q_1$};
+  \bodyto{Q1}{$-V_{SS}$}
+  \draw ( 1.55, 3.3) to[R, l=$R_D$] (1.55, 1.85) coordinate (D2) -- (1.55, 1.6) node[nfet, xscale=-1, anchor=D] (Q2) {};
+  \node[right=3pt, sedra label] at ($(Q2.D)+(0,-0.1)$) {$Q_2$};
+  \bodytoleft{Q2}{$-V_{SS}$}
 
   % Gates: Q1 input vi, Q2 tied to VBIAS
   \draw (Q1.G) -- ++(-0.6, 0) node[term dot]{} node[left, sedra label]{$v_i$};
@@ -321,16 +315,16 @@ Dengan memasangkan \textit{source follower} (CD) secara kaskade bersama penguat 
   \draw (D2) node[node dot]{} -- ++(0.85, 0) node[term dot]{} node[right, sedra label]{$v_o$};
 
   % Shared source S and tail 2I
-  \draw (Q1.S) -- (-1.55, 0.05) -- (0, 0.05) coordinate (Snode) -- (1.55, 0.05) -- (Q2.S);
+  \draw (Q1.S) -- (-1.55, -0.35) -- (0, -0.35) coordinate (Snode) -- (1.55, -0.35) -- (Q2.S);
   \node[node dot] at (Snode) {};
   \node[above=2pt, sedra label] at (Snode) {$S$};
-  \draw (Snode) to[isource, l_=$2I$] (0, -1.35) -- (0, -1.65);
-  \draw (-1.8, -1.65) -- (1.8, -1.65);
-  \node[below=2pt, sedra label] at (0, -1.65) {$-V_{SS}$};
+  \draw (Snode) to[isource, l_=$2I$] (0, -1.65) -- (0, -1.95);
+  \draw (-1.8, -1.95) -- (1.8, -1.95);
+  \node[below=2pt, sedra label] at (0, -1.95) {$-V_{SS}$};
 
   % DC currents
   \draw[dc arrow] (-1.2, 2.6) -- (-1.2, 1.95) node[midway, right=1pt, dc label]{$I$};
-  \draw[dc arrow] ( 1.2, 1.8) -- ( 1.2, 1.15) node[midway, left=1pt, dc label]{$I$};
+  \draw[dc arrow] ( 1.15, 3.05) -- ( 1.15, 2.4) node[midway, left=1pt, dc label]{$I$};
 \end{circuitikz}%
 }\par\vspace{8pt}
 \subcaptionbox{Ekuivalen sinyal kecil \textit{model-T} pasangan \texttt{CD--CG} yang membuktikan saling hapusnya efek badan $g_{mb}$.\label{fig:comp_cd_cg_modelt}}[0.88\linewidth]{%
@@ -439,10 +433,10 @@ Penguat operasional CMOS dua tahap yang klasik pada Gambar~\ref{fig:cmos_2stage_
   \node[below=2pt, sedra label] at (0.15, -2.5) {$-V_{SS}$};
 
   % Bias branch Q8 (left, diode-connected PMOS)
-  \draw (-3.7, 4.7) -- (-3.7, 4.25) node[pmos, anchor=S] (Q8) {};
-  \node[below right=4pt and 2pt, sedra label] at (Q8.D) {$Q_8$};
+  \draw (-3.7, 4.7) -- (-3.7, 4.25) node[pmos, xscale=-1, anchor=S] (Q8) {};
+  \node[left=3pt, sedra label] at ($(Q8.D)!0.3!(Q8.S)$) {$Q_8$};
   \draw (Q8.D) -- (-3.7, 2.35) coordinate (D8) to[isource, l_=$I_{\text{REF}}$] (-3.7, -2.5);
-  \draw (D8) node[node dot]{} -- ++(0.9, 0) |- (Q8.G) node[node dot]{};
+  \draw (D8) node[node dot]{} -| ($(Q8.G)+(0.35,0)$) node[node dot]{};
 
   % Tail PMOS Q5 (center-left) and Stage 2 load PMOS Q7 (right)
   \draw (0.0, 4.7) -- (0.0, 4.25) node[pmos, anchor=S] (Q5) {};
@@ -451,7 +445,7 @@ Penguat operasional CMOS dua tahap yang klasik pada Gambar~\ref{fig:cmos_2stage_
   \node[below left=2pt and 3pt, sedra label] at (Q7.D) {$Q_7$};
 
   % Common bias gate line across Q8, Q5, Q7
-  \draw (Q8.G) -- (Q5.G) node[blue dot]{} -- (Q7.G);
+  \draw (Q8.G) -- (Q5.G); \node[blue dot] at ($(Q8.G)!0.5!(Q5.G)$) {}; \node[above, dc label] at ($(Q8.G)!0.5!(Q5.G)$) {$V_B$}; \draw (Q7.G) -- ++(0.4,0) node[right, dc label]{$V_B$};
   \draw[dc arrow] (-0.55, 3.05) -- (-0.55, 2.4) node[midway, left=2pt, dc label]{$I_{D5}=I$};
   \draw[dc arrow] ( 3.45, 2.75) -- ( 3.45, 2.05) node[midway, left=1pt, dc label]{$I_{D7}$};
 
@@ -488,7 +482,6 @@ Penguat operasional CMOS dua tahap yang klasik pada Gambar~\ref{fig:cmos_2stage_
   % Interstage coupling Node A (D24 to G6)
   \draw (D24) node[node dot]{} -- (2.55, -0.35) |- (Q6.G);
   \node[above=2pt, dc label] at (2.25, -0.35) {$A$};
-  \node[above=2pt, dc label] at (2.7, -2.5) {$V_A = -V_{SS}+V_{GS3}$};
   \draw[dc arrow] (-1.3, 0.25) -- (-1.3, -0.25) node[midway, right=1pt, dc label]{$I/2$};
   \draw[dc arrow] ( 1.3, 0.25) -- ( 1.3, -0.25) node[midway, left=1pt, dc label]{$I/2$};
   \draw[dc arrow] ( 3.45, -0.2) -- ( 3.45, -0.85) node[midway, left=1pt, dc label]{$I_{D6}$};
@@ -657,10 +650,10 @@ Sebagai pelengkap, arsitektur kembarannya yang menggunakan pasangan diferensial 
 
   % Left diode-connected NMOS Q8 fed by IREF from +VDD
   \draw (-3.7, 4.7) to[isource, l_=$I_{\text{REF}}$] (-3.7, -0.4) coordinate (D8);
-  \draw (D8) -- (-3.7, -0.8) node[nmos, anchor=D] (Q8) {};
-  \node[below right=2pt and 4pt, sedra label] at (Q8.center) {$Q_8$};
+  \draw (D8) -- (-3.7, -0.8) node[nmos, xscale=-1, anchor=D] (Q8) {};
+  \node[left=3pt, sedra label] at ($(Q8.D)!0.3!(Q8.S)$) {$Q_8$};
   \draw (Q8.S) -- (-3.7, -2.5);
-  \draw (D8) node[node dot]{} -- ++(0.85, 0) |- (Q8.G) node[node dot]{};
+  \draw (D8) node[node dot]{} -| ($(Q8.G)+(0.35,0)$) node[node dot]{};
 
   % Stage 2 active load NMOS Q7 (bottom right)
   \draw (Q6.D) -- (3.65, 1.45) coordinate (VoNode) -- (3.65, -0.8) node[nmos, xscale=-1, anchor=D] (Q7) {};
@@ -668,7 +661,7 @@ Sebagai pelengkap, arsitektur kembarannya yang menggunakan pasangan diferensial 
   \draw (Q7.S) -- (3.65, -2.5);
 
   % Common bias gate line across Q8, Q5, Q7
-  \draw (Q8.G) -- (Q5.G) node[blue dot]{} -- (Q7.G);
+  \draw (Q8.G) -- (Q5.G); \node[blue dot] at ($(Q8.G)!0.5!(Q5.G)$) {}; \node[above, dc label] at ($(Q8.G)!0.5!(Q5.G)$) {$V_B$}; \draw (Q7.G) -- ++(0.4,0) node[right, dc label]{$V_B$};
 
   % Output terminal
   \draw (VoNode) node[node dot]{} -- ++(0.95, 0) node[term dot]{} node[right, sedra label]{$v_o$};
@@ -800,16 +793,15 @@ Salah satu implementasi ringkas penguat bertingkat CMOS dua tahap yang memadukan
   \draw (Q7.S) -- (0.0, -2.6);
 
   % Reference resistor 80k and diode NMOS Q6 (bottom left)
-  \draw (-3.7, 4.5) to[R, l_=$R_{\text{REF}}$] (-3.7, 0.2) -- (-3.7, -0.75) node[nmos, anchor=D] (Q6) {};
-  \node[below right=2pt and 4pt, sedra label] at (Q6.center) {$Q_6$};
+  \draw (-3.7, 4.5) to[R, l_=$R_{\text{REF}}$] (-3.7, 0.2) -- (-3.7, -0.75) node[nmos, xscale=-1, anchor=D] (Q6) {};
+  \node[left=3pt, sedra label] at ($(Q6.D)!0.3!(Q6.S)$) {$Q_6$};
   \draw (Q6.S) -- (-3.7, -2.6);
-  \draw (-3.7, -0.35) node[node dot]{} -- ++(0.85, 0) |- (Q6.G);
+  \draw (-3.7, -0.35) node[node dot]{} -| ($(Q6.G)+(0.35,0)$) node[node dot]{};
 
   % Stage 2 Source Follower Q5 (drain to +VDD, body B to -VSS) + current sink Q8
-  \draw (3.8, 4.5) -- (3.8, 3.0) node[nmos, anchor=D] (Q5) {};
-  \node[above right=1pt and 2pt, sedra label] at (Q5.center) {$Q_5$};
-  \draw (Q5.B) -- ++(0.65, 0) |- (3.8, -2.6) node[node dot]{};
-  \node[above right=0pt and 2pt, font=\scriptsize, text=SedraBlue] at (Q5.B) {$B_5$};
+  \draw (3.8, 4.5) -- (3.8, 3.0) node[nfet, anchor=D] (Q5) {};
+  \node[left=3pt, sedra label] at ($(Q5.D)+(0,-0.1)$) {$Q_5$};
+  \bodyto{Q5}{$-V_{SS}$}
   \draw (D24) node[node dot]{} -- (2.95, 2.35) |- (Q5.G);
   \node[below=3pt, dc label] at (2.45, 2.30) {$V_{D4} = +1{,}50\text{ V}$};
 
@@ -818,7 +810,7 @@ Salah satu implementasi ringkas penguat bertingkat CMOS dua tahap yang memadukan
   \draw (Q8.S) -- (3.8, -2.6);
 
   % Common bias gate line across Q6, Q7, Q8
-  \draw (Q6.G) -- (Q7.G) node[blue dot]{} -- (Q8.G);
+  \draw (Q6.G) -- (Q7.G); \node[blue dot] at ($(Q6.G)!0.5!(Q7.G)$) {}; \node[above, dc label] at ($(Q6.G)!0.5!(Q7.G)$) {$V_B$}; \draw (Q8.G) -- ++(0.4,0) node[right, dc label]{$V_B$};
 
   % Output terminal
   \draw (VoNode) node[node dot]{} -- ++(0.95, 0) node[term dot]{} node[right, sedra label]{$v_O$};
@@ -852,10 +844,10 @@ Apabila sistem membutuhkan penguatan tegangan orde ribuan sekaligus kemampuan me
   \node[below=2pt, sedra label] at (1.1, -2.6) {$-V_{SS}$};
 
   % Bias Q8 (left)
-  \draw (-4.1, 4.7) -- (-4.1, 4.25) node[pmos, anchor=S] (Q8) {};
+  \draw (-4.1, 4.7) -- (-4.1, 4.25) node[pmos, xscale=-1, anchor=S] (Q8) {};
   \node[below right=4pt and 2pt, sedra label] at (Q8.D) {$Q_8$};
   \draw (Q8.D) -- (-4.1, 2.35) coordinate (D8) to[isource, l_=$I_{\text{REF}}$] (-4.1, -2.6);
-  \draw (D8) node[node dot]{} -- ++(0.85, 0) |- (Q8.G) node[node dot]{};
+  \draw (D8) node[node dot]{} -| ($(Q8.G)+(0.35,0)$) node[node dot]{};
 
   % Stage 1 PMOS Q5, Q1, Q2 + NMOS mirror Q3, Q4
   \draw (-0.6, 4.7) -- (-0.6, 4.25) node[pmos, anchor=S] (Q5) {};
@@ -881,7 +873,7 @@ Apabila sistem membutuhkan penguatan tegangan orde ribuan sekaligus kemampuan me
   % Stage 2 CS Q6 + PMOS load Q7
   \draw (2.75, 4.7) -- (2.75, 4.25) node[pmos, xscale=-1, anchor=S] (Q7) {};
   \node[below left=2pt and 3pt, sedra label] at (Q7.D) {$Q_7$};
-  \draw (Q8.G) -- (Q5.G) node[blue dot]{} -- (Q7.G);
+  \draw (Q8.G) -- (Q5.G); \node[blue dot] at ($(Q8.G)!0.5!(Q5.G)$) {}; \node[above, dc label] at ($(Q8.G)!0.5!(Q5.G)$) {$V_B$}; \draw (Q7.G) -- ++(0.4,0) node[right, dc label]{$V_B$};
 
   \draw (Q7.D) -- (2.75, 1.55) coordinate (Vo2) -- (2.75, -0.75) node[nmos, anchor=D] (Q6) {};
   \node[right=3pt, sedra label] at (Q6.center) {$Q_6$};
@@ -890,10 +882,9 @@ Apabila sistem membutuhkan penguatan tegangan orde ribuan sekaligus kemampuan me
   \node[above=2pt, dc label] at (1.65, -0.35) {$A$};
 
   % Stage 3 Source Follower Q9 (Body B to -VSS) + bias sink Q10 driving RL
-  \draw (5.05, 4.7) -- (5.05, 3.15) node[nmos, anchor=D] (Q9) {};
-  \node[above right=1pt and 2pt, sedra label] at (Q9.center) {$Q_9$};
-  \draw (Q9.B) -- ++(0.65, 0) |- (5.70, -2.6) node[node dot]{};
-  \node[above right=0pt and 2pt, font=\scriptsize, text=SedraBlue] at (Q9.B) {$B_9$};
+  \draw (5.05, 4.7) -- (5.05, 3.15) node[nfet, anchor=D] (Q9) {};
+  \node[left=3pt, sedra label] at ($(Q9.D)+(0,-0.1)$) {$Q_9$};
+  \bodyto{Q9}{$-V_{SS}$}
   \draw (Vo2) node[node dot]{} -- (3.85, 1.55) |- (Q9.G);
   \node[above=2pt, dc label] at (3.75, 1.55) {$B$};
 
@@ -1014,10 +1005,10 @@ Berbeda dari penguat bertingkat CMOS yang berimpedansi gerbang tak hingga, pengu
 
   % Reference bias transistor Q9 + R_REF (far left)
   \draw (-5.5, 5.2) to[R, l=$R_{\text{REF}}$] (-5.5, -0.5) coordinate (C9);
-  \draw (C9) -- (-5.5, -1.2) node[npn, anchor=C] (Q9) {};
-  \node[left=3pt, sedra label] at (Q9.center) {$Q_9$};
+  \draw (C9) -- (-5.5, -1.2) node[npn, xscale=-1, anchor=C] (Q9) {};
+  \node[left=3pt, sedra label] at ($(Q9.C)!0.3!(Q9.E)$) {$Q_9$};
   \draw (Q9.E) -- (-5.5, -3.1);
-  \draw (C9) node[node dot]{} -- ++(0.75, 0) |- (Q9.B) node[node dot]{};
+  \draw (C9) node[node dot]{} -| ($(Q9.B)+(0.35,0)$) node[node dot]{};
   \node[left=3pt, dc label] at (-5.5, 1.3) {$0{,}5\text{ mA}$};
 
   % Stage 1: Q1, Q2 NPN diff pair with R1=20k, R2=20k and tail Q3 (0.5 mA)
@@ -1029,7 +1020,7 @@ Berbeda dari penguat bertingkat CMOS yang berimpedansi gerbang tak hingga, pengu
   \node[left=3pt, sedra label] at (Q2.center) {$Q_2$};
 
   \draw (Q1.B) -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$v_{i1}$};
-  \draw (Q2.B) -- ++( 0.45, 0) node[term dot]{} node[right, sedra label]{$v_{i2}$};
+  \draw (Q2.B) -- ++( 0.45, 0) node[term dot]{} node[below=2pt, sedra label]{$v_{i2}$};
 
   \draw (Q1.E) -- (-3.3, 0.25) -- (-2.0, 0.25) coordinate (E12) -- (-0.7, 0.25) -- (Q2.E);
   \node[node dot] at (E12) {};
@@ -1055,7 +1046,7 @@ Berbeda dari penguat bertingkat CMOS yang berimpedansi gerbang tak hingga, pengu
   \draw (Q6.E) -- (2.55, -3.1);
 
   % Bias base tie Q9 -> Q3 -> Q6
-  \draw (Q9.B) -- (Q3.B) node[blue dot]{} -- (Q6.B);
+  \draw (Q9.B) -- (Q3.B); \node[blue dot] at ($(Q9.B)!0.5!(Q3.B)$) {}; \node[above, dc label] at ($(Q9.B)!0.5!(Q3.B)$) {$V_B$}; \draw (Q6.B) -- ++(-0.45,0) node[left, dc label]{$V_B$};
   \node[right=3pt, dc label] at (-2.0, -2.65) {$0{,}5\text{ mA}$};
   \node[right=3pt, dc label] at ( 2.55, -2.65) {$2{,}0\text{ mA}$};
 
@@ -1072,7 +1063,7 @@ Berbeda dari penguat bertingkat CMOS yang berimpedansi gerbang tak hingga, pengu
   % Stage 4: NPN Emitter Follower Q8 with R6=3k (emitter to -15V)
   \draw (7.45, 5.2) -- (7.45, 1.45) node[npn, anchor=C] (Q8) {};
   \node[right=3pt, sedra label] at (Q8.center) {$Q_8$};
-  \draw (C7) node[node dot]{} -- (Q8.B);
+  \draw (C7) node[node dot]{} -| ($(C7)!0.5!(C7 -| Q8.B)$) |- (Q8.B);
   \draw (Q8.E) -- (7.45, -0.35) coordinate (VoNode) to[R, l=$R_6\;(3\text{ k}\Omega)$] (7.45, -3.1);
   \draw (VoNode) node[node dot]{} -- ++(0.95, 0) node[term dot]{} node[right, sedra label]{$v_o$};
   \node[below right=2pt and 4pt, dc label] at (VoNode) {$0\text{ V}\;(5\text{ mA})$};
@@ -1137,7 +1128,7 @@ Dengan menggunakan \textbf{model-T} dan pendekatan $\alpha \approx 1$, rangkaian
   \node[left=3pt, sedra label] at (Q5.center) {$Q_5$};
 
   \draw (Q4.B) -- ++(-0.55, 0) node[term dot]{} node[left, dc label]{$+\frac{v_{o1}}{2}$};
-  \draw (Q5.B) -- ++( 0.55, 0) node[term dot]{} node[above=2pt, dc label]{$-\frac{v_{o1}}{2}$};
+  \draw (Q5.B) -- ++( 0.55, 0) node[term dot]{} node[below=2pt, dc label]{$-\frac{v_{o1}}{2}$};
   \draw (Q4.E) -- (-1.65, -0.25) -- (0, -0.25) node[ground]{} -- (1.65, -0.25) -- (Q5.E);
 
   \draw (C5) node[node dot]{} -- (3.35, 1.55) to[R, color=SedraBlue, l=\dc{$R_{i3}$}] (3.35, 0.05) node[ground]{};
