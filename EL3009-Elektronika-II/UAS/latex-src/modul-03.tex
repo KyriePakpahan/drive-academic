@@ -118,7 +118,7 @@ Struktur inti penguat diferensial MOS ditunjukkan pada Gambar~\ref{fig:mos_diff_
   \node[right=4pt, dc label, align=left] at (0.35, -1.05) {$V_{DS,\text{ekor}} \ge V_{CS}$};
 \end{circuitikz}%
 }
-\caption{Pasangan diferensial NMOS dasar: (a) skematik rangkaian lengkap dengan sumber ekor dan resistansi keluaran $R_{SS}$; (b) distribusi arus serta tegangan DC tenang ketika $v_{id} = 0$ dan kedua gerbang dihubungkan ke tegangan \textit{common-mode} $V_{CM}$.}
+\caption{Pasangan diferensial NMOS dasar: (a) skematik rangkaian lengkap dengan sumber arus ekor $I$ dan representasi resistansi keluaran sinyal kecil sumber arus $R_{SS}$ (terbuka terhadap arus DC murni $I$); (b) distribusi arus serta tegangan DC tenang ketika $v_{id} = 0$ dan kedua gerbang dihubungkan ke tegangan \textit{common-mode} $V_{CM}$.}
 \label{fig:mos_diff_dc}
 \end{sedrafig}
 
@@ -128,7 +128,7 @@ Analisis selalu dimulai dengan menetapkan sinyal diferensial nol ($v_{id} = 0$),
 \begin{equation}
 I_{D1} = I_{D2} = \frac{I}{2}. \label{eq:id_quiescent}
 \end{equation}
-Dengan kondisi kedua transistor bekerja di daerah saturasi, hubungan arus kuadratik memberikan tegangan \textit{overdrive} tenang $V_{OV}$ dan tegangan gerbang-ke-sumber $V_{GS}$:
+Dengan mengabaikan modulasi panjang kanal ($\lambda = 0$) pada penentuan titik kerja DC awal serta mengasumsikan tegangan ambang $V_{tn}$ seragam (variasi \textit{body effect} $\Delta V_{tn}$ diabaikan saat $V_S$ bergerak bersama $V_{CM}$ relatif terhadap substrat $-V_{SS}$), hukum arus kuadratik daerah saturasi memberikan tegangan \textit{overdrive} tenang $V_{OV}$ dan tegangan gerbang-ke-sumber $V_{GS}$:
 \begin{equation}
 \frac{I}{2} = \frac{1}{2}k_n'\left(\frac{W}{L}\right) V_{OV}^2 \implies V_{OV} = \sqrt{\frac{I}{k_n'(W/L)}}, \qquad V_{GS} = V_{tn} + V_{OV}. \label{eq:vov_quiescent}
 \end{equation}
@@ -144,17 +144,17 @@ V_{D1} = V_{D2} = V_{DD} - \frac{I}{2}R_D \implies V_{OD} = V_{D2} - V_{D1} = 0.
 Ketidaktergantungan $V_{D1}$ dan $V_{D2}$ terhadap $V_{CM}$ hanya bertahan selama $Q_1$, $Q_2$, dan transistor sumber arus ekor tetap beroperasi di daerah saturasi. Rentang tegangan masukan \textit{common-mode} yang mempertahankan seluruh transistor dalam kondisi saturasi disebut \textit{input common-mode range} (ICMR), yang dibatasi oleh dua batas ekstrem berikut:
 
 \begin{enumerate}
-\item \textbf{Batas Atas $V_{CM,\max}$ (Batas Triode pada $Q_1$ dan $Q_2$):} Ketika $V_{CM}$ dinaikkan, $V_S$ ikut bergerak naik sesuai Persamaan~\eqref{eq:vs_quiescent} sementara $V_{D1} = V_{D2}$ tetap diam di nilai Persamaan~\eqref{eq:vd_quiescent}, sehingga jarak tegangan $V_{DS} = V_D - V_S$ terus menyempit. Transistor NMOS berada tepat di ambang daerah saturasi-triode saat $V_{DS} = V_{OV}$, yang setara dengan $V_{DG} = -V_{tn}$ atau $V_G - V_D = V_{tn}$. Substitusi $V_G = V_{CM,\max}$ menghasilkan batas atas:
+\item \textbf{Batas Atas $V_{CM,\max}$ (Batas Triode pada $Q_1$ dan $Q_2$):} Ketika $V_{CM}$ dinaikkan, $V_S$ ikut bergerak naik sesuai Persamaan~\eqref{eq:vs_quiescent} sementara $V_{D1} = V_{D2}$ tetap diam di nilai Persamaan~\eqref{eq:vd_quiescent}, sehingga jarak tegangan $V_{DS} = V_D - V_S$ terus menyempit. Transistor NMOS berada tepat di ambang daerah saturasi-triode saat $V_{DS} = V_{OV}$, yakni $V_D - V_S \ge V_G - V_S - V_{tn}$. Suku $V_S$ di kedua ruas saling meniadakan sehingga syarat saturasi tersederhanakan menjadi $V_{DG} \ge -V_{tn}$ atau $V_G \le V_D + V_{tn}$. Substitusi $V_G = V_{CM,\max}$ menghasilkan batas atas:
 \begin{equation}
 V_{CM,\max} = V_D + V_{tn} = V_{DD} - \frac{I}{2}R_D + V_{tn}. \label{eq:vcm_max}
 \end{equation}
 Apabila $V_{CM}$ melampaui nilai pada Persamaan~\eqref{eq:vcm_max}, baik $Q_1$ maupun $Q_2$ masuk ke daerah triode, meskipun jumlah arus keduanya masih dijaga sebesar $I$ oleh sumber arus ekor selama transistor ekor tetap saturasi.
 
-\item \textbf{Batas Bawah $V_{CM,\min}$ (Batas Saturasi Sumber Arus Ekor):} Ketika $V_{CM}$ diturunkan, simpul $S$ ikut turun mendekati rel suplai negatif $-V_{SS}$ dan menekan tegangan di atas sumber arus ekor ($V_S - (-V_{SS})$). Agar sumber arus ekor tetap mampu menyediakan arus konstan $I$ pada daerah saturasi, tegangan di simpul $S$ tidak boleh turun di bawah $-V_{SS} + V_{CS}$, dengan $V_{CS}$ adalah tegangan minimum saturasi (\textit{headroom}) sumber arus (bernilai $V_{OV5}$ untuk sumber arus satu transistor atau $2V_{OV}$ untuk sumber arus \textit{cascode} standar). Dengan menambahkan $V_{GS}$ ke batas minimum $V_S$, diperoleh batas bawah ICMR:
+\item \textbf{Batas Bawah $V_{CM,\min}$ (Batas Saturasi Sumber Arus Ekor):} Ketika $V_{CM}$ diturunkan, simpul $S$ ikut turun mendekati rel suplai negatif $-V_{SS}$ dan menekan tegangan di atas sumber arus ekor ($V_S - (-V_{SS})$). Agar sumber arus ekor tetap mampu menyediakan arus konstan $I$ pada daerah saturasi, tegangan di simpul $S$ tidak boleh turun di bawah $-V_{SS} + V_{CS}$, dengan $V_{CS}$ adalah tegangan minimum saturasi (\textit{headroom}) sumber arus (bernilai $V_{OV5}$ untuk sumber arus satu transistor, $V_{tn} + 2V_{OV}$ untuk sumber arus \textit{cascode} standar, atau $2V_{OV}$ khusus untuk konfigurasi \textit{cascode wide-swing} pada Modul~02, Subbab~2.5.3). Dengan menambahkan $V_{GS}$ ke batas minimum $V_S$, diperoleh batas bawah ICMR:
 \begin{equation}
 V_{CM,\min} = -V_{SS} + V_{CS} + V_{GS} = -V_{SS} + V_{CS} + V_{tn} + V_{OV}. \label{eq:vcm_min}
 \end{equation}
-Jika $V_{CM}$ turun di bawah $V_{CM,\min}$, transistor ekor masuk ke daerah triode dan tidak lagi mampu menjaga arus $I$ tetap konstan; arus ekor merosot tajam hingga akhirnya $Q_1$ dan $Q_2$ padam ketika $V_{CM} \le -V_{SS} + V_{tn}$.
+Jika $V_{CM}$ turun di bawah $V_{CM,\min}$, transistor ekor masuk ke daerah triode dan tidak lagi mampu menjaga arus $I$ tetap konstan; ketika simpul $S$ telah turun menyentuh $-V_{SS}$, arus $I$ merosot hingga nol dan baik $Q_1$ maupun $Q_2$ padam (\textit{cut-off}) pada $V_{GS} = V_{CM} - (-V_{SS}) \le V_{tn}$, yakni saat $V_{CM} \le -V_{SS} + V_{tn}$.
 \end{enumerate}
 
 Peta vertikal tegangan simpul pada Gambar~\ref{fig:vcm_swing_diagram} merangkum lokasi $V_{CM,\min}$, $V_{CM,\max}$, tegangan \textit{drain} tenang $V_D$, dan ayunan keluaran terhadap kedua rel suplai $+V_{DD}$ serta $-V_{SS}$.
@@ -194,7 +194,7 @@ Peta vertikal tegangan simpul pada Gambar~\ref{fig:vcm_swing_diagram} merangkum 
   % Output swing column moved well to the right (x=5.7)
   \draw[line width=4pt, color=SedraSlate!25] (5.7, 0.25) -- (5.7, 2.5);
   \draw[<->, line width=0.7pt, color=SedraInk] (5.7, 0.25) -- (5.7, 2.5);
-  \node[right=4pt, font=\scriptsize, text=SedraInk, align=left] at (5.8, 0.65) {Ayunan $v_{D1,2}$\\$V_{DD}-IR_D$ s.d.\ $V_{DD}$};
+  \node[right=4pt, font=\scriptsize, text=SedraInk, align=left] at (5.8, 0.65) {Ayunan $v_{D1,2}$\\$V_{DD}-IR_D$ s.d.\ $V_{DD}$\\(selama $v_{D1,2}\ge V_{CM}-V_{tn}$)};
 \end{tikzpicture}
 \caption{Diagram tingkat tegangan vertikal untuk \textit{input common-mode range} (ICMR) dari $V_{CM,\min}$ hingga $V_{CM,\max}$ serta rentang ayunan tegangan keluaran pada pasangan diferensial NMOS.}
 \label{fig:vcm_swing_diagram}
@@ -250,7 +250,7 @@ Ketika sinyal diferensial $v_{id} = v_{G1} - v_{G2}$ diperbesar hingga melebihi 
 \begin{equation}
 i_{D1} = \frac{1}{2}k_n'\left(\frac{W}{L}\right)(v_{GS1} - V_{tn})^2, \qquad i_{D2} = \frac{1}{2}k_n'\left(\frac{W}{L}\right)(v_{GS2} - V_{tn})^2. \label{eq:id12_quad}
 \end{equation}
-Penarikan akar kuadrat pada kedua persamaan, lalu pengurangan satu terhadap yang lain, langsung menghilangkan suhu ambang $V_{tn}$ dan menyisakan tegangan masukan diferensial $v_{id} = v_{GS1} - v_{GS2}$:
+Penarikan akar kuadrat pada kedua persamaan, lalu pengurangan satu terhadap yang lain, langsung menghilangkan tegangan ambang $V_{tn}$ dan menyisakan tegangan masukan diferensial $v_{id} = v_{GS1} - v_{GS2}$:
 \begin{equation}
 \sqrt{i_{D1}} - \sqrt{i_{D2}} = \sqrt{\frac{1}{2}k_n'\left(\frac{W}{L}\right)}\left(v_{GS1} - v_{GS2}\right) = \sqrt{\frac{1}{2}k_n'\left(\frac{W}{L}\right)}\,v_{id}. \label{eq:sqrt_diff}
 \end{equation}
@@ -259,6 +259,7 @@ Kuadratkan kedua ruas Persamaan~\eqref{eq:sqrt_diff} dan terapkan syarat KCL pad
 i_{D1} + i_{D2} - 2\sqrt{i_{D1}i_{D2}} &= \frac{1}{2}k_n'\left(\frac{W}{L}\right)v_{id}^2, \nonumber \\
 2\sqrt{i_{D1}i_{D2}} &= I - \frac{1}{2}k_n'\left(\frac{W}{L}\right)v_{id}^2. \label{eq:2sqrt_prod}
 \end{align}
+Karena arus \textit{drain} tidak mungkin bernilai negatif ($\sqrt{i_{D1}i_{D2}} \ge 0$), Persamaan~\eqref{eq:2sqrt_prod} mensyaratkan $I - \frac{1}{2}k_n'(W/L)v_{id}^2 \ge 0$. Substitusi $I = k_n'(W/L)V_{OV}^2$ langsung menetapkan batas domain keabsahan kedua persamaan kuadratik di atas, yaitu $v_{id}^2 \le 2V_{OV}^2$ atau $|v_{id}| \le \sqrt{2}\,V_{OV}$ (tanpa pembatasan ini, bentuk akar pada Persamaan~\eqref{eq:mos_large_diff} tetap terdefinisi secara aljabar hingga $|v_{id}| = 2V_{OV}$ namun berbalik turun secara tidak fisis).
 Untuk memperoleh selisih arus $(i_{D1} - i_{D2})$, manfaatkan identitas aljabar $(i_{D1} - i_{D2})^2 = (i_{D1} + i_{D2})^2 - 4i_{D1}i_{D2} = I^2 - (2\sqrt{i_{D1}i_{D2}})^2$. Substitusikan Persamaan~\eqref{eq:2sqrt_prod} serta relasi $k_n'(W/L) = I / V_{OV}^2$ dari Persamaan~\eqref{eq:vov_quiescent}:
 \begin{align}
 (i_{D1} - i_{D2})^2 &= I^2 - \left( I - \frac{I}{2V_{OV}^2} v_{id}^2 \right)^2 \nonumber \\
@@ -274,7 +275,7 @@ i_{D1} &= \frac{I}{2} + \frac{I}{2} \left( \frac{v_{id}}{V_{OV}} \right) \sqrt{1
 i_{D2} &= \frac{I}{2} - \frac{I}{2} \left( \frac{v_{id}}{V_{OV}} \right) \sqrt{1 - \left( \frac{v_{id}}{2V_{OV}} \right)^2}. \label{eq:mos_id2}
 \end{align}
 
-Terdapat dua implikasi fisis penting dari Persamaan~\eqref{eq:mos_large_diff}--\eqref{eq:mos_id2}. Pertama, batas validitas persamaan kuadratik ini berakhir ketika salah satu transistor padam total dan seluruh arus ekor $I$ dialihkan ke satu sisi (\textit{current steering}). Substitusi $i_{D1} = I$ dan $i_{D2} = 0$ ke Persamaan~\eqref{eq:mos_large_diff} menghasilkan kuadrat $(v_{id}/V_{OV})^2 [1 - (v_{id}/2V_{OV})^2] = 1$, yang tepat terpenuhi pada ambang:
+Terdapat dua implikasi fisis penting dari Persamaan~\eqref{eq:mos_large_diff}--\eqref{eq:mos_id2}. Pertama, batas validitas persamaan kuadratik ini berakhir ketika salah satu transistor padam total dan seluruh arus ekor $I$ dialihkan ke satu sisi (\textit{current steering}). Substitusi $i_{D1} = I$ dan $i_{D2} = 0$ ke Persamaan~\eqref{eq:mos_large_diff} dengan peubah bantu $u = (v_{id}/V_{OV})^2$ menghasilkan persamaan bikuadratik $u(1 - u/4) = 1$, yang disusun ulang menjadi $u^2 - 4u + 4 = (u - 2)^2 = 0$. Akar ganda $u = 2$ tepat menghasilkan ambang pengalihan penuh:
 \begin{equation}
 |v_{id}|_{\text{penuh}} = \sqrt{2}\,V_{OV}. \label{eq:vid_full_switch}
 \end{equation}
@@ -363,7 +364,15 @@ Untuk memperoleh parameter sinyal kecil penguat diferensial MOS di sekitar titik
 
 \subsection{Mode Diferensial, Bukti \textit{Virtual Ground}, dan \textit{Half-Circuit} Hybrid-\texorpdfstring{$\pi$}{pi}}
 
-Pada eksitasi diferensial murni ($v_{icm} = 0$), kedua gerbang digerakkan oleh tegangan yang sama besar namun berlawanan polaritas, yakni $v_{g1} = +v_{id}/2$ dan $v_{g2} = -v_{id}/2$, sebagaimana diilustrasikan pada Gambar~\ref{fig:diff_ss_pi}(a). Kenaikan tegangan gerbang $Q_1$ sebesar $+v_{id}/2$ membangkitkan tambahan arus \textit{drain} $+i_d$ yang mengalir turun menuju simpul $S$, sementara penurunan tegangan gerbang $Q_2$ sebesar $-v_{id}/2$ menyebabkan pengurangan arus sebesar $-i_d$ (secara fisis setara dengan arus $+i_d$ yang ditarik naik meninggalkan simpul $S$).
+Pada eksitasi diferensial murni ($v_{icm} = 0$), kedua gerbang digerakkan oleh tegangan yang sama besar namun berlawanan polaritas, yakni $v_{g1} = +v_{id}/2$ dan $v_{g2} = -v_{id}/2$, sebagaimana diilustrasikan pada Gambar~\ref{fig:diff_ss_pi}(a). Untuk membuktikan terjadinya \textit{virtual ground} secara non-sirkular tanpa mengasumsikan hasilnya di awal, pertahankan terlebih dahulu tegangan simpul sumber bersama $v_s$ yang belum diketahui di dalam persamaan KCL masing-masing transistor simetris ($g_{m1}=g_{m2}=g_m$, $r_{o1}=r_{o2}=r_o$, dan tanpa efek badan pada eksitasi murni begitu $v_s = 0$ terbukti):
+\begin{align*}
+i_{d1} &= g_m\left(+\frac{v_{id}}{2} - v_s\right) + \frac{v_{o1} - v_s}{r_o}, & v_{o1} &= -i_{d1} R_D \implies i_{d1}\left(1 + \frac{R_D}{r_o}\right) = +\frac{g_m v_{id}}{2} - \left(g_m + \frac{1}{r_o}\right)v_s, \\
+i_{d2} &= g_m\left(-\frac{v_{id}}{2} - v_s\right) + \frac{v_{o2} - v_s}{r_o}, & v_{o2} &= -i_{d2} R_D \implies i_{d2}\left(1 + \frac{R_D}{r_o}\right) = -\frac{g_m v_{id}}{2} - \left(g_m + \frac{1}{r_o}\right)v_s.
+\end{align*}
+Penjumlahan kedua persamaan menghilangkan seluruh suku $v_{id}$ secara eksak:
+\begin{equation*}
+(i_{d1} + i_{d2})\left(1 + \frac{R_D}{r_o}\right) = -2\left(g_m + \frac{1}{r_o}\right)v_s.
+\end{equation*}
 
 \begin{sedrafig}
 \subcaptionbox{Bukti KCL \textit{virtual ground} pada simpul $S$.\label{fig:diff_ss_full}}[0.54\linewidth]{%
@@ -421,8 +430,9 @@ Pada eksitasi diferensial murni ($v_{icm} = 0$), kedua gerbang digerakkan oleh t
 \end{sedrafig}
 
 Penerapan KCL di simpul $S$ membuktikan secara eksak bahwa arus sinyal kecil yang masuk ke resistansi ekor $R_{SS}$ bernilai nol:
+Menggabungkan hasil tersebut dengan syarat KCL di simpul $S$, yaitu $i_{d1} + i_{d2} = i_{RSS} = v_s / R_{SS}$, menghasilkan persamaan homogen tunggal untuk $v_s$:
 \begin{equation}
-i_{RSS} = i_{d1} + i_{d2} = (+i_d) + (-i_d) = 0 \implies v_s = i_{RSS} R_{SS} = 0\text{ V}. \label{eq:virtual_ground_proof}
+v_s \left[ \frac{1 + R_D/r_o}{R_{SS}} + 2\left(g_m + \frac{1}{r_o}\right) \right] = 0 \implies v_s = 0\text{ V} \quad \text{dan} \quad i_{RSS} = 0, \quad i_{d1} = -i_{d2} = +i_d. \label{eq:virtual_ground_proof}
 \end{equation}
 Meskipun simpul $S$ tidak dihubungkan secara fisik ke \textit{ground}, potensial AC simpul tersebut tetap konstan pada $0\text{ V}$ sepanjang sinyal diferensial masuk; sifat inilah yang dikenal sebagai \textit{virtual ground}. Karena $v_s = 0$, separuh kiri dan separuh kanan rangkaian pada Gambar~\ref{fig:diff_ss_pi}(a) terpisah secara sinyal dan cukup diwakili oleh satu \textit{differential half-circuit} seperti pada Gambar~\ref{fig:diff_ss_pi}(b).
 
@@ -493,7 +503,13 @@ Ketika kedua gerbang digerakkan secara serempak oleh sinyal \textit{common-mode}
 
 Karena sisi kiri dan sisi kanan simetris sempurna serta digerakkan oleh tegangan masukan yang sama, tegangan di kedua ujung kawat jembatan tengah identik ($v_{s1} = v_{s2}$). Akibatnya tidak ada arus yang mengalir melewati sumbu simetri ($i_{\text{jembatan}} = 0$), sehingga kawat jembatan dapat diputus tanpa mengubah kondisi rangkaian. Setiap separuh rangkaian melihat resistansi ekor sebesar $2R_{SS}$.
 
-Untuk analisis \textit{common-mode half-circuit} pada Gambar~\ref{fig:diff_cm_modelt}(b), penggunaan \textbf{model-T} jauh lebih efisien daripada model \textit{hybrid-$\pi$} karena resistor degenerasi ekor $2R_{SS}$ tersusun seri langsung dengan resistansi \textit{source} $1/g_m$ menuju \textit{ground}. Karena arus gerbang MOSFET nol ($i_g = 0$), titik tengah model-T di atas $1/g_m$ langsung bertegangan $v_{icm}$. Apabila $r_o$ dapat diabaikan ($r_o \gg R_D$ dan $r_o \gg 2R_{SS}$), arus sinyal \textit{common-mode} diperoleh dalam satu baris hukum Ohm seri:
+Untuk analisis \textit{common-mode half-circuit} pada Gambar~\ref{fig:diff_cm_modelt}(b), penggunaan \textbf{model-T} jauh lebih efisien daripada model \textit{hybrid-$\pi$} karena resistor degenerasi ekor $2R_{SS}$ tersusun seri langsung dengan resistansi \textit{source} $1/g_m$ menuju \textit{ground}. Pada tahap awal ini, pengaruh efek badan $g_{mb}$ diabaikan dengan mengasumsikan substrat terikat lokal ke \textit{source} ($v_{bs} = 0$, $g_{mb} = 0$); bentuk penyesuaian ketika substrat terikat tetap ke $-V_{SS}$ dituliskan tepat setelah Persamaan~\eqref{eq:Acm_se_mos}.
+
+Sebagaimana akan dibuktikan secara eksak pada Persamaan~\eqref{eq:acm_se_exact} (dengan mengganti $r_{o3} \to R_D$ dan $r_{o5} \to R_{SS}$), penyertaan resistansi keluaran berhingga $r_o$ memberikan ekspresi eksak:
+\begin{equation*}
+A_{cm,\text{SE,eksak}} = -\frac{g_m r_o R_D}{r_o + R_D + 2R_{SS}(1 + g_m r_o)} = -\frac{g_m R_D}{1 + \dfrac{R_D}{r_o} + 2g_m R_{SS}\left(1 + \dfrac{1}{g_m r_o}\right)}.
+\end{equation*}
+Terlihat langsung dari penyebut tersebut bahwa faktor $2R_{SS}$ dikalikan oleh $(1 + 1/(g_m r_o))$: agar efek $r_o$ dapat diabaikan, syarat kuantitatif yang sebenarnya diperlukan adalah $g_m r_o \gg 1$ (sehingga $1/(g_m r_o) \ll 1$) serta $r_o \gg R_D$ (atau secara umum $R_D/r_o \ll 1 + 2g_m R_{SS}$), \textbf{bukan} $r_o \gg 2R_{SS}$. Karena arus gerbang MOSFET nol ($i_g = 0$), titik tengah model-T di atas $1/g_m$ langsung bertegangan $v_{icm}$, sehingga pada syarat $g_m r_o \gg 1$ dan $r_o \gg R_D$, arus sinyal \textit{common-mode} diperoleh dalam satu baris hukum Ohm seri:
 \begin{equation}
 i_{cm} = \frac{v_{icm}}{1/g_m + 2R_{SS}} = \frac{g_m v_{icm}}{1 + 2g_m R_{SS}}. \label{eq:icm_mos}
 \end{equation}
@@ -501,48 +517,125 @@ Arus $i_{cm}$ yang sama mengalir dari \textit{AC ground} melewati $R_D$ menuju s
 \begin{equation}
 A_{cm,\text{SE}} = \frac{v_{o1}}{v_{icm}} = \frac{v_{o2}}{v_{icm}} = -\frac{R_D}{1/g_m + 2R_{SS}} = -\frac{g_m R_D}{1 + 2g_m R_{SS}} \approx -\frac{R_D}{2R_{SS}}. \label{eq:Acm_se_mos}
 \end{equation}
-Pendekatan $A_{cm,\text{SE}} \approx -R_D / (2R_{SS})$ berlaku akurat apabila $2g_m R_{SS} \gg 1$. Untuk keluaran diferensial murni ($v_{od} = v_{o2} - v_{o1}$) pada rangkaian yang simetris sempurna, karena $v_{o1} = v_{o2}$, diperoleh $A_{cm,\text{diff}} = 0$ dan secara teoretis $\text{CMRR} = \infty$. Apabila $r_o$ tidak jauh lebih besar daripada beban (seperti pada penguat diferensial berbeban aktif), bentuk eksak pembagi $r_o$ dan $2R_{SS}$ diturunkan secara terpisah pada Seksi~3.6.
+Pendekatan $A_{cm,\text{SE}} \approx -R_D / (2R_{SS})$ diperoleh dari $g_m R_D / (1 + 2g_m R_{SS})$ dengan mengabaikan suku $1$ pada penyebut saat memenuhi syarat kuantitatif $2g_m R_{SS} \gg 1$. Apabila substrat bersama NMOS tetap terikat ke rel tetap $-V_{SS}$ (bukan ke \textit{source}), tegangan $v_{bs} = -v_s$ memunculkan cabang efek badan $1/g_{mb}$ paralel dengan $2R_{SS}$ ke \textit{AC ground} (mengikuti model-T lengkap Modul~00 dan Modul~04, Gambar~4.3(c)), sehingga $g_m$ di penyebut tergantikan oleh $(g_m + g_{mb})$:
+\begin{equation*}
+A_{cm,\text{SE (dengan }g_{mb}\text{)}} = -\frac{g_m R_D}{1 + 2(g_m + g_{mb})R_{SS}} \approx -\frac{R_D}{2(1 + \chi)R_{SS}} \qquad \left(2(g_m+g_{mb})R_{SS} \gg 1\right).
+\end{equation*}
+Untuk keluaran diferensial murni ($v_{od} = v_{o2} - v_{o1}$) pada rangkaian simetris sempurna, karena $v_{o1} = v_{o2}$, diperoleh $A_{cm,\text{diff}} = 0$ dan secara teoretis $\text{CMRR} = \infty$. Apabila $r_o$ tidak jauh lebih besar daripada beban (seperti pada penguat diferensial berbeban aktif), bentuk eksak pembagi $r_o$ dan $2R_{SS}$ diturunkan secara penuh dari KCL pada Seksi~3.6.
 
 \subsection{Degenerasi \textit{Source} dan Penguat Diferensial \textit{Cascode}}
 
-Rentang masukan linear pasangan diferensial MOS dapat diperluas, dan penguatan dapat distabilkan terhadap variasi proses, dengan menyisipkan resistansi degenerasi \textit{source} $R_S$. Perlu dibedakan secara cermat dua konfigurasi penempatan $R_S$:
-\begin{itemize}
-\item Jika masing-masing \textit{source} $Q_1$ dan $Q_2$ diberi resistor seri sebesar $R_S$ menuju simpul ekor bersama $S$, maka pada \textit{differential half-circuit} setiap sisi melihat degenerasi penuh sebesar $R_S$, sehingga $A_{d,\text{diff}} = g_m R_D / (1 + g_m R_S)$.
-\item Jika dua sumber arus ekor terpisah sebesar $I/2$ menarik masing-masing \textit{source} dan sebuah resistor tunggal $R_S$ dipasang menjembatani di antara simpul $S_1$ dan $S_2$, titik tengah resistor jembatan tersebut berada pada \textit{virtual ground} saat eksitasi diferensial, sehingga setiap \textit{half-circuit} melihat degenerasi sebesar $R_S/2$:
-\begin{equation}
-A_{d,\text{diff}} = \frac{g_m R_D}{1 + g_m(R_S/2)} = \frac{R_D}{1/g_m + R_S/2} \qquad (r_o \gg R_D). \label{eq:Ad_mos_degen}
-\end{equation}
-\end{itemize}
+Rentang masukan linear pasangan diferensial MOS dapat diperluas, dan penguatan dapat distabilkan terhadap variasi proses, dengan menyisipkan resistansi degenerasi \textit{source} $R_S$. Terdapat dua konfigurasi utama penempatan $R_S$ yang memiliki implikasi berbeda terhadap titik kerja DC dan penguatan diferensial:
+\begin{enumerate}
+\item \textbf{Konfigurasi $R_S$ Terpisah per Kaki:} Masing-masing \textit{source} $Q_1$ dan $Q_2$ dihubungkan ke simpul ekor bersama $S$ melalui resistor terpisah sebesar $R_S$. Pada eksitasi diferensial ($v_{id}/2$ dan $-v_{id}/2$), simpul $S$ tetap menjadi \textit{virtual ground} ($v_s = 0$) sehingga setiap \textit{differential half-circuit} melihat degenerasi penuh sebesar $R_S$ ke \textit{AC ground}, sedangkan pada mode \textit{common-mode} resistansi degenerasi per setengah rangkaian bertambah menjadi $R_S + 2R_{SS}$. Selain itu, arus bias tenang $I/2$ menimbulkan jatuh tegangan DC sebesar $(I/2)R_S$ melintasi masing-masing resistor sehingga menurunkan batas bawah ICMR.
+\item \textbf{Konfigurasi Resistor Jembatan $R_S$ (Gambar~\ref{fig:diff_degen_cascode}(a)--(b)):} Kedua \textit{source} ditarik oleh dua sumber arus ekor terpisah identik bernilai $I/2$ (masing-masing beresistansi paralel $2R_{SS}$ agar paralel totalnya setara $R_{SS}$), sementara sebuah resistor tunggal $R_S$ dipasang menjembatani di antara simpul $S_1$ dan $S_2$. Pada kondisi DC tenang ($v_{id} = 0$), tidak ada arus DC yang melewati $R_S$ sehingga tidak terjadi rugi \textit{headroom} DC. Pada eksitasi diferensial murni ($+v_{id}/2, -v_{id}/2$), antisimetri membuat $v_{s2} = -v_{s1}$, sehingga tepat di titik tengah geometris resistor jembatan potensial sinyalnya nol (\textit{virtual ground}) dan jembatan terbelah menjadi $R_S/2$ pada tiap \textit{half-circuit}. Sebaliknya, pada eksitasi \textit{common-mode} murni ($v_{s1} = v_{s2}$), tidak ada beda potensial di kedua ujung jembatan $R_S$ sehingga arus yang melewati $R_S$ nol ($i_{RS} = 0$) dan pembelahan mode \textit{common-mode} tetap mengikuti Persamaan~\eqref{eq:Acm_se_mos} tanpa diubah oleh $R_S$.
+\end{enumerate}
 
-Untuk aplikasi yang menuntut penguatan diferensial sangat tinggi sekaligus \textit{bandwidth} lebar (dengan menekan efek Miller pada $C_{gd1,2}$), pasangan masukan $Q_1$ dan $Q_2$ ditumpuk dengan pasangan transistor \textit{common-gate} $Q_3$ dan $Q_4$ yang gerbangnya dibias oleh tegangan DC tetap $V_{\text{BIAS}}$, membentuk \textit{cascode differential amplifier}. Dalam analisis sinyal kecil diferensial, \textit{differential half-circuit} dari topologi ini identik dengan sebuah penguat \textit{cascode} tunggal beresistansi keluaran $R_{on} \approx (g_{m3} r_{o3}) r_{o1}$. Bila beban di sisi atas juga berupa beban \textit{cascode} PMOS beresistansi $R_{op}$, penguatan diferensial meningkat menjadi orde $(g_m r_o)^2 / 2$, yang menjadi dasar arsitektur \textit{telescopic cascode} dan \textit{folded-cascode op-amp}.
+\begin{sedrafig}
+\subcaptionbox{Pasangan jembatan $R_S$ dengan pembelahan titik tengah.\label{fig:diff_bridge_rs}}[0.36\linewidth]{%
+\begin{circuitikz}[scale=0.76, transform shape]
+  \draw[sym axis] (0, -2.0) -- (0, 3.1) node[above, dc label]{$v=0$};
+  \draw (-2.0, 2.75) -- (2.0, 2.75) node[midway, above=1pt, sedra label]{$+V_{DD}$};
+  \draw (-1.45, 2.75) to[R, l_=$R_D$] (-1.45, 1.55) coordinate (D1);
+  \draw ( 1.45, 2.75) to[R, l=$R_D$] ( 1.45, 1.55) coordinate (D2);
+  \draw (D1) -- (-1.45, 1.25) node[nmos, anchor=D] (Q1) {};
+  \node[right=2pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (D2) -- ( 1.45, 1.25) node[nmos, xscale=-1, anchor=D] (Q2) {};
+  \node[left=2pt, sedra label] at (Q2.center) {$Q_2$};
+  \draw (Q1.G) -- ++(-0.5, 0) node[term dot]{} node[left, dc label]{$+\frac{v_{id}}{2}$};
+  \draw (Q2.G) -- ++( 0.5, 0) node[term dot]{} node[right, dc label]{$-\frac{v_{id}}{2}$};
+  \draw (D1) node[node dot]{} -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$v_{o1}$};
+  \draw (D2) node[node dot]{} -- ++( 0.55, 0) node[term dot]{} node[right, sedra label]{$v_{o2}$};
+  \draw (Q1.S) -- (-1.45, -0.15) coordinate (S1);
+  \draw (Q2.S) -- ( 1.45, -0.15) coordinate (S2);
+  \draw (S1) node[node dot]{} to[R, l_=$\frac{R_S}{2}$] (0, -0.15) node[blue dot]{} to[R, l_=$\frac{R_S}{2}$] (S2) node[node dot]{};
+  \draw (S1) to[isource, l_=$I/2$] (-1.45, -1.6) -- (-1.45, -1.85);
+  \draw (S2) to[isource, l=$I/2$] ( 1.45, -1.6) -- ( 1.45, -1.85);
+  \draw (-2.0, -1.85) -- (2.0, -1.85) node[midway, below=1pt, sedra label]{$-V_{SS}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{\textit{Half-circuit} sinyal kecil degenerasi $R_S/2$.\label{fig:diff_bridge_half}}[0.30\linewidth]{%
+\begin{circuitikz}[scale=0.76, transform shape]
+  \draw (0, 0) node[term dot]{} node[left, dc label]{$+\frac{v_{id}}{2}$} -- (1.0, 0) coordinate (G1);
+  \node[below=2pt, sedra label] at (G1) {$G_1$};
+  \draw (2.4, 2.2) node[ground, yscale=-1]{} to[R, l_=$R_D$] (2.4, 1.0) coordinate (D1);
+  \draw (D1) node[node dot]{} -- ++(0.75, 0) node[term dot]{} node[right, sedra label]{$v_{o1}$};
+  \draw (D1) to[cI] (2.4, -0.35) coordinate (S1);
+  \node[left=7pt, sedra label] at (2.4, 0.36) {$g_m v_{gs1}$};
+  \draw (D1) -- (3.65, 1.0) to[R, l=$r_o$] (3.65, -0.35) -- (S1);
+  \draw[dashed] (G1) -- (2.0, 0);
+  \draw (S1) node[node dot]{} to[R, l_=$\frac{R_S}{2}$] (2.4, -1.75) node[ground]{};
+  \node[right=2pt, dc label] at (S1) {$v_s$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Pasangan diferensial \textit{telescopic cascode}.\label{fig:diff_cascode}}[0.31\linewidth]{%
+\begin{circuitikz}[scale=0.76, transform shape]
+  \draw (-1.8, 3.85) -- (1.8, 3.85) node[midway, above=1pt, sedra label]{$+V_{DD}$};
+  \draw (-1.2, 3.85) to[R, l_=$R_D$] (-1.2, 2.75) coordinate (D3);
+  \draw ( 1.2, 3.85) to[R, l=$R_D$] ( 1.2, 2.75) coordinate (D4);
+  \draw (D3) node[node dot]{} -- ++(-0.6, 0) node[term dot]{} node[left, sedra label]{$v_{o1}$};
+  \draw (D4) node[node dot]{} -- ++( 0.6, 0) node[term dot]{} node[right, sedra label]{$v_{o2}$};
+  \draw (D3) -- (-1.2, 2.45) node[nmos, anchor=D] (Q3) {};
+  \node[right=2pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw (D4) -- ( 1.2, 2.45) node[nmos, xscale=-1, anchor=D] (Q4) {};
+  \node[left=2pt, sedra label] at (Q4.center) {$Q_4$};
+  \draw (Q3.G) -- (Q4.G) node[midway, blue dot]{} node[midway, below=1pt, dc label]{$V_{\text{BIAS}}$};
+  \draw (Q3.S) -- (-1.2, 1.05) node[nmos, anchor=D] (Q1) {};
+  \node[right=2pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (Q4.S) -- ( 1.2, 1.05) node[nmos, xscale=-1, anchor=D] (Q2) {};
+  \node[left=2pt, sedra label] at (Q2.center) {$Q_2$};
+  \draw (Q1.G) -- ++(-0.5, 0) node[term dot]{} node[left, sedra label]{$v_{G1}$};
+  \draw (Q2.G) -- ++( 0.5, 0) node[term dot]{} node[right, sedra label]{$v_{G2}$};
+  \draw (Q1.S) -- (-1.2, -0.35) -- (0, -0.35) node[node dot]{} -- (1.2, -0.35) -- (Q2.S);
+  \draw (0, -0.35) to[isource, l_=$I$] (0, -1.65) -- (0, -1.85);
+  \draw (-1.8, -1.85) -- (1.8, -1.85) node[midway, below=1pt, sedra label]{$-V_{SS}$};
+\end{circuitikz}%
+}
+\caption{Perluasan topologi pasangan diferensial MOS: (a) degenerasi jembatan $R_S$; (b) \textit{differential half-circuit} dengan $R_S/2$; (c) penguat diferensial \textit{cascode} ($Q_3$--$Q_4$ dibias $V_{\text{BIAS}}$).}
+\label{fig:diff_degen_cascode}
+\end{sedrafig}
+
+Pada \textit{half-circuit} Gambar~\ref{fig:diff_degen_cascode}(b) dengan $R_{\text{deg}} = R_S/2$ (atau $R_S$ penuh untuk konfigurasi terpisah) dan asumsi awal $v_{bs} = 0$ ($g_{mb} = 0$), KCL di simpul \textit{source} ($v_s$) dan simpul keluaran ($v_{o1} = -i_d R_D$) memenuhi $i_d = g_m(v_{id}/2 - v_s) + (v_{o1}-v_s)/r_o = v_s/R_{\text{deg}}$. Substitusi $v_s = i_d R_{\text{deg}}$ serta $v_{o1} = -i_d R_D$ menghasilkan:
+\begin{equation*}
+i_d \left[ 1 + g_m R_{\text{deg}} + \frac{R_D + R_{\text{deg}}}{r_o} \right] = g_m \frac{v_{id}}{2} \implies A_{d,\text{diff,eksak}} = \frac{v_{o2} - v_{o1}}{v_{id}} = \frac{g_m R_D}{1 + g_m R_{\text{deg}} + \dfrac{R_D + R_{\text{deg}}}{r_o}}.
+\end{equation*}
+Apabila syarat kuantitatif $(R_D + R_{\text{deg}})/r_o \ll 1 + g_m R_{\text{deg}}$ terpenuhi (yakni $r_o \gg R_D$ serta $r_o \gg R_{\text{deg}}$), suku terakhir di penyebut dapat diabaikan sehingga diperoleh rumus desain (untuk konfigurasi $R_S$ terpisah $A_{d,\text{diff}} \approx \frac{g_m R_D}{1 + g_m R_S}$, sedangkan untuk jembatan $R_{\text{deg}} = R_S/2$):
+\begin{equation}
+A_{d,\text{diff}} \approx \frac{g_m R_D}{1 + g_m(R_S/2)} = \frac{R_D}{1/g_m + R_S/2} \qquad \left(\frac{R_D + R_S/2}{r_o} \ll 1 + \frac{g_m R_S}{2}\right). \label{eq:Ad_mos_degen}
+\end{equation}
+Apabila substrat bersama tetap terikat ke $-V_{SS}$ sehingga muncul efek badan ($v_{bs} = -v_s$), arus tambahan $g_{mb}v_{bs}$ mengganti $g_m$ di penyebut dengan $(g_m + g_{mb})$, menghasilkan $A_{d,\text{diff}} \approx \frac{g_m R_D}{1 + (g_m+g_{mb})R_S/2}$.
+
+Untuk aplikasi yang menuntut penguatan diferensial sangat tinggi sekaligus \textit{bandwidth} lebar (dengan menekan efek Miller pada $C_{gd1,2}$), pasangan masukan $Q_1$ dan $Q_2$ ditumpuk dengan pasangan transistor \textit{common-gate} $Q_3$ dan $Q_4$ yang gerbangnya dibias oleh tegangan DC tetap $V_{\text{BIAS}}$ (Gambar~\ref{fig:diff_degen_cascode}(c)), membentuk \textit{cascode differential amplifier}. Dalam analisis sinyal kecil diferensial, \textit{virtual ground} di simpul ekor $S$ membelah rangkaian menjadi dua \textit{differential half-circuit} yang identik dengan penguat \textit{cascode} tunggal pada Modul~02 (Subbab~2.5.1), menghasilkan resistansi keluaran ke bawah $R_{on} = r_{o3} + r_{o1}[1 + (g_{m3}+g_{mb3})r_{o3}] \approx (g_{m3}+g_{mb3})r_{o3}r_{o1}$. Bila beban di sisi atas juga berupa beban \textit{cascode} PMOS beresistansi $R_{op}$, penguatan diferensial penuh meningkat menjadi $A_{d,\text{diff}} \approx g_{m1}(R_{on} \pLl R_{op}) \approx \frac{1}{2}(g_m r_o)^2$, yang menjadi dasar arsitektur \textit{telescopic cascode} dan \textit{folded-cascode op-amp} pada Modul~05.
 
 \subsection{Pengaruh \textit{Mismatch} terhadap \texorpdfstring{$A_{cm,\text{diff}}$}{Acm,diff} dan CMRR}
 
 Pada fabrikasi rangkaian terpadu nyata, ketidakseragaman proses fotolitografi dan gradien oksida menyebabkan parameter komponen antara sisi kiri dan sisi kanan tidak pernah identik secara mutlak. Ketidakcocokan (\textit{mismatch}) ini mengubah sebagian sinyal \textit{common-mode} menjadi selisih keluaran diferensial palsu (\textit{common-mode-to-differential conversion}), sehingga menurunkan CMRR dari tak hingga menjadi nilai berhingga:
 
+Pada kedua penurunan di bawah ini, diasumsikan resistansi keluaran intrinsik sangat besar ($r_o \to \infty$, sehingga pembagian arus pada node keluaran tidak menggeser arus \textit{drain} cabang meskipun terdapat selisih beban $\Delta R_D$), efek badan diabaikan ($g_{mb} = 0$), dan deviasi fraksional komponen bernilai kecil ($\Delta R_D \ll R_D$, $\Delta g_m \ll 2g_m$):
+
 \begin{enumerate}
-\item \textbf{\textit{Mismatch} Resistor Beban ($\Delta R_D / R_D$):} Misalkan $R_{D1} = R_D$ dan $R_{D2} = R_D + \Delta R_D$ sementara $Q_1$ dan $Q_2$ identik. Arus \textit{common-mode} kedua cabang sama besar, yaitu $i_{cm} = g_m v_{icm}/(1 + 2g_m R_{SS}) \approx v_{icm}/(2R_{SS})$. Perbedaan nilai resistor beban menimbulkan selisih tegangan keluaran diferensial:
+\item \textbf{\textit{Mismatch} Resistor Beban ($\Delta R_D / R_D$):} Misalkan $R_{D1} = R_D$ dan $R_{D2} = R_D + \Delta R_D$ sementara $Q_1$ dan $Q_2$ identik. Karena $r_o \to \infty$, arus \textit{common-mode} kedua cabang sama besar, yaitu $i_{cm} = g_m v_{icm}/(1 + 2g_m R_{SS}) \approx v_{icm}/(2R_{SS})$ (syarat $2g_m R_{SS} \gg 1$). Perbedaan nilai resistor beban menimbulkan selisih tegangan keluaran diferensial:
 \begin{equation*}
 v_{od} = v_{o2} - v_{o1} = (-i_{cm} R_{D2}) - (-i_{cm} R_{D1}) = -i_{cm} \Delta R_D = -\frac{g_m \Delta R_D}{1 + 2g_m R_{SS}}\,v_{icm}.
 \end{equation*}
-Dengan demikian, besar penguatan konversi \textit{common-mode}-ke-diferensial dan CMRR (untuk $A_d \approx g_m R_D$) adalah:
+Pada mode diferensial ($v_{g1} = +v_{id}/2$, $v_{g2} = -v_{id}/2$), penguatan diferensialnya bernilai $A_d = g_m\left(R_D + \frac{\Delta R_D}{2}\right) \approx g_m R_D$ saat $\Delta R_D \ll R_D$. Dengan demikian, besar penguatan konversi \textit{common-mode}-ke-diferensial dan CMRR (dengan pendekatan $2g_m R_{SS} \gg 1$ pada langkah terakhir) adalah:
 \begin{align}
 |A_{cm,\text{diff}}| &= \frac{g_m \Delta R_D}{1 + 2g_m R_{SS}} \approx \frac{\Delta R_D}{2R_{SS}} = \left(\frac{R_D}{2R_{SS}}\right)\left(\frac{\Delta R_D}{R_D}\right), \label{eq:acm_diff_drd} \\
-\text{CMRR} &= \frac{|A_d|}{|A_{cm,\text{diff}}|} = \frac{1 + 2g_m R_{SS}}{\Delta R_D / R_D} \approx \frac{2g_m R_{SS}}{\Delta R_D / R_D}. \label{eq:cmrr_drd}
+\text{CMRR} &= \frac{|A_d|}{|A_{cm,\text{diff}}|} \approx \frac{1 + 2g_m R_{SS}}{\Delta R_D / R_D} \approx \frac{2g_m R_{SS}}{\Delta R_D / R_D}. \label{eq:cmrr_drd}
 \end{align}
 
-\item \textbf{\textit{Mismatch} Transkonduktansi ($\Delta g_m / g_m$):} Misalkan kedua resistor beban identik ($R_{D1} = R_{D2} = R_D$), namun $g_{m1} = g_m$ dan $g_{m2} = g_m + \Delta g_m$. Untuk melihat selisih arus $(i_{d1} - i_{d2})$ saat eksitasi \textit{common-mode} $v_{icm}$ masuk, tulis kembali arus masing-masing cabang sebagai fungsi $v_s$:
+\item \textbf{\textit{Mismatch} Transkonduktansi ($\Delta g_m / g_m$):} Misalkan kedua resistor beban identik ($R_{D1} = R_{D2} = R_D$), namun $g_{m1} = g_m$ dan $g_{m2} = g_m + \Delta g_m$. Pada mode diferensial, KCL di simpul $S$ memberikan $v_s = \frac{g_{m2} - g_{m1}}{g_{m1}+g_{m2}} \frac{v_{id}}{2}$ sehingga $A_d = \frac{2 g_{m1} g_{m2}}{g_{m1} + g_{m2}} R_D = g_m R_D \frac{1 + \Delta g_m/g_m}{1 + \Delta g_m/(2g_m)} \approx g_m R_D$ saat $\Delta g_m \ll 2g_m$. Untuk eksitasi \textit{common-mode} $v_{icm}$, tulis arus masing-masing cabang sebagai fungsi $v_s$:
 \begin{equation*}
 i_{d1} = g_{m1}(v_{icm} - v_s), \qquad i_{d2} = g_{m2}(v_{icm} - v_s).
 \end{equation*}
-KCL di simpul $S$ memberikan $v_s = (i_{d1} + i_{d2}) R_{SS} = (g_{m1} + g_{m2})(v_{icm} - v_s)R_{SS}$, yang diselesaikan untuk tegangan gerbang-sumber bersama:
+KCL di simpul $S$ memberikan $v_s = (i_{d1} + i_{d2}) R_{SS} = (g_{m1} + g_{m2})(v_{icm} - v_s)R_{SS}$, yang diselesaikan untuk tegangan gerbang-sumber bersama lalu disederhanakan pada syarat $\Delta g_m \ll 2g_m$:
 \begin{equation*}
-v_{icm} - v_s = \frac{v_{icm}}{1 + (g_{m1} + g_{m2})R_{SS}} \approx \frac{v_{icm}}{1 + 2g_m R_{SS}}.
+v_{icm} - v_s = \frac{v_{icm}}{1 + (g_{m1} + g_{m2})R_{SS}} = \frac{v_{icm}}{1 + (2g_m + \Delta g_m)R_{SS}} \approx \frac{v_{icm}}{1 + 2g_m R_{SS}}.
 \end{equation*}
-Selisih arus kedua cabang akibat $\Delta g_m = g_{m2} - g_{m1}$ adalah $i_{d2} - i_{d1} = \Delta g_m (v_{icm} - v_s)$, sehingga menghasilkan tegangan keluaran diferensial $v_{od} = -R_D (i_{d2} - i_{d1}) = -\frac{R_D \Delta g_m}{1 + 2g_m R_{SS}} v_{icm}$. Oleh karena itu:
+Selisih arus kedua cabang akibat $\Delta g_m = g_{m2} - g_{m1}$ adalah $i_{d2} - i_{d1} = \Delta g_m (v_{icm} - v_s)$, sehingga menghasilkan tegangan keluaran diferensial $v_{od} = -R_D (i_{d2} - i_{d1}) = -\frac{R_D \Delta g_m}{1 + 2g_m R_{SS}} v_{icm}$. Pengabaian $1$ relatif terhadap $2g_m R_{SS}$ (syarat $2g_m R_{SS} \gg 1$) memberikan:
 \begin{align}
 |A_{cm,\text{diff}}| &= \frac{R_D \Delta g_m}{1 + 2g_m R_{SS}} \approx \frac{R_D}{2R_{SS}}\left(\frac{\Delta g_m}{g_m}\right), \label{eq:acm_diff_dgm} \\
-\text{CMRR} &= \frac{1 + 2g_m R_{SS}}{\Delta g_m / g_m} \approx \frac{2g_m R_{SS}}{\Delta g_m / g_m}. \label{eq:cmrr_dgm}
+\text{CMRR} &= \frac{|A_d|}{|A_{cm,\text{diff}}|} \approx \frac{1 + 2g_m R_{SS}}{\Delta g_m / g_m} \approx \frac{2g_m R_{SS}}{\Delta g_m / g_m}. \label{eq:cmrr_dgm}
 \end{align}
 Perhatikan kesimetrian bentuk Persamaan~\eqref{eq:cmrr_drd} dan~\eqref{eq:cmrr_dgm}: baik ketidakcocokan beban maupun transkonduktansi menekan CMRR berbanding terbalik dengan fraksi \textit{mismatch} relatif dan berbanding lurus dengan faktor $(1 + 2g_m R_{SS})$. Karena itulah teknik peningkatan $R_{SS}$ seperti \textit{cascode current mirror} di ekor pasangan diferensial sangat menentukan tinggi rendahnya CMRR rangkaian nyata.
 \end{enumerate}
@@ -598,20 +691,67 @@ Pasangan diferensial BJT simetris terdiri dari dua transistor NPN identik ($Q_1$
 
 \subsection{Operasi Sinyal Besar Eksponensial (\texorpdfstring{$\tanh$}{tanh})}
 
-Dalam mode aktif maju, arus kolektor masing-masing transistor mengikuti karakteristik eksponensial $i_C = I_S e^{v_{BE}/V_T}$ dengan tegangan termal $V_T \approx 25\text{ mV}$ pada suhu ruang. Mengambil rasio kedua arus kolektor serta menerapkan hukum tegangan Kirchhoff (KVL) pada lingkar masukan $v_{BE1} - v_{BE2} = v_{id}$ menghasilkan:
+Struktur pasangan diferensial BJT dasar (tanpa resistor jembatan) ditunjukkan pada Gambar~\ref{fig:bjt_basic_and_cm}(a). Dalam mode aktif maju dan dengan mengabaikan efek Early ($V_A \to \infty$, yakni $v_{CE} \ll V_A$), arus kolektor masing-masing transistor mengikuti karakteristik eksponensial $i_C = I_S e^{v_{BE}/V_T}$ dengan tegangan termal $V_T \approx 25\text{ mV}$ pada suhu ruang. Mengambil rasio kedua arus kolektor serta menerapkan hukum tegangan Kirchhoff (KVL) pada lingkar basis-emitor masukan $v_{B1} - v_{B2} = v_{BE1} - v_{BE2} = v_{id}$ menghasilkan:
 \begin{equation}
 \frac{i_{C1}}{i_{C2}} = \frac{I_S e^{v_{BE1}/V_T}}{I_S e^{v_{BE2}/V_T}} = e^{(v_{BE1} - v_{BE2})/V_T} = e^{v_{id}/V_T}. \label{eq:bjt_ratio}
 \end{equation}
-Di simpul emitor bersama berlaku KCL $i_{E1} + i_{E2} = I$. Dengan mengalikan persamaan tersebut dengan faktor $\alpha = \beta / (\beta + 1)$, jumlah arus kolektor terkunci sebesar $i_{C1} + i_{C2} = \alpha I$. Penyelesaian sistem dua persamaan tersebut menghasilkan persamaan transfer sinyal besar eksak untuk pasangan diferensial BJT:
+Di simpul emitor bersama berlaku KCL $i_{E1} + i_{E2} = I$. Dengan mengalikan persamaan tersebut dengan faktor $\alpha = \beta / (\beta + 1)$, jumlah arus kolektor terkunci sebesar $i_{C1} + i_{C2} = \alpha I$. Substitusi $i_{C2} = i_{C1} e^{-v_{id}/V_T}$ dari Persamaan~\eqref{eq:bjt_ratio} ke penjumlahan arus memberikan $i_{C1}(1 + e^{-v_{id}/V_T}) = \alpha I$ (dan cara serupa $i_{C1} = i_{C2} e^{+v_{id}/V_T}$ untuk $i_{C2}$), sehingga diperoleh persamaan transfer sinyal besar eksak untuk pasangan diferensial BJT:
 \begin{align}
 i_{C1} &= \frac{\alpha I}{1 + e^{-v_{id}/V_T}}, \qquad i_{C2} = \frac{\alpha I}{1 + e^{+v_{id}/V_T}}. \label{eq:bjt_ic12}
 \end{align}
-Selisih arus kolektor diferensial $(i_{C1} - i_{C2})$ disederhanakan menjadi fungsi tangen hiperbolik:
+Untuk membentuk selisih $(i_{C1} - i_{C2})$, kalikan pembilang dan penyebut $i_{C1}$ dengan $e^{v_{id}/(2V_T)}$ serta $i_{C2}$ dengan $e^{-v_{id}/(2V_T)}$ agar keduanya berbagi penyebut simetris $e^{v_{id}/(2V_T)} + e^{-v_{id}/(2V_T)}$:
 \begin{equation}
 i_{C1} - i_{C2} = \alpha I \left( \frac{e^{v_{id}/(2V_T)} - e^{-v_{id}/(2V_T)}}{e^{v_{id}/(2V_T)} + e^{-v_{id}/(2V_T)}} \right) = \alpha I \tanh\left( \frac{v_{id}}{2V_T} \right). \label{eq:bjt_tanh}
 \end{equation}
 
-Sebagaimana terlihat pada Gambar~\ref{fig:diff_large_signal_plot}(b), kurva $\tanh(v_{id}/2V_T)$ jauh lebih curam daripada kurva MOSFET. Pada $v_{id} = 4V_T \approx 100\text{ mV}$, nilai $\tanh(2) = 0{,}964$ berarti hampir seluruh arus ekor telah berpindah ke satu transistor. Pendekatan sinyal kecil $\tanh(x) \approx x$ hanya akurat ketika $|v_{id}| \ll 2V_T \approx 50\text{ mV}$ (secara praktis $|v_{id}| \le 10\text{ mV}$). Kemiringan di titik nol menghasilkan transkonduktansi sinyal kecil $g_m = \alpha I / (2V_T) = I_C / V_T$. Untuk melebarkan rentang masukan linear pasangan BJT hingga beberapa ratus milivolt, perancang menyisipkan resistor degenerasi emitor $R_e$ sehingga sebagian besar tegangan $v_{id}$ jatuh melintasi elemen resistor linear tersebut, yang memperluas rentang masukan linear hingga sekitar $\pm I R_e / 2$.
+\begin{sedrafig}
+\subcaptionbox{Pasangan diferensial BJT dasar bertail tunggal $I$.\label{fig:bjt_basic_tanh}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  \draw (-2.1, 3.3) -- (2.1, 3.3) node[midway, above=1pt, sedra label]{$+V_{CC}$};
+  \draw (-1.55, 3.3) to[R, l_=$R_C$] (-1.55, 1.95) coordinate (C1);
+  \draw ( 1.55, 3.3) to[R, l=$R_C$] ( 1.55, 1.95) coordinate (C2);
+  \draw (C1) node[node dot]{} -- ++(-0.6, 0) node[term dot]{} node[left, sedra label]{$v_{o1}$};
+  \draw (C2) node[node dot]{} -- ++( 0.6, 0) node[term dot]{} node[right, sedra label]{$v_{o2}$};
+  \draw (C1) -- (-1.55, 1.55) node[npn, anchor=C] (Q1) {};
+  \node[right=2pt, sedra label] at (Q1.C |- Q1.center) {$Q_1$};
+  \draw (C2) -- ( 1.55, 1.55) node[npn, xscale=-1, anchor=C] (Q2) {};
+  \node[left=2pt, sedra label] at (Q2.C |- Q2.center) {$Q_2$};
+  \draw (Q1.B) -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$v_{B1}$};
+  \draw (Q2.B) -- ++( 0.55, 0) node[term dot]{} node[right, sedra label]{$v_{B2}$};
+  \draw (Q1.E) -- (-1.55, 0.05) -- (0, 0.05) node[node dot]{} -- (1.55, 0.05) -- (Q2.E);
+  \draw (0, 0.05) -- (0, -0.3) coordinate (Itop) to[isource, l_=$I$] (0, -1.65) coordinate (Ibot);
+  \draw (Itop) node[node dot]{} -- (1.15, -0.3) to[R, l=$R_{EE}$] (1.15, -1.65) -- (Ibot) node[node dot]{};
+  \draw (Ibot) -- (0, -1.95);
+  \draw (-2.1, -1.95) -- (2.1, -1.95) node[midway, below=1pt, sedra label]{$-V_{EE}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{\textit{Common-mode half-circuit} BJT (disertai $r_o$).\label{fig:bjt_cm_half}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  \draw (0, 0) node[term dot]{} node[left, dc label]{$v_{icm}$} -- (1.15, 0) coordinate (Bnode);
+  \node[above=1pt, sedra label] at (Bnode) {$B_1$};
+  \draw[ac arrow] (0.2, 0.25) -- (0.95, 0.25) node[midway, above=1pt, dc label]{$i_{b,\text{cm}}$};
+  \draw (2.5, 2.3) node[ground, yscale=-1]{} to[R, l_=$R_C$] (2.5, 1.1) coordinate (Cnode);
+  \draw (Cnode) node[node dot]{} -- (3.85, 1.1) node[node dot]{} -- (4.55, 1.1) node[term dot]{} node[right, sedra label]{$v_{o1}$};
+  \draw (Cnode) to[cI] (2.5, 0) coordinate (Enode);
+  \node[left=7pt, sedra label] at (2.5, 0.58) {$\alpha i_{e,\text{cm}}$};
+  \draw (3.85, 1.1) to[R, l=$r_o$] (3.85, -1.1) -- (2.5, -1.1);
+  \draw (Bnode) -- (Enode);
+  \node[node dot] at (Enode) {};
+  \draw (Enode) to[R, l_=$r_e$] (2.5, -1.1) coordinate (Snode) to[R, l_=$2R_{EE}$] (2.5, -2.45) node[ground]{};
+  \node[node dot] at (Snode) {};
+  \node[left=2pt, sedra label] at (Snode) {$E_1$};
+  \draw[ac arrow] (2.05, -0.15) -- (2.05, -0.95) node[midway, left=1pt, dc label]{$i_{e,\text{cm}}$};
+\end{circuitikz}%
+}
+\caption{Pasangan diferensial BJT: (a) skematik dasar ekor tunggal $I$ dan resistansi ekor $R_{EE}$ untuk penurunan sinyal besar maupun mode \textit{common-mode}; (b) \textit{common-mode half-circuit} model-T beserta $r_o$ untuk evaluasi $R_{icm}$ dan $A_{cm,\text{SE}}$.}
+\label{fig:bjt_basic_and_cm}
+\end{sedrafig}
+
+Sebagaimana terlihat pada Gambar~\ref{fig:diff_large_signal_plot}(b), kurva $\tanh(v_{id}/2V_T)$ jauh lebih curam daripada kurva MOSFET. Pada $v_{id} = 4V_T \approx 100\text{ mV}$, nilai $\tanh(2) = 0{,}964$ berarti hampir seluruh arus ekor telah berpindah ke satu transistor. Pendekatan sinyal kecil $\tanh(x) \approx x$ hanya akurat ketika $|v_{id}| \ll 2V_T \approx 50\text{ mV}$ (secara praktis $|v_{id}| \le 10\text{ mV}$). Kemiringan kurva pada $v_{id} = 0$ membuktikan besar transkonduktansi sinyal kecil:
+\begin{equation*}
+\left.\frac{\partial(i_{C1} - i_{C2})}{\partial v_{id}}\right|_{v_{id}=0} = \frac{\alpha I}{2V_T}\operatorname{sech}^2(0) = \frac{\alpha I}{2V_T} = \frac{I_C}{V_T} = g_m.
+\end{equation*}
+Untuk melebarkan rentang masukan linear pasangan BJT hingga beberapa ratus milivolt, perancang menyisipkan resistor degenerasi emitor sehingga sebagian besar $v_{id}$ jatuh melintasi resistor linear tersebut (dari KVL lingkar masukan, $|v_{id}| \approx (I/2)R_e$ pada topologi jembatan $R_e$ bertail ganda $I/2$ memberikan batas pengalihan penuh sekitar $\pm I R_e / 2$, sedangkan topologi dua resistor terpisah $R_E$ bertail tunggal $I$ memberikan batas sekitar $\pm I R_E$).
 
 \subsection{Analisis Sinyal Kecil Model-T dengan Jembatan $R_e$ dan $R_L$}
 
@@ -691,16 +831,22 @@ Dengan mendefinisikan resistansi masukan diferensial sebagai $R_{id} = v_{id} / 
 \begin{equation}
 R_{id} = 2(\beta + 1)\left(r_e + \frac{R_e}{2}\right) = (\beta + 1)(2r_e + R_e). \label{eq:bjt_Rid}
 \end{equation}
-Bila tidak terdapat degenerasi ($R_e = 0$), Persamaan~\eqref{eq:bjt_Rid} menyederhana menjadi $R_{id} = 2(\beta + 1)r_e = 2r_\pi$. Perhatikan pula variasi topologi: apabila resistor emitor terpasang sebesar $R_E$ secara terpisah pada masing-masing kaki emitor menuju simpul ekor bersama, degenerasi per setengah rangkaian menjadi $R_E$ penuh sehingga $R_{id} = 2(\beta + 1)(r_e + R_E)$.
+Bila tidak terdapat degenerasi ($R_e = 0$), Persamaan~\eqref{eq:bjt_Rid} menyederhana menjadi $R_{id} = 2(\beta + 1)r_e = 2r_\pi$. Perhatikan pula variasi topologi pada Gambar~\ref{fig:bjt_basic_and_cm}(a): apabila dua resistor emitor sebesar $R_E$ dipasang secara terpisah di masing-masing kaki emitor menuju simpul ekor bersama $E$ (menggantikan jembatan $R_e$), degenerasi per setengah rangkaian pada sinyal diferensial menjadi $R_E$ penuh sehingga $R_{id} = 2(\beta + 1)(r_e + R_E)$ dan $A_d = \frac{\alpha R_{C,\text{eff}}}{r_e + R_E}$.
 
-Di simpul kolektor Gambar~\ref{fig:bjt_bridge}(b), arus $\alpha i_e$ ditarik dari \textit{AC ground} melalui resistansi beban efektif $R_{C,\text{eff}} = R_C \pLl (R_L/2)$ (atau $R_C \pLl (R_L/2) \pLl r_o$ apabila efek Early diperhitungkan). Dengan demikian, $v_{o1} = -\alpha i_e R_{C,\text{eff}}$, $v_{o2} = +\alpha i_e R_{C,\text{eff}}$, dan penguatan diferensial total $A_d = (v_{o2} - v_{o1})/v_{id}$ adalah:
+Di simpul kolektor Gambar~\ref{fig:bjt_bridge}(b), ketika $r_o$ diabaikan ($r_o \gg R_C \pLl (R_L/2)$) arus $\alpha i_e$ ditarik dari \textit{AC ground} melalui resistansi beban efektif $R_{C,\text{eff}} = R_C \pLl (R_L/2)$ (saat $R_e = 0$, efek Early masuk tepat secara paralel menjadi $R_C \pLl (R_L/2) \pLl r_o$, sedangkan saat $R_e > 0$ degenerasi emitor menaikkan resistansi lihat ke kolektor di atas $r_o$ menjadi $r_o[1 + g_m((R_e/2)\pLl r_\pi)] + ((R_e/2)\pLl r_\pi)$). Dengan demikian, $v_{o1} = -\alpha i_e R_{C,\text{eff}}$, $v_{o2} = +\alpha i_e R_{C,\text{eff}}$, dan penguatan diferensial total $A_d = (v_{o2} - v_{o1})/v_{id}$ adalah:
 \begin{equation}
 A_d = \frac{v_{o2} - v_{o1}}{v_{id}} = \frac{\alpha R_{C,\text{eff}}}{r_e + R_e/2}, \qquad R_{C,\text{eff}} = R_C \pLl \frac{R_L}{2}. \label{eq:bjt_Ad}
 \end{equation}
 
-Pada mode \textit{common-mode} dengan sumber arus ekor tunggal bernilai resistansi keluaran $R_{EE}$, setiap setengah rangkaian melihat resistansi ekor $2R_{EE}$ seri dengan $r_e$. Arus basis \textit{common-mode} per sisi adalah $i_{b,\text{cm}} \approx v_{icm} / [(\beta + 1)(r_e + 2R_{EE})]$. Karena sinyal \textit{common-mode} menggerakkan kedua basis secara paralel terhadap \textit{ground}, arus masukan total adalah $2 i_{b,\text{cm}}$, sehingga resistansi masukan \textit{common-mode} dan penguatan \textit{common-mode single-ended} menjadi:
+Pada mode \textit{common-mode} ($v_{b1} = v_{b2} = v_{icm}$) menggunakan topologi dasar ekor tunggal Gambar~\ref{fig:bjt_basic_and_cm}(a), pembelahan sumbu simetri membagi $R_{EE}$ menjadi $2R_{EE}$ di tiap setengah rangkaian seperti Gambar~\ref{fig:bjt_cm_half}. (Jika topologi berjembatan $R_e$ dan $R_L$ pada Gambar~\ref{fig:bjt_bridge}(a) diberi sinyal \textit{common-mode}, kesamaan potensial $v_{e1}=v_{e2}$ dan $v_{c1}=v_{c2}$ membuat arus di kedua jembatan tepat nol sehingga baik $R_e$ maupun $R_L$ hilang dari \textit{common-mode half-circuit} dan rangkaian tetap kembali ke Gambar~\ref{fig:bjt_cm_half}.)
+
+Dengan menyertakan resistansi keluaran $r_o$ dari BJT pada Gambar~\ref{fig:bjt_cm_half} dan menggunakan refleksi resistansi ke basis (Modul~00, Subbab~0.4.1), resistansi yang tampak melihat ke satu basis pada mode \textit{common-mode} memenuhi:
+\begin{equation*}
+R_{icm,\text{satu sisi}} \approx r_\pi + (\beta + 1)\left[2R_{EE} \pLl (r_o + R_C)\right] \implies R_{icm} = \frac{1}{2}R_{icm,\text{satu sisi}} \approx (\beta + 1)\left(R_{EE} \pLl \frac{r_o + R_C}{2}\right),
+\end{equation*}
+karena kedua basis dihubungkan secara paralel terhadap sinyal $v_{icm}$. Perhatikan bahwa untuk sumber arus ekor cermin BJT standar ($R_{EE} \sim r_o/2$ atau $2R_{EE} \sim r_o$), pengaruh paralel $r_o$ memangkas nilai $R_{icm}$ hingga separuhnya ($\approx \frac{1}{2}\beta R_{EE}$). Apabila efek Early sangat lemah sehingga $r_o \gg 2R_{EE}$ (dan $r_\mu \to \infty$), barulah pendekatan tanpa-$r_o$ berlaku dengan $i_{e,\text{cm}} = v_{icm}/(r_e + 2R_{EE})$ dan $i_{b,\text{cm}} = i_{e,\text{cm}}/(\beta + 1) = v_{icm}/[(\beta+1)(r_e + 2R_{EE})]$. Dengan syarat tambahan $2R_{EE} \gg r_e$ dan $\beta \gg 1$ ($\beta + 1 \approx \beta$), penguatan \textit{common-mode single-ended} ($v_{o1} = -\alpha i_{e,\text{cm}} R_C$) serta $R_{icm}$ menjadi:
 \begin{equation}
-R_{icm} = \frac{1}{2}(\beta + 1)(r_e + 2R_{EE}) \approx \beta R_{EE}, \qquad A_{cm,\text{SE}} = -\frac{\alpha R_C}{r_e + 2R_{EE}} \approx -\frac{\alpha R_C}{2R_{EE}}. \label{eq:bjt_Ricm_Acm}
+R_{icm} = \frac{1}{2}(\beta + 1)(r_e + 2R_{EE}) \approx \beta R_{EE}, \qquad A_{cm,\text{SE}} = -\frac{\alpha R_C}{r_e + 2R_{EE}} \approx -\frac{\alpha R_C}{2R_{EE}} \qquad (r_o \gg 2R_{EE},\; 2R_{EE} \gg r_e). \label{eq:bjt_Ricm_Acm}
 \end{equation}
 
 \begin{sedraexample}{3.3}{Analisis Penguat Diferensial BJT Berjembatan Emitor $R_e$ dan Beban $R_L$}
@@ -741,7 +887,7 @@ V_{OS} = \frac{V_{OD}}{A_d}. \label{eq:vos_def}
 
 \subsection{Tiga Komponen Tegangan Offset DC pada MOSFET}
 
-Pada pasangan diferensial NMOS dengan beban resistor simetris (Gambar~\ref{fig:mos_diff_dc}), penguatan diferensial tanpa efek panjang kanal adalah $A_d = g_m R_D = (I/V_{OV}) R_D$. Ketidaksimetrian fisik terbagi ke dalam tiga sumber galat independen:
+Pada pasangan diferensial NMOS dengan beban resistor simetris (Gambar~\ref{fig:mos_diff_dc}), penguatan diferensial dengan mengabaikan efek panjang kanal ($\lambda = 0$) adalah $A_d = g_m R_D = (I/V_{OV}) R_D$. Dengan asumsi ketidakcocokan fraksional berukuran kecil ($\Delta R_D/R_D \ll 1$, $\Delta(W/L)/(W/L) \ll 1$, $\Delta V_t \ll V_{OV}$), ketidaksimetrian fisik terbagi menjadi tiga sumber galat independen:
 
 \begin{enumerate}
 \item \textbf{\textit{Mismatch} Resistor Beban ($\Delta R_D / R_D$):} Misalkan $R_{D1} = R_D$ dan $R_{D2} = R_D + \Delta R_D$ (atau variasi simetris $\pm\Delta R_D/2$ dengan selisih total $\Delta R_D$). Karena arus DC masing-masing cabang sama sebesar $I/2$, selisih tegangan keluaran DC adalah $|V_{OD}| = (I/2)\Delta R_D$. Pembagian dengan $A_d = (I/V_{OV}) R_D$ memberikan kontribusi offset pertama:
@@ -749,7 +895,7 @@ Pada pasangan diferensial NMOS dengan beban resistor simetris (Gambar~\ref{fig:m
 V_{OS,1} = \frac{(I/2)\Delta R_D}{(I/V_{OV})R_D} = \frac{V_{OV}}{2}\left(\frac{\Delta R_D}{R_D}\right). \label{eq:vos_mos1}
 \end{equation}
 
-\item \textbf{\textit{Mismatch} Dimensi Kanal Transistor ($\Delta(W/L)/(W/L)$):} Ketidakcocokan rasio aspek sebesar $\Delta(W/L)$ di antara $Q_1$ dan $Q_2$ (pada $V_{GS1} = V_{GS2}$) membagi arus ekor $I$ secara tidak merata, yakni $\Delta I_D = |I_{D1} - I_{D2}| = (I/2)\frac{\Delta(W/L)}{W/L}$ pada pendekatan orde pertama. Selisih arus ini menghasilkan galat keluaran $|V_{OD}| = \Delta I_D R_D$, yang setelah dibagi $A_d = (I/V_{OV})R_D$ menghasilkan komponen offset kedua:
+\item \textbf{\textit{Mismatch} Dimensi Kanal Transistor ($\Delta(W/L)/(W/L)$):} Ketidakcocokan rasio aspek $(W/L)_{1,2} = (W/L) \mp \Delta(W/L)/2$ di antara $Q_1$ dan $Q_2$ (pada $V_{GS1} = V_{GS2}$, sehingga $I_{D1}/I_{D2} = (W/L)_1/(W/L)_2$ dan $I_{D1}+I_{D2}=I$) membagi arus ekor $I$ secara proporsional terhadap rasio masing-masing: $I_{D1,2} = \frac{I}{2}\left[1 \mp \frac{\Delta(W/L)}{2(W/L)}\right]$, sehingga $\Delta I_D = |I_{D1} - I_{D2}| = \frac{I}{2}\frac{\Delta(W/L)}{W/L}$. Selisih arus ini menghasilkan galat keluaran $|V_{OD}| = \Delta I_D R_D$, yang setelah dibagi $A_d = (I/V_{OV})R_D$ menghasilkan komponen offset kedua:
 \begin{equation}
 V_{OS,2} = \frac{\Delta I_D R_D}{(I/V_{OV})R_D} = \frac{V_{OV}}{2}\left(\frac{\Delta(W/L)}{W/L}\right). \label{eq:vos_mos2}
 \end{equation}
@@ -768,13 +914,21 @@ Persamaan~\eqref{eq:vos_mos_rms} mengungkap wawasan perancangan penting yang ber
 
 \subsection{Tegangan Offset DC, Arus Bias Masukan, dan Arus Offset pada BJT}
 
-Pada pasangan diferensial BJT dengan beban resistor $R_C$ dan arus saturasi balik $I_S$, penurunan serupa menggantikan faktor $V_{OV}/2$ dengan tegangan termal $V_T = 25\text{ mV}$, karena $g_m = I_C / V_T$ dan $I_D = I_C$. Dengan tidak adanya istilah tegangan ambang oksida $\Delta V_t$, tegangan offset total BJT dinyatakan oleh:
+Pada pasangan diferensial BJT dengan beban resistor $R_{C1}, R_{C2}$ dan arus saturasi balik $I_{S1}, I_{S2}$ (mengabaikan efek Early $V_A \to \infty$ dan variasi kecil $\Delta\alpha \approx 0$), kondisi keluaran seimbang $V_{OD} = 0$ menuntut kesamaan jatuh tegangan beban $I_{C1} R_{C1} = I_{C2} R_{C2}$. Substitusi hukum eksponensial $I_{Ck} = I_{Sk} e^{V_{BEk}/V_T}$ menghasilkan penurunan eksak dari fisika komponen untuk tegangan offset masukan $V_{OS} = V_{BE1} - V_{BE2}$:
+\begin{equation*}
+I_{S1} e^{V_{BE1}/V_T} R_{C1} = I_{S2} e^{V_{BE2}/V_T} R_{C2} \implies e^{V_{OS}/V_T} = \left(\frac{I_{S2}}{I_{S1}}\right)\left(\frac{R_{C2}}{R_{C1}}\right) \implies V_{OS} = V_T \ln\left(\frac{I_{S2} R_{C2}}{I_{S1} R_{C1}}\right).
+\end{equation*}
+Apabila ketidaksesuaian fraksional relatif kecil ($\Delta R_C/R_C \ll 1$ dan $\Delta I_S/I_S \ll 1$), pemanfaatan ekspansi Taylor $\ln(1 + x) \approx x$ pada $\frac{R_{C2}}{R_{C1}} \approx 1 \pm \frac{\Delta R_C}{R_C}$ dan $\frac{I_{S2}}{I_{S1}} \approx 1 \pm \frac{\Delta I_S}{I_S}$ memberikan kontribusi offset masing-masing sebesar $V_T(\Delta R_C/R_C)$ dan $V_T(\Delta I_S/I_S)$ (secara sinyal kecil juga konsisten dengan $V_{OS,1} = \frac{I_C \Delta R_C}{g_m R_C} = \frac{I_C \Delta R_C}{(I_C/V_T)R_C} = V_T \frac{\Delta R_C}{R_C}$). Karena kedua variasi statistik acak ini tidak saling berkorelasi, penggabungan RMS menghasilkan:
 \begin{equation}
-V_{OS,\text{BJT,rms}} = V_T \sqrt{ \left(\frac{\Delta R_C}{R_C}\right)^2 + \left(\frac{\Delta I_S}{I_S}\right)^2 }. \label{eq:vos_bjt_rms}
+V_{OS,\text{BJT,rms}} \approx V_T \sqrt{ \left(\frac{\Delta R_C}{R_C}\right)^2 + \left(\frac{\Delta I_S}{I_S}\right)^2 } \qquad \left(\frac{\Delta R_C}{R_C} \ll 1,\; \frac{\Delta I_S}{I_S} \ll 1\right). \label{eq:vos_bjt_rms}
 \end{equation}
 Oleh karena $V_T = 25\text{ mV}$ jauh lebih kecil daripada nilai tipikal $V_{OV}/2$ ($\sim 100\text{ mV}$) dan BJT bebas dari variasi muatan oksida gerbang, penguat diferensial BJT secara alami memiliki tegangan offset yang jauh lebih kecil ($0{,}1\text{--}2\text{ mV}$) dibandingkan MOSFET ($2\text{--}10\text{ mV}$).
 
-Namun demikian, transistor BJT memerlukan arus basis DC agar tetap aktif, yang memunculkan dua metrik ketidaksempurnaan tambahan. Apabila kedua transistor memiliki penguatan arus $\beta_1$ dan $\beta_2$ dengan nilai rata-rata $\beta$, arus basis masing-masing masukan adalah $I_{B1} = I / (2\beta_1)$ dan $I_{B2} = I / (2\beta_2)$. Didefinisikan \textit{input bias current} ($I_B$) sebagai rata-rata kedua arus basis tersebut dan \textit{input offset current} ($I_{OS}$) sebagai selisih mutlaknya:
+Namun demikian, transistor BJT memerlukan arus basis DC agar tetap aktif, yang memunculkan dua metrik ketidaksempurnaan tambahan. Apabila kedua transistor berbagi arus emitor masing-masing $I/2$ dengan penguatan arus $\beta_{1,2} = \beta \mp \Delta\beta/2$ (bernilai rata-rata $\beta = (\beta_1 + \beta_2)/2$), arus basis eksaknya adalah $I_{B1,2} = \frac{I/2}{\beta_{1,2} + 1} \approx \frac{I}{2\beta_{1,2}}$ (syarat $\beta \gg 1$). Penjumlahan dan pengurangan kedua arus basis tersebut memberikan:
+\begin{equation*}
+|I_{B1} - I_{B2}| \approx \frac{I}{2}\left|\frac{1}{\beta_1} - \frac{1}{\beta_2}\right| = \frac{I}{2}\frac{|\beta_2 - \beta_1|}{\beta_1 \beta_2} = \frac{I}{2}\frac{\Delta\beta}{\beta^2 - (\Delta\beta/2)^2} \approx \frac{I}{2\beta}\left(\frac{\Delta\beta}{\beta}\right) \qquad (\beta \gg 1,\; \Delta\beta \ll 2\beta).
+\end{equation*}
+Dengan demikian, \textit{input bias current} ($I_B$) dan \textit{input offset current} ($I_{OS}$) dinyatakan oleh:
 \begin{equation}
 I_B = \frac{I_{B1} + I_{B2}}{2} \approx \frac{I}{2\beta}, \qquad I_{OS} = |I_{B1} - I_{B2}| \approx I_B \left(\frac{\Delta \beta}{\beta}\right), \label{eq:bjt_ib_ios}
 \end{equation}
@@ -816,30 +970,155 @@ Sebuah pasangan diferensial BJT beroperasi pada arus ekor $I = 1{,}0\text{ mA}$ 
 
 \section{Penguat Diferensial Berbeban Aktif}
 
-Pada teknologi IC CMOS modern, resistor beban $R_D$ jarang digunakan untuk tahap penguatan tinggi karena membutuhkan luas silikon besar dan sulit mencapai resistansi puluhan hingga ratusan kiloohm tanpa menghabiskan batas tegangan suplai (\textit{voltage headroom}). Sebagai gantinya, digunakan transistor beban aktif PMOS (untuk pasangan masukan NMOS) atau NMOS (untuk pasangan masukan PMOS). Terdapat dua kelas beban aktif yang memiliki perilaku sinyal kecil berbeda secara mendasar.
+Pada teknologi IC CMOS modern, resistor beban $R_D$ jarang digunakan untuk tahap penguatan tinggi karena membutuhkan luas silikon besar dan sulit mencapai resistansi puluhan hingga ratusan kiloohm tanpa menghabiskan batas tegangan suplai (\textit{voltage headroom}). Sebagai gantinya, digunakan transistor beban aktif PMOS (untuk pasangan masukan NMOS) atau NMOS (untuk pasangan masukan PMOS), sebagaimana diperlihatkan pada Gambar~\ref{fig:active_static_diode_pmos}.
+
+\begin{sedrafig}
+\subcaptionbox{Beban sumber arus statis PMOS.\label{fig:active_static_ckt}}[0.32\linewidth]{%
+\begin{circuitikz}[scale=0.68, transform shape]
+  \draw (-1.75, 4.0) -- (1.75, 4.0);
+  \node[above=2pt, sedra label] at (0, 4.0) {$+V_{DD}$};
+
+  \draw (-1.2, 4.0) -- (-1.2, 3.65) node[pmos, xscale=-1, anchor=S] (Q3) {};
+  \node[left=2pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw ( 1.2, 4.0) -- ( 1.2, 3.65) node[pmos, anchor=S] (Q4) {};
+  \node[right=2pt, sedra label] at (Q4.center) {$Q_4$};
+  \draw (Q3.G) -- (Q4.G) coordinate[pos=0.5] (Gmid);
+  \draw (Gmid) node[node dot]{} -- (0, 2.75) node[term dot]{} node[below=1pt, dc label]{$V_{\text{BIAS}}$};
+
+  \draw (Q3.D) -- (-1.2, 2.15) coordinate (D13) -- (-1.2, 1.8) node[nmos, anchor=D] (Q1) {};
+  \node[right=2pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (Q4.D) -- ( 1.2, 2.15) coordinate (D24) -- ( 1.2, 1.8) node[nmos, xscale=-1, anchor=D] (Q2) {};
+  \node[left=2pt, sedra label] at (Q2.center) {$Q_2$};
+
+  \draw (D13) node[node dot]{} -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$v_{o1}$};
+  \draw (D24) node[node dot]{} -- ++( 0.55, 0) node[term dot]{} node[right, sedra label]{$v_{o2}$};
+  \draw (Q1.G) -- ++(-0.45, 0) node[term dot]{} node[left, sedra label]{$v_{G1}$};
+  \draw (Q2.G) -- ++( 0.45, 0) node[term dot]{} node[right, sedra label]{$v_{G2}$};
+
+  \draw (Q1.S) -- (-1.2, 0.2) -- (0, 0.2) coordinate (Snode) -- (1.2, 0.2) -- (Q2.S);
+  \draw (Snode) node[node dot]{} -- (0, -0.15) node[nmos, anchor=D] (Q5) {};
+  \node[right=2pt, sedra label] at (Q5.center) {$Q_5$};
+  \draw (Q5.G) -- ++(-0.45, 0) node[term dot]{} node[left, dc label]{$V_{B5}$};
+  \draw (Q5.S) -- (0, -1.7);
+  \draw (-1.4, -1.7) -- (1.4, -1.7);
+  \node[below=2pt, sedra label] at (0, -1.7) {$-V_{SS}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Beban PMOS terhubung diode.\label{fig:active_diode_ckt}}[0.32\linewidth]{%
+\begin{circuitikz}[scale=0.68, transform shape]
+  \draw (-1.75, 4.0) -- (1.75, 4.0);
+  \node[above=2pt, sedra label] at (0, 4.0) {$+V_{DD}$};
+
+  \draw (-1.2, 4.0) -- (-1.2, 3.65) node[pmos, xscale=-1, anchor=S] (Q3) {};
+  \node[left=2pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw ( 1.2, 4.0) -- ( 1.2, 3.65) node[pmos, anchor=S] (Q4) {};
+  \node[right=2pt, sedra label] at (Q4.center) {$Q_4$};
+
+  \draw (Q3.D) -- (-1.2, 2.15) coordinate (D13);
+  \draw (Q4.D) -- ( 1.2, 2.15) coordinate (D24);
+  \draw (D13) node[node dot]{} -| (Q3.G);
+  \draw (D24) node[node dot]{} -| (Q4.G);
+
+  \draw (D13) -- (-1.2, 1.8) node[nmos, anchor=D] (Q1) {};
+  \node[right=2pt, sedra label] at (Q1.center) {$Q_1$};
+  \draw (D24) -- ( 1.2, 1.8) node[nmos, xscale=-1, anchor=D] (Q2) {};
+  \node[left=2pt, sedra label] at (Q2.center) {$Q_2$};
+
+  \draw (D13) -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$v_{o1}$};
+  \draw (D24) -- ++( 0.55, 0) node[term dot]{} node[right, sedra label]{$v_{o2}$};
+  \draw (Q1.G) -- ++(-0.45, 0) node[term dot]{} node[left, sedra label]{$v_{G1}$};
+  \draw (Q2.G) -- ++( 0.45, 0) node[term dot]{} node[right, sedra label]{$v_{G2}$};
+
+  \draw (Q1.S) -- (-1.2, 0.2) -- (0, 0.2) coordinate (Snode) -- (1.2, 0.2) -- (Q2.S);
+  \draw (Snode) node[node dot]{} -- (0, -0.15) to[isource, l_=$I$] (0, -1.7);
+  \draw (-1.4, -1.7) -- (1.4, -1.7);
+  \node[below=2pt, sedra label] at (0, -1.7) {$-V_{SS}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Pasangan masukan PMOS.\label{fig:pmos_input_ckt}}[0.32\linewidth]{%
+\begin{circuitikz}[scale=0.68, transform shape]
+  \draw (-1.75, 4.0) -- (1.75, 4.0);
+  \node[above=2pt, sedra label] at (0, 4.0) {$+V_{DD}$};
+
+  \draw (0, 4.0) -- (0, 3.65) node[pmos, anchor=S] (Q5) {};
+  \node[right=2pt, sedra label] at (Q5.center) {$Q_5$};
+  \draw (Q5.G) -- ++(-0.5, 0) node[term dot]{} node[left, dc label]{$V_{B5}$};
+
+  \draw (Q5.D) -- (0, 2.25) coordinate (Snode);
+  \draw (Snode) node[node dot]{} -- (-1.2, 2.25) -- (-1.2, 1.9) node[pmos, anchor=S] (Q1) {};
+  \draw (Snode) -- ( 1.2, 2.25) -- ( 1.2, 1.9) node[pmos, xscale=-1, anchor=S] (Q2) {};
+  \node[right=2pt, sedra label] at (Q1.center) {$Q_1$};
+  \node[left=2pt, sedra label] at (Q2.center) {$Q_2$};
+
+  \draw (Q1.G) -- ++(-0.45, 0) node[term dot]{} node[left, sedra label]{$v_{G1}$};
+  \draw (Q2.G) -- ++( 0.45, 0) node[term dot]{} node[right, sedra label]{$v_{G2}$};
+
+  \draw (Q1.D) -- (-1.2, 0.3) coordinate (D13) -- (-1.2, -0.05) node[nmos, xscale=-1, anchor=D] (Q3) {};
+  \draw (Q2.D) -- ( 1.2, 0.3) coordinate (D24) -- ( 1.2, -0.05) node[nmos, anchor=D] (Q4) {};
+  \node[left=2pt, sedra label] at (Q3.center) {$Q_3$};
+  \node[right=2pt, sedra label] at (Q4.center) {$Q_4$};
+
+  \draw (D13) node[node dot]{} -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$v_{o1}$};
+  \draw (D24) node[node dot]{} -- ++( 0.55, 0) node[term dot]{} node[right, sedra label]{$v_{o2}$};
+  \draw (Q3.G) -- (Q4.G) coordinate[pos=0.5] (Gmid);
+  \draw (Gmid) node[node dot]{} -- (0, -0.4) node[term dot]{} node[above=1pt, dc label]{$V_{\text{BIAS}}$};
+
+  \draw (Q3.S) -- (-1.2, -1.7);
+  \draw (Q4.S) -- ( 1.2, -1.7);
+  \draw (-1.75, -1.7) -- (1.75, -1.7);
+  \node[below=2pt, sedra label] at (0, -1.7) {$-V_{SS}$};
+\end{circuitikz}%
+}
+\caption{Tiga arsitektur beban aktif dasar penguat diferensial CMOS: (a) pasangan NMOS dengan beban sumber arus statis PMOS; (b) pasangan NMOS dengan beban PMOS terhubung diode; (c) pasangan masukan PMOS dengan ekor $Q_5$ dan beban sumber arus NMOS.}
+\label{fig:active_static_diode_pmos}
+\end{sedrafig}
 
 \subsection{Beban Sumber Arus Statis, Beban Diode, dan Penguatan \textit{Common-Mode} Eksak}
 
-Pada konfigurasi beban sumber arus statis, dua transistor PMOS $Q_3$ dan $Q_4$ di atas pasangan masukan NMOS $Q_1$--$Q_2$ memiliki gerbang yang diikat ke tegangan bias DC tetap $V_{\text{BIAS}}$. Pada analisis AC, karena $V_{\text{BIAS}}$ konstan terhadap waktu ($\Delta V_{\text{BIAS}} = 0$) dan sumber PMOS berada di $+V_{DD}$ (\textit{AC ground}), berlaku $v_{sg3} = v_{sg4} = 0$, sehingga kedua sumber arus dependen $g_{m3}v_{sg3}$ dan $g_{m4}v_{sg4}$ bernilai nol. Setiap beban PMOS menyusut secara eksak menjadi resistansi keluaran $r_{o3} = r_{o4}$ ke \textit{AC ground}. Karena simetri rangkaian tetap terjaga penuh, metode \textit{half-circuit} langsung berlaku dengan mengganti $R_D$ pada Persamaan~\eqref{eq:Ad_mos} menjadi $r_{o3}$, sehingga $A_{d,\text{diff}} = g_{m1}(r_{o1} \pLl r_{o3})$ dan $A_{d,\text{SE}} = \frac{1}{2}g_{m1}(r_{o1} \pLl r_{o3})$.
+Pada konfigurasi beban sumber arus statis (Gambar~\ref{fig:active_static_diode_pmos}(a)), dua transistor PMOS $Q_3$ dan $Q_4$ di atas pasangan masukan NMOS $Q_1$--$Q_2$ memiliki gerbang yang diikat ke tegangan bias DC tetap $V_{\text{BIAS}}$. Pada analisis AC, karena $\Delta V_{\text{BIAS}} = 0$ dan sumber $Q_3, Q_4$ berada di $+V_{DD}$ (\textit{AC ground}), berlaku $v_{sg3} = v_{sg4} = 0$, sehingga kedua sumber arus dependen $g_{m3}v_{sg3}$ dan $g_{m4}v_{sg4}$ bernilai nol. Selain itu, karena sumber $Q_3$ dan $Q_4$ terhubung langsung ke \textit{body}-nya di $+V_{DD}$, efek \textit{body} pada beban aktif hilang ($v_{bs3} = v_{bs4} = 0$). Setiap beban PMOS menyusut secara eksak menjadi resistansi keluaran $r_{o3} = r_{o4}$ ke \textit{AC ground}. Karena simetri penuh tetap terjaga, metode \textit{half-circuit} langsung berlaku dengan mengganti $R_D$ pada Persamaan~\eqref{eq:Ad_mos} menjadi $r_{o3}$ (dengan asumsi $v_{bs1} = v_{bs2} = 0$ bila $Q_1$--$Q_2$ berada pada \textit{well} terpisah yang diikat ke $S$):
+\begin{equation*}
+A_{d,\text{diff}} = g_{m1}(r_{o1} \pLl r_{o3}), \qquad A_{d,\text{SE}} = \frac{1}{2}g_{m1}(r_{o1} \pLl r_{o3}).
+\end{equation*}
 
-Sebaliknya, apabila gerbang dan \textit{drain} masing-masing transistor beban dihubungkan singkat ($Q_3$ dan $Q_4$ dipasang \textit{diode-connected}), tegangan uji $v_x$ pada simpul \textit{drain} menginduksi $v_{sg3} = -v_x$, sehingga arus yang ditarik sebesar $i_x = g_{m3}v_x + v_x/r_{o3}$. Setiap beban terhubung diode menyusut menjadi resistor pasif bernilai kecil $R_L = (1/g_{m3}) \pLl r_{o3} \approx 1/g_{m3}$, yang memberikan penguatan rendah tetapi presisi ($A_{d,\text{diff}} \approx g_{m1}/g_{m3} = \sqrt{(W/L)_1/(W/L)_3}$) dan \textit{bandwidth} lebar.
+Sebaliknya, apabila gerbang dan \textit{drain} masing-masing transistor beban dihubungkan singkat ($Q_3$ dan $Q_4$ terhubung diode pada Gambar~\ref{fig:active_static_diode_pmos}(b)), penyuntikan tegangan uji $v_x$ pada simpul \textit{drain} $Q_3$ menginduksi $v_{sg3} = -v_x$, sehingga arus total yang masuk ke \textit{drain} (meninggalkan simpul keluaran ke $+V_{DD}$) memenuhi KCL:
+\begin{equation*}
+i_x = -g_{m3}v_{sg3} + \frac{v_x}{r_{o3}} = g_{m3}v_x + \frac{v_x}{r_{o3}} \implies R_L = \frac{v_x}{i_x} = \frac{1}{g_{m3}} \pLl r_{o3} \approx \frac{1}{g_{m3}} \qquad (g_{m3}r_{o3} \gg 1).
+\end{equation*}
+Substitusi $R_L = (1/g_{m3}) \pLl r_{o3}$ ke Persamaan~\eqref{eq:Ad_mos} serta penyisipan rasio transkonduktansi pada arus bias sama $I_{D1} = I_{D3} = I/2$ (sehingga $g_{m1} = \sqrt{2k_n'(W/L)_1 I_{D1}}$ dan $g_{m3} = \sqrt{2k_p'(W/L)_3 I_{D3}}$) menghasilkan penguatan rendah namun presisi:
+\begin{equation*}
+A_{d,\text{diff}} = g_{m1}\left(r_{o1} \pLl r_{o3} \pLl \frac{1}{g_{m3}}\right) \approx \frac{g_{m1}}{g_{m3}} = \sqrt{\frac{k_n'(W/L)_1}{k_p'(W/L)_3}} \qquad (g_{m3}r_{o1},\, g_{m3}r_{o3} \gg 1),
+\end{equation*}
+yang bergantung semata pada rasio parameter proses $k_n'/k_p'$ dan rasio dimensi geometri $(W/L)_1/(W/L)_3$ serta memberikan \textit{bandwidth} lebar karena impedansi simpul keluaran rendah ($\sim 1/g_{m3}$).
 
-Pada kasus beban sumber arus statis ($R_L = r_{o3}$ bernilai besar dan sebanding dengan $r_{o1}$ serta $2R_{SS}$), rumus pendekatan $A_{cm,\text{SE}} \approx -R_L/(2R_{SS})$ atau $-g_{m1}R_L/(1 + 2g_{m1}R_{SS})$ menjadi kurang teliti karena mengabaikan aliran arus melalui $r_{o1}$. Penurunan eksak dilakukan langsung dari KCL pada \textit{common-mode half-circuit} dengan $R_E = 2R_{SS} = 2r_{o5}$:
+Pada kasus beban sumber arus statis ($R_L = r_{o3}$ bernilai besar dan sebanding dengan $r_{o1}$ serta $2r_{o5}$), rumus pendekatan resistor beban kecil $A_{cm,\text{SE}} \approx -R_L/(2R_{SS})$ atau $-g_{m1}R_L/(1 + 2g_{m1}R_{SS})$ menjadi kurang teliti karena mengabaikan pembagian arus melalui $r_{o1}$. Penurunan eksak dilakukan langsung dari KCL pada \textit{common-mode half-circuit} dengan $R_E = 2R_{SS} = 2r_{o5}$ (untuk $v_{bs1} = 0$; apabila substrat $p$ bersama diikat ke $-V_{SS}$ sehingga $v_{bs1} = -v_s$, cukup mengganti $g_{m1}$ dengan $g_{m1} + g_{mb1}$):
 \begin{align}
 \text{KCL di simpul keluaran } v_o &: \quad g_{m1}(v_{icm} - v_s) + \frac{v_o - v_s}{r_{o1}} + \frac{v_o}{r_{o3}} = 0, \label{eq:kcl_acm_vo} \\
 \text{KCL di simpul } v_s &: \quad g_{m1}(v_{icm} - v_s) + \frac{v_o - v_s}{r_{o1}} = \frac{v_s}{2r_{o5}}. \label{eq:kcl_acm_vs}
 \end{align}
-Membandingkan ruas kiri Persamaan~\eqref{eq:kcl_acm_vo} dan~\eqref{eq:kcl_acm_vs} langsung memberikan hubungan sederhana $v_s / (2r_{o5}) = -v_o / r_{o3}$, atau $v_s = -v_o (2r_{o5}/r_{o3})$. Substitusi kembali $v_s$ ke Persamaan~\eqref{eq:kcl_acm_vo} dan pengelompokan suku $v_o$ menghasilkan rumus eksak:
+Membandingkan ruas kiri Persamaan~\eqref{eq:kcl_acm_vo} dan~\eqref{eq:kcl_acm_vs} langsung memberikan kesamaan arus $\frac{v_s}{2r_{o5}} = -\frac{v_o}{r_{o3}}$, atau $v_s = -v_o\left(\frac{2r_{o5}}{r_{o3}}\right)$. Substitusi ekspresi $v_s$ ini ke Persamaan~\eqref{eq:kcl_acm_vo} menghasilkan:
+\begin{equation*}
+g_{m1}v_{icm} + v_o\left[\frac{1}{r_{o1}} + \frac{1}{r_{o3}} + \frac{2r_{o5}}{r_{o3}}\left(g_{m1} + \frac{1}{r_{o1}}\right)\right] = 0.
+\end{equation*}
+Dengan mengalikan pembilang dan penyebut oleh $r_{o1}r_{o3}$ lalu menata suku penyebut, diperoleh rumus eksak:
 \begin{equation}
 A_{cm,\text{SE,eksak}} = \frac{v_o}{v_{icm}} = -\frac{g_{m1} r_{o1} r_{o3}}{r_{o1} + r_{o3} + 2r_{o5}(1 + g_{m1} r_{o1})}. \label{eq:acm_se_exact}
 \end{equation}
-Uji batas menunjukkan bahwa saat $g_{m1} r_{o1} \gg 1$ dan $2g_{m1} r_{o1} r_{o5} \gg r_{o1} + r_{o3}$, Persamaan~\eqref{eq:acm_se_exact} menyederhana kembali menjadi $-r_{o3}/(2r_{o5})$.
+Untuk mengevaluasi bentuk batasnya, kita bagi pembilang dan penyebut dengan $g_{m1}r_{o1}$:
+\begin{equation*}
+A_{cm,\text{SE,eksak}} = -\frac{r_{o3}}{\dfrac{1}{g_{m1}} + \dfrac{r_{o3}}{g_{m1}r_{o1}} + 2r_{o5}\left(1 + \dfrac{1}{g_{m1}r_{o1}}\right)} \approx -\frac{r_{o3}}{2r_{o5}} \qquad \text{(saat } g_{m1}r_{o1} \gg 1,\; 2r_{o5} \gg \frac{1}{g_{m1}} + \frac{r_{o3}}{g_{m1}r_{o1}}\text{)}.
+\end{equation*}
+Perhatikan bahwa pendekatan $-r_{o3}/(2r_{o5})$ tetap menuntut bukan sekadar $g_{m1}r_{o1} \gg 1$, tetapi juga $2g_{m1}r_{o1}r_{o5} \gg r_{o1} + r_{o3}$, dan nilainya berorde satuan ($|A_{cm,\text{SE}}| \sim 1$) apabila $r_{o3}$ sebanding dengan $2r_{o5}$.
 
-Pada arsitektur pasangan diferensial masukan PMOS ($Q_1, Q_2$ PMOS dengan sumber arus ekor PMOS $Q_5$ di rel $+V_{DD}$ dan beban sumber arus NMOS $Q_3, Q_4$ di rel $-V_{SS}$), aturan ICMR merupakan cermin polaritas dari kasus NMOS: simpul sumber bersama tidak boleh melebihi $V_{DD} - |V_{OV5}|$ dan syarat saturasi PMOS menuntut $V_G \ge V_D - |V_{tp}|$, sehingga:
+Pada arsitektur pasangan diferensial masukan PMOS pada Gambar~\ref{fig:active_static_diode_pmos}(c) ($Q_1, Q_2$ PMOS dengan sumber arus ekor PMOS $Q_5$ di rel $+V_{DD}$ dan beban sumber arus NMOS $Q_3, Q_4$ di rel $-V_{SS}$), rentang ICMR diturunkan langsung dari syarat saturasi tiap transistor menggunakan KVL:
+\begin{itemize}
+\item \textbf{Batas bawah $V_{ICM,\min}$ (menjaga $Q_1, Q_2$ tetap saturasi):} Pada kondisi tenang seimbang dengan $V_{D1} = V_{D2}$ dijaga minimal sebesar batas saturasi beban NMOS ($V_{D,\min} = -V_{SS} + V_{OV3}$), syarat saturasi PMOS $Q_1$ menuntut $V_{SD1} \ge |V_{OV1}|$, yang setara dengan $V_S - V_{D1} \ge V_S - V_{G1} - |V_{tp}| \iff V_{G1} \ge V_{D1} - |V_{tp}|$. Dengan $V_{D1} = -V_{SS} + V_{OV3}$, batas bawahnya menjadi $V_{ICM,\min} = -V_{SS} + V_{OV3} - |V_{tp}|$.
+\item \textbf{Batas atas $V_{ICM,\max}$ (menjaga sumber ekor $Q_5$ tetap saturasi):} Agar $Q_5$ berada dalam saturasi ($V_{SD5} \ge |V_{OV5}|$), simpul sumber bersama memenuhi $V_S \le V_{DD} - |V_{OV5}|$. Melalui KVL dari $V_{G1} = V_{ICM}$ ke $V_S$ dengan $V_S = V_{ICM} + |V_{tp}| + |V_{OV1}|$, diperoleh batas atas $V_{ICM,\max} = V_{DD} - |V_{OV5}| - |V_{tp}| - |V_{OV1}|$.
+\end{itemize}
+Dengan demikian, rentang ICMR lengkap pasangan masukan PMOS adalah:
 \begin{equation}
 V_{ICM,\min} = -V_{SS} + V_{OV3} - |V_{tp}|, \qquad V_{ICM,\max} = V_{DD} - |V_{OV5}| - |V_{tp}| - |V_{OV1}|. \label{eq:pmos_icmr}
 \end{equation}
-Perhatikan bahwa apabila $|V_{tp}| > V_{OV3}$, batas bawah $V_{ICM,\min}$ pada pasangan masukan PMOS dapat turun hingga sedikit di bawah rel negatif $-V_{SS}$, yang memungkinkan rangkaian membaca sinyal masukan di sekitar potensial \textit{ground} pada sistem catu tunggal.
+Perhatikan bahwa apabila $|V_{tp}| > V_{OV3}$, batas bawah $V_{ICM,\min}$ dapat turun hingga sedikit di bawah rel negatif $-V_{SS}$, sehingga topologi masukan PMOS ini mampu membaca sinyal masukan di sekitar potensial \textit{ground} pada sistem catu daya tunggal.
 
 \subsection{Beban Cermin Arus Aktif (\textit{Current-Mirror Active Load})}
 
@@ -924,52 +1203,223 @@ Topologi beban aktif yang paling banyak diterapkan sebagai tahap masukan penguat
 \label{fig:active_mirror}
 \end{sedrafig}
 
-Karena sisi kiri memuat sambungan diode $Q_3$ sementara sisi kanan tidak, rangkaian ini \textbf{asimetris secara sinyal kecil} sehingga teknik \textit{half-circuit} tidak dapat langsung diterapkan. Sebagai gantinya, analisis dilakukan dengan melacak aliran arus sinyal kecil dan menghitung transkonduktansi hubung singkat $G_m = i_{o,\text{sc}} / v_{id}$ serta resistansi keluaran $R_o$, lalu mengalikan keduanya menjadi $A_d = G_m R_o$:
+Karena sisi kiri memuat sambungan diode $Q_3$ sementara sisi kanan tidak, rangkaian ini \textbf{asimetris secara sinyal kecil} sehingga teknik \textit{half-circuit} diferensial tidak dapat langsung diterapkan. Sebagai gantinya, analisis dilakukan pada rangkaian sinyal kecil ekuivalen lengkap (dengan asumsi $v_{bs} = 0$, $g_{mb} = 0$) untuk menghitung transkonduktansi hubung singkat $G_m = i_{o,\text{sc}} / v_{id}$ serta resistansi keluaran $R_o$, lalu mengalikan keduanya menjadi $A_d = G_m R_o$:
 
 \begin{enumerate}
 \item \textbf{Pelacakan Arus Mode Diferensial (Gambar~\ref{fig:active_mirror}(b)):}
-Pada pendekatan orde pertama, resistansi kecil di \textit{drain} $Q_3$ (yakni $\approx 1/g_{m3}$) relatif terhadap $r_{o1}$ dan $r_{o3}$ menjaga tegangan di kedua \textit{drain} tidak jauh berbeda pada ayunan kecil sehingga simpul sumber bersama $S$ tetap mendekati \textit{virtual ground} ($v_s \approx 0$). Ketika $v_{g1} = +v_{id}/2$ dan $v_{g2} = -v_{id}/2$, arus sinyal kecil di cabang kiri meningkat sebesar $i_{d1} = +\frac{1}{2}g_{m1}v_{id}$ ke arah bawah. Arus ini ditarik dari \textit{drain} diode $Q_3$, yang langsung dicerminkan dengan rasio $1:1$ ke $Q_4$ sehingga $Q_4$ mendorong arus sebesar $i_{d4} = +\frac{1}{2}g_{m1}v_{id}$ ke bawah menuju simpul keluaran $v_o$.
+Pada pendekatan orde pertama, resistansi rendah di \textit{drain} $Q_3$ ($\approx 1/g_{m3} \ll r_{o1}, r_{o3}$) menjaga kedua \textit{drain} berada dekat titik kerja tenang pada ayunan sinyal sangat kecil sehingga simpul sumber bersama $S$ tetap mendekati \textit{virtual ground} ($v_s \approx 0$). Ketika $v_{g1} = +v_{id}/2$ dan $v_{g2} = -v_{id}/2$, arus sinyal kecil di cabang kiri meningkat sebesar $i_{d1} = +\frac{1}{2}g_{m1}v_{id}$ ke arah bawah. Untuk $g_{m3}r_{o3} \gg 1$, hampir seluruh arus ini masuk ke diode $Q_3$ (menginduksi $v_{d3} \approx -i_{d1}/g_{m3}$), lalu dicerminkan dengan rasio $1:1$ ke $Q_4$ sehingga $Q_4$ mendorong arus $i_{d4} = +\frac{1}{2}g_{m1}v_{id}$ ke bawah menuju simpul keluaran $v_o$.
 
-Di saat bersamaan, $Q_2$ di sebelah kanan menerima sinyal $-v_{id}/2$, sehingga arus \textit{drain} $Q_2$ berkurang sebesar $i_{d2} = -\frac{1}{2}g_{m1}v_{id}$; secara arah aliran, berkurangnya tarikan arus ke bawah setara dengan $Q_2$ mendorong arus sebesar $+\frac{1}{2}g_{m1}v_{id}$ ke atas memasuki simpul $v_o$. Penerapan KCL ketika simpul $v_o$ dihubung singkat ke \textit{AC ground} menunjukkan penjumlahan konstruktif kedua arus tersebut:
+Di saat bersamaan, $Q_2$ di sebelah kanan menerima sinyal $-v_{id}/2$, sehingga arus \textit{drain} $Q_2$ berkurang sebesar $i_{d2} = -\frac{1}{2}g_{m1}v_{id}$; secara arah aliran, berkurangnya tarikan arus ke bawah setara dengan $Q_2$ mendorong arus $+\frac{1}{2}g_{m1}v_{id}$ ke atas memasuki simpul $v_o$. Penerapan KCL ketika $v_o$ dihubung singkat ke \textit{AC ground} ($v_o = 0$, meniadakan arus melalui $r_{o2}$ dan $r_{o4}$) menunjukkan penjumlahan konstruktif kedua arus tersebut:
 \begin{equation}
 i_{o,\text{sc}} = i_{d4} - i_{d2} = \frac{1}{2}g_{m1}v_{id} - \left(-\frac{1}{2}g_{m1}v_{id}\right) = g_{m1}v_{id} \implies G_m = g_{m1}. \label{eq:active_Gm}
 \end{equation}
-Untuk menghitung resistansi keluaran $R_o$ di simpul $v_o$, masukan dinonaktifkan ($v_{id} = 0$). Dengan $r_{o1}, r_{o3} \gg 1/g_{m3}$, tidak ada arus sinyal signifikan yang masuk ke $Q_3$ sehingga gerbang $Q_4$ diam pada \textit{AC ground} ($v_{sg4} = 0$) dan simpul $S$ diam di $0\text{ V}$ ($v_{gs2} = 0$). Dengan padamnya kedua sumber arus dependen di simpul keluaran, resistansi yang tampak melihat ke $v_o$ adalah kombinasi paralel:
+
+Untuk menurunkan resistansi keluaran $R_o$ secara cermat tanpa mengabaikan interaksi simpul $S$ dan $D_3$, kedua gerbang masukan ditanahkan ($v_{g1} = v_{g2} = 0$) dan sumber tegangan uji $v_x$ disuntikkan ke simpul keluaran $v_o$ sebagaimana digambarkan pada Gambar~\ref{fig:active_mirror_ro_cm}(a).
+
+\begin{sedrafig}
+\subcaptionbox{Rangkaian uji sinyal kecil untuk $R_o$ ($v_{g1} = v_{g2} = 0$).\label{fig:active_mirror_ro}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.76, transform shape]
+  \draw (-2.85, 4.1) -- (2.85, 4.1) node[midway, above=1pt, sedra label]{\textit{AC ground}};
+  % Left top Q3: 1/gm3 || ro3 from AC ground down to D3 (y=2.2)
+  \draw (-2.35, 4.1) to[R, l_=$\frac{1}{g_{m3}}$] (-2.35, 2.2) coordinate (D3a);
+  \draw (-1.05, 4.1) to[R, l_=$r_{o3}$] (-1.05, 2.2) coordinate (D3b);
+  \draw (D3a) -- (D3b) node[midway, node dot]{};
+  \node[left=2pt, dc label] at (D3a) {$v_{d3}$};
+
+  % Right top Q4: gm4*vsg4 || ro4 from AC ground down to vo (y=2.2)
+  \draw (1.05, 4.1) to[cI] (1.05, 2.2) coordinate (Voa);
+  \node[left=7pt, sedra label] at (1.05, 3.15) {$g_{m4}v_{sg4}$};
+  \draw (2.35, 4.1) to[R, l=$r_{o4}$] (2.35, 2.2) coordinate (Vob);
+  \draw (Voa) -- (Vob) node[midway, node dot]{};
+
+  % Left bottom Q1: gm1*vgs1 || ro1 from D3 down to S (y=0.2)
+  \draw (D3a) to[cI] (-2.35, 0.2) coordinate (Sa);
+  \node[left=7pt, sedra label] at (-2.35, 1.2) {$g_{m1}v_{gs1}$};
+  \draw (D3b) to[R, l_=$r_{o1}$] (-1.05, 0.2) coordinate (Sb);
+
+  % Right bottom Q2: gm2*vgs2 || ro2 from vo down to S (y=0.2)
+  \draw (Voa) to[cI] (1.05, 0.2) coordinate (Sc);
+  \node[left=7pt, sedra label] at (1.05, 1.2) {$g_{m2}v_{gs2}$};
+  \draw (Vob) to[R, l=$r_{o2}$] (2.35, 0.2) coordinate (Sd);
+
+  % Common source node S + tail RSS
+  \draw (Sa) -- (Sd);
+  \node[node dot] at (0, 0.2) {};
+  \node[above=1pt, dc label] at (0, 0.2) {$S\,(v_s)$};
+  \draw (0, 0.2) to[R, l=$R_{SS}$] (0, -1.15) node[ground]{};
+
+  % Test voltage vx at vo
+  \draw (Vob) node[node dot]{} -- (3.15, 2.2) coordinate (Vtest);
+  \draw[ac arrow] (3.05, 2.45) -- (2.45, 2.45) node[midway, above=1pt, dc label]{$i_x$};
+  \draw (Vtest) node[term dot]{} node[right, sedra label]{$v_x\,(v_o)$};
+
+  \node[dc label, align=center] at (-1.8, -0.7) {$v_{gs1} = v_{gs2} = -v_s$\\$v_{sg4} = -v_{d3}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Rangkaian sinyal kecil eksak mode \textit{common-mode}.\label{fig:active_mirror_cm}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.76, transform shape]
+  \draw (-2.85, 4.1) -- (2.85, 4.1) node[midway, above=1pt, sedra label]{\textit{AC ground}};
+  % Left top Q3
+  \draw (-2.35, 4.1) to[cI] (-2.35, 2.2) coordinate (D3a);
+  \node[left=7pt, sedra label] at (-2.35, 3.15) {$g_{m3}v_{sg3}$};
+  \draw (-1.05, 4.1) to[R, l_=$r_{o3}$] (-1.05, 2.2) coordinate (D3b);
+  \draw (D3a) -- (D3b) node[midway, node dot]{};
+  \node[left=2pt, dc label] at (D3a) {$v_{d3}$};
+
+  % Right top Q4
+  \draw (1.05, 4.1) to[cI] (1.05, 2.2) coordinate (Voa);
+  \node[left=7pt, sedra label] at (1.05, 3.15) {$g_{m4}v_{sg4}$};
+  \draw (2.35, 4.1) to[R, l=$r_{o4}$] (2.35, 2.2) coordinate (Vob);
+  \draw (Voa) -- (Vob) node[midway, node dot]{};
+  \draw (Vob) node[node dot]{} -- (3.05, 2.2) node[term dot]{} node[right, sedra label]{$v_o$};
+
+  % Left bottom Q1
+  \draw (D3a) to[cI] (-2.35, 0.2) coordinate (Sa);
+  \node[left=7pt, sedra label] at (-2.35, 1.2) {$g_{m1}v_{gs}$};
+  \draw (D3b) to[R, l_=$r_{o1}$] (-1.05, 0.2) coordinate (Sb);
+
+  % Right bottom Q2
+  \draw (Voa) to[cI] (1.05, 0.2) coordinate (Sc);
+  \node[left=7pt, sedra label] at (1.05, 1.2) {$g_{m2}v_{gs}$};
+  \draw (Vob) to[R, l=$r_{o2}$] (2.35, 0.2) coordinate (Sd);
+
+  % Common source node S + tail RSS split hint
+  \draw (Sa) -- (Sd);
+  \node[node dot] at (0, 0.2) {};
+  \node[above=1pt, dc label] at (0, 0.2) {$S\,(v_s)$};
+  \draw (0, 0.2) to[R, l=$R_{SS}$] (0, -1.15) node[ground]{};
+
+  \node[dc label, align=center] at (-1.95, -0.7) {$v_{gs1} = v_{gs2} = v_{icm} - v_s$\\$v_{sg3} = v_{sg4} = -v_{d3}$};
+  \node[dc label, align=center] at ( 1.85, -0.7) {Simetri KCL:\\$v_o = v_{d3}$ (eksak)};
+\end{circuitikz}%
+}
+\caption{Model sinyal kecil lengkap penguat diferensial beban \textit{current mirror} aktif (Gambar~\ref{fig:active_mirror}(a)): (a) konfigurasi sumber uji $v_x$ untuk membuktikan $R_o \approx r_{o2} \pLl r_{o4}$; (b) rangkaian mode \textit{common-mode} penuh untuk membuktikan $v_o = v_{d3}$ dan menurunkan $|A_{cm}|$.}
+\label{fig:active_mirror_ro_cm}
+\end{sedrafig}
+
+Berbeda dengan pengandaian kasar $v_s = 0$, tegangan uji $v_x > 0$ menyuntikkan arus melalui $r_{o2}$ ke simpul sumber $S$, sehingga $v_s$ ikut naik sedikit. Untuk $g_{m1}r_{o1},\, g_{m3}r_{o3} \gg 1$ dan $R_{SS} \gg 1/g_{m1}$, karena $v_{gs1} = v_{gs2} = -v_s$ dan arus melalui $r_{o1}, R_{SS}$ sangat kecil dibandingkan arus kanal $Q_1, Q_2$, penerapan KCL di simpul $S$ memberikan:
+\begin{equation*}
+\frac{v_x - v_s}{r_{o2}} - g_{m2}v_s - g_{m1}v_s \approx 0 \implies v_s \approx +\frac{v_x}{2g_{m1}r_{o2}}.
+\end{equation*}
+Tegangan positif $v_s$ ini membalik arus $Q_1$ ke atas menuju diode $Q_3$ sebesar $i_{\text{up},1} = g_{m1}v_s \approx \frac{v_x}{2r_{o2}}$, sehingga potensial simpul cermin naik sebesar $v_{d3} \approx +i_{\text{up},1}/g_{m3} \approx \frac{v_x}{2g_{m3}r_{o2}}$. Akibatnya, $Q_4$ memiliki $v_{sg4} = -v_{d3}$ dan menarik arus sebesar $g_{m4}v_{d3} \approx \frac{v_x}{2r_{o2}}$ ke atas meninggalkan simpul $v_o$. Sementara itu, arus yang turun ke $Q_2$ dari $v_o$ bernilai $\frac{v_x - v_s}{r_{o2}} - g_{m2}v_s \approx \frac{v_x}{r_{o2}} - \frac{v_x}{2r_{o2}} = \frac{v_x}{2r_{o2}}$. Dengan demikian, KCL total di simpul $v_o$ menggabungkan kedua kontribusi tersebut secara tepat:
+\begin{equation*}
+i_x = \frac{v_x}{r_{o4}} + \underbrace{\left(\frac{v_x}{2r_{o2}}\right)}_{\text{lewat }Q_2} + \underbrace{\left(\frac{v_x}{2r_{o2}}\right)}_{\text{pantulan }Q_1\to Q_3\to Q_4} = v_x\left(\frac{1}{r_{o4}} + \frac{1}{r_{o2}}\right),
+\end{equation*}
+sehingga resistansi keluaran simpul $v_o$ bernilai (dengan akurasi orde $O[1/(g_mr_o)]$, yaitu $< 0{,}5\%$ pada $g_mr_o \ge 100$):
 \begin{equation}
-R_o = r_{o2} \pLl r_{o4}. \label{eq:active_Ro}
+R_o \approx r_{o2} \pLl r_{o4} \qquad (g_{m1}r_{o1},\, g_{m3}r_{o3} \gg 1,\; R_{SS} \gg 1/g_{m1}). \label{eq:active_Ro}
 \end{equation}
 Perkalian Persamaan~\eqref{eq:active_Gm} dan~\eqref{eq:active_Ro} menghasilkan penguatan diferensial penuh tanpa kehilangan faktor $1/2$ meskipun keluarannya diambil secara \textit{single-ended}:
 \begin{equation}
-A_d = G_m R_o = g_{m1}(r_{o2} \pLl r_{o4}). \label{eq:active_Ad}
+A_d = G_m R_o \approx g_{m1}(r_{o2} \pLl r_{o4}). \label{eq:active_Ad}
 \end{equation}
 
-\item \textbf{Pembatalan Alami Mode \textit{Common-Mode} dan CMRR:}
-Ketika kedua gerbang dinaikkan serempak sebesar $v_{icm}$, arus \textit{common-mode} mengalir sama besar di kedua sisi ($i_{cm} \approx v_{icm}/(2R_{SS})$ apabila $R_{SS}$ cukup besar dibandingkan $1/g_{m1}$). Arus $i_{cm}$ yang masuk ke diode $Q_3$ dicerminkan ke $Q_4$ sebesar $i_{cm}$ ke arah bawah menuju simpul $v_o$, tepat bertemu dengan tarikan arus $i_{cm}$ oleh $Q_2$ ke arah bawah meninggalkan simpul $v_o$. Pada orde pertama, kedua arus saling meniadakan ($i_{cm} - i_{cm} = 0$) sehingga keluaran tidak merespons $v_{icm}$ meskipun diambil secara \textit{single-ended}.
-
-Pada analisis orde kedua dengan memperhitungkan resistansi keluaran berhingga $r_{o3}$ dan $r_{o4}$ (serta ketidaksamaan tegangan \textit{drain} antara $Q_3$ dan $Q_4$), tegangan pada gerbang/\textit{drain} $Q_3$ bergeser sebesar $v_{d3} \approx -i_{cm} / g_{m3}$. Karena simpul $v_o$ berada pada impedansi sangat tinggi $r_{o2} \pLl r_{o4}$, arus yang mengalir melalui $Q_4$ menyeimbangkan arus $Q_2$ ketika $v_o$ ikut melacak potensial \textit{drain} cermin referensi $v_{d3}$, yaitu $v_o \approx v_{d3} = -i_{cm}/g_{m3} = -v_{icm}/(2g_{m3}R_{SS})$ (bila efek $r_{o1}$ dan $r_{o2}$ diabaikan, faktor penyebut $2g_{m3}R_{SS}$ muncul secara langsung dari pembagian impedansi pada diode $Q_3$). Dengan demikian diperoleh:
+\item \textbf{Penurunan Eksak Penguatan Mode \textit{Common-Mode} dan CMRR (Gambar~\ref{fig:active_mirror_ro_cm}(b)):}
+Ketika kedua gerbang masukan digerakkan serempak oleh $v_{g1} = v_{g2} = v_{icm}$ (dengan transistor seragam $g_{m1}=g_{m2}$, $r_{o1}=r_{o2}$, $g_{m3}=g_{m4}$, $r_{o3}=r_{o4}$, serta mengasumsikan $v_{bs}=0$; apabila $Q_1$--$Q_2$ berbagi substrat bersama di $-V_{SS}$, cukup mengganti $g_{m1}$ dengan $g_{m1}+g_{mb1}$), arus \textit{common-mode} mengalir sama besar di kedua cabang pada orde pertama dan cenderung saling meniadakan di $v_o$. Untuk menghitung sisa penguatan $|A_{cm}|$ secara tanpa celah (\textit{tanpa pengabaian dini}), kita tulis KCL eksak pada ketiga simpul rangkaian Gambar~\ref{fig:active_mirror_ro_cm}(b):
+\begin{align*}
+\text{KCL di } D_3 &: \quad g_{m1}(v_{icm} - v_s) + \frac{v_{d3} - v_s}{r_{o1}} + g_{m3}v_{d3} + \frac{v_{d3}}{r_{o3}} = 0, \\
+\text{KCL di } v_o &: \quad g_{m1}(v_{icm} - v_s) + \frac{v_o - v_s}{r_{o1}} + g_{m3}v_{d3} + \frac{v_o}{r_{o3}} = 0, \\
+\text{KCL di } S   &: \quad 2g_{m1}(v_{icm} - v_s) + \frac{v_{d3} - v_s}{r_{o1}} + \frac{v_o - v_s}{r_{o1}} = \frac{v_s}{R_{SS}}.
+\end{align*}
+Pengurangan langsung KCL di $D_3$ dari KCL di $v_o$ meniadakan suku $g_{m1}(v_{icm}-v_s)$, $v_s/r_{o1}$, dan $g_{m3}v_{d3}$ secara identik:
+\begin{equation*}
+(v_o - v_{d3})\left(\frac{1}{r_{o1}} + \frac{1}{r_{o3}}\right) = 0 \implies v_o = v_{d3} \quad \text{(eksak untuk pasangan identik)}.
+\end{equation*}
+Kesamaan potensial eksak $v_o = v_{d3}$ ini menunjukkan dua hal sekaligus: (1) arus bocor melalui $r_{o1}$ dan $r_{o2}$ identik, serta (2) beban efektif yang dirasakan $Q_4$ di simpul $v_o$ maupun $Q_3$ di simpul $D_3$ tepat sama dengan resistansi diode $R_{L,\text{cm}} = \frac{1}{g_{m3}} \pLl r_{o3} = \frac{r_{o3}}{1 + g_{m3}r_{o3}}$, sementara KCL di $S$ terbelah simetris menjadi $g_{m1}(v_{icm}-v_s) + \frac{v_o-v_s}{r_{o1}} = \frac{v_s}{2R_{SS}}$. Substitusi $r_{o3} \to R_{L,\text{cm}}$ dan $r_{o5} \to R_{SS}$ pada Persamaan~\eqref{eq:acm_se_exact} menghasilkan penguatan \textit{common-mode} eksak:
+\begin{equation*}
+A_{cm,\text{eksak}} = \frac{v_o}{v_{icm}} = -\frac{g_{m1} r_{o1} R_{L,\text{cm}}}{r_{o1} + R_{L,\text{cm}} + 2R_{SS}(1 + g_{m1}r_{o1})} = -\frac{g_{m1} r_{o1} r_{o3}}{\left[r_{o1} + 2R_{SS}(1 + g_{m1}r_{o1})\right](1 + g_{m3}r_{o3}) + r_{o3}}.
+\end{equation*}
+Selanjutnya, untuk memperoleh rumus rancangan ringkas, pembilang dan penyebut dibagi dengan $(g_{m1}r_{o1})(g_{m3}r_{o3})$:
+\begin{equation*}
+A_{cm,\text{eksak}} = -\frac{1/g_{m3}}{\left[\dfrac{1}{g_{m1}} + 2R_{SS}\left(1 + \dfrac{1}{g_{m1}r_{o1}}\right)\right]\left(1 + \dfrac{1}{g_{m3}r_{o3}}\right) + \dfrac{1}{g_{m1}g_{m3}r_{o1}}}.
+\end{equation*}
+Pada rezim operasi normal penguat diferensial IC, yakni saat (i) $g_{m1}r_{o1} \gg 1$, (ii) $g_{m3}r_{o3} \gg 1$, dan (iii) $2g_{m1}R_{SS} \gg 1$ (sekaligus $2g_{m1}g_{m3}r_{o1}R_{SS} \gg 1$), seluruh suku galat kecil $\frac{1}{g_{m1}r_{o1}}$, $\frac{1}{g_{m3}r_{o3}}$, $\frac{1}{g_{m1}}$ relatif terhadap $2R_{SS}$, serta $\frac{1}{g_{m1}g_{m3}r_{o1}}$ melenyap dari penyebut sehingga diperoleh bentuk pendekatan:
 \begin{align}
-|A_{cm}| &= \frac{1}{2g_{m3} R_{SS}}, \label{eq:active_Acm} \\
-\text{CMRR} &= \frac{|A_d|}{|A_{cm}|} = g_{m1}(r_{o2} \pLl r_{o4}) \cdot (2g_{m3} R_{SS}) = (2g_{m1} r_{o,\text{eff}})(g_{m3} R_{SS}), \label{eq:active_cmrr}
+|A_{cm}| &\approx \frac{1}{2g_{m3} R_{SS}}, \label{eq:active_Acm} \\
+\text{CMRR} &= \frac{|A_d|}{|A_{cm}|} \approx g_{m1}(r_{o2} \pLl r_{o4}) \cdot (2g_{m3} R_{SS}) = (2g_{m1} r_{o,\text{eff}})(g_{m3} R_{SS}), \label{eq:active_cmrr}
 \end{align}
 dengan $r_{o,\text{eff}} = r_{o2} \pLl r_{o4}$. Untuk nilai intrinsik tipikal $g_m r_o \approx 50$, satu tahap penguat diferensial beban cermin arus aktif mampu menghasilkan CMRR lebih dari $70\text{ dB}$ bahkan pada keluaran \textit{single-ended}.
 
 \item \textbf{\textit{Mirror Pole-Zero Doublet} pada Frekuensi Tinggi (\textit{Sedra 10.7.2}):}
-Simpul cermin arus di antara gerbang/\textit{drain} $Q_3$ dan gerbang $Q_4$ memiliki resistansi ekuivalen $1/g_{m3}$ serta kapasitansi parasitik total $C_m = C_{gs3} + C_{gs4} + C_{db1} + C_{db3} + \cdots$, yang membentuk sebuah \textit{mirror pole} pada $\omega_m = g_{m3} / C_m$. Karena hanya separuh arus sinyal diferensial (jalur $Q_1 \to Q_3 \to Q_4$) yang melewati simpul cermin arus tersebut sedangkan separuh lainnya langsung mengalir dari $Q_2$ ke keluaran, transkonduktansi efektif frekuensi tinggi bernilai:
+Simpul cermin arus di antara gerbang/\textit{drain} $Q_3$ dan gerbang $Q_4$ melihat konduktansi $g_{m3} + 1/r_{o1} + 1/r_{o3} \approx g_{m3}$ yang paralel dengan kapasitansi parasitik total $C_m = C_{gs3} + C_{gs4} + C_{db1} + C_{db3} + \cdots$, sehingga impedansi simpul cermin bernilai $Z_m(s) \approx \frac{1}{g_{m3} + sC_m}$. Akibatnya, separuh arus sinyal yang melewati jalur $Q_1 \to Q_3 \to Q_4$ mengalami peredaman \textit{pole} tunggal $i_{d4}(s) = g_{m4}Z_m(s) i_{d1} = \frac{1}{1 + s/\omega_m}\left(\frac{1}{2}g_{m1}v_{id}\right)$ (untuk $g_{m4}=g_{m3}$ dan $\omega_m = g_{m3}/C_m$), sedangkan separuh lainnya langsung mengalir dari $Q_2$ ($-i_{d2} = +\frac{1}{2}g_{m1}v_{id}$) tanpa penundaan cermin. Penjumlahan kedua lintasan menghasilkan transkonduktansi efektif frekuensi tinggi:
 \begin{equation}
-G_m(s) = g_{m1} \left( \frac{1}{2} + \frac{1/2}{1 + s/\omega_m} \right) = g_{m1} \frac{1 + s/(2\omega_m)}{1 + s/\omega_m}. \label{eq:mirror_doublet}
+G_m(s) = \frac{i_{d4}(s) - i_{d2}}{v_{id}} = g_{m1} \left( \frac{1}{2} + \frac{1/2}{1 + s/\omega_m} \right) = g_{m1} \frac{1 + s/(2\omega_m)}{1 + s/\omega_m}. \label{eq:mirror_doublet}
 \end{equation}
 Fungsi alih pada Persamaan~\eqref{eq:mirror_doublet} memperlihatkan sepasang \textit{pole} di $\omega_m$ dan \textit{left-half-plane} (LHP) \textit{zero} tepat di $2\omega_m$, yang dikenal sebagai \textit{mirror pole-zero doublet}. Selama $\omega_m$ ditempatkan jauh di atas frekuensi penguatan satuan $\omega_t$ dari sistem, \textit{pole-zero doublet} ini hanya menyumbang pergeseran fasa kecil pada respons frekuensi tinggi.
 \end{enumerate}
 
 \subsection{Pasangan Diferensial BJT Berbeban Aktif dan \textit{Current-Mirror OTA} 3 Cermin}
 
-Prinsip beban \textit{current mirror} aktif berlaku identik pada teknologi bipolar: pasangan masukan NPN ($Q_1$--$Q_2$) dibebani oleh \textit{current mirror} PNP ($Q_3$--$Q_4$). Arus kolektor diferensial dijumlahkan di simpul keluaran sehingga menghasilkan $G_m = g_{m1} = I/(2V_T)$ dan $R_o = r_{o2} \pLl r_{o4}$, dengan penguatan:
+Prinsip beban \textit{current mirror} aktif berlaku serupa pada teknologi bipolar sebagaimana ditunjukkan pada Gambar~\ref{fig:bjt_active_and_ota3_cm}(a): pasangan masukan NPN ($Q_1$--$Q_2$) dibebani oleh \textit{current mirror} PNP ($Q_3$--$Q_4$). Arus kolektor diferensial dijumlahkan di simpul keluaran sehingga untuk $\beta \gg 1$ diperoleh $G_m \approx g_{m1} = I/(2V_T)$ dan $R_o \approx r_{o2} \pLl r_{o4}$, menghasilkan penguatan diferensial terbuka:
 \begin{equation}
 A_{d,\text{BJT,aktif}} = g_{m1}(r_{o2} \pLl r_{o4}) = \frac{I}{2V_T} \cdot \frac{V_{An} \pLl V_{Ap}}{I/2} = \frac{V_{An} \pLl V_{Ap}}{V_T}. \label{eq:bjt_active_Ad}
 \end{equation}
-Untuk $V_{An} = V_{Ap} = 100\text{ V}$ dan $V_T = 25\text{ mV}$, satu tahap diferensial BJT beban aktif mencapai $A_d = 2.000\text{ V/V}$ ($66\text{ dB}$). Namun berbeda dari MOSFET, cermin PNP dasar mengalami pengambilan dua arus basis $2I_{B,\text{pnp}} = I/\beta_p$ dari kolektor $Q_3$ yang mengurangi kesetimbangan arus di $Q_4$, sehingga pada op-amp presisi seperti $\mu\text{A}741$ diperlukan cermin kompensasi arus basis.
+Untuk $V_{An} = V_{Ap} = 100\text{ V}$ dan $V_T = 25\text{ mV}$, satu tahap diferensial BJT beban aktif mencapai $A_d = 2.000\text{ V/V}$ ($66\text{ dB}$). Namun berbeda dari MOSFET, cermin PNP dasar mengalami pengambilan dua arus basis $2I_{B,\text{pnp}} \approx I/\beta_p$ dari kolektor $Q_3$, yang mengurangi arus cerminan ke $Q_4$ sebesar faktor $1/(1 + 2/\beta_p)$, sehingga pada op-amp presisi seperti $\mu\text{A}741$ diperlukan cermin kompensasi arus basis.
 
-Varian lanjutan dari penguat diferensial CMOS adalah penguat diferensial dengan \textbf{tiga cermin arus} atau \textit{current-mirror OTA} 8-transistor seperti pada Gambar~\ref{fig:ota3_diff}. Struktur ini memisahkan simpul keluaran $v_o$ sepenuhnya dari pasangan masukan $Q_1$--$Q_2$, memungkinkan penskalaan rasio cermin $K$ untuk menaikkan arus keluaran serta ayunan tegangan keluaran yang mendekati rel catu daya.
+\begin{sedrafig}
+\subcaptionbox{Pasangan diferensial BJT beban cermin arus aktif.\label{fig:bjt_active_ckt}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \draw (-2.3, 4.1) -- (2.3, 4.1) node[midway, above=1pt, sedra label]{$+V_{CC}$};
+  \draw (-1.6, 4.1) -- (-1.6, 3.75) node[pnp, xscale=-1, anchor=E] (Q3) {};
+  \node[left=2pt, sedra label] at (Q3.center) {$Q_3$};
+  \draw ( 1.6, 4.1) -- ( 1.6, 3.75) node[pnp, anchor=E] (Q4) {};
+  \node[right=2pt, sedra label] at (Q4.center) {$Q_4$};
+
+  \draw (Q3.B) -- (Q4.B) coordinate[pos=0.35] (Bm);
+  \draw (Q3.C) -- (-1.6, 2.05) coordinate (C13);
+  \draw (C13) node[node dot]{} -| (Bm) node[node dot]{};
+  \node[above=1pt, dc label] at (0, 3.05) {$2I_{B,\text{pnp}}$};
+
+  \draw (C13) -- (-1.6, 1.7) node[npn, anchor=C] (Q1) {};
+  \node[right=2pt, sedra label] at (Q1.C |- Q1.center) {$Q_1$};
+  \draw (Q4.C) -- ( 1.6, 2.05) coordinate (C24) -- ( 1.6, 1.7) node[npn, xscale=-1, anchor=C] (Q2) {};
+  \node[left=2pt, sedra label] at (Q2.C |- Q2.center) {$Q_2$};
+
+  \draw (Q1.B) -- ++(-0.55, 0) node[term dot]{} node[left, sedra label]{$v_{B1}$};
+  \draw (Q2.B) -- ++( 0.55, 0) node[term dot]{} node[right, sedra label]{$v_{B2}$};
+  \draw (C24) node[node dot]{} -- ++(0.8, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+
+  \draw (Q1.E) -- (-1.6, 0.15) -- (0, 0.15) node[node dot]{} -- (1.6, 0.15) -- (Q2.E);
+  \draw (0, 0.15) -- (0, -0.25) to[isource, l_=$I$] (0, -1.65) -- (0, -1.9);
+  \draw (-2.3, -1.9) -- (2.3, -1.9) node[midway, below=1pt, sedra label]{$-V_{EE}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Model sinyal kecil \textit{common-mode} OTA 3 cermin.\label{fig:ota3_cm_ss}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.68, transform shape]
+  % Input branch Q1 -> D3
+  \draw (-2.9, 4.1) -- (3.7, 4.1) node[midway, above=1pt, sedra label]{\textit{AC ground}};
+  \draw (-2.45, 4.1) to[R, l_=$\frac{1}{g_m}\pLl r_o$] (-2.45, 2.35) coordinate (D3);
+  \draw (D3) node[node dot]{} -- (-2.45, 1.35);
+  \draw[ac arrow] (-2.45, 2.2) -- (-2.45, 1.45);
+  \node[left=2pt, dc label] at (-2.5, 1.8) {$i_{cm}$};
+  \node[left=2pt, dc label] at (D3) {$v_{d3}$};
+
+  % Mirror Q5 -> D7 -> Q7
+  \draw (-0.6, 4.1) to[cI] (-0.6, 2.15) coordinate (D7a);
+  \node[left=7pt, sedra label] at (-0.6, 3.12) {$g_{m5}v_{sg5}$};
+  \draw ( 0.6, 4.1) to[R, l_=$r_{o5}$] ( 0.6, 2.15) coordinate (D7b);
+  \draw (D7a) -- (D7b) node[midway, node dot]{} coordinate (D7);
+  \node[below right=1pt, dc label] at (D7) {$v_{d7}$};
+  \draw (D7) to[R, l_=$\frac{1}{g_m}\pLl r_{o7}$] (0.0, 0.2) node[ground]{};
+
+  % Output node vo: Q6 pushing down, Q8 + (ro6||ro8) pulling down
+  \draw (2.25, 4.1) to[cI] (2.25, 1.85) coordinate (Voa);
+  \node[left=7pt, sedra label] at (2.25, 2.98) {$g_{m6}v_{sg6}$};
+  \draw (Voa) to[cI] (2.25, -0.2) coordinate (Gnda);
+  \node[left=7pt, sedra label] at (2.25, 0.82) {$g_{m8}v_{d7}$};
+  \draw (Voa) node[node dot]{} -- (3.45, 1.85) coordinate (Vob);
+  \draw (Vob) to[R, l=$r_{o6}\pLl r_{o8}$] (3.45, -0.2) coordinate (Gndb);
+  \draw (Gnda) -- (Gndb) node[midway, node dot]{} node[midway, ground]{};
+  \draw (Vob) node[node dot]{} -- (4.15, 1.85) node[term dot]{} node[right, sedra label]{$v_o$};
+
+  \node[dc label, align=center] at (0.3, -1.05) {$\Delta i_{cm} = i_{d6} - i_{d8} \approx i_{cm}\!\left(\dfrac{1}{g_m r_{o7}} + \dfrac{1}{g_m r_{o5}}\right)$};
+\end{circuitikz}%
+}
+\caption{(a) Pasangan diferensial BJT NPN dengan beban cermin arus aktif PNP; (b) diagram sinyal kecil mode \textit{common-mode} pada \textit{current-mirror OTA} 8-transistor untuk penurunan $A_{cm}$ melalui cermin ganda $Q_3$--$Q_5$ dan $Q_7$--$Q_8$.}
+\label{fig:bjt_active_and_ota3_cm}
+\end{sedrafig}
+
+Varian lanjutan dari penguat diferensial CMOS adalah penguat diferensial dengan \textbf{tiga cermin arus} atau \textit{current-mirror OTA} 8-transistor seperti pada Gambar~\ref{fig:ota3_diff}. Struktur ini memisahkan simpul keluaran $v_o$ sepenuhnya dari pasangan masukan $Q_1$--$Q_2$, memungkinkan penskalaan rasio cermin $K$ pada cabang keluaran ($Q_6$ dan $Q_8$) untuk menaikkan arus keluaran serta ayunan tegangan keluaran yang mendekati rel catu daya.
 
 \begin{sedrafig}
 \begin{circuitikz}[scale=0.88, transform shape]
@@ -1044,13 +1494,30 @@ Varian lanjutan dari penguat diferensial CMOS adalah penguat diferensial dengan 
 \label{fig:ota3_diff}
 \end{sedrafig}
 
-Pada kondisi seluruh transistor memiliki rasio cermin $1:1$ (atau dengan faktor rasio $K$ pada cabang keluaran $Q_4$--$Q_6$ dan $Q_7$--$Q_8$), nilai tegangan \textit{overdrive} $V_{OV}$ serta tegangan Early $V_A$ sama di semua transistor, dan resistansi ekor adalah $R_{SS} = V_A / I$. Untuk rasio $1:1$, arus diferensial $i_d = \frac{1}{2}g_{m1}v_{id}$ pada sisi kiri dicerminkan oleh $Q_3$--$Q_5$ dan diteruskan oleh cermin bawah $Q_7$--$Q_8$ sehingga $Q_8$ menarik arus $+i_d$ ke bawah dari simpul $v_o$; sementara itu sisi kanan $Q_2$ membawa $-i_d$ yang dicerminkan oleh $Q_4$--$Q_6$ sehingga $Q_6$ mendorong $-i_d$ ke bawah (berkurang sebesar $i_d$), menghasilkan arus keluaran hubung singkat $|i_{o,\text{sc}}| = 2i_d = g_{m1}v_{id}$. Dengan $g_{m1} = I/V_{OV}$ dan $r_{o6} = r_{o8} = 2V_A / I$ (sehingga $R_o = r_{o6}\pLl r_{o8} = V_A/I$), penguatan diferensialnya bernilai:
+Pada kondisi seluruh transistor memiliki rasio cermin $1:1$ serta nilai tegangan \textit{overdrive} $V_{OV}$ dan tegangan Early $V_A$ sama di semua transistor ($g_{m1} = g_m = I/V_{OV}$, $r_{o3} = \dots = r_{o8} = r_o = 2V_A/I$, dan resistansi ekor $R_{SS} = V_A/I = r_o/2$), arus diferensial $i_d = \frac{1}{2}g_{m1}v_{id}$ pada sisi kiri dicerminkan oleh $Q_3$--$Q_5$ dan diteruskan oleh cermin bawah $Q_7$--$Q_8$ sehingga $Q_8$ menarik arus $+i_d$ ke bawah dari simpul $v_o$; sementara sisi kanan $Q_2$ membawa $-i_d$ yang dicerminkan oleh $Q_4$--$Q_6$ sehingga $Q_6$ mendorong arus $-i_d$ ke bawah (berkurang sebesar $i_d$). Penjumlahan arus hubung singkat di $v_o$ memberikan $G_m = g_{m1}$ dan resistansi keluaran $R_o = r_{o6} \pLl r_{o8} = V_A/I$, sehingga penguatan diferensialnya bernilai:
 \begin{equation}
 |A_d| = g_{m1}(r_{o6} \pLl r_{o8}) = \left(\frac{I}{V_{OV}}\right)\left(\frac{V_A}{I}\right) = \frac{V_A}{V_{OV}}. \label{eq:ota3_Ad}
 \end{equation}
-Perhatikan bahwa apabila cabang keluaran diskalakan sebesar $K$ ($Q_6$ dan $Q_8$ membawa arus $KI/2$), transkonduktansi naik sebesar $K$ sementara $r_{o6}, r_{o8}$ menyusut sebesar $1/K$, sehingga perkalian $|A_d| = V_A/V_{OV}$ tetap tidak berubah.
+Apabila cabang keluaran diskalakan sebesar faktor $K$ ($I_{D6} = I_{D8} = KI/2$), transkonduktansi efektif meningkat menjadi $G_m = K g_{m1}$ sementara resistansi keluaran menyusut sebanding arus ($r_{o6} = r_{o8} = \frac{2V_A}{KI}$, sehingga $R_o = \frac{V_A}{KI}$). Kedua faktor $K$ dan $1/K$ tepat saling meniadakan sehingga $|A_d| = (K g_{m1})(V_A / KI) = V_A / V_{OV}$ tetap invarian terhadap $K$.
 
-Pada mode \textit{common-mode}, arus $i_{cm} \approx v_{icm}/(2R_{SS})$ di cabang kiri dan kanan saling berlawanan arah saat tiba di simpul $v_o$, sehingga saling menghilangkan pada orde pertama. Galat arus sisa berasal dari ketidaksempurnaan transfer cermin arus akibat resistansi keluaran berhingga $r_{o5}$ dan $r_{o7}$ pada lintasan tambahan $Q_5$--$Q_7$: apabila hanya pembebanan pada diode $Q_7$ yang diperhitungkan ($\Delta i / i_{cm} \approx 1/(g_{m7}r_{o7})$), maka $|A_{cm}| = V_{OV}/(4V_A)$ dan $\text{CMRR} = 4(V_A/V_{OV})^2$; sementara penyertaan eksak arus bocor melalui $r_{o5}$ secara penuh menggandakan selisih tersebut menjadi $|A_{cm}| \approx V_{OV}/(2V_A)$ dan $\text{CMRR} \approx 2(V_A/V_{OV})^2$.
+Untuk menurunkan penguatan mode \textit{common-mode} $A_{cm}$ secara tanpa celah (Gambar~\ref{fig:bjt_active_and_ota3_cm}(b), untuk $K=1$ dan kondisi batas $2g_{m1}R_{SS} \gg 1$ serta $g_m r_o \gg 1$), kedua sisi pasangan masukan membawa arus $i_{cm} \approx v_{icm}/(2R_{SS})$ menuju diode $Q_3$ dan $Q_4$ sehingga membangkitkan tegangan simpul identik $v_{d3} = v_{d4} = -\frac{i_{cm}}{g_m + 1/r_o}$ (atau $v_{sg5} = v_{sg6} = \frac{i_{cm}}{g_m(1 + 1/g_mr_o)}$). Melalui lintasan kanan ($Q_4 \to Q_6$), $Q_6$ mendorong arus ke bawah menuju simpul $v_o$ sebesar:
+\begin{equation*}
+i_{d6} = g_{m6}v_{sg6} = \frac{i_{cm}}{1 + 1/(g_m r_{o4})}.
+\end{equation*}
+Sebaliknya, pada lintasan kiri ganda ($Q_3 \to Q_5 \to Q_7 \to Q_8$), $Q_5$ mendorong arus $g_{m5}v_{sg5} = \frac{i_{cm}}{1 + 1/(g_m r_{o3})}$ ke simpul $D_7$ yang memiliki beban total paralel $r_{o5}$ dan diode $Q_7$ ($\frac{1}{g_{m7}} \pLl r_{o7}$). KCL di simpul $D_7$ memberikan:
+\begin{equation*}
+g_{m5}v_{sg5} = v_{d7}\left(g_{m7} + \frac{1}{r_{o7}} + \frac{1}{r_{o5}}\right) \implies i_{d8} = g_{m8}v_{d7} = \frac{i_{cm}}{\left(1 + \dfrac{1}{g_m r_{o3}}\right)\left(1 + \dfrac{1}{g_m r_{o7}} + \dfrac{1}{g_m r_{o5}}\right)}.
+\end{equation*}
+Karena $r_{o3} = r_{o4}$, faktor kerugian di tingkat pertama $\frac{1}{1 + 1/(g_m r_o)}$ identik pada kedua cabang dan saling meniadakan saat menghitung arus galat $\Delta i_{cm} = i_{d6} - i_{d8}$ yang masuk ke simpul $v_o$:
+\begin{equation*}
+\Delta i_{cm} = \frac{i_{cm}}{1 + \frac{1}{g_mr_o}}\left[1 - \frac{1}{1 + \frac{1}{g_m r_{o7}} + \frac{1}{g_m r_{o5}}}\right] \approx i_{cm}\left(\frac{1}{g_m r_{o7}} + \frac{1}{g_m r_{o5}}\right) \qquad (g_m r_o \gg 1).
+\end{equation*}
+Mengalikan arus sisa ini dengan resistansi keluaran $R_o = r_{o6} \pLl r_{o8} = r_o/2$ serta mensubstitusi $i_{cm} \approx \frac{v_{icm}}{2R_{SS}}$ dan $g_m R_{SS} = \left(\frac{I}{V_{OV}}\right)\left(\frac{V_A}{I}\right) = \frac{V_A}{V_{OV}}$ menghasilkan dua tingkat pendekatan yang lazim dijumpai dalam literatur:
+\begin{align*}
+\text{Bila } r_{o5} \to \infty \text{ (hanya pembebanan } r_{o7}\text{)}: \quad v_o &\approx \frac{i_{cm}}{g_m r_o}\cdot\frac{r_o}{2} = \frac{v_{icm}}{4g_m R_{SS}} \implies A_{cm} \approx +\frac{V_{OV}}{4V_A}, \quad \text{CMRR} \approx 4\left(\frac{V_A}{V_{OV}}\right)^2, \\
+\text{Bila } r_{o5} = r_{o7} = r_o \text{ (eksak penuh)}: \quad v_o &\approx \frac{2i_{cm}}{g_m r_o}\cdot\frac{r_o}{2} = \frac{v_{icm}}{2g_m R_{SS}} \implies A_{cm} \approx +\frac{V_{OV}}{2V_A}, \quad \text{CMRR} \approx 2\left(\frac{V_A}{V_{OV}}\right)^2.
+\end{align*}
+Perhatikan bahwa faktor $r_o$ tepat saling mencoret pada kedua ekspresi akhir di atas, dan untuk rasio penskalaan keluaran $K \neq 1$, pengali $K$ pada $\Delta i_{cm}$ juga tepat saling mencoret dengan $1/K$ pada $R_o$, sehingga hasil CMRR berlaku umum.
 
 \begin{sedraexample}{3.5}{Evaluasi Penguat Diferensial Beban Cermin Arus Aktif}
 Sebuah penguat diferensial NMOS berbeban \textit{current mirror} aktif PMOS pada Gambar~\ref{fig:active_mirror}(a) dibias dengan arus ekor $I = 200\,\mu\text{A}$ ($I_{D1} = I_{D2} = I_{D3} = I_{D4} = 100\,\mu\text{A}$). Seluruh transistor bekerja pada $V_{OV} = 0{,}20\text{ V}$ dan memiliki $|V_{An}| = |V_{Ap}| = 16\text{ V}$ (termasuk transistor ekor $Q_5$). Hitunglah $g_m$, $r_o$, $R_{SS}$, penguatan diferensial $A_d$, penguatan \textit{common-mode} $|A_{cm}|$, dan CMRR dalam dB.
@@ -1067,8 +1534,8 @@ A_d = g_{m1}(r_{o2} \pLl r_{o4}) = (1{,}00\text{ mA/V})(160 \pLl 160)\text{ k}\O
 \end{equation*}
 Menggunakan Persamaan~\eqref{eq:active_Acm} dan~\eqref{eq:active_cmrr}:
 \begin{align*}
-|A_{cm}| &= \frac{1}{2g_{m3} R_{SS}} = \frac{1}{2(1{,}00\text{ mA/V})(80{,}0\text{ k}\Omega)} = \frac{1}{160} = 0{,}00625\text{ V/V}, \\
-\text{CMRR} &= \frac{80{,}0}{0{,}00625} = 12.800 \implies \text{CMRR}_{\text{dB}} = 20\log_{10}(12.800) = 82{,}14\text{ dB}.
+|A_{cm}| &\approx \frac{1}{2g_{m3} R_{SS}} = \frac{1}{2(1{,}00\text{ mA/V})(80{,}0\text{ k}\Omega)} = \frac{1}{160} = 0{,}00625\text{ V/V}, \\
+\text{CMRR} &\approx \frac{80{,}0}{0{,}00625} = 12.800 \implies \text{CMRR}_{\text{dB}} = 20\log_{10}(12.800) = 82{,}14\text{ dB}.
 \end{align*}
 \end{sedraexample}
 
@@ -1092,16 +1559,16 @@ Tabel~\ref{tab:diff_summary} merangkum seluruh persamaan desain utama untuk pasa
 \midrule
 MOSFET beban resistor $R_D$ &
 $A_{d,\text{diff}} = g_m (R_D \pLl r_o)$ \newline $A_{d,\text{SE}} = \frac{1}{2} g_m (R_D \pLl r_o)$ &
-$A_{cm,\text{SE}} = -\dfrac{g_m R_D}{1 + 2g_m R_{SS}}$ \newline $|A_{cm,\text{diff}}| \approx \dfrac{R_D}{2R_{SS}}\left(\dfrac{\Delta R_D}{R_D}\right)$ &
+$A_{cm,\text{SE}} \approx -\dfrac{g_m R_D}{1 + 2g_m R_{SS}}$ \newline $|A_{cm,\text{diff}}| \approx \dfrac{R_D}{2R_{SS}}\left(\dfrac{\Delta R_D}{R_D}\right)$ &
 $R_{id} = \infty$; pengalihan penuh pada $|v_{id}| = \sqrt{2}\,V_{OV}$; ICMR $[V_{CM,\min}, V_{CM,\max}]$. \\
 \addlinespace[4pt]
 MOSFET degenerasi jembatan $R_S$ &
-$A_{d,\text{diff}} = \dfrac{R_D}{1/g_m + R_S/2}$ &
+$A_{d,\text{diff}} \approx \dfrac{R_D}{1/g_m + R_S/2}$ &
 Tidak mengubah rumus dasar pembelahan sumber ekor &
-Rentang masukan linear lebih lebar dengan pengorbanan penguatan $A_d$. \\
+Rentang masukan linear lebih lebar dengan pengorbanan penguatan $A_d$ ($r_o \to \infty$). \\
 \addlinespace[4pt]
 BJT jembatan emitor $R_e$ \& beban $R_L$ &
-$A_d = \dfrac{\alpha \,[R_C \pLl (R_L/2)]}{r_e + R_e/2}$ &
+$A_d \approx \dfrac{\alpha \,[R_C \pLl (R_L/2)]}{r_e + R_e/2}$ &
 $A_{cm,\text{SE}} \approx -\dfrac{\alpha R_C}{r_e + 2R_{EE}}$ &
 $R_{id} = 2(\beta+1)(r_e + R_e/2)$; linear tanpa $R_e$ hanya $|v_{id}| \ll 2V_T$. \\
 \addlinespace[4pt]
@@ -1111,13 +1578,13 @@ $A_{cm,\text{SE}} = -\dfrac{g_{m1}r_{o1}r_{o3}}{r_{o1}\!+\!r_{o3}\!+\!2r_{o5}(1\
 \textit{Half-circuit} tetap berlaku; keluaran \textit{single-ended} kehilangan $50\%$ penguatan. \\
 \addlinespace[4pt]
 CMOS beban \textit{current mirror} aktif &
-$A_d = g_{m1}(r_{o2} \pLl r_{o4})$ \newline (keluaran \textit{single-ended} penuh) &
-$|A_{cm}| = \dfrac{1}{2g_{m3}R_{SS}}$ &
-$\text{CMRR} = 2(g_{m1}r_{o,\text{eff}})(g_{m3}R_{SS})$; terdapat \textit{mirror doublet} $\omega_m, 2\omega_m$. \\
+$A_d \approx g_{m1}(r_{o2} \pLl r_{o4})$ \newline (keluaran \textit{single-ended} penuh) &
+$|A_{cm}| \approx \dfrac{1}{2g_{m3}R_{SS}}$ &
+$\text{CMRR} \approx 2(g_{m1}r_{o,\text{eff}})(g_{m3}R_{SS})$; terdapat \textit{mirror doublet} $\omega_m, 2\omega_m$. \\
 \addlinespace[4pt]
 \textit{Current-Mirror OTA} 3 cermin arus &
 $|A_d| = g_{m1}(r_{o6} \pLl r_{o8}) = \dfrac{V_A}{V_{OV}}$ &
-$|A_{cm}| \approx \dfrac{V_{OV}}{4V_A}$ s.d.\ $\dfrac{V_{OV}}{2V_A}$ &
+$|A_{cm}| \approx +\dfrac{V_{OV}}{4V_A}$ s.d.\ $+\dfrac{V_{OV}}{2V_A}$ &
 $\text{CMRR} \approx 2(V_A/V_{OV})^2$ s.d.\ $4(V_A/V_{OV})^2$; ayunan keluaran besar. \\
 \bottomrule
 \end{tabularx}

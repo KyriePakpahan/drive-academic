@@ -112,7 +112,11 @@ Untuk menganalisis penguatan sinyal kecil secara sistematis dari sumber $v_{\tex
 \begin{equation}
 A_{v1} = \frac{v_{i2}}{v_{i1}} = A_{vo1} \left( \frac{R_{i2}}{R_{i2} + R_{o1}} \right). \label{eq:cascade_stage1}
 \end{equation}
-Secara umum, untuk sembarang tahap ke-$k$ ($1 \le k \le N$), penguatan terbebaninya dinyatakan sebagai $A_{vk} = v_{i,k+1} / v_{ik} = A_{vok} \frac{R_{i,k+1}}{R_{i,k+1} + R_{ok}}$ dengan menetapkan $R_{i,N+1} \equiv R_L$ dan $v_{i,N+1} \equiv v_o$. Dalam bentuk model Norton yang kerap dipakai pada penguat transkonduktansi ($G_{mk}$), persamaan yang sama ditulis sebagai $A_{vk} = -G_{mk}(R_{ok} \pLl R_{i,k+1})$.
+Secara umum, untuk sembarang tahap ke-$k$ ($1 \le k \le N$), penguatan terbebaninya dinyatakan sebagai $A_{vk} = v_{i,k+1} / v_{ik} = A_{vok} \frac{R_{i,k+1}}{R_{i,k+1} + R_{ok}}$ dengan menetapkan $R_{i,N+1} \equiv R_L$ dan $v_{i,N+1} \equiv v_o$. Dalam representasi sumber arus Norton ekuivalen ($A_{vok} = -G_{mk} R_{ok}$ untuk tahap pembalik fasa), transformasi Thevenin--Norton langsung menghasilkan:
+\begin{equation*}
+  A_{vk} = \left(-G_{mk} R_{ok}\right) \frac{R_{i,k+1}}{R_{i,k+1} + R_{ok}} = -G_{mk} \left(\frac{R_{ok} R_{i,k+1}}{R_{ok} + R_{i,k+1}}\right) = -G_{mk}\left(R_{ok} \pLl R_{i,k+1}\right),
+\end{equation*}
+sedangkan untuk tahap tak-membalik fasa ($A_{vok} = +G_{mk} R_{ok}$) tanda negatifnya hilang.
 \item Perkalian berantai dari seluruh pembagi tegangan antartahap dan penguatan rangkaian terbuka menghasilkan fungsi transfer tegangan keseluruhan:
 \begin{equation}
 A_v = \frac{v_o}{v_{\text{sig}}} = \left(\frac{R_{i1}}{R_{i1} + R_{\text{sig}}}\right) A_{vo1} \left(\frac{R_{i2}}{R_{i2} + R_{o1}}\right) A_{vo2} \cdots A_{voN} \left(\frac{R_L}{R_L + R_{oN}}\right). \label{eq:cascade_total}
@@ -250,9 +254,9 @@ Bahkan apabila resistansi keluaran $r_{o1}$ dan $r_{o3}$ dianggap tak hingga ser
 \begin{equation}
 \left. A_v \right|_{r_o \to \infty} = \frac{1/g_{mb1}}{1/g_{mb1} + 1/g_{m1}} = \frac{g_{m1}}{g_{m1} + g_{mb1}} = \frac{1}{1 + \chi}, \qquad \chi \equiv \frac{g_{mb1}}{g_{m1}}. \label{eq:ic_sf_limit}
 \end{equation}
-Untuk nilai rasio efek badan CMOS tipikal $\chi \approx 0{,}15\text{--}0{,}25$, penguatan tanpa beban maksimum berada pada rentang $0{,}80\text{--}0{,}87\text{ V/V}$. Sementara itu, ketika sumber masukan dinolkan ($v_i = 0$ sehingga ujung atas $1/g_{m1}$ terhubung ke \textit{AC ground}), penerapan sumber uji $(v_x, i_x)$ pada terminal keluaran memberikan resistansi keluaran:
+Untuk nilai rasio efek badan CMOS tipikal $\chi \approx 0{,}15\text{--}0{,}25$, penguatan tanpa beban maksimum berada pada rentang $0{,}80\text{--}0{,}87\text{ V/V}$. Sementara itu, ketika sumber masukan dinolkan ($v_i = 0$ sehingga ujung atas $1/g_{m1}$ berada pada $0\text{ V}$) dan dipasang sumber tegangan uji $(v_x, i_x)$ di terminal keluaran $S$ pada Gambar~\ref{fig:ic_sf_modelt_red}, arus gerbang nol memaksa arus yang naik melewati $1/g_{m1}$ ($g_{m1}v_x$) diteruskan utuh ke sumber dependen $i_1$ menuju \textit{AC ground}, sedangkan tiga cabang paralel $1/g_{mb1}$, $r_{o1}$, dan $r_{o3}$ masing-masing menyalurkan $g_{mb1}v_x$, $v_x/r_{o1}$, dan $v_x/r_{o3}$ ke \textit{AC ground}. Penjumlahan KCL di simpul $S$ menghasilkan $i_x = v_x\left(g_{m1} + g_{mb1} + \frac{1}{r_{o1}} + \frac{1}{r_{o3}}\right)$, sehingga resistansi keluaran bernilai:
 \begin{equation}
-R_{\text{out}} = \frac{1}{g_{m1}} \pLl \frac{1}{g_{mb1}} \pLl r_{o1} \pLl r_{o3} = \frac{1}{g_{m1} + g_{mb1}} \pLl r_{o1} \pLl r_{o3} \approx \frac{1}{g_{m1}(1 + \chi)}. \label{eq:ic_sf_Rout}
+R_{\text{out}} = \frac{v_x}{i_x} = \frac{1}{g_{m1}} \pLl \frac{1}{g_{mb1}} \pLl r_{o1} \pLl r_{o3} = \frac{1}{g_{m1} + g_{mb1}} \pLl r_{o1} \pLl r_{o3} \approx \frac{1}{g_{m1}(1 + \chi)}. \label{eq:ic_sf_Rout}
 \end{equation}
 
 \subsection{Pasangan Komposit \texttt{CD--CS}, BiCMOS \texttt{CD--CE}, dan \texttt{CD--CG}}
@@ -333,57 +337,57 @@ Dengan memasangkan \textit{source follower} (CD) secara kaskade bersama penguat 
   \draw (0, 0.2) node[term dot]{} node[left, sedra label]{$v_i$} -- (1.1, 0.2) coordinate (G1);
   \node[above=2pt, sedra label] at (G1) {$G_1$};
 
-  % Q1 T-model stack
+  % Q1 T-model stack (drain at AC ground, body 1/gmb1 from S to AC ground)
   \draw (2.3, 1.85) node[ground, yscale=-1]{} to[cI, l_=$i_{1}$] (2.3, 0.2) coordinate (X1);
   \draw (G1) -- (X1);
   \node[node dot] at (X1) {};
   \draw (X1) to[R, l_=$1/g_m$] (2.3, -1.35) coordinate (S1);
-  \draw (3.85, -1.35) to[R, color=SedraBlue, l_=\dc{$1/g_{mb}$}] (3.85, -2.75) node[ground]{};
+  \draw (4.1, -1.35) to[R, color=SedraBlue, l_=\dc{$1/g_{mb1}$}] (4.1, -2.75) node[ground]{};
 
-  % Shared node S (wide span so vs label and current arrow never touch resistors)
-  \draw (S1) -- (3.85, -1.35) node[blue dot]{} -- (5.55, -1.35) coordinate (Smid) -- (7.25, -1.35) node[blue dot]{} -- (9.1, -1.35) coordinate (S2);
-  \node[below=4pt, dc label] at (Smid) {$v_s = \dfrac{g_m}{2(g_m + g_{mb})}v_i$};
+  % Shared node S
+  \draw (S1) -- (4.1, -1.35) node[blue dot]{} -- (7.1, -1.35) coordinate (S2);
+  \node[above=3pt, dc label] at (5.4, -1.35) {$v_s = \dfrac{g_m}{2(g_m + g_{mb})}v_i$};
 
-  % Q2 T-model stack (right)
-  \draw (7.25, -1.35) to[R, color=SedraBlue, l=\dc{$1/g_{mb}$}] (7.25, -2.75) node[ground]{};
-  \draw (9.1, -1.35) to[R, l_=$1/g_m$] (9.1, 0.2) coordinate (X2);
-  \draw (X2) -- (10.35, 0.2) node[ground]{};
-  \node[above=2pt, sedra label] at (10.35, 0.2) {$G_2$};
-  \node[node dot] at (X2) {};
-  \draw (9.1, 1.85) coordinate (D2) to[cI, l_=$i_2$] (X2);
+  % Q2 T-model stack (right): BOTH 1/gm and 1/gmb2 feed node X2 (=G2=B2=0) into i_2 -> D2!
+  \draw (S2) node[node dot]{} -- (7.1, -1.35) to[R, color=SedraBlue, l_=\dc{$1/g_{mb2}$}] (7.1, 0.2) coordinate (B2);
+  \draw (S2) -- (8.8, -1.35) to[R, l_=$1/g_m$] (8.8, 0.2) coordinate (X2);
+  \draw (B2) -- (X2) -- (10.1, 0.2) node[ground]{};
+  \node[blue dot] at (X2) {};
+  \node[above=2pt, sedra label] at (10.1, 0.2) {$G_2, B_2$};
+  \draw (8.8, 1.85) coordinate (D2) to[cI, l_=$i_2$] (X2);
 
   % RD at D2 and output vo
-  \draw (D2) -- (10.9, 1.85) to[R, l=$R_D$] (10.9, 0.2) node[ground]{};
+  \draw (D2) -- (11.45, 1.85) to[R, l=$R_D$] (11.45, 0.2) node[ground]{};
   \node[node dot] at (D2) {};
-  \draw (10.9, 1.85) node[node dot]{} -- ++(0.7, 0) node[term dot]{} node[right, sedra label]{$v_o$};
-  \draw[ac arrow] (8.15, -1.05) -- (8.15, -0.15) node[midway, left=2pt, dc label]{$i_2 = \frac{1}{2}g_m v_i$};
+  \draw (11.45, 1.85) node[node dot]{} -- ++(0.7, 0) node[term dot]{} node[right, sedra label]{$v_o$};
+  \draw[ac arrow] (9.25, 0.45) -- (9.25, 1.45) node[midway, right=2pt, dc label]{$i_2 = \frac{1}{2}g_m v_i$};
 \end{circuitikz}%
 }
-\caption{Pasangan komposit dua-transistor (Sedra \S 8.7): (a) konfigurasi \texttt{CD--CS} (atau BiCMOS \texttt{CD--CE}); (b) pasangan \texttt{CD--CG} yang memiliki $R_{\text{in}} = \infty$ dan bebas efek Miller; (c) analisis \textit{model-T} pasangan \texttt{CD--CG} dengan penyerapan $1/g_{mb}$ ke \textit{AC ground}.}
+\caption{Pasangan komposit dua-transistor (Sedra \S 8.7): (a) konfigurasi \texttt{CD--CS} (atau BiCMOS \texttt{CD--CE}); (b) pasangan \texttt{CD--CG} yang memiliki $R_{\text{in}} = \infty$ dan bebas efek Miller; (c) analisis \textit{model-T} pasangan \texttt{CD--CG} dengan penyerapan $1/g_{mb1}$ ke \textit{AC ground} serta cabang paralel $1/g_{mb2}$ pada $Q_2$ yang meneruskan arus badan menuju \textit{drain} $D_2$.}
 \label{fig:compound_pairs}
 \end{sedrafig}
 
-Pada pasangan \texttt{CD--CS} (Gambar~\ref{fig:compound_pairs}(a)), penguat \textit{source follower} $Q_1$ meneruskan sinyal dari sumber $v_{\text{sig}}$ menuju gerbang $Q_2$ dengan penguatan tegangan $A_{v1} = R_{L1}' / (R_{L1}' + 1/g_{m1}) < 1$, lalu tahap CS $Q_2$ menyediakan penguatan utama $A_{v2} = -g_{m2}(r_{o2} \pLl R_{D2})$. Pada frekuensi rendah, penyisipan $Q_1$ tidak mengubah nilai $R_{\text{in}} = \infty$ milik $Q_2$, namun pada frekuensi tinggi penyisipan $Q_1$ sangat krusial: jika sumber sinyal berimpedansi besar $R_{\text{sig}}$ langsung menggerakkan gerbang $Q_2$, kapasitansi umpan balik $C_{gd2}$ yang terlipat oleh efek Miller $(1 + |A_{v2}|)$ akan berinteraksi dengan $R_{\text{sig}}$ dan memangkas lebar pita (\textit{bandwidth}). Karena \textit{drain} $Q_1$ berada pada \textit{AC ground}, $Q_1$ bebas dari perkalian Miller pada $C_{gd1}$ sekaligus menggerakkan gerbang $Q_2$ melalui resistansi keluaran rendah $R_{o1} \approx 1/(g_{m1}+g_{mb1})$, sehingga \textit{bandwidth} sistem melebar berkali-kali lipat.
+Pada pasangan \texttt{CD--CS} (Gambar~\ref{fig:compound_pairs}(a)), penguat \textit{source follower} $Q_1$ meneruskan sinyal dari sumber $v_{\text{sig}}$ menuju gerbang $Q_2$ dengan penguatan tegangan $A_{v1} = R_{L1}' / (R_{L1}' + 1/g_{m1}) < 1$, lalu tahap CS $Q_2$ menyediakan penguatan utama $A_{v2} = -g_{m2}(r_{o2} \pLl R_{D2})$ (dengan resistansi masukan keseluruhan $R_{\text{in}} = \infty$ dan resistansi keluaran $R_{\text{out}} = r_{o2} \pLl R_{D2}$). Pada frekuensi rendah, penyisipan $Q_1$ tidak mengubah nilai $R_{\text{in}} = \infty$ milik $Q_2$, namun pada frekuensi tinggi penyisipan $Q_1$ sangat krusial: jika sumber sinyal berimpedansi besar $R_{\text{sig}}$ langsung menggerakkan gerbang $Q_2$, kapasitansi umpan balik $C_{gd2}$ yang terlipat oleh efek Miller $(1 + |A_{v2}|)$ akan berinteraksi dengan $R_{\text{sig}}$ dan memangkas lebar pita (\textit{bandwidth}). Karena \textit{drain} $Q_1$ berada pada \textit{AC ground}, $Q_1$ bebas dari perkalian Miller pada $C_{gd1}$ sekaligus menggerakkan gerbang $Q_2$ melalui resistansi keluaran rendah $R_{o1} \approx 1/(g_{m1}+g_{mb1})$, sehingga \textit{bandwidth} sistem melebar berkali-kali lipat.
 
 Apabila teknologi proses BiCMOS tersedia sehingga $Q_2$ diganti oleh transistor BJT NPN (\textit{common-emitter}, membentuk pasangan hibrida \texttt{CD--CE}), transkonduktansi Tahap~2 meningkat tajam menjadi $g_{m2} = I_{C2}/V_T$ dan bebas efek badan. Pada kondisi ini, gerbang $Q_1$ tetap menjamin $R_{\text{in}} = \infty$ (tidak melemahkan $v_{\text{sig}}$ betapa pun besarnya $R_{\text{sig}}$), sementara resistansi masukan basis $Q_2$ ($R_{i2} = r_{\pi 2}$) membebani \textit{source} $Q_1$, sehingga penguatan keseluruhannya mengikuti pembagi tegangan \textit{model-T}:
 \begin{equation}
 A_v = \frac{v_o}{v_{\text{sig}}} = \left[ \frac{r_{\pi 2} \pLl R_{o1}'}{(r_{\pi 2} \pLl R_{o1}') + 1/g_{m1}} \right] (-g_{m2} R_{L2}), \label{eq:bicmos_cd_ce}
 \end{equation}
-dengan $R_{o1}' = (1/g_{mb1}) \pLl r_{o1} \pLl r_{\text{sumber }I_1}$ dan $R_{L2} = R_{C2} \pLl r_{o2}$. Keunggulan ini kontras dengan pasangan bipolar murni \texttt{CC--CE} yang masih dibatasi oleh pembagi tegangan masukan $R_{\text{in}}/(R_{\text{in}} + R_{\text{sig}})$ ketika sumber sinyal berimpedansi ratusan kiloohm.
+dengan $R_{o1}' = (1/g_{mb1}) \pLl r_{o1} \pLl r_{\text{sumber }I_1}$ dan $R_{L2} = R_{C2} \pLl r_{o2}$ (dan $R_{\text{out}} = R_{L2}$). Keunggulan ini kontras dengan pasangan bipolar murni \texttt{CC--CE} yang masih dibatasi oleh pembagi tegangan masukan $R_{\text{in}}/(R_{\text{in}} + R_{\text{sig}})$ ketika sumber sinyal berimpedansi ratusan kiloohm.
 
 Konfigurasi komposit lain yang sangat penting adalah pasangan \texttt{CD--CG} (\textit{source-coupled pair}) pada Gambar~\ref{fig:compound_pairs}(b) (Sedra Gambar~8.48c). Penguat \textit{common-gate} (CG) tunggal memiliki keunggulan bebas efek Miller pada frekuensi tinggi, tetapi mengalami kelemahan besar berupa resistansi masukan sangat rendah ($R_{\text{in}} \approx 1/g_m$). Dengan meletakkan \textit{source follower} $Q_1$ di depan $Q_2$ (CG) dan mencatu keduanya melalui satu sumber arus ekor bersama $2I$, masukan rangkaian berpindah ke gerbang $Q_1$ ($R_{\text{in}} = \infty$) sambil tetap menjaga sifat bebas Miller karena \textit{drain} $Q_1$ maupun gerbang $Q_2$ terhubung ke \textit{AC ground}.
 
-Analisis sinyal kecil pasangan \texttt{CD--CG} pada Gambar~\ref{fig:compound_pairs}(c) mengungkap sifat matematis yang menarik terkait \textit{body effect}. Dalam keadaan DC dengan dua transistor identik, arus ekor $2I$ terbagi simetris menjadi $I_{D1} = I_{D2} = I$, sehingga $g_{m1} = g_{m2} = g_m$ dan $g_{mb1} = g_{mb2} = g_{mb}$. Pada domain AC (dengan mengabaikan $r_o$ dan memperlakukan sumber ekor $2I$ sebagai rangkaian terbuka), penerapan KCL di simpul \textit{source} bersama $S$ menyamakan arus bersih yang masuk dari $Q_1$ dengan arus yang ditarik naik ke \textit{source} $Q_2$ (memperhitungkan kedua cabang $1/g_{mb}$ ke \textit{AC ground}):
+Analisis sinyal kecil pasangan \texttt{CD--CG} pada Gambar~\ref{fig:compound_pairs}(c) mengungkap sifat matematis yang menarik terkait \textit{body effect}. Dalam keadaan DC dengan dua transistor identik pada substrat bersama, arus ekor $2I$ terbagi simetris menjadi $I_{D1} = I_{D2} = I$, sehingga $g_{m1} = g_{m2} = g_m$ dan $g_{mb1} = g_{mb2} = g_{mb}$. Pada domain AC (dengan mengabaikan $r_o$ dan memperlakukan sumber ekor $2I$ sebagai rangkaian terbuka), $Q_1$ menarik arus $g_{mb1}v_s$ dari simpul $S$ ke \textit{drain} $D_1$ (\textit{AC ground}) melalui $1/g_{mb1}$, sedangkan seluruh arus yang memasuki \textit{source} $Q_2$, baik melalui $1/g_{m2}$ ($v_s g_m$) maupun melalui $1/g_{mb2}$ ($v_s g_{mb}$), dijumlahkan ke dalam sumber dependen $i_2$ menuju \textit{drain} $D_2$. Penerapan KCL di simpul \textit{source} bersama $S$ memberikan:
 \begin{equation}
 \frac{v_i - v_s}{1/g_m} - \frac{v_s}{1/g_{mb}} = \frac{v_s}{1/g_m} + \frac{v_s}{1/g_{mb}} \implies g_m v_i = 2(g_m + g_{mb}) v_s \implies v_s = \frac{g_m}{2(g_m + g_{mb})}\, v_i. \label{eq:cd_cg_vs}
 \end{equation}
-Arus sinyal kecil yang mengalir ke atas memasuki \textit{source} $Q_2$ berasal baik dari cabang $1/g_m$ maupun dari cabang efek badan $1/g_{mb}$, sehingga arus \textit{drain} sinyal kecil yang mengalir keluar dari simpul keluaran menuju $R_D$ bernilai:
+Oleh karena baik cabang $1/g_m$ maupun $1/g_{mb2}$ meneruskan arusnya menuju $D_2$, arus sinyal kecil $i_{d2} = i_2$ yang mengalir keluar dari simpul keluaran melalui $R_D$ bernilai:
 \begin{equation}
 i_{d2} = (g_m + g_{mb}) v_s = (g_m + g_{mb})\left[ \frac{g_m}{2(g_m + g_{mb})}\, v_i \right] = +\frac{1}{2} g_m v_i. \label{eq:cd_cg_id2}
 \end{equation}
-Faktor $(g_m + g_{mb})$ saling meniadakan secara eksak pada Persamaan~\eqref{eq:cd_cg_id2}. Karena $v_i > 0$ menaikkan $v_s$, tarikan arus ke bawah melalui $Q_2$ berkurang sebesar $\frac{1}{2}g_m v_i$ sehingga arus masuk ke $R_D$ dari \textit{AC ground} ikut berkurang, dan tegangan keluaran bergerak naik sefasa (\textit{non-inverting}):
+Faktor $(g_m + g_{mb})$ saling meniadakan secara eksak pada Persamaan~\eqref{eq:cd_cg_id2} sepanjang $Q_1$ dan $Q_2$ cocok sempurna ($g_{m1} = g_{m2}$ dan $g_{mb1} = g_{mb2}$). Karena $v_i > 0$ menaikkan $v_s$, tarikan arus ke bawah melalui $Q_2$ berkurang sebesar $\frac{1}{2}g_m v_i$ sehingga arus masuk ke $R_D$ dari \textit{AC ground} ikut berkurang, dan tegangan keluaran bergerak naik sefasa (\textit{non-inverting}). Adapun resistansi melihat ke \textit{drain} $Q_2$ ketika $v_i = 0$ adalah degenerasi $Q_2$ oleh resistansi keluaran $Q_1$ ($R_{\text{sig},2} = R_{o1}' \approx \frac{1}{g_m + g_{mb}}$), sehingga $R_{o2}' = r_{o2} + R_{o1}'[1 + (g_m+g_{mb})r_{o2}] \approx 2r_{o2}$ dan resistansi keluaran keseluruhan adalah $R_{\text{out}} = R_D \pLl R_{o2}' \approx R_D$ untuk beban resistif $R_D \ll 2r_{o2}$:
 \begin{equation}
-A_v = \frac{v_o}{v_i} = +\frac{1}{2} g_m R_D = +\frac{I R_D}{V_{OV}} \qquad \left( R_{\text{in}} = \infty,\; R_{\text{out}} \approx R_D \right). \label{eq:cd_cg_Av}
+A_v = \frac{v_o}{v_i} = +\frac{1}{2} g_m R_D = +\frac{I R_D}{V_{OV}} \qquad \left( R_{\text{in}} = \infty,\; R_{\text{out}} = R_D \pLl R_{o2}' \approx R_D \right). \label{eq:cd_cg_Av}
 \end{equation}
 Secara fisis, pasangan \texttt{CD--CG} sebenarnya merupakan pasangan diferensial yang salah satu gerbangnya ditahan pada tegangan bias DC tetap dan keluarannya diambil secara \textit{single-ended} pada sisi yang gerbangnya ditanahkan.
 
@@ -544,7 +548,7 @@ Karena transistor penguat Tahap~2 merupakan NMOS $Q_6$ yang terminal \textit{sou
 
 Rentang masukan \textit{common-mode} (\textit{input common-mode range}, ICMR) untuk topologi masukan PMOS pada Gambar~\ref{fig:cmos_2stage_940}(a) ditentukan oleh syarat saturasi $Q_1, Q_2$ dan transistor ekor $Q_5$:
 \begin{enumerate}
-\item \textbf{Batas Bawah $V_{ICM,\min}$:} Agar $Q_1$ tetap berada di daerah saturasi ($V_{SD1} \ge |V_{OV1}|$, ekuivalen dengan $V_{G1} \ge V_{D1} - |V_{tp}|$), dengan mengingat $V_{D1} = -V_{SS} + V_{tn} + V_{OV3}$, diperoleh:
+\item \textbf{Batas Bawah $V_{ICM,\min}$:} Agar $Q_1$ tetap berada di daerah saturasi, tegangan \textit{source}-ke-\textit{drain} wajib memenuhi $V_{SD1} \ge |V_{OV1}| = V_{SG1} - |V_{tp}| \iff V_{S1} - V_{D1} \ge V_{S1} - V_{G1} - |V_{tp}| \iff V_{G1} \ge V_{D1} - |V_{tp}|$. Dengan mengingat $V_{D1} = -V_{SS} + V_{tn} + V_{OV3}$ (dan $V_{D2} = V_A = V_{D1}$ pada keadaan seimbang), diperoleh:
 \begin{equation}
 V_{ICM,\min} = -V_{SS} + V_{tn} + V_{OV3} - |V_{tp}|. \label{eq:cmos2_icm_min}
 \end{equation}
@@ -739,7 +743,7 @@ v_O &\in [-2{,}5 + 0{,}316,\; +2{,}5 - 0{,}316] = [-2{,}18\text{ V},\; +2{,}18\t
 \end{align*}
 
 \textbf{Bagian (b): Efek Penyimpangan $(W/L)_7 = 36$ terhadap \textit{Systematic Offset}.}
-Kenaikan $(W/L)_7$ sebesar $20\%$ menggandakan arus sumber PMOS $Q_7$ menjadi $I_{D7,\text{baru}} = 90\,\mu\text{A} \times (36/30) = 108\,\mu\text{A}$, sementara arus nominal $Q_6$ tetap $90\,\mu\text{A}$. Kelebihan arus sebesar $\Delta I = 108 - 90 = +18{,}0\,\mu\text{A}$ mengalir ke resistansi keluaran Tahap~2. Dengan memakai nilai nominal $R_2 = 55{,}56\text{ k}\Omega$ (ataupun nilai eksak $R_{2,\text{baru}} = 111{,}1 \pLl 92{,}59 = 50{,}51\text{ k}\Omega$ pada $r_{o7,\text{baru}} = 10/0{,}108 = 92{,}59\text{ k}\Omega$), diperoleh hasil $V_{OS,\text{sys}}$ yang identik secara eksak dari Persamaan~\eqref{eq:vos_sys}:
+Kenaikan $(W/L)_7$ sebesar $20\%$ menaikkan arus sumber PMOS $Q_7$ menjadi $I_{D7,\text{baru}} = 90\,\mu\text{A} \times (36/30) = 108\,\mu\text{A}$, sementara arus nominal $Q_6$ tetap $90\,\mu\text{A}$. Kelebihan arus sebesar $\Delta I = 108 - 90 = +18{,}0\,\mu\text{A}$ mengalir ke resistansi keluaran Tahap~2 dan menggeser $V_O$ naik menuju $+V_{DD}$. Dengan memakai nilai nominal $R_2 = 55{,}56\text{ k}\Omega$ (ataupun nilai baru $R_{2,\text{baru}} = r_{o6} \pLl r_{o7,\text{baru}} = 111{,}1 \pLl 92{,}59 = 50{,}51\text{ k}\Omega$ akibat $r_{o7,\text{baru}} = 10/0{,}108 = 92{,}59\text{ k}\Omega$), diperoleh $V_{OS,\text{sys}}$ yang identik secara eksak karena $R_{2,\text{baru}}$ saling menghapus antara $\Delta V_O = \Delta I \cdot R_{2,\text{baru}}$ dan $A_2 = -g_{m6} R_{2,\text{baru}}$ (dengan $\Delta V_O = +0{,}909\text{ V}$ tetap nyaman di dalam rentang saturasi $[-2{,}18\text{ V},\; +2{,}18\text{ V}]$ sehingga model linear berlaku penuh):
 \begin{align*}
 \Delta V_O &= \Delta I \cdot R_2 = (+18{,}0\,\mu\text{A})(55{,}56\text{ k}\Omega) = +1{,}00\text{ V} \quad (\text{eksak dengan } r_{o7,\text{baru}}:\; +0{,}909\text{ V}), \\
 V_{OS,\text{sys}} &= \frac{\Delta I}{g_{m1}(r_{o2} \pLl r_{o4}) g_{m6}} = \frac{18{,}0\,\mu\text{A}}{(31{,}62)(0{,}5692\text{ mA/V})} = 1{,}00\text{ mV}.
@@ -828,7 +832,7 @@ Untuk $+V_{DD} = +2{,}5\text{ V}$, $|V_{tp}| = 0{,}75\text{ V}$, dan $|V_{OV3}| 
 \begin{equation}
 V_O = V_{D4} - V_{GS5} = 0\text{ V} \implies V_{GS5} = V_{D4} \implies V_{OV5} = V_{D4} - V_{tn}. \label{eq:ujian2018_vov5}
 \end{equation}
-Dari nilai $V_{OV5}$ yang dituntut oleh Persamaan~\eqref{eq:ujian2018_vov5}, rasio aspek $(W/L)_5 = 2I_{D8} / (k_n' V_{OV5}^2)$ dirancang secara khusus agar keluaran berada tepat di $0\text{ V}$ meskipun seluruh transistor lainnya bekerja pada nilai $V_{OV}$ seragam yang lebih kecil. Pada domain sinyal kecil, karena masukan tak-membalik ($+v_{\text{in}}$) masuk ke $Q_1$ dan keluaran Tahap~1 diambil di sisi kanan ($D_4$), penguatan Tahap~1 bertanda positif sebesar $A_1 = +g_{m1}(r_{o2} \pLl r_{o4})$, diikuti penguatan \textit{source follower} $A_2 = R_{L5}' / (R_{L5}' + 1/g_{m5})$ dengan $R_{L5}' = (1/g_{mb5}) \pLl r_{o5} \pLl r_{o8}$.
+Dari nilai $V_{OV5}$ yang dituntut oleh Persamaan~\eqref{eq:ujian2018_vov5}, rasio aspek $(W/L)_5 = 2I_{D8} / (k_n' V_{OV5}^2)$ dirancang secara khusus agar keluaran berada tepat di $0\text{ V}$ meskipun seluruh transistor lainnya bekerja pada nilai $V_{OV}$ seragam yang lebih kecil. Pada domain sinyal kecil untuk masukan diferensial $v_{id} = (+v_{\text{in}}) - (-v_{\text{in}}) = v_{g1} - v_{g2}$, sinyal $+v_{id}/2$ di $Q_1$ menaikkan $i_{d1}$ yang dicerminkan oleh PMOS $Q_3$--$Q_4$ menjadi dorongan arus $+\frac{1}{2}g_{m1}v_{id}$ ke simpul $D_4$, sementara $-v_{id}/2$ di $Q_2$ mengurangi tarikan ke bawah sebesar $-\frac{1}{2}g_{m1}v_{id}$ sehingga arus bersih ke $r_{o2} \pLl r_{o4}$ adalah $+g_{m1}v_{id}$ dan penguatan Tahap~1 bertanda positif sebesar $A_1 = +g_{m1}(r_{o2} \pLl r_{o4})$, diikuti penguatan \textit{source follower} $A_2 = R_{L5}' / (R_{L5}' + 1/g_{m5})$ dengan $R_{L5}' = (1/g_{mb5}) \pLl r_{o5} \pLl r_{o8}$.
 
 \subsection{Penguat Tiga Tahap CMOS dengan Penyangga \textit{Source Follower} untuk Beban Resistif}
 
@@ -1115,9 +1119,11 @@ Dengan menggunakan \textbf{model-T} dan pendekatan $\alpha \approx 1$, rangkaian
   \draw (Q2.B) -- ++( 0.55, 0) node[term dot]{} node[right, dc label]{$-\frac{v_{id}}{2}$};
   \draw (Q1.E) -- (-1.75, -0.25) -- (0, -0.25) node[ground]{} -- (1.75, -0.25) -- (Q2.E);
 
-  % Loading Ri2 across collectors C1 and C2 in SedraBlue
+  % Loading Ri2 across collectors C1 and C2 in SedraBlue; polarity vo1 = vc2 - vc1
   \draw (C1) node[node dot]{} -- (-0.9, 1.55) to[R, color=SedraBlue, l=\dc{$R_{i2}$}] (0.9, 1.55) -- (C2) node[node dot]{};
-  \node[below=2pt, dc label] at (0, 1.35) {$v_{o1}$};
+  \node[above=2pt, dc label] at (-1.3, 1.55) {$-$};
+  \node[above=2pt, dc label] at ( 1.3, 1.55) {$+$};
+  \node[below=2pt, dc label] at (0, 1.35) {$v_{o1} = v_{c2} - v_{c1}$};
 \end{circuitikz}%
 }\hfill
 \subcaptionbox{Tahap~2 ($Q_4$--$Q_5$) dengan keluaran sepihak di kolektor $Q_5$ terbebani $\dc{R_{i3}}$.\label{fig:bjt4_s2}}[0.48\linewidth]{%
@@ -1127,8 +1133,8 @@ Dengan menggunakan \textbf{model-T} dan pendekatan $\alpha \approx 1$, rangkaian
   \draw ( 1.65, 2.8) node[ground, yscale=-1]{} to[R, l_=$R_3$] (1.65, 1.55) coordinate (C5) -- (1.65, 1.2) node[npn, xscale=-1, anchor=C] (Q5) {};
   \node[left=3pt, sedra label] at (Q5.center) {$Q_5$};
 
-  \draw (Q4.B) -- ++(-0.55, 0) node[term dot]{} node[left, dc label]{$+\frac{v_{o1}}{2}$};
-  \draw (Q5.B) -- ++( 0.55, 0) node[term dot]{} node[below=2pt, dc label]{$-\frac{v_{o1}}{2}$};
+  \draw (Q4.B) -- ++(-0.55, 0) node[term dot]{} node[left, dc label]{$-\frac{v_{o1}}{2}$};
+  \draw (Q5.B) -- ++( 0.55, 0) node[term dot]{} node[below=2pt, dc label]{$+\frac{v_{o1}}{2}$};
   \draw (Q4.E) -- (-1.65, -0.25) -- (0, -0.25) node[ground]{} -- (1.65, -0.25) -- (Q5.E);
 
   \draw (C5) node[node dot]{} -- (3.35, 1.55) to[R, color=SedraBlue, l=\dc{$R_{i3}$}] (3.35, 0.05) node[ground]{};
@@ -1145,14 +1151,16 @@ Dengan menggunakan \textbf{model-T} dan pendekatan $\alpha \approx 1$, rangkaian
   \draw (1.6, -0.45) node[blue dot]{} -- ++(0.7, 0) node[term dot]{} node[right, dc label]{$v_{o3}$};
 \end{circuitikz}%
 }\hfill
-\subcaptionbox{Tahap~4 (\textit{emitter follower} $Q_8$) dan lintasan refleksi $R_{\text{out}}$.\label{fig:bjt4_s4}}[0.48\linewidth]{%
+\subcaptionbox{Tahap~4 (\textit{emitter follower} $Q_8$) dan ekuivalen Thevenin penggerak $\dc{R_5}$ untuk $R_{\text{out}}$.\label{fig:bjt4_s4}}[0.48\linewidth]{%
 \begin{circuitikz}[scale=0.80, transform shape]
-  \draw (1.5, 3.1) node[ground, yscale=-1]{} -- (1.5, 2.65) node[npn, anchor=C] (Q8) {};
+  \draw (1.7, 3.1) node[ground, yscale=-1]{} -- (1.7, 2.65) node[npn, anchor=C] (Q8) {};
   \node[right=3pt, sedra label] at (Q8.center) {$Q_8$};
-  \draw (-1.4, 0.9) node[ground]{} to[sV, l=$v_{o3,\text{oc}}$] (-1.4, 2.13) coordinate (Vo3s) -- (Vo3s |- Q8.B) to[R, color=SedraBlue, l=\dc{$R_5$}] (Q8.B);
-  \draw (Q8.E) -- (1.5, 0.4) coordinate (Vo) to[R, l_=$R_6$] (1.5, -1.0) node[ground]{};
+  \draw (-1.4, 0.9) node[ground]{} to[sV, l=$v_{o3,\text{oc}}$] (-1.4, 2.13) coordinate (Vo3s) -- (Vo3s |- Q8.B) to[R, color=SedraBlue, l=\dc{$R_5$}] (0.7, 2.13) coordinate (B8in) -- (Q8.B);
+  \node[node dot] at (B8in) {};
+  \node[below=2pt, dc label] at (B8in) {$v_{o3}$};
+  \draw (Q8.E) -- (1.7, 0.4) coordinate (Vo) to[R, l_=$R_6$] (1.7, -1.0) node[ground]{};
   \draw (Vo) node[node dot]{} -- ++(1.15, 0) node[term dot]{} node[right, sedra label]{$v_o$};
-  \draw[ac arrow] (2.65, -0.2) -- (1.9, -0.2) node[midway, below=2pt, dc label]{$R_{\text{out}}$};
+  \draw[ac arrow] (2.85, -0.2) -- (2.1, -0.2) node[midway, below=2pt, dc label]{$R_{\text{out}}$};
 \end{circuitikz}%
 }
 \caption{Dekomposisi sinyal kecil tahap demi tahap pada penguat 4-tahap BJT (Sedra Gambar~9.44--9.46) dengan penekanan beban masukan tahap berikutnya ($\dc{R_{i2}, R_{i3}, R_{i4}}$) berwarna biru.}
@@ -1165,7 +1173,7 @@ Dari Gambar~\ref{fig:bjt_4stage_decomp}, resistansi masukan, penguatan masing-ma
 \begin{equation}
 R_{\text{in}} = R_{i1} = 2(\beta + 1)r_{e1} = 2(101)(100\,\Omega) = 20{,}2\text{ k}\Omega. \label{eq:bjt4_Rin}
 \end{equation}
-Dengan pola identik pada Tahap~2, resistansi masukan diferensial di antara basis $Q_4$ dan $Q_5$ adalah $R_{i2} = 2(\beta + 1)r_{e4} = 2(101)(25\,\Omega) = 5{,}05\text{ k}\Omega$. Pada Gambar~\ref{fig:bjt_4stage_decomp}(a), beban diferensial $R_{i2}$ terhubung melintasi kedua kolektor yang masing-masing terhubung ke \textit{AC ground} melalui $R_1$ dan $R_2$, sehingga hambatan ekuivalen Thevenin antarkolektor adalah $R_1 + R_2 = 40\text{ k}\Omega$ paralel dengan $R_{i2}$. Dengan demikian:
+Dengan pola identik pada Tahap~2, resistansi masukan diferensial di antara basis $Q_4$ dan $Q_5$ adalah $R_{i2} = 2(\beta + 1)r_{e4} = 2(101)(25\,\Omega) = 5{,}05\text{ k}\Omega$. Ketika $v_{i1} = +v_{id}/2$ di basis $Q_1$ dan $v_{i2} = -v_{id}/2$ di basis $Q_2$, kolektor $Q_1$ turun ($v_{c1} < 0$) sementara kolektor $Q_2$ naik ($v_{c2} > 0$), sehingga definisi keluaran diferensial $v_{o1} = v_{c2} - v_{c1}$ menghasilkan penguatan bertanda positif. Pada Gambar~\ref{fig:bjt_4stage_decomp}(a), beban diferensial $R_{i2}$ terhubung melintasi kedua kolektor yang masing-masing terhubung ke \textit{AC ground} melalui $R_1$ dan $R_2$, sehingga hambatan ekuivalen Thevenin antarkolektor adalah $R_1 + R_2 = 40\text{ k}\Omega$ paralel dengan $R_{i2}$. Dengan demikian:
 \begin{equation}
 A_1 = \frac{v_{o1}}{v_{id}} = \frac{(R_1 + R_2) \pLl R_{i2}}{2 r_{e1}} = \frac{40\text{ k}\Omega \pLl 5{,}05\text{ k}\Omega}{200\,\Omega} = \frac{4{,}484\text{ k}\Omega}{200\,\Omega} = +22{,}42\text{ V/V}. \label{eq:bjt4_A1}
 \end{equation}
@@ -1173,7 +1181,7 @@ A_1 = \frac{v_{o1}}{v_{id}} = \frac{(R_1 + R_2) \pLl R_{i2}}{2 r_{e1}} = \frac{4
 \begin{equation}
 R_{i3} = (\beta + 1)(r_{e7} + R_4) = 101(25\,\Omega + 2{,}30\text{ k}\Omega) = 234{,}8\text{ k}\Omega. \label{eq:bjt4_Ri3}
 \end{equation}
-Pada Gambar~\ref{fig:bjt_4stage_decomp}(b), sinyal diferensial $v_{o1}$ terbagi di antara $r_{e4}$ dan $r_{e5}$ ($i_{e5} = v_{o1}/(2r_{e4})$), menghasilkan penguatan membalik di kolektor $Q_5$:
+Mengingat kolektor $Q_1$ ($v_{c1} = -v_{o1}/2$) disambungkan ke basis $Q_4$ dan kolektor $Q_2$ ($v_{c2} = +v_{o1}/2$) disambungkan ke basis $Q_5$ pada Gambar~\ref{fig:bjt_4stage_941}, sinyal positif $+v_{o1}/2$ pada basis $Q_5$ menaikkan arus kolektor $Q_5$ sehingga tegangan $v_{o2}$ di kolektor $Q_5$ bergerak turun (membalik fasa). Pada Gambar~\ref{fig:bjt_4stage_decomp}(b), sinyal $v_{o1}$ terbagi melintasi $r_{e4} + r_{e5} = 2r_{e4}$, menghasilkan:
 \begin{equation}
 A_2 = \frac{v_{o2}}{v_{o1}} = -\frac{R_3 \pLl R_{i3}}{2 r_{e4}} = -\frac{3{,}0\text{ k}\Omega \pLl 234{,}8\text{ k}\Omega}{50\,\Omega} = -\frac{2{,}962\text{ k}\Omega}{50\,\Omega} = -59{,}24\text{ V/V}. \label{eq:bjt4_A2}
 \end{equation}
@@ -1181,21 +1189,31 @@ A_2 = \frac{v_{o2}}{v_{o1}} = -\frac{R_3 \pLl R_{i3}}{2 r_{e4}} = -\frac{3{,}0\t
 \begin{equation}
 A_3 = \frac{v_{o3}}{v_{o2}} = -\frac{R_5 \pLl R_{i4}}{r_{e7} + R_4} = -\frac{15{,}7\text{ k}\Omega \pLl 303{,}5\text{ k}\Omega}{2{,}325\text{ k}\Omega} = -\frac{14{,}928\text{ k}\Omega}{2{,}325\text{ k}\Omega} = -6{,}421\text{ V/V}. \label{eq:bjt4_A3}
 \end{equation}
-\item \textbf{Tahap~4 ($A_4$), Penguatan Total ($A_v$), dan Resistansi Keluaran ($R_{\text{out}}$):} Dari pembagi tegangan \textit{emitter follower} $Q_8$ pada Gambar~\ref{fig:bjt_4stage_decomp}(d):
+\item \textbf{Tahap~4 ($A_4$), Penguatan Total ($A_v$), dan Resistansi Keluaran ($R_{\text{out}}$):} Pada Gambar~\ref{fig:bjt_4stage_decomp}(d), tegangan simpul basis $Q_8$ tepat bernilai $v_{o3}$ (yakni keluaran Tahap~3 yang sudah memperhitungkan pembebanan paralel $R_5 \pLl R_{i4}$, setara dengan pembagi $v_{o3} = v_{o3,\text{oc}} \frac{R_{i4}}{R_5 + R_{i4}}$ dari sumber rangkaian terbuka $v_{o3,\text{oc}} = -\frac{R_5}{r_{e7}+R_4}v_{o2}$). Karena pembebanan $R_5$ telah terserap penuh di dalam $v_{o3}$ pada Persamaan~\eqref{eq:bjt4_A3}, penguatan tahap akhir dari simpul basis $v_{o3}$ menuju emitor $v_o$ dihitung tanpa menghitung ulang $R_5$ (pembagi tegangan \textit{emitter follower} $Q_8$ murni):
 \begin{equation}
 A_4 = \frac{v_o}{v_{o3}} = \frac{R_6}{R_6 + r_{e8}} = \frac{3{,}000\text{ k}\Omega}{3{,}005\text{ k}\Omega} = +0{,}9983\text{ V/V}, \label{eq:bjt4_A4}
 \end{equation}
-sehingga penguatan tegangan rangkaian terbuka keseluruhan adalah:
+sehingga penguatan tegangan rangkaian terbuka keseluruhan adalah (yang mengonfirmasi bahwa $v_{i1}$ merupakan masukan tak-membalik $+$ dan $v_{i2}$ masukan membalik $-$):
 \begin{equation}
 A_v = A_1 A_2 A_3 A_4 = (22{,}42)(-59{,}24)(-6{,}421)(0{,}9983) = +8.514\text{ V/V} \quad (78{,}60\text{ dB}). \label{eq:bjt4_Av}
 \end{equation}
-Untuk menghitung $R_{\text{out}}$ dengan $v_{id} = 0$, basis $Q_8$ melihat resistansi keluaran Tahap~3 sebesar $R_5 = 15{,}7\text{ k}\Omega$ ke \textit{AC ground}, yang dipantulkan ke emitor dengan faktor pembagi $1/(\beta + 1)$:
+Sebaliknya, saat menghitung $R_{\text{out}}$ dengan sumber masukan dinolkan ($v_{id} = 0 \implies v_{o3,\text{oc}} = 0$), sumber tegangan Thevenin pada Gambar~\ref{fig:bjt_4stage_decomp}(d) hubung singkat ke \textit{ground} sehingga basis $Q_8$ melihat resistansi keluaran Tahap~3 sebesar $R_5 = 15{,}7\text{ k}\Omega$ ke \textit{AC ground}, yang dipantulkan ke emitor dengan faktor $1/(\beta + 1)$:
 \begin{equation}
-R_{\text{out}} = R_6 \pLl \left( r_{e8} + \frac{R_5}{\beta + 1} \right) = 3{,}000 \pLl \left( 5{,}0 + \frac{15.700}{101} \right) = 3.000 \pLl 160{,}4 = 152{,}3\,\Omega. \label{eq:bjt4_Rout}
+R_{\text{out}} = R_6 \pLl \left( r_{e8} + \frac{R_5}{\beta + 1} \right) = 3.000 \pLl \left( 5{,}0 + \frac{15.700}{101} \right) = 3.000 \pLl 160{,}4 = 152{,}3\,\Omega. \label{eq:bjt4_Rout}
 \end{equation}
 \end{enumerate}
 
-Sebagai alternatif analitis yang tidak memerlukan pendekatan $\alpha \approx 1$, metode transmisi arus (\textit{Sedra Gambar~9.47}) melacak rasio arus dari masukan ke emitor keluaran $Q_8$ melalui rantai perkalian $\beta$ dan pembagi arus antartahap:
+Sebagai alternatif analitis yang tidak memerlukan pendekatan $\alpha \approx 1$, metode transmisi arus (\textit{Sedra Gambar~9.47}) melacak rantai tujuh faktor dari arus basis masukan $i_i = i_{b1} = v_{id}/R_{i1}$ hingga arus emitor keluaran $i_{e8}$ tanpa pendekatan:
+\begin{enumerate}
+  \item \textbf{Tahap~1 ($\beta$):} Arus basis $i_i$ menghasilkan arus kolektor diferensial ekuivalen Norton $\beta i_i$ melintasi $(R_1 + R_2) \pLl R_{i2}$.
+  \item \textbf{Pembagi arus antartahap 1--2 ($\frac{R_1 + R_2}{R_1 + R_2 + R_{i2}}$):} Membagi arus kolektor Tahap~1 ke dalam masukan basis $Q_4$--$Q_5$, yaitu $i_{b5} = \beta i_i \frac{R_1+R_2}{R_1+R_2+R_{i2}}$.
+  \item \textbf{Tahap~2 ($\beta$):} Penguatan arus kolektor $Q_5$ menghasilkan $i_{c5} = \beta i_{b5}$.
+  \item \textbf{Pembagi arus antartahap 2--3 ($\frac{R_3}{R_3 + R_{i3}}$):} Membagi $i_{c5}$ antara $R_3$ dan masukan Tahap~3 ($R_{i3}$), memberi $i_{b7} = i_{c5} \frac{R_3}{R_3 + R_{i3}}$.
+  \item \textbf{Tahap~3 ($\beta$):} Transistor PNP $Q_7$ mengalikan arus basisnya menjadi $i_{c7} = \beta i_{b7}$.
+  \item \textbf{Pembagi arus antartahap 3--4 ($\frac{R_5}{R_5 + R_{i4}}$):} Membagi $i_{c7}$ antara $R_5$ dan masukan Tahap~4 ($R_{i4}$), menghasilkan $i_{b8} = i_{c7} \frac{R_5}{R_5 + R_{i4}}$.
+  \item \textbf{Tahap~4 ($\beta + 1$):} \textit{Emitter follower} $Q_8$ mengubah $i_{b8}$ menjadi arus emitor keluaran $i_{e8} = (\beta + 1) i_{b8}$.
+\end{enumerate}
+Mengalikan ketujuh faktor berantai tersebut memberikan penguatan arus bersih (dengan $v_o = i_{e8} R_6$ dan $v_{id} = i_i R_{i1}$):
 \begin{equation}
 \frac{i_{e8}}{i_i} = (\beta + 1)\left(\frac{R_5}{R_5 + R_{i4}}\right)\beta\left(\frac{R_3}{R_3 + R_{i3}}\right)\beta\left(\frac{R_1 + R_2}{R_1 + R_2 + R_{i2}}\right)\beta = 55.639\text{ A/A}, \label{eq:bjt4_chain}
 \end{equation}
