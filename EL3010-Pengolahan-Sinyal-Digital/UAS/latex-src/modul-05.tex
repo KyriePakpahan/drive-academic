@@ -5,16 +5,16 @@
 
 \begin{document}
 
-\makedspheader{MOD-05}{Minggu 14--15 $\cdot$ Bab 10}{Desain Filter Digital: FIR, IIR, dan Transformasi Frekuensi}{Referensi Utama: Proakis \& Manolakis Ed.\ 4 (\texttt{[PrMa07]}) Bab 10 (10.1--10.4, Sasaran 10.1--10.7) dan Diktat EL3010 ITB}
+\makedspheader{MOD-05}{Minggu 14--15 $\cdot$ Bab 10}{Desain Filter Digital: FIR, IIR, dan Transformasi Frekuensi}{Referensi Utama: Proakis \& Manolakis Ed.\ 4 (\texttt{[PrMa07]}) Bab 10 (10.1--10.4, Sasaran 10.1--10.10) dan Diktat EL3010 ITB}
 
 \section{Spesifikasi Filter Digital dan Perbandingan FIR vs IIR}
 
-Karena filter ideal berbatas tegas tidak dapat direalisasikan secara kausal berdimensi berhingga, spesifikasi filter digital dinyatakan dengan \textbf{pita toleransi} (\textit{tolerance band}): frekuensi tepi \textit{passband} $\omega_p$, frekuensi tepi \textit{stopband} $\omega_s$, lebar pita transisi $\Delta\omega = |\omega_s - \omega_p|$, riak maksimum \textit{passband} $\delta_p$, dan riak maksimum \textit{stopband} $\delta_s$ (Gambar~\ref{fig:tol_band_lpf}). Dalam satuan desibel:
+Karena filter ideal berbatas tegas tidak dapat direalisasikan secara kausal berdimensi berhingga, spesifikasi filter digital dinyatakan dengan \textbf{batas toleransi} (\textit{tolerance band}): frekuensi tepi \textit{passband} $\omega_p$, frekuensi tepi \textit{stopband} $\omega_s$, lebar pita transisi $\Delta\omega = |\omega_s - \omega_p|$, \textit{ripple} maksimum \textit{passband} $\delta_p$, dan \textit{ripple} maksimum \textit{stopband} $\delta_s$ (Gambar~\ref{fig:tol_band_lpf}). Dalam satuan desibel:
 \begin{equation}
   R_p = -20\log_{10}(1 - \delta_p) \;\text{atau}\; 20\log_{10}\!\left(\frac{1 + \delta_p}{1 - \delta_p}\right) \;\text{dB}, \qquad
   A_s = -20\log_{10}(\delta_s) \;\text{dB}. \label{eq:mod5_db_specs}
 \end{equation}
-Pada perancangan IIR berbasis prototipe analog yang dinormalisasi terhadap $|H_a(j0)| = 1$ (Butterworth atau Chebyshev), spesifikasi riak \textit{passband} memakai batas bawah $1/\sqrt{1 + \varepsilon^2} = 10^{-R_p/20}$, sehingga $10^{R_p/10} - 1 = \varepsilon^2$. Pilihan dasar antara arsitektur FIR dan IIR dirangkum pada Tabel~\ref{tab:fir_vs_iir}.
+Pada perancangan IIR berbasis prototipe analog yang dinormalisasi terhadap $|H_a(j0)| = 1$ (Butterworth atau Chebyshev), spesifikasi \textit{ripple passband} memakai batas bawah $1/\sqrt{1 + \varepsilon^2} = 10^{-R_p/20}$, sehingga $10^{R_p/10} - 1 = \varepsilon^2$. Pilihan dasar antara arsitektur FIR dan IIR dirangkum pada Tabel~\ref{tab:fir_vs_iir}.
 
 \begin{dspfig}
 \begin{tikzpicture}[scale=0.95, transform shape]
@@ -47,7 +47,7 @@ Pada perancangan IIR berbasis prototipe analog yang dinormalisasi terhadap $|H_a
   \node[font=\scriptsize, text=DspSlate] at (3.3,2.9) {Transisi};
   \node[font=\scriptsize, text=DspAccent] at (5.55,0.72) {\textit{Stopband}};
 \end{tikzpicture}
-\caption{Skema pita toleransi spesifikasi magnituda filter LPF digital ($\omega_p, \omega_s, \delta_p, \delta_s$).}\label{fig:tol_band_lpf}
+\caption{Skema batas toleransi spesifikasi magnituda filter LPF digital ($\omega_p, \omega_s, \delta_p, \delta_s$).}\label{fig:tol_band_lpf}
 \end{dspfig}
 
 \begin{table}[htbp]
@@ -58,7 +58,7 @@ Pada perancangan IIR berbasis prototipe analog yang dinormalisasi terhadap $|H_a
     \toprule
     \textbf{Kriteria} & \textbf{Filter FIR (Non-Rekursif)} & \textbf{Filter IIR (Rekursif)} \\
     \midrule
-    Karakteristik fasa & Mampu memiliki fasa linear eksak ($\tau_g$ konstan, tanpa distorsi gelombang). & Fasa umumnya non-linear; distorsi tunda kelompok terbesar di dekat $\omega_c$. \\
+    Karakteristik fasa & Mampu memiliki fasa linear eksak ($\tau_g$ konstan, tanpa distorsi gelombang). & Fasa umumnya non-linear; distorsi \textit{group delay} terbesar di dekat $\omega_c$. \\
     Stabilitas & Selalu stabil BIBO (seluruh \textit{pole} di $z = 0$). & Wajib memastikan semua \textit{pole} di $|p_k| < 1$; peka terhadap kuantisasi FWL. \\
     Orde untuk $\Delta\omega$ tajam & Membutuhkan orde $M$ tinggi ($M \gg N$). & Sangat efisien pada orde rendah ($N \ll M$) dengan transisi sangat tajam. \\
     Metode desain utama & \textit{Windowing}, \textit{Frequency Sampling}, \textit{Parks-McClellan}. & Pemetaan prototipe analog (Butterworth/Chebyshev) via \textit{Impulse Invariance} atau \textit{Bilinear}. \\
@@ -66,6 +66,7 @@ Pada perancangan IIR berbasis prototipe analog yang dinormalisasi terhadap $|H_a
   \end{tabular}
 \end{table}
 
+\needspace{4\baselineskip}
 \section{Desain Filter FIR Fasa Linear (\texttt{[PrMa07]} 10.2)}
 
 \subsection{Penurunan Matematis Empat Tipe FIR Fasa Linear (Tipe I--IV)}
@@ -104,50 +105,62 @@ dengan $H_r(\omega) \in \mathbb{R}$ adalah respons amplitudo riil berfasa nol. K
 
 \begin{dspfig}
   \subcaptionbox{Tipe I ($M$ ganjil, simetris): bebas zero wajib di $\pm 1$.\label{fig:fir_t1}}[0.24\linewidth]{%
-  \begin{tikzpicture}[scale=0.82]
-    \dspzplane{1.25}
+  \begin{tikzpicture}[scale=0.76]
+    \dspzplane{1.38}
     \dspzero{0.48}{0.48} \dspzero{0.48}{-0.48}
-    \dspzero{1.05}{1.05} \dspzero{1.05}{-1.05}
-    \dspzero{-0.7}{0.7} \dspzero{-0.7}{-0.7}
+    \dspzero{1.04}{1.04} \dspzero{1.04}{-1.04}
+    \dspzero{-0.7}{0.714} \dspzero{-0.7}{-0.714}
   \end{tikzpicture}
   }\hfill
   \subcaptionbox{Tipe II ($M$ genap, simetris): zero wajib di $z = -1$.\label{fig:fir_t2}}[0.24\linewidth]{%
-  \begin{tikzpicture}[scale=0.82]
-    \dspzplane{1.25}
+  \begin{tikzpicture}[scale=0.76]
+    \dspzplane{1.38}
     \dspzero{0.48}{0.48} \dspzero{0.48}{-0.48}
-    \dspzero{1.05}{1.05} \dspzero{1.05}{-1.05}
-    \fill[DspAccent] (-1,0) circle (2.8pt);
-    \node[font=\tiny, text=DspAccent, anchor=south east, fill=white, inner sep=0.5pt] at (-0.98,0.18) {$z=-1$};
+    \dspzero{1.04}{1.04} \dspzero{1.04}{-1.04}
+    \draw[DspAccent, very thick, fill=white] (-1,0) circle (2.8pt);
+    \node[font=\tiny, text=DspAccent, anchor=north east, fill=white, inner sep=0.5pt] at (-0.98,-0.22) {$z=-1$};
   \end{tikzpicture}
   }\hfill
   \subcaptionbox{Tipe III ($M$ ganjil, antisim.): zero di $z = \pm 1$.\label{fig:fir_t3}}[0.24\linewidth]{%
-  \begin{tikzpicture}[scale=0.82]
-    \dspzplane{1.25}
-    \dspzero{0}{0.7} \dspzero{0}{-0.7}
-    \fill[DspAccent] (1,0) circle (2.8pt);
-    \fill[DspAccent] (-1,0) circle (2.8pt);
-    \node[font=\tiny, text=DspAccent, anchor=south west, fill=white, inner sep=0.5pt] at (0.88,0.18) {$z=+1$};
-    \node[font=\tiny, text=DspAccent, anchor=south east, fill=white, inner sep=0.5pt] at (-0.88,0.18) {$z=-1$};
+  \begin{tikzpicture}[scale=0.76]
+    \dspzplane{1.38}
+    \dspzero{0.45}{0.45} \dspzero{0.45}{-0.45}
+    \dspzero{1.11}{1.11} \dspzero{1.11}{-1.11}
+    \draw[DspAccent, very thick, fill=white] (1,0) circle (2.8pt);
+    \draw[DspAccent, very thick, fill=white] (-1,0) circle (2.8pt);
+    \node[font=\tiny, text=DspAccent, anchor=north west, fill=white, inner sep=0.5pt] at (0.85,-0.22) {$z=+1$};
+    \node[font=\tiny, text=DspAccent, anchor=north east, fill=white, inner sep=0.5pt] at (-0.85,-0.22) {$z=-1$};
   \end{tikzpicture}
   }\hfill
   \subcaptionbox{Tipe IV ($M$ genap, antisim.): zero wajib di $z = +1$.\label{fig:fir_t4}}[0.24\linewidth]{%
-  \begin{tikzpicture}[scale=0.82]
-    \dspzplane{1.25}
-    \dspzero{-0.4}{0.5} \dspzero{-0.4}{-0.5}
-    \fill[DspAccent] (1,0) circle (2.8pt);
-    \node[font=\tiny, text=DspAccent, anchor=south west, fill=white, inner sep=0.5pt] at (0.88,0.18) {$z=+1$};
+  \begin{tikzpicture}[scale=0.76]
+    \dspzplane{1.38}
+    \dspzero{-0.48}{0.48} \dspzero{-0.48}{-0.48}
+    \dspzero{-1.04}{1.04} \dspzero{-1.04}{-1.04}
+    \draw[DspAccent, very thick, fill=white] (1,0) circle (2.8pt);
+    \node[font=\tiny, text=DspAccent, anchor=north west, fill=white, inner sep=0.5pt] at (0.85,-0.22) {$z=+1$};
   \end{tikzpicture}
   }
-  \caption{Pola lokasi \textit{zero} resiprokal dan \textit{zero} wajib pada lingkaran satuan untuk filter FIR Tipe I--IV.}\label{fig:fir_4types_pz}
+  \caption{Pola lokasi \textit{zero} resiprokal ($z_k, z_k^*, 1/z_k, 1/z_k^*$) dan \textit{zero} wajib pada lingkaran satuan untuk FIR Tipe I--IV.}\label{fig:fir_4types_pz}
 \end{dspfig}
 
-\subsection{Metode \textit{Windowing}, Rumus Tertutup $h_d(n)$, dan Fenomena Gibbs}
+\subsection{Metode \textit{Windowing}, Rumus Tertutup \texorpdfstring{$h_d(n)$}{hd(n)}, dan Fenomena Gibbs}
 
-Metode \textit{windowing} membentuk filter kausal sepanjang $M$ dengan mengalikan respons impuls ideal yang telah digeser ke $\alpha = \frac{M-1}{2}$ dengan jendela simetris berdurasi $0 \le n \le M - 1$:
+Metode \textit{windowing} membentuk filter kausal sepanjang $M$ dengan mengalikan respons impuls ideal yang telah digeser ke $\alpha = \frac{M-1}{2}$ dengan \textit{window} simetris berdurasi $0 \le n \le M - 1$:
 \begin{equation}
   h(n) = h_d(n)\, w(n), \qquad 0 \le n \le M - 1, \label{eq:mod5_windowing}
 \end{equation}
-dengan $h_d(n)$ untuk keempat tipe selektif frekuensi ideal tercantum pada Tabel~\ref{tab:hd_ideal}. Pemotongan mendadak dengan jendela rektangular mengkonvolusikan spektrum ideal $H_d(\omega)$ dengan fungsi sinc periodik $W_{\text{rect}}(\omega)$, memicu \textbf{fenomena Gibbs}: lonjakan osilasi $\approx 8{,}9\%$ (\textit{peak sidelobe} $-13$~dB, atenuasi \textit{stopband} maksimal hanya $-21$~dB) yang \textbf{tidak mengecil} meskipun $M \to \infty$ (menaikkan $M$ hanya merapatkan osilasi mendekati tepi diskontinuitas). Jendela meruncing (\textit{tapered windows}: Bartlett, Hann, Hamming, Blackman) menekan \textit{sidelobe} dengan mengorbankan pelebaran lobus utama $\Delta\omega$ (Tabel~\ref{tab:windows} dan Gambar~\ref{fig:window_spectra}).
+dengan $h_d(n)$ untuk keempat tipe selektif frekuensi ideal, diferensiator ideal, dan transformator Hilbert tercantum pada Tabel~\ref{tab:hd_ideal}. Pemotongan mendadak dengan \textit{window} rektangular mengonvolusikan spektrum ideal $H_d(\omega)$ dengan fungsi sinc periodik $W_{\text{rect}}(\omega)$, memicu \textbf{fenomena Gibbs}: lonjakan osilasi $\approx 8{,}9\%$ (\textit{peak sidelobe} $-13$~dB, atenuasi \textit{stopband} maksimal hanya $-21$~dB) yang \textbf{tidak mengecil} meskipun $M \to \infty$ (menaikkan $M$ hanya merapatkan osilasi mendekati tepi diskontinuitas). \textit{Tapered window} (Bartlett, Hann, Hamming, Blackman, dan Kaiser) menekan \textit{sidelobe} dengan mengorbankan pelebaran \textit{mainlobe} $\Delta\omega$ (Tabel~\ref{tab:windows} dan Gambar~\ref{fig:window_spectra}).
+
+Untuk kendali kontinu antara atenuasi \textit{stopband} $A_s$ dan lebar transisi $\Delta\omega$, \textbf{\textit{window} Kaiser} memakai fungsi Bessel termodifikasi jenis pertama orde nol $I_0(\cdot)$:
+\begin{align}
+  w_K(n) &= \frac{I_0\!\left(\beta\sqrt{1 - \left(\frac{n - \alpha}{\alpha}\right)^2}\right)}{I_0(\beta)}, \qquad
+  M - 1 \approx \frac{A_s - 7{,}95}{2{,}285\,\Delta\omega}, \nonumber\\
+  \beta &= \begin{cases}
+    0{,}1102(A_s - 8{,}7), & A_s > 50, \\
+    0{,}5842(A_s - 21)^{0{,}4} + 0{,}07886(A_s - 21), & 21 \le A_s \le 50.
+  \end{cases} \label{eq:mod5_kaiser}
+\end{align}
 
 \begin{table}[htbp]
   \centering
@@ -160,7 +173,9 @@ dengan $h_d(n)$ untuk keempat tipe selektif frekuensi ideal tercantum pada Tabel
     LPF ($\omega \le \omega_c$) & $\dfrac{\sin[\omega_c(n - \alpha)]}{\pi(n - \alpha)}$ & $\dfrac{\omega_c}{\pi}$ \\[7pt]
     HPF ($\omega \ge \omega_c$) & $-\dfrac{\sin[\omega_c(n - \alpha)]}{\pi(n - \alpha)}$ & $1 - \dfrac{\omega_c}{\pi}$ \\[7pt]
     BPF ($\omega_1 \le |\omega| \le \omega_2$) & $\dfrac{\sin[\omega_2(n - \alpha)] - \sin[\omega_1(n - \alpha)]}{\pi(n - \alpha)}$ & $\dfrac{\omega_2 - \omega_1}{\pi}$ \\[7pt]
-    BSF ($|\omega| \le \omega_1$ atau $\ge \omega_2$) & $\dfrac{\sin[\omega_1(n - \alpha)] - \sin[\omega_2(n - \alpha)]}{\pi(n - \alpha)}$ & $1 - \dfrac{\omega_2 - \omega_1}{\pi}$ \\
+    BSF ($|\omega| \le \omega_1$ atau $\ge \omega_2$) & $\dfrac{\sin[\omega_1(n - \alpha)] - \sin[\omega_2(n - \alpha)]}{\pi(n - \alpha)}$ & $1 - \dfrac{\omega_2 - \omega_1}{\pi}$ \\[7pt]
+    Diferensiator ($j\omega e^{-j\omega\alpha}$) & $\dfrac{\cos[\pi(n - \alpha)]}{n - \alpha} - \dfrac{\sin[\pi(n - \alpha)]}{\pi(n - \alpha)^2}$ & $0$ \\[7pt]
+    Transformator Hilbert ($-j\operatorname{sgn}(\omega)e^{-j\omega\alpha}$) & $\dfrac{2}{\pi}\dfrac{\sin^2[\pi(n - \alpha)/2]}{n - \alpha}$ & $0$ \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -171,7 +186,7 @@ dengan $h_d(n)$ untuk keempat tipe selektif frekuensi ideal tercantum pada Tabel
   \footnotesize
   \begin{tabular}{@{}l p{5.0cm} c c c c@{}}
     \toprule
-    \textbf{\textit{Window}} & \textbf{Persamaan $w(n)$} & \textbf{Main-Lobe} & \textbf{Sidelobe} & \textbf{$A_s$} & \textbf{Orde $M$ ($\Delta\omega$)} \\
+    \textbf{\textit{Window}} & \textbf{Persamaan $w(n)$} & \textbf{\textit{Mainlobe}} & \textbf{\textit{Sidelobe}} & \textbf{$A_s$} & \textbf{Orde $M$ ($\Delta\omega$)} \\
     \midrule
     Rectangular & $1$ & $4\pi/M$ & $-13$~dB & $21$~dB & $\approx 1{,}8\pi/\Delta\omega$ \\
     Bartlett & $1 - \dfrac{2|n - (M-1)/2|}{M - 1}$ & $8\pi/M$ & $-25$~dB & $25$~dB & $\approx 6{,}1\pi/\Delta\omega$ \\
@@ -186,7 +201,7 @@ dengan $h_d(n)$ untuk keempat tipe selektif frekuensi ideal tercantum pada Tabel
 \begin{tikzpicture}
   \begin{axis}[
     dsp plot,
-    width=0.90\linewidth, height=4.5cm,
+    width=0.92\linewidth, height=4.5cm,
     xmin=0, xmax=1.8, ymin=-76, ymax=4,
     xtick={0,0.314,0.628,0.942,1.257,1.571},
     xticklabels={$0$,$\frac{\pi}{10}$,$\frac{\pi}{5}$,$\frac{3\pi}{10}$,$\frac{2\pi}{5}$,$\frac{\pi}{2}$},
@@ -194,17 +209,17 @@ dengan $h_d(n)$ untuk keempat tipe selektif frekuensi ideal tercantum pada Tabel
     legend pos=north east,
     legend columns=2
   ]
-    \addplot[DspSlate, dotted, line width=1.0pt] coordinates {(0.00,0.0)(0.10,-2.4)(0.20,-12.4)(0.30,-16.3)(0.40,-14.3)(0.50,-45.4)(0.60,-17.9)(0.70,-22.7)(0.80,-25.1)(0.90,-21.0)(1.00,-45.1)(1.10,-23.0)(1.20,-26.7)(1.30,-29.3)(1.40,-24.4)(1.50,-44.7)(1.60,-25.9)(1.70,-28.9)(1.80,-32.1)};
+    \addplot[DspSlate, dotted, line width=1.0pt] coordinates {(0.00,0.0)(0.04,-0.4)(0.08,-1.5)(0.12,-3.5)(0.16,-6.8)(0.20,-12.4)(0.24,-26.5)(0.28,-20.0)(0.32,-14.4)(0.36,-13.2)(0.40,-14.3)(0.44,-17.8)(0.48,-26.6)(0.52,-29.5)(0.56,-20.4)(0.60,-17.9)(0.64,-18.0)(0.68,-20.4)(0.72,-26.6)(0.76,-41.8)(0.80,-25.1)(0.84,-21.3)(0.88,-20.5)(0.92,-22.1)(0.96,-26.7)(1.00,-45.1)(1.04,-29.4)(1.08,-24.1)(1.12,-22.5)(1.16,-23.3)(1.20,-26.7)(1.24,-36.9)(1.28,-34.3)(1.32,-26.7)(1.36,-24.3)(1.40,-24.4)(1.44,-26.8)(1.48,-33.8)(1.52,-41.2)(1.56,-29.3)(1.60,-25.9)(1.64,-25.3)(1.68,-26.9)(1.72,-32.1)(1.76,-66.8)(1.80,-32.1)};
     \addlegendentry{Rectangular}
-    \addplot[DspAccent, dashed, line width=1.05pt] coordinates {(0.00,0.0)(0.10,-0.8)(0.20,-3.4)(0.30,-8.1)(0.40,-16.2)(0.50,-35.1)(0.60,-31.7)(0.70,-35.6)(0.80,-53.3)(0.90,-41.5)(1.00,-49.7)(1.10,-51.4)(1.20,-49.6)(1.30,-70.8)(1.40,-54.5)(1.50,-57.9)(1.60,-66.5)(1.70,-58.9)(1.80,-68.9)};
+    \addplot[DspAccent, dashed, line width=1.05pt] coordinates {(0.00,0.0)(0.04,-0.1)(0.08,-0.5)(0.12,-1.2)(0.16,-2.1)(0.20,-3.4)(0.24,-5.0)(0.28,-7.0)(0.32,-9.4)(0.36,-12.4)(0.40,-16.2)(0.44,-21.2)(0.48,-28.7)(0.52,-52.6)(0.56,-35.1)(0.60,-31.7)(0.64,-31.8)(0.68,-33.8)(0.72,-38.1)(0.76,-47.1)(0.80,-53.3)(0.84,-43.8)(0.88,-41.6)(0.92,-42.0)(0.96,-44.4)(1.00,-49.7)(1.04,-66.6)(1.08,-54.7)(1.12,-49.7)(1.16,-48.6)(1.20,-49.6)(1.24,-52.8)(1.28,-60.4)(1.32,-69.5)(1.36,-57.5)(1.40,-54.5)(1.44,-54.3)(1.48,-56.1)(1.52,-60.6)(1.56,-74.2)(1.60,-66.5)(1.64,-60.5)(1.68,-58.8)(1.72,-59.4)(1.76,-62.2)(1.80,-68.9)};
     \addlegendentry{Hann}
-    \addplot[curve main] coordinates {(0.00,0.0)(0.10,-1.0)(0.20,-4.3)(0.30,-10.2)(0.40,-19.8)(0.50,-37.0)(0.60,-52.2)(0.70,-51.0)(0.80,-43.4)(0.90,-43.7)(1.00,-54.3)(1.10,-41.3)(1.20,-47.4)(1.30,-45.2)(1.40,-42.3)(1.50,-74.5)(1.60,-42.6)(1.70,-46.8)(1.80,-47.7)};
+    \addplot[curve main] coordinates {(0.00,0.0)(0.04,-0.2)(0.08,-0.7)(0.12,-1.5)(0.16,-2.7)(0.20,-4.3)(0.24,-6.3)(0.28,-8.8)(0.32,-11.8)(0.36,-15.4)(0.40,-19.8)(0.44,-25.3)(0.48,-32.4)(0.52,-42.9)(0.56,-70.0)(0.60,-52.2)(0.64,-52.0)(0.68,-52.0)(0.72,-49.5)(0.76,-46.0)(0.80,-43.4)(0.84,-42.2)(0.88,-42.7)(0.92,-45.4)(0.96,-53.8)(1.00,-54.3)(1.04,-45.1)(1.08,-41.9)(1.12,-41.2)(1.16,-42.7)(1.20,-47.4)(1.24,-72.2)(1.28,-48.5)(1.32,-43.3)(1.36,-41.7)(1.40,-42.3)(1.44,-45.4)(1.48,-55.0)(1.52,-53.4)(1.56,-45.3)(1.60,-42.6)(1.64,-42.4)(1.68,-44.5)(1.72,-50.7)(1.76,-62.7)(1.80,-47.7)};
     \addlegendentry{Hamming}
-    \addplot[DspDarkTeal, dashdotted, line width=1.05pt] coordinates {(0.00,0.0)(0.10,-0.6)(0.20,-2.6)(0.30,-6.0)(0.40,-11.1)(0.50,-18.3)(0.60,-28.8)(0.70,-46.2)(0.80,-75.0)(0.90,-58.9)(1.00,-63.2)(1.10,-63.1)(1.20,-60.2)(1.30,-75.0)(1.40,-64.0)(1.50,-67.0)(1.60,-75.0)(1.70,-67.6)(1.80,-75.0)};
+    \addplot[DspDarkTeal, dashdotted, line width=1.05pt] coordinates {(0.00,0.0)(0.04,-0.1)(0.08,-0.4)(0.12,-0.9)(0.16,-1.6)(0.20,-2.6)(0.24,-3.8)(0.28,-5.2)(0.32,-6.9)(0.36,-8.8)(0.40,-11.1)(0.44,-13.7)(0.48,-16.6)(0.52,-20.1)(0.56,-24.1)(0.60,-28.8)(0.64,-34.5)(0.68,-41.7)(0.72,-51.5)(0.76,-68.2)(0.80,-76.0)(0.84,-67.5)(0.88,-60.4)(0.92,-58.2)(0.96,-59.0)(1.00,-63.2)(1.04,-76.0)(1.08,-66.7)(1.12,-61.1)(1.16,-59.6)(1.20,-60.2)(1.24,-63.2)(1.28,-70.5)(1.32,-76.0)(1.36,-67.2)(1.40,-64.0)(1.44,-63.6)(1.48,-65.3)(1.52,-69.7)(1.56,-76.0)(1.60,-75.4)(1.64,-69.3)(1.68,-67.6)(1.72,-68.1)(1.76,-70.8)(1.80,-76.0)};
     \addlegendentry{Blackman}
   \end{axis}
 \end{tikzpicture}
-\caption{Perbandingan spektrum magnituda desibel empat fungsi \textit{window} baku untuk panjang $M = 25$.}\label{fig:window_spectra}
+\caption{Perbandingan spektrum magnituda desibel empat fungsi \textit{window} baku untuk panjang $M = 25$ (kurva analitik 46-titik).}\label{fig:window_spectra}
 \end{dspfig}
 
 \begin{proakisexample}{5.1}{Desain Filter FIR LPF Hamming $M = 7$}
@@ -221,7 +236,7 @@ Kalikan $h(n) = h_d(n)w(n)$ menghasilkan koefisien simetris Tipe I:
 \[
   h(n) = \{0,\; 0{,}04273,\; 0{,}21226,\; 0{,}33333,\; 0{,}21226,\; 0{,}04273,\; 0\},
 \]
-dengan penguatan DC $H(0) = \sum h(n) \approx 0{,}8433$ (jika diinginkan $|H(0)| = 1$ eksak, normalisasikan seluruh tap dengan $0{,}8433$).
+dengan penguatan DC $H(0) = \sum h(n) \approx 0{,}8433$ (jika diinginkan $|H(0)| = 1$ eksak, normalisasikan seluruh \textit{tap} dengan $0{,}8433$).
 \end{proakisexample}
 
 \subsection{Metode \textit{Frequency Sampling} dan \textit{Optimal Equiripple (Parks-McClellan)}}
@@ -232,17 +247,17 @@ Pada metode \textbf{\textit{frequency sampling}}, sampel respons magnituda $G(k)
 \end{equation}
 Menyisipkan satu sampel transisi ($0 < T_1 < 1$, umumnya $T_1 \approx 0{,}39$ atau $0{,}5$) di antara bin \textit{passband} dan \textit{stopband} menaikkan atenuasi \textit{stopband} dari $\approx 20$~dB menjadi di atas $40$~dB.
 
-Metode \textbf{\textit{Optimal Equiripple} (algoritma Parks-McClellan / pertukaran Remez)} meminimalkan galat maksimum terbobot (\textbf{kriteria minimax Chebyshev}) pada himpunan frekuensi pita $F$:
+Metode \textbf{\textit{Optimal Equiripple} (algoritma Parks-McClellan / pertukaran Remez)} meminimalkan \textit{error} maksimum terbobot (\textbf{kriteria minimax Chebyshev}) pada himpunan frekuensi pita $F$:
 \begin{equation}
   E_{\max} = \max_{\omega \in F} \bigl|W(\omega)\bigl[H_d(\omega) - H_r(\omega)\bigr]\bigr|. \label{eq:mod5_cheb_minimax}
 \end{equation}
-Berdasarkan \textbf{Teorema Alternasi}, solusi optimal polinomial trigonometri berderajat $L$ bersifat tunggal jika dan hanya jika fungsi galat terbobot berganti tanda serta menyentuh puncak $\pm E_{\max}$ minimal sebanyak $L + 2$ frekuensi ekstremal. Karena riak tersebar merata di seluruh \textit{passband} dan \textit{stopband}, Parks-McClellan selalu menghasilkan panjang filter $M$ terkecil di antara seluruh metode FIR, dengan taksiran empiris Herrmann-Kaiser:
+Berdasarkan \textbf{Teorema Alternasi}, solusi optimal polinomial trigonometri berderajat $L$ bersifat tunggal jika dan hanya jika fungsi \textit{error} terbobot berganti tanda serta menyentuh puncak $\pm E_{\max}$ minimal sebanyak $L + 2$ frekuensi ekstremal. Karena \textit{ripple} tersebar merata di seluruh \textit{passband} dan \textit{stopband}, Parks-McClellan selalu menghasilkan panjang filter $M$ terkecil di antara seluruh metode FIR, dengan taksiran empiris Herrmann-Kaiser:
 \[
   M \approx \frac{-10\log_{10}(\delta_p \delta_s) - 13}{2{,}324\,\Delta\omega} + 1.
 \]
 
-\begin{proakisexample}{5.2}{Desain FIR \textit{Frequency Sampling} 7-Tap Memakai Pergeseran Sirkular}
-Diketahui target spektrum fasa nol 7-titik $H_p(k) = \{1, 1, 0{,}4, 0, 0, 0{,}4, 1\}$. Tentukan filter FIR fasa linear kausal 7-tap $h(n)$.
+\begin{proakisexample}{5.2}{Desain FIR \textit{Frequency Sampling} 7-\textit{Tap} Memakai Pergeseran Sirkular}
+Diketahui target spektrum fasa nol 7-titik $H_p(k) = \{1, 1, 0{,}4, 0, 0, 0{,}4, 1\}$. Tentukan filter FIR fasa linear kausal 7-\textit{tap} $h(n)$.
 \proakissolution
 IDFT $H_p(k)$ memberi deret simetris nonkausal $h_p(n) = \frac{1}{7}[1 + 2\cos(2\pi n/7) + 0{,}8\cos(4\pi n/7)]$, yaitu $h_p(0) = 0{,}5429$, $h_p(\pm 1) = 0{,}2956$, $h_p(\pm 2) = -0{,}0237$, $h_p(\pm 3) = -0{,}0433$. Pergeseran sirkular ke kanan sejauh $\alpha = (7-1)/2 = 3$ menghasilkan koefisien kausal simetris Tipe I:
 \[
@@ -252,7 +267,7 @@ IDFT $H_p(k)$ memberi deret simetris nonkausal $h_p(n) = \frac{1}{7}[1 + 2\cos(2
 
 \section{Desain Filter IIR dari Prototipe Analog (\texttt{[PrMa07]} 10.3)}
 
-\subsection{Prototipe Analog Butterworth dan Chebyshev Tipe I}
+\subsection{Prototipe Analog Butterworth, Chebyshev, dan Elliptic}
 
 Desain filter IIR klasik memetakan prototipe LPF analog $H_a(s)$ yang telah memiliki rumus tertutup ke bidang-$z$:
 \begin{enumerate}
@@ -266,23 +281,47 @@ Desain filter IIR klasik memetakan prototipe LPF analog $H_a(s)$ yang telah memi
     B_2(s) = s^2 + \sqrt{2}s + 1, \qquad
     B_3(s) = (s + 1)(s^2 + s + 1) = s^3 + 2s^2 + 2s + 1.
   \]
-  Untuk menskala prototipe $\Omega_c = 1$ ke cutoff $\Omega_c$ sembarang, cukup substitusikan $s \leftarrow \frac{s}{\Omega_c}$. Orde minimum dari spesifikasi $(\Omega_p, \Omega_s, R_p, A_s)$ adalah:
+  Untuk menskala prototipe $\Omega_c = 1$ ke \textit{cutoff} $\Omega_c$ sembarang, cukup substitusikan $s \leftarrow \frac{s}{\Omega_c}$. Orde minimum dari spesifikasi $(\Omega_p, \Omega_s, R_p, A_s)$ adalah:
   \begin{equation}
-    N = \left\lceil \frac{\log_{10}\!\bigl[(10^{A_s/10} - 1)/(10^{R_p/10} - 1)\bigr]}{2\log_{10}(\Omega_s/\Omega_p)} \right\rceil. \label{eq:mod5_but_order}
+    N_{\text{But}} = \left\lceil \frac{\log_{10}\!\bigl[(10^{A_s/10} - 1)/(10^{R_p/10} - 1)\bigr]}{2\log_{10}(\Omega_s/\Omega_p)} \right\rceil. \label{eq:mod5_but_order}
   \end{equation}
-  \item \textbf{Chebyshev Tipe I Orde-$N$:} memiliki riak seragam (\textit{equiripple}) pada \textit{passband} dan peluruhan monoton di \textit{stopband}:
+  \item \textbf{Chebyshev Tipe I Orde-$N$:} memiliki \textit{ripple} seragam (\textit{equiripple}) pada \textit{passband} dan peluruhan monoton di \textit{stopband}:
   \begin{equation}
-    |H_a(j\Omega)|^2 = \frac{1}{1 + \varepsilon^2 T_N^2(\Omega/\Omega_p)}, \qquad \varepsilon = \sqrt{10^{R_p/10} - 1}, \label{eq:mod5_cheb}
+    |H_a(j\Omega)|^2 = \frac{1}{1 + \varepsilon^2 T_N^2(\Omega/\Omega_p)}, \qquad
+    \varepsilon = \sqrt{10^{R_p/10} - 1}, \qquad
+    N_{\text{Cheb}} = \left\lceil \frac{\operatorname{arccosh}\!\left(\frac{1}{\varepsilon}\sqrt{10^{A_s/10} - 1}\right)}{\operatorname{arccosh}(\Omega_s/\Omega_p)} \right\rceil, \label{eq:mod5_cheb}
   \end{equation}
-  dengan $T_N(x) = \cos(N\arccos x)$ untuk $|x| \le 1$ ($T_1=x$, $T_2=2x^2-1$, $T_3=4x^3-3x$). \textit{Pole} stabilnya terletak pada setengah elips kiri dengan sumbu semi-minor $a = \sinh\beta$ dan sumbu semi-mayor $b = \cosh\beta$, $\beta = \frac{1}{N}\operatorname{arcsinh}(1/\varepsilon)$, sehingga pada orde $N$ yang sama Chebyshev Tipe I memiliki transisi jauh lebih curam dibanding Butterworth (Gambar~\ref{fig:but_vs_cheb}).
+  dengan $T_N(x) = \cos(N\arccos x)$ untuk $|x| \le 1$ ($T_1=x$, $T_2=2x^2-1$, $T_3=4x^3-3x$) dan $\cosh(N\operatorname{arccosh} x)$ untuk $|x| > 1$. \textit{Pole} stabilnya terletak pada setengah elips kiri dengan sumbu semi-minor $a = \sinh\beta$ dan sumbu semi-mayor $b = \cosh\beta$:
+  \begin{equation}
+    s_k = -\Omega_p \sinh\beta \sin\phi_k + j\Omega_p \cosh\beta \cos\phi_k, \qquad
+    \phi_k = \frac{(2k + 1)\pi}{2N}, \qquad
+    \beta = \frac{1}{N}\operatorname{arcsinh}\!\left(\frac{1}{\varepsilon}\right), \label{eq:mod5_cheb_poles}
+  \end{equation}
+  untuk $k = 0, \dots, N-1$, sehingga pada orde $N$ yang sama Chebyshev Tipe I memiliki transisi jauh lebih curam dibanding Butterworth (Gambar~\ref{fig:but_vs_cheb}). Ringkasan empat keluarga prototipe IIR analog disajikan pada Tabel~\ref{tab:iir_prototypes}.
 \end{enumerate}
 
+\begin{table}[htbp]
+  \centering
+  \caption{Perbandingan empat prototipe filter IIR analog baku pada spesifikasi transisi yang sama.}\label{tab:iir_prototypes}
+  \footnotesize
+  \begin{tabular}{@{}l c c c p{4.0cm}@{}}
+    \toprule
+    \textbf{Prototipe Analog} & \textbf{\textit{Passband}} & \textbf{\textit{Stopband}} & \textbf{Lokasi \textit{Zero} Terhingga} & \textbf{Karakteristik Utama} \\
+    \midrule
+    Butterworth & Monoton datar & Monoton turun & Tidak ada ($s=\infty$) & Fasa paling halus; butuh orde $N$ terbesar \\
+    Chebyshev Tipe I & \textit{Equiripple} & Monoton turun & Tidak ada ($s=\infty$) & Transisi lebih curam dari Butterworth \\
+    Chebyshev Tipe II & Monoton datar & \textit{Equiripple} & Pada sumbu $j\Omega$ & \textit{Passband} rata, bebas \textit{ripple} \\
+    Elliptic (Cauer) & \textit{Equiripple} & \textit{Equiripple} & Pada sumbu $j\Omega$ & Orde $N$ paling kecil; fasa paling non-linear \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 \begin{dspfig}
-  \subcaptionbox{Respons magnituda $|H_a(j\Omega)|$ ($N=3$, $R_p=1$~dB).\label{fig:but_cheb_mag}}[0.51\linewidth]{%
+  \subcaptionbox{Respons magnituda $|H_a(j\Omega)|$ ($N=3$, $R_p=1$~dB, 51 titik).\label{fig:but_cheb_mag}}[0.51\linewidth]{%
   \begin{tikzpicture}\begin{axis}[dsp plot, width=0.96\linewidth, height=4.0cm, xmin=0, xmax=2.5, ymin=0, ymax=1.08, xtick={0,0.5,1,1.5,2,2.5}, xlabel={Frekuensi analog ternormalisasi $\Omega/\Omega_c$}, ylabel={$|H_a(j\Omega)|$}, legend pos=north east]
-    \addplot[curve main] coordinates {(0.0,1.000)(0.2,1.000)(0.4,0.998)(0.6,0.977)(0.8,0.890)(1.0,0.707)(1.2,0.501)(1.4,0.342)(1.6,0.237)(1.8,0.169)(2.0,0.124)(2.2,0.094)(2.5,0.064)};
+    \addplot[curve main] coordinates {(0.00,1.000)(0.05,1.000)(0.10,1.000)(0.15,1.000)(0.20,1.000)(0.25,1.000)(0.30,1.000)(0.35,0.999)(0.40,0.998)(0.45,0.996)(0.50,0.992)(0.55,0.986)(0.60,0.977)(0.65,0.964)(0.70,0.946)(0.75,0.921)(0.80,0.890)(0.85,0.852)(0.90,0.808)(0.95,0.759)(1.00,0.707)(1.05,0.654)(1.10,0.601)(1.15,0.549)(1.20,0.501)(1.25,0.456)(1.30,0.414)(1.35,0.377)(1.40,0.342)(1.45,0.312)(1.50,0.284)(1.55,0.259)(1.60,0.237)(1.65,0.217)(1.70,0.199)(1.75,0.183)(1.80,0.169)(1.85,0.156)(1.90,0.144)(1.95,0.134)(2.00,0.124)(2.05,0.115)(2.10,0.107)(2.15,0.100)(2.20,0.094)(2.25,0.087)(2.30,0.082)(2.35,0.077)(2.40,0.072)(2.45,0.068)(2.50,0.064)};
     \addlegendentry{Butterworth $N=3$}
-    \addplot[curve ideal] coordinates {(0.0,1.000)(0.2,0.961)(0.4,0.901)(0.5,0.891)(0.7,0.938)(0.9,0.994)(1.0,0.891)(1.1,0.697)(1.2,0.510)(1.4,0.279)(1.6,0.167)(2.0,0.075)(2.5,0.036)};
+    \addplot[curve ideal] coordinates {(0.00,1.000)(0.05,0.997)(0.10,0.989)(0.15,0.976)(0.20,0.961)(0.25,0.944)(0.30,0.928)(0.35,0.913)(0.40,0.901)(0.45,0.894)(0.50,0.891)(0.55,0.894)(0.60,0.903)(0.65,0.918)(0.70,0.938)(0.75,0.961)(0.80,0.984)(0.85,0.999)(0.90,0.994)(0.95,0.959)(1.00,0.891)(1.05,0.799)(1.10,0.697)(1.15,0.598)(1.20,0.510)(1.25,0.435)(1.30,0.373)(1.35,0.321)(1.40,0.279)(1.45,0.243)(1.50,0.213)(1.55,0.188)(1.60,0.167)(1.65,0.149)(1.70,0.134)(1.75,0.121)(1.80,0.109)(1.85,0.099)(1.90,0.090)(1.95,0.082)(2.00,0.075)(2.05,0.069)(2.10,0.064)(2.15,0.059)(2.20,0.055)(2.25,0.051)(2.30,0.047)(2.35,0.044)(2.40,0.041)(2.45,0.038)(2.50,0.036)};
     \addlegendentry{Chebyshev I ($R_p=1$ dB)}
   \end{axis}\end{tikzpicture}
   }\hfill
@@ -303,17 +342,17 @@ Desain filter IIR klasik memetakan prototipe LPF analog $H_a(s)$ yang telah memi
   \caption{Perbandingan karakteristik magnituda dan lokasi \textit{pole} bidang kiri-$s$ untuk $N = 3$.}\label{fig:but_vs_cheb}
 \end{dspfig}
 
-\subsection{Tiga Metode Konversi $H_a(s) \to H(z)$}
+\subsection{Tiga Metode Konversi \texorpdfstring{$H_a(s) \to H(z)$}{Ha(s) -> H(z)}}
 
 \begin{enumerate}
-  \item \textbf{Metode A -- Aproksimasi Turunan (\textit{Backward Difference}):} mengganti $dy(t)/dt$ dengan $[y(n) - y(n-1)]/T$, yakni substitusi $s = \frac{1 - z^{-1}}{T}$. Karena memetakan sumbu $j\Omega$ ke lingkaran kecil $|z - \frac{1}{2}| = \frac{1}{2}$, metode ini hanya layak untuk LPF berfrekuensi $\omega \ll 1$.
-  \item \textbf{Metode B -- \textit{Impulse Invariance}:} mencuplik respons impuls analog $h(n) = T h_a(nT)$ agar bentuk pulsa waktu terjaga. Melalui PFE di domain-$s$:
+  \item \textbf{Metode A -- Aproksimasi Turunan (\textit{Backward Difference}):} mengganti $dy(t)/dt$ dengan $[y(n) - y(n-1)]/T$, yakni substitusi $s = \frac{1 - z^{-1}}{T}$. Karena memetakan seluruh sumbu $j\Omega$ ke lingkaran kecil $|z - \frac{1}{2}| = \frac{1}{2}$ (Gambar~\ref{fig:s_to_z_map}), metode ini hanya layak untuk LPF berfrekuensi $\omega \ll 1$.
+  \item \textbf{Metode B -- \textit{Impulse Invariance}:} melakukan \textit{sampling} respons impuls analog $h(n) = T h_a(nT)$ agar bentuk pulsa waktu terjaga. Melalui PFE di domain-$s$:
   \begin{equation}
     H_a(s) = \sum_{k=1}^{N} \frac{c_k}{s - p_k}
     \;\longmapsto\;
     H(z) = \sum_{k=1}^{N} \frac{T c_k}{1 - e^{p_k T}z^{-1}}, \qquad z_k = e^{p_k T}. \label{eq:mod5_imp_inv}
   \end{equation}
-  Untuk pasangan \textit{pole} kompleks konjugat $-\sigma_k \pm j\Omega_k$ dengan residu $\frac{A \pm jB}{2}$, penggabungan menghasilkan seksi orde-2 riil. Keunggulan metode ini adalah pemetaan frekuensi linear $\omega = \Omega T$ selama $|\Omega| < \pi/T$; kelemahan fatalnya adalah pencuplikan waktu menghasilkan spektrum periodik $H(\omega) = \sum_{m=-\infty}^{\infty} H_a\!\left(j\frac{\omega - 2\pi m}{T}\right)$ sehingga \textbf{dilarang dipakai merancang HPF atau BSF} akibat \textit{aliasing} berat pada frekuensi tinggi.
+  Untuk pasangan \textit{pole} kompleks konjugat $-\sigma_k \pm j\Omega_k$ dengan residu $\frac{A \pm jB}{2}$, penggabungan menghasilkan blok orde-2 riil. Keunggulan metode ini adalah pemetaan frekuensi linear $\omega = \Omega T$ selama $|\Omega| < \pi/T$; kelemahan fatalnya adalah \textit{sampling} waktu menghasilkan spektrum periodik $H(\omega) = \sum_{m=-\infty}^{\infty} H_a\!\left(j\frac{\omega - 2\pi m}{T}\right)$ sehingga \textbf{dilarang dipakai merancang HPF atau BSF} akibat \textit{aliasing} berat pada frekuensi tinggi.
   \item \textbf{Metode C -- \textit{Bilinear Transformation} (Paling Umum dan Bebas \textit{Aliasing}):} menerapkan aturan integrasi trapesium $y(nT) - y((n-1)T) = \frac{T}{2}[y'(nT) + y'((n-1)T)]$ sehingga diperoleh substitusi rasional orde-1:
   \begin{equation}
     s = \frac{2}{T}\frac{1 - z^{-1}}{1 + z^{-1}} \;\Longleftrightarrow\; z = \frac{1 + \frac{T}{2}s}{1 - \frac{T}{2}s}. \label{eq:mod5_bilinear}
@@ -331,6 +370,36 @@ Desain filter IIR klasik memetakan prototipe LPF analog $H_a(s)$ yang telah memi
   \end{enumerate}
 \end{enumerate}
 
+\begin{dspfig}
+  \subcaptionbox{\textit{Backward Difference}: sumbu $j\Omega$ ke lingkaran $|z-\frac{1}{2}|=\frac{1}{2}$.\label{fig:map_bd}}[0.31\linewidth]{%
+  \begin{tikzpicture}[scale=0.82]
+    \dspzplane{1.25}
+    \fill[DspTeal!22] (0.5,0) circle (0.5);
+    \draw[DspDarkTeal, thick] (0.5,0) circle (0.5);
+    \node[font=\tiny, text=DspDarkTeal] at (0.5,0) {$\re\{s\}<0$};
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{\textit{Impulse Invariance}: pita periodik $2\pi/T$ bertumpuk.\label{fig:map_ii}}[0.31\linewidth]{%
+  \begin{tikzpicture}[scale=0.82]
+    \dspzplane{1.25}
+    \fill[DspTeal!18] (0,0) circle (1);
+    \draw[DspTeal, thick] (0,0) circle (1);
+    \node[font=\tiny, text=DspAccent] at (0,0.45) {\textit{aliasing}};
+    \node[font=\tiny, text=DspDarkTeal] at (0,-0.45) {$z_k=e^{p_k T}$};
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{\textit{Bilinear Transform}: satu-ke-satu ke seluruh $|z|<1$.\label{fig:map_bl}}[0.31\linewidth]{%
+  \begin{tikzpicture}[scale=0.82]
+    \dspzplane{1.25}
+    \fill[DspTeal!22] (0,0) circle (1);
+    \draw[DspDarkTeal, thick] (0,0) circle (1);
+    \node[font=\tiny, text=DspDarkTeal] at (0,0.28) {$\re\{s\}<0$};
+    \node[font=\tiny, text=DspDarkTeal] at (0,-0.32) {$\iff |z|<1$};
+  \end{tikzpicture}
+  }
+  \caption{Pemetaan daerah stabil $\re\{s\}<0$ bidang-$s$ ke bidang-$z$ untuk ketiga metode konversi IIR.}\label{fig:s_to_z_map}
+\end{dspfig}
+
 \begin{proakisexample}{5.3}{Konversi \textit{Impulse Invariance} dengan Pasangan \textit{Pole} Kompleks Konjugat}
 Ubah filter analog $H_a(s) = \dfrac{s + 1}{(s + 1)^2 + 4}$ menjadi filter digital dengan $T = 0{,}2$~s memakai \textit{Impulse Invariance}.
 \proakissolution
@@ -338,7 +407,7 @@ Faktorkan penyebut menjadi $(s + 1 - j2)(s + 1 + j2)$ dan pecah memakai PFE:
 \[
   H_a(s) = \frac{0{,}5}{s - (-1 + j2)} + \frac{0{,}5}{s - (-1 - j2)}.
 \]
-Dengan Persamaan~\eqref{eq:mod5_imp_inv}, tiap suku dipetakan menjadi $\frac{0{,}2 \cdot 0{,}5}{1 - e^{(-1 \pm j2)(0{,}2)}z^{-1}}$. Menyamakan penyebut dengan $e^{-0{,}2}\cos(0{,}4) \approx 0{,}75410$ dan $e^{-0{,}4} \approx 0{,}67032$ memberi seksi orde-2 berkoefisien riil:
+Dengan Persamaan~\eqref{eq:mod5_imp_inv}, tiap suku dipetakan menjadi $\frac{0{,}2 \cdot 0{,}5}{1 - e^{(-1 \pm j2)(0{,}2)}z^{-1}}$. Menyamakan penyebut dengan $e^{-0{,}2}\cos(0{,}4) \approx 0{,}75410$ dan $e^{-0{,}4} \approx 0{,}67032$ memberi blok orde-2 berkoefisien riil:
 \[
   H(z) = \frac{0{,}2\bigl[1 - e^{-0{,}2}\cos(0{,}4)\,z^{-1}\bigr]}{1 - 2e^{-0{,}2}\cos(0{,}4)\,z^{-1} + e^{-0{,}4}z^{-2}}
   = \frac{0{,}2(1 - 0{,}75410z^{-1})}{1 - 1{,}50820z^{-1} + 0{,}67032z^{-2}}.
@@ -362,18 +431,29 @@ Karena suku $-2z^{-1}$ dan $+2z^{-1}$ saling meniadakan, penyebut menyusut menja
   H_{LP}(z) = \frac{1 + 2z^{-1} + z^{-2}}{(2 + \sqrt{2}) + (2 - \sqrt{2})z^{-2}}
   \approx \frac{0{,}2929(1 + 2z^{-1} + z^{-2})}{1 + 0{,}1716z^{-2}}.
 \]
-Verifikasi eksak: $|H_{LP}(0)| = 4/4 = 1$, $|H_{LP}(\pi)| = 0/4 = 0$ (dua zero di $z = -1$ hasil pemetaan $s = \infty$), dan pada $\omega = \pi/2$ ($z^{-1} = -j$), $H_{LP}(\pi/2) = \frac{-2j}{2\sqrt{2}} = \frac{-j}{\sqrt{2}}$ sehingga $|H_{LP}(\pi/2)|^2 = \frac{1}{2}$ ($-3$~dB eksak).
+Verifikasi eksak: $|H_{LP}(0)| = 4/4 = 1$, $|H_{LP}(\pi)| = 0/4 = 0$ (dua \textit{zero} di $z = -1$ hasil pemetaan $s = \infty$), dan pada $\omega = \pi/2$ ($z^{-1} = -j$), $H_{LP}(\pi/2) = \frac{-2j}{2\sqrt{2}} = \frac{-j}{\sqrt{2}}$ sehingga $|H_{LP}(\pi/2)|^2 = \frac{1}{2}$ ($-3$~dB eksak).
 \end{proakisexample}
 
-\begin{proakisexample}{5.5}{Penentuan Orde Minimum IIR Butterworth dari Spesifikasi dB Digital}
-Filter LPF digital harus memenuhi pita lolos $\omega_p = 0{,}2\pi$ dengan riak $R_p \le 1$~dB dan pita henti $\omega_s = 0{,}4\pi$ dengan atenuasi $A_s \ge 15$~dB menggunakan transformasi bilinear ($T = 2$). Tentukan orde minimum $N$.
+\begin{proakisexample}{5.5}{Perbandingan Orde Minimum Butterworth vs Chebyshev Tipe I (\textit{Bilinear})}
+Filter LPF digital harus memenuhi \textit{passband} $\omega_p = 0{,}2\pi$ ($R_p \le 1$~dB) dan \textit{stopband} $\omega_s = 0{,}4\pi$ memakai transformasi bilinear ($T = 2$).
+\textbf{(a)} Tentukan orde minimum Butterworth jika $A_s \ge 15$~dB.
+\textbf{(b)} Jika tuntutan atenuasi dinaikkan menjadi $A_s \ge 25$~dB, bandingkan orde minimum Butterworth terhadap Chebyshev Tipe I serta hitung \textit{pole} ternormalisasi Chebyshev-nya.
 \proakissolution
-Lakukan \textit{pre-warping}: $\Omega_p = \tan(0{,}1\pi) \approx 0{,}3249$ dan $\Omega_s = \tan(0{,}2\pi) \approx 0{,}7265$. Masukkan ke Persamaan~\eqref{eq:mod5_but_order}:
+\textbf{(a)} Lakukan \textit{pre-warping}: $\Omega_p = \tan(0{,}1\pi) \approx 0{,}3249$ dan $\Omega_s = \tan(0{,}2\pi) \approx 0{,}7265$. Masukkan $A_s = 15$~dB ke Persamaan~\eqref{eq:mod5_but_order}:
 \[
-  N \ge \frac{\log_{10}\!\bigl[(10^{15/10} - 1)/(10^{1/10} - 1)\bigr]}{2\log_{10}(0{,}7265/0{,}3249)}
+  N_{\text{But}} \ge \frac{\log_{10}\!\bigl[(10^{1{,}5} - 1)/(10^{0{,}1} - 1)\bigr]}{2\log_{10}(0{,}7265/0{,}3249)}
   = \frac{\log_{10}(30{,}6228/0{,}2589)}{2\log_{10}(2{,}2361)}
-  = \frac{2{,}0729}{0{,}69897} \approx 2{,}9656 \implies N = 3.
+  = \frac{2{,}0729}{0{,}69897} \approx 2{,}9656 \implies N_{\text{But}} = 3.
 \]
+\textbf{(b)} Untuk $A_s = 25$~dB ($\varepsilon = \sqrt{10^{0{,}1}-1} \approx 0{,}5088$ dan $\sqrt{10^{2{,}5}-1} \approx 17{,}7547$):
+\begin{align*}
+  N_{\text{But}} &= \left\lceil \frac{\log_{10}(315{,}228/0{,}2589)}{0{,}69897} \right\rceil
+  = \lceil 4{,}4143 \rceil = \mathbf{5}, \\
+  N_{\text{Cheb}} &= \left\lceil \frac{\operatorname{arccosh}(17{,}7547/0{,}5088)}{\operatorname{arccosh}(0{,}7265/0{,}3249)} \right\rceil
+  = \left\lceil \frac{\operatorname{arccosh}(34{,}8918)}{\operatorname{arccosh}(2{,}2361)} \right\rceil
+  = \left\lceil \frac{4{,}2452}{1{,}4436} \right\rceil = \lceil 2{,}9406 \rceil = \mathbf{3}.
+\end{align*}
+Chebyshev Tipe I menghemat $2$ orde penuh dibanding Butterworth. Untuk $N=3, R_p=1$~dB ternormalisasi ($\Omega_p=1$), Persamaan~\eqref{eq:mod5_cheb_poles} memberi $\beta = \frac{1}{3}\operatorname{arcsinh}(1/0{,}5088) = 0{,}4760$, sehingga $\sinh\beta = 0{,}4942$ dan $\cosh\beta = 1{,}1154$, menghasilkan tiga \textit{pole} elips pada Gambar~\ref{fig:but_cheb_poles}: $s_1 = -0{,}4942$ dan $s_{0,2} = -0{,}2471 \pm j0{,}9660$.
 \end{proakisexample}
 
 \begin{dspfig}
@@ -398,29 +478,29 @@ Lakukan \textit{pre-warping}: $\Omega_p = \tan(0{,}1\pi) \approx 0{,}3249$ dan $
 
 \section{Transformasi Frekuensi Digital (Constantinides) dan Analog (\texttt{[PrMa07]} 10.4)}
 
-Untuk memperoleh HPF, BPF, atau BSF digital dari LPF digital prototipe $H_{LP}(z)$ (berfrekuensi \textit{cutoff} $\theta_p$) tanpa mengulang perancangan dari nol, substitusikan variabel $z^{-1} \leftarrow g(z^{-1})$ dengan $g(z^{-1})$ merupakan fungsi rasional \textbf{\textit{all-pass}} stabil ($|g(e^{-j\omega})| = 1$ dan seluruh \textit{pole} berada di dalam lingkaran satuan). Sifat \textit{all-pass} menjamin batas lingkaran satuan terpetakan tepat kembali ke lingkaran satuan dan interior $|z| < 1$ tetap berada di interior sehingga stabilitas sistem selalu terjaga. Tabel~\ref{tab:freq_xform} merangkum rumus transformasi Constantinides dalam domain digital serta padanannya di domain analog-$s$ (jika transformasi dikerjakan sebelum \textit{Bilinear Transformation}).
+Untuk memperoleh HPF, BPF, atau BSF digital dari LPF digital prototipe $H_{LP}(z)$ (berfrekuensi \textit{cutoff} $\theta_p$) tanpa mengulang perancangan dari nol, substitusikan variabel $z^{-1} \leftarrow g(z^{-1})$ dengan $g(z^{-1})$ merupakan fungsi rasional \textbf{\textit{all-pass}} stabil ($|g(e^{-j\omega})| = 1$ dan seluruh \textit{pole} berada di dalam lingkaran satuan). Sifat \textit{all-pass} menjamin batas lingkaran satuan terpetakan tepat kembali ke lingkaran satuan dan interior $|z| < 1$ tetap berada di interior sehingga stabilitas sistem selalu terjaga. Tabel~\ref{tab:freq_xform} merangkum rumus transformasi Constantinides dalam domain digital serta padanannya di domain analog-$s$ (dari LPF prototipe ber-\textit{cutoff} $\Omega_p$).
 
 \begin{table}[htbp]
   \centering
-  \caption{Rumus baku transformasi frekuensi digital $z^{-1} \leftarrow g(z^{-1})$ dari LPF prototipe ber-cutoff $\theta_p$.}\label{tab:freq_xform}
-  \small
-  \begin{tabular}{@{}l p{5.9cm} p{5.5cm}@{}}
+  \caption{Rumus transformasi frekuensi analog ($s$-domain, prototipe $\Omega_p$) dan digital ($z$-domain, prototipe $\theta_p$).}\label{tab:freq_xform}
+  \scriptsize
+  \begin{tabular}{@{}l p{3.3cm} p{4.2cm} p{4.3cm}@{}}
     \toprule
-    \textbf{Target} & \textbf{Substitusi $z^{-1} \leftarrow g(z^{-1})$} & \textbf{Parameter Penalaan} \\
+    \textbf{Target} & \textbf{Domain Analog-$s$} & \textbf{Substitusi Digital $z^{-1} \leftarrow g(z^{-1})$} & \textbf{Parameter Transformasi} \\
     \midrule
-    LPF ($\omega_p$) & $\dfrac{z^{-1} - \alpha}{1 - \alpha z^{-1}}$ & $\alpha = \dfrac{\sin[(\theta_p - \omega_p)/2]}{\sin[(\theta_p + \omega_p)/2]}$ \\[10pt]
-    HPF ($\omega_p$) & $-\dfrac{z^{-1} + \alpha}{1 + \alpha z^{-1}}$ & $\alpha = -\dfrac{\cos[(\theta_p + \omega_p)/2]}{\cos[(\theta_p - \omega_p)/2]}$ \\[10pt]
-    BPF ($[\omega_1, \omega_2]$) & $-\dfrac{z^{-2} - \frac{2\alpha k}{k+1}z^{-1} + \frac{k-1}{k+1}}{\frac{k-1}{k+1}z^{-2} - \frac{2\alpha k}{k+1}z^{-1} + 1}$ & $\alpha = \dfrac{\cos[(\omega_2 + \omega_1)/2]}{\cos[(\omega_2 - \omega_1)/2]},\;\; k = \cot\!\left(\dfrac{\omega_2 - \omega_1}{2}\right)\tan\!\left(\dfrac{\theta_p}{2}\right)$ \\[12pt]
-    BSF ($[\omega_1, \omega_2]$) & $\dfrac{z^{-2} - \frac{2\alpha}{1+k}z^{-1} + \frac{1-k}{1+k}}{\frac{1-k}{1+k}z^{-2} - \frac{2\alpha}{1+k}z^{-1} + 1}$ & $\alpha = \dfrac{\cos[(\omega_2 + \omega_1)/2]}{\cos[(\omega_2 - \omega_1)/2]},\;\; k = \tan\!\left(\dfrac{\omega_2 - \omega_1}{2}\right)\tan\!\left(\dfrac{\theta_p}{2}\right)$ \\
+    LPF ($\omega_p, \Omega'_p$) & $s \leftarrow \dfrac{\Omega_p}{\Omega'_p}s$ & $\dfrac{z^{-1} - \alpha}{1 - \alpha z^{-1}}$ & $\alpha = \dfrac{\sin[(\theta_p - \omega_p)/2]}{\sin[(\theta_p + \omega_p)/2]}$ \\[10pt]
+    HPF ($\omega_p, \Omega'_p$) & $s \leftarrow \dfrac{\Omega_p \Omega'_p}{s}$ & $-\dfrac{z^{-1} + \alpha}{1 + \alpha z^{-1}}$ & $\alpha = -\dfrac{\cos[(\theta_p + \omega_p)/2]}{\cos[(\theta_p - \omega_p)/2]}$ \\[10pt]
+    BPF ($[\omega_1,\omega_2], [\Omega_l,\Omega_u]$) & $s \leftarrow \Omega_p\dfrac{s^2 + \Omega_l\Omega_u}{s(\Omega_u - \Omega_l)}$ & $-\dfrac{z^{-2} - \frac{2\alpha k}{k+1}z^{-1} + \frac{k-1}{k+1}}{\frac{k-1}{k+1}z^{-2} - \frac{2\alpha k}{k+1}z^{-1} + 1}$ & $\alpha = \dfrac{\cos[(\omega_2 + \omega_1)/2]}{\cos[(\omega_2 - \omega_1)/2]},\; k = \cot\!\left(\dfrac{\omega_2 - \omega_1}{2}\right)\tan\!\left(\dfrac{\theta_p}{2}\right)$ \\[12pt]
+    BSF ($[\omega_1,\omega_2], [\Omega_l,\Omega_u]$) & $s \leftarrow \Omega_p\dfrac{s(\Omega_u - \Omega_l)}{s^2 + \Omega_l\Omega_u}$ & $\dfrac{z^{-2} - \frac{2\alpha}{1+k}z^{-1} + \frac{1-k}{1+k}}{\frac{1-k}{1+k}z^{-2} - \frac{2\alpha}{1+k}z^{-1} + 1}$ & $\alpha = \dfrac{\cos[(\omega_2 + \omega_1)/2]}{\cos[(\omega_2 - \omega_1)/2]},\; k = \tan\!\left(\dfrac{\omega_2 - \omega_1}{2}\right)\tan\!\left(\dfrac{\theta_p}{2}\right)$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\textbf{Kasus khusus berulang pada ujian:} apabila transformasi LPF ke HPF memenuhi $\theta_p + \omega_p = \pi$, pembilang $\cos(\pi/2) = 0$ memberi $\alpha = 0$ sehingga substitusinya menyederhana menjadi \textbf{$z^{-1} \leftarrow -z^{-1}$} (mengganti tanda koefisien berpangkat ganjil). Untuk transformasi BPF/BSF simetris terhadap $\frac{\pi}{2}$ ($\omega_1 + \omega_2 = \pi$, $\omega_2 - \omega_1 = \pi/2$, dan $\theta_p = \pi/2$), diperoleh $\alpha = 0$ dan $k = 1$, menghasilkan substitusi kompak $z^{-1} \leftarrow -z^{-2}$ (BPF) atau $z^{-1} \leftarrow +z^{-2}$ (BSF).
+\textbf{Kasus khusus berulang pada ujian:} apabila transformasi LPF ke HPF memenuhi $\theta_p + \omega_p = \pi$, pembilang $\cos(\pi/2) = 0$ memberi $\alpha = 0$ sehingga substitusinya disederhanakan menjadi \textbf{$z^{-1} \leftarrow -z^{-1}$} (mengganti tanda koefisien berpangkat ganjil). Untuk transformasi BPF/BSF simetris terhadap $\frac{\pi}{2}$ ($\omega_1 + \omega_2 = \pi$, $\omega_2 - \omega_1 = \pi/2$, dan $\theta_p = \pi/2$), diperoleh $\alpha = 0$ dan $k = 1$, menghasilkan substitusi kompak $z^{-1} \leftarrow -z^{-2}$ (BPF) atau $z^{-1} \leftarrow +z^{-2}$ (BSF).
 
 \begin{proakisexample}{5.6}{Transformasi Frekuensi Digital: LPF ke HPF dan LPF ke BPF}
 \textbf{(a)} Ubah filter LPF Butterworth orde-2 dari Contoh~5.4 ($\theta_p = \pi/2$) menjadi HPF dengan $\omega_p = \pi/2$.
-\textbf{(b)} Ubah LPF orde-1 $H_{LP}(z) = 0{,}5(1 + z^{-1})$ ($\theta_p = \pi/2$) menjadi BPF dengan pita lolos $[\pi/4, 3\pi/4]$.
+\textbf{(b)} Ubah LPF orde-1 $H_{LP}(z) = 0{,}5(1 + z^{-1})$ ($\theta_p = \pi/2$) menjadi BPF dengan \textit{passband} $[\pi/4, 3\pi/4]$.
 \proakissolution
 \textbf{(a)} Karena $\theta_p + \omega_p = \pi$, $\alpha = -\frac{\cos(\pi/2)}{\cos(0)} = 0$, sehingga substitusi $z^{-1} \leftarrow -z^{-1}$ ke dalam $H_{LP}(z)$ langsung menghasilkan:
 \[
@@ -449,16 +529,16 @@ Jelaskan secara aljabar mengapa filter FIR fasa linear Tipe II ($M$ genap, simet
 
 \begin{proakisexercise}{5.2}
 Mengapa metode \textit{impulse invariance} tidak boleh digunakan untuk merancang HPF dan BSF, sedangkan \textit{Bilinear Transformation} dapat digunakan?
-\proakisanswer{Pencuplikan waktu pada \textit{impulse invariance} mereplikasi spektrum analog secara periodik ($H(\omega) = \sum_m H_a(j\frac{\omega - 2\pi m}{T})$) sehingga ekor frekuensi tinggi HPF/BSF berlipat hebat ke pita rendah (\textit{aliasing}); \textit{Bilinear Transformation} memetakan $[0,\infty)$ secara satu-ke-satu ke $[0,\pi]$ sehingga bebas \textit{aliasing}.}
+\proakisanswer{\textit{Sampling} waktu pada \textit{impulse invariance} mereplikasi spektrum analog secara periodik ($H(\omega) = \sum_m H_a(j\frac{\omega - 2\pi m}{T})$) sehingga ekor frekuensi tinggi HPF/BSF mengalami \textit{aliasing} hebat ke pita rendah; \textit{Bilinear Transformation} memetakan $[0,\infty)$ secara satu-ke-satu ke $[0,\pi]$ sehingga bebas \textit{aliasing}.}
 \end{proakisexercise}
 
 \begin{proakisexercise}{5.3}
-Rancang filter LPF IIR Butterworth orde-1 ber-cutoff $\omega_c = \frac{\pi}{3}$ memakai \textit{Bilinear Transformation} ($T = 2$), lalu ubah menjadi HPF dengan $\omega_p = \frac{2\pi}{3}$ memakai transformasi frekuensi digital.
+Rancang filter LPF IIR Butterworth orde-1 ber-\textit{cutoff} $\omega_c = \frac{\pi}{3}$ memakai \textit{Bilinear Transformation} ($T = 2$), lalu ubah menjadi HPF dengan $\omega_p = \frac{2\pi}{3}$ memakai transformasi frekuensi digital.
 \proakisanswer{$\Omega_c = \tan(\pi/6) = 1/\sqrt{3}$, $H_{LP}(z) = \frac{0{,}3660(1 + z^{-1})}{1 - 0{,}2679z^{-1}}$; karena $\theta_p + \omega_p = \pi$ ($\alpha = 0$), substitusi $z^{-1} \to -z^{-1}$ memberi $H_{HP}(z) = \frac{0{,}3660(1 - z^{-1})}{1 + 0{,}2679z^{-1}}$.}
 \end{proakisexercise}
 
 \begin{proakisexercise}{5.4}
-Sebuah filter FIR ber-cutoff $\omega_p = 0{,}3\pi$ dan $\omega_s = 0{,}45\pi$ menuntut atenuasi \textit{stopband} minimal $50$~dB dengan metode \textit{windowing}. Pilih jenis \textit{window} terpendek yang memenuhi dan taksir panjang $M$ ganjil yang dibutuhkan.
+Sebuah filter FIR ber-\textit{cutoff} $\omega_p = 0{,}3\pi$ dan $\omega_s = 0{,}45\pi$ menuntut atenuasi \textit{stopband} minimal $50$~dB dengan metode \textit{windowing}. Pilih jenis \textit{window} terpendek yang memenuhi dan taksir panjang $M$ ganjil yang dibutuhkan.
 \proakisanswer{Atenuasi $50$~dB menuntut \textit{window} Hamming ($A_s = 53$~dB; Hann hanya $44$~dB). Dengan $\Delta\omega = 0{,}15\pi$, taksiran panjang $M \approx 6{,}6\pi / (0{,}15\pi) = 44 \implies$ pilih $M = 45$ (ganjil, Tipe I).}
 \end{proakisexercise}
 

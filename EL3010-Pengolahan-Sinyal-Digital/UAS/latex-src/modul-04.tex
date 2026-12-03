@@ -5,7 +5,7 @@
 
 \begin{document}
 
-\makedspheader{MOD-04}{Minggu 13 $\cdot$ Bab 9}{Struktur dan Implementasi Filter Digital}{Referensi Utama: Proakis \& Manolakis Ed.\ 4 (\texttt{[PrMa07]}) Bab 9 (9.1--9.3, Sasaran 9.1--9.7) dan Diktat EL3010 ITB}
+\makedspheader{MOD-04}{Minggu 13 $\cdot$ Bab 9}{Struktur dan Implementasi Filter Digital}{Referensi Utama: Proakis \& Manolakis Ed.\ 4 (\texttt{[PrMa07]}) Bab 9 (9.1--9.4, Sasaran 9.1--9.8) dan Diktat EL3010 ITB}
 
 \section{Realisasi Sistem LTI dan Kriteria Pemilihan Struktur}
 
@@ -17,27 +17,27 @@ Sebuah sistem LTI kausal dengan fungsi sistem rasional dikarakterisasi oleh pers
 \end{equation}
 Meskipun Persamaan~\eqref{eq:mod4_lccde} menentukan secara unik hubungan masukan-keluaran dalam presisi tak hingga, penyusunan diagram blok (\textit{block diagram}) atau graf aliran sinyal (\textit{signal flow graph}) untuk merealisasikan $H(z)$ tidak bersifat tunggal. Secara algoritmis maupun perangkat keras, empat faktor menentukan kualitas suatu struktur realisasi:
 \begin{enumerate}
-  \item \textbf{Kompleksitas komputasi:} jumlah operasi aritmetik (perkalian, penjumlahan, serta akses memori) per sampel keluaran $y(n)$.
-  \item \textbf{Kebutuhan memori (register tunda $z^{-1}$):} suatu realisasi disebut \textbf{kanonik terhadap tunda} apabila jumlah register unit-delay yang dipakai tepat sama dengan $\max(M, N)$.
-  \item \textbf{Efek panjang kata terhingga (\textit{finite-word-length}, FWL):} pada aritmetika titik-tetap (\textit{fixed-point}) dengan $B$ bit, koefisien $\{a_k, b_k\}$ dikuantisasi menjadi nilai berhingga dan hasil kali dibulatkan. Pengkuantisasian menggeser posisi \textit{pole} dan \textit{zero}, sedangkan struktur berbeda memperlihatkan kepekaan pergeseran dan derau pembulatan (\textit{round-off noise}) yang sangat berbeda.
-  \item \textbf{Paralelisme dan \textit{pipelining}:} pembagian sistem menjadi seksi terpisah memungkinkan komputasi serempak pada prosesor DSP atau FPGA.
+  \item \textbf{Kompleksitas komputasi:} jumlah operasi aritmetika (perkalian, penjumlahan, serta akses memori) per sampel keluaran $y(n)$.
+  \item \textbf{Kebutuhan memori (register \textit{delay} $z^{-1}$):} suatu realisasi disebut \textbf{kanonik terhadap \textit{delay}} apabila jumlah register \textit{unit-delay} $z^{-1}$ yang dipakai tepat sama dengan $\max(M, N)$.
+  \item \textbf{Efek \textit{finite-word-length} (FWL):} pada aritmetika \textit{fixed-point} dengan $B$ bit, koefisien $\{a_k, b_k\}$ dikuantisasi menjadi nilai berhingga dan hasil kali dibulatkan. Kuantisasi menggeser posisi \textit{pole} dan \textit{zero}, sedangkan struktur berbeda memperlihatkan kepekaan pergeseran dan \textit{round-off noise} yang sangat berbeda.
+  \item \textbf{Paralelisme dan \textit{pipelining}:} pembagian sistem menjadi blok (\textit{section}) terpisah memungkinkan komputasi serempak pada prosesor DSP atau FPGA.
 \end{enumerate}
 
-Alat sistematis untuk memperoleh struktur kembar yang memiliki fungsi sistem identik $H(z)$ adalah \textbf{Teorema Transposisi}: balikkan seluruh arah panah pada graf aliran sinyal, ubah setiap simpul cabang (\textit{branch node}) menjadi penjumlah, ubah setiap penjumlah menjadi simpul cabang, lalu pertukarkan simpul masukan $X(z)$ dan keluaran $Y(z)$. Fungsi alih dari $X(z)$ ke $Y(z)$ tetap sama persis karena pengalihan graf ekivalen dengan transposisi matriks sistem $(\mathbf{I} - \mathbf{F})^T$.
+Alat sistematis untuk memperoleh struktur kembar yang memiliki fungsi sistem identik $H(z)$ adalah \textbf{Teorema Transposisi}: balikkan seluruh arah panah pada graf aliran sinyal, ubah setiap simpul cabang (\textit{branch node}) menjadi penjumlah, ubah setiap penjumlah menjadi simpul cabang, lalu pertukarkan simpul masukan $X(z)$ dan keluaran $Y(z)$. Secara aljabar, bila vektor keadaan internal $\mathbf{v}(z)$ memenuhi persamaan graf aliran $\mathbf{v}(z) = \mathbf{F}(z)\mathbf{v}(z) + \mathbf{b}X(z)$ dan $Y(z) = \mathbf{c}^T \mathbf{v}(z)$ sehingga $H(z) = \mathbf{c}^T(\mathbf{I} - \mathbf{F}(z))^{-1}\mathbf{b}$, maka graf tertranspos memiliki fungsi alih skalar $\tilde{H}(z) = \mathbf{b}^T(\mathbf{I} - \mathbf{F}^T(z))^{-1}\mathbf{c} = H^T(z) = H(z)$, persis identik.
 
 \section{Struktur Realisasi Filter FIR (\texttt{[PrMa07]} 9.2)}
 
-Untuk filter \textit{Finite Impulse Response} (FIR) sepanjang $M$ sampel ($h(n) = 0$ di luar $0 \le n \le M - 1$), tidak terdapat umpan balik ($a_k = 0$) sehingga $H(z) = \sum_{n=0}^{M-1} h(n)z^{-n}$ hanya memiliki \textit{pole} trivial di $z = 0$ (selalu stabil BIBO). Empat struktur utama realisasi FIR meliputi \textit{direct-form}, \textit{folded linear-phase}, kaskade, \textit{frequency-sampling}, dan \textit{lattice}.
+Untuk filter \textit{Finite Impulse Response} (FIR) sepanjang $M$ sampel ($h(n) = 0$ di luar $0 \le n \le M - 1$), tidak terdapat umpan balik ($a_k = 0$) sehingga $H(z) = \sum_{n=0}^{M-1} h(n)z^{-n}$ hanya memiliki \textit{pole} trivial di $z = 0$ (selalu stabil BIBO). Lima struktur utama realisasi FIR meliputi \textit{direct-form} (beserta bentuk tertransposnya), \textit{folded linear-phase}, \textit{cascade}, \textit{frequency-sampling}, dan \textit{lattice}.
 
-\subsection{Struktur \textit{Direct-Form} dan Pelipatan Fasa Linear (\textit{Folded Structure})}
+\subsection{Struktur \textit{Direct-Form}, Bentuk Tertranspos, dan \textit{Folded Linear-Phase}}
 
-Berdasarkan konvolusi langsung $y(n) = \sum_{k=0}^{M-1} h(k)x(n - k)$, struktur \textbf{\textit{direct-form} FIR} (\textit{tapped delay line}) menyusun $M - 1$ elemen tunda $z^{-1}$ secara berantai dan menjumlahkan hasil kali setiap sadapan (\textit{tap}) dengan bobot $h(k)$. Struktur umum memerlukan $M - 1$ register tunda, $M$ perkalian, dan $M - 1$ penjumlahan.
+Berdasarkan konvolusi langsung $y(n) = \sum_{k=0}^{M-1} h(k)x(n - k)$, struktur \textbf{\textit{direct-form} FIR} (\textit{tapped delay line}) menyusun $M - 1$ elemen \textit{delay} $z^{-1}$ secara berantai dan menjumlahkan hasil kali setiap \textit{tap} dengan bobot $h(k)$. Menerapkan Teorema Transposisi pada \textit{direct-form} menghasilkan \textbf{\textit{transposed direct-form} FIR} di mana masukan $x(n)$ bercabang serentak ke seluruh pengali $h(k)$ dan penjumlahan bertahap dipisahkan oleh register \textit{delay} $z^{-1}$ (jalur kritis menjadi hanya 1 pengali + 1 penjumlah). Kedua bentuk memerlukan $M - 1$ register \textit{delay}, $M$ perkalian, dan $M - 1$ penjumlahan.
 
 Apabila filter FIR memiliki \textbf{fasa linear eksak}, respons impulsnya memenuhi simetri atau antisimetri terhadap pusat $(M - 1)/2$:
 \begin{equation}
   h(n) = \pm h(M - 1 - n), \qquad 0 \le n \le M - 1. \label{eq:mod4_fir_sym}
 \end{equation}
-Substitusi Persamaan~\eqref{eq:mod4_fir_sym} mengelompokkan pasangan sampel tunda sebelum dikalikan bobot tunggal:
+Substitusi Persamaan~\eqref{eq:mod4_fir_sym} mengelompokkan pasangan sampel tertunda sebelum dikalikan bobot tunggal:
 \begin{equation}
   y(n) =
   \begin{cases}
@@ -45,10 +45,10 @@ Substitusi Persamaan~\eqref{eq:mod4_fir_sym} mengelompokkan pasangan sampel tund
     \displaystyle\sum_{k=0}^{\frac{M}{2}-1} h(k)\bigl[x(n - k) \pm x(n - M + 1 + k)\bigr], & M \text{ genap}.
   \end{cases} \label{eq:mod4_folded_fir}
 \end{equation}
-Pada kasus $M$ ganjil antisimetris ($h(n) = -h(M-1-n)$), suku tengah wajib nol ($h((M-1)/2) = 0$). Dengan menjumlahkan atau mengurangkan pasangan masukan simetris lebih dahulu, jumlah operasi perkalian terpangkas hampir separuhnya: dari $M$ pengali menjadi hanya $\frac{M+1}{2}$ (simetris, $M$ ganjil), $\frac{M-1}{2}$ (antisimetris, $M$ ganjil), atau $\frac{M}{2}$ ($M$ genap), sementara jumlah tunda tetap $M - 1$ dan penjumlahan tetap $M - 1$ (untuk $M$ genap atau ganjil simetris).
+Pada kasus $M$ ganjil antisimetris ($h(n) = -h(M-1-n)$), suku tengah wajib nol ($h((M-1)/2) = 0$). Dengan menjumlahkan atau mengurangkan pasangan masukan simetris lebih dahulu, jumlah operasi perkalian terpangkas hampir separuhnya: dari $M$ pengali menjadi hanya $\frac{M+1}{2}$ (simetris, $M$ ganjil), $\frac{M-1}{2}$ (antisimetris, $M$ ganjil), atau $\frac{M}{2}$ ($M$ genap), sementara jumlah elemen \textit{delay} tetap $M - 1$ dan penjumlahan tetap $M - 1$ (untuk $M$ genap atau ganjil simetris).
 
 \begin{dspfig}
-  \subcaptionbox{Struktur \textit{Direct-Form} FIR 5-tap umum ($5$ pengali, $4$ tunda).\label{fig:fir_df}}[0.49\linewidth]{%
+  \subcaptionbox{Struktur \textit{Direct-Form} FIR 5-\textit{tap} ($5$ pengali, $4$ \textit{delay}).\label{fig:fir_df}}[0.49\linewidth]{%
   \begin{tikzpicture}[scale=0.56, transform shape]
     \node[dsp term] (x) at (0,2.2) {$x(n)$};
     \node[dsp branch] (b0) at (1.0,2.2) {};
@@ -61,13 +61,17 @@ Pada kasus $M$ ganjil antisimetris ($h(n) = -h(M-1-n)$), suku tengah wajib nol (
     \node[dsp delay] (d4) at (10.2,2.2) {$z^{-1}$};
     \coordinate (b4) at (11.2,2.2);
 
-    \draw[dsp line] (x) -- (b0) -- (d1) -- (b1) -- (d2) -- (b2) -- (d3) -- (b3) -- (d4) -- (b4);
+    \draw[dsp wire] (x) -- (b0);
+    \draw[dsp wire] (b0) -- (d1); \draw[dsp wire] (d1) -- (b1);
+    \draw[dsp wire] (b1) -- (d2); \draw[dsp wire] (d2) -- (b2);
+    \draw[dsp wire] (b2) -- (d3); \draw[dsp wire] (d3) -- (b3);
+    \draw[dsp wire] (b3) -- (d4); \draw[dsp line] (d4) -- (b4);
 
-    \node[dsp gain] (g0) at (1.0,1.2) {$h(0)$};
-    \node[dsp gain] (g1) at (3.6,1.2) {$h(1)$};
-    \node[dsp gain] (g2) at (6.2,1.2) {$h(2)$};
-    \node[dsp gain] (g3) at (8.8,1.2) {$h(3)$};
-    \node[dsp gain] (g4) at (11.2,1.2) {$h(4)$};
+    \node[dsp gain down] (g0) at (1.0,1.2) {$h(0)$};
+    \node[dsp gain down] (g1) at (3.6,1.2) {$h(1)$};
+    \node[dsp gain down] (g2) at (6.2,1.2) {$h(2)$};
+    \node[dsp gain down] (g3) at (8.8,1.2) {$h(3)$};
+    \node[dsp gain down] (g4) at (11.2,1.2) {$h(4)$};
 
     \node[dsp sum] (s1) at (3.6,0.15) {$+$};
     \node[dsp sum] (s2) at (6.2,0.15) {$+$};
@@ -75,18 +79,18 @@ Pada kasus $M$ ganjil antisimetris ($h(n) = -h(M-1-n)$), suku tengah wajib nol (
     \node[dsp sum] (s4) at (11.2,0.15) {$+$};
     \node[dsp term] (y) at (12.3,0.15) {$y(n)$};
 
-    \draw[dsp line] (b0) -- (g0); \draw[dsp line] (g0) |- (s1);
-    \draw[dsp line] (b1) -- (g1); \draw[dsp line] (g1) -- (s1);
-    \draw[dsp line] (s1) -- (s2);
-    \draw[dsp line] (b2) -- (g2); \draw[dsp line] (g2) -- (s2);
-    \draw[dsp line] (s2) -- (s3);
-    \draw[dsp line] (b3) -- (g3); \draw[dsp line] (g3) -- (s3);
-    \draw[dsp line] (s3) -- (s4);
-    \draw[dsp line] (b4) -- (g4); \draw[dsp line] (g4) -- (s4);
-    \draw[dsp line] (s4) -- (y);
+    \draw[dsp wire] (b0) -- (g0); \draw[dsp wire] (g0) |- (s1);
+    \draw[dsp wire] (b1) -- (g1); \draw[dsp wire] (g1) -- (s1);
+    \draw[dsp wire] (s1) -- (s2);
+    \draw[dsp wire] (b2) -- (g2); \draw[dsp wire] (g2) -- (s2);
+    \draw[dsp wire] (s2) -- (s3);
+    \draw[dsp wire] (b3) -- (g3); \draw[dsp wire] (g3) -- (s3);
+    \draw[dsp wire] (s3) -- (s4);
+    \draw[dsp wire] (b4) -- (g4); \draw[dsp wire] (g4) -- (s4);
+    \draw[dsp wire] (s4) -- (y);
   \end{tikzpicture}
   }\hfill
-  \subcaptionbox{Struktur terlipat (\textit{folded}) simetris 5-tap ($3$ pengali, $4$ tunda).\label{fig:fir_folded}}[0.49\linewidth]{%
+  \subcaptionbox{Struktur \textit{folded} simetris 5-\textit{tap} ($3$ pengali, $4$ \textit{delay}).\label{fig:fir_folded}}[0.49\linewidth]{%
   \begin{tikzpicture}[scale=0.65, transform shape]
     \node[dsp term] (x) at (0,2.5) {$x(n)$};
     \node[dsp branch] (b0) at (1.0,2.5) {};
@@ -99,71 +103,73 @@ Pada kasus $M$ ganjil antisimetris ($h(n) = -h(M-1-n)$), suku tengah wajib nol (
     \node[dsp delay] (d4) at (2.8,1.35) {$z^{-1}$};
     \coordinate (b4) at (1.0,1.35);
 
-    \draw[dsp line] (x) -- (b0) -- (d1) -- (b1) -- (d2) -- (b2);
+    \draw[dsp wire] (x) -- (b0);
+    \draw[dsp wire] (b0) -- (d1); \draw[dsp wire] (d1) -- (b1);
+    \draw[dsp wire] (b1) -- (d2); \draw[dsp wire] (d2) -- (b2);
     \draw[dsp wire] (b2) |- (d3);
-    \draw[dsp line] (d3) -- (b3) -- (d4) -- (b4);
+    \draw[dsp wire] (d3) -- (b3); \draw[dsp wire] (b3) -- (d4); \draw[dsp line] (d4) -- (b4);
 
     \node[dsp sum] (a0) at (1.0,0.45) {$+$};
     \node[dsp sum] (a1) at (4.4,0.45) {$+$};
     \node[dsp gain] (g0) at (2.35,0.45) {$h(0)$};
     \node[dsp gain] (g1) at (5.75,0.45) {$h(1)$};
-    \node[dsp gain] (g2) at (8.0,0.45) {$h(2)$};
+    \node[dsp gain down] (g2) at (8.0,0.45) {$h(2)$};
 
     \node[dsp sum] (so1) at (5.75,-0.55) {$+$};
     \node[dsp sum] (so2) at (8.0,-0.55) {$+$};
     \node[dsp term] (y) at (9.3,-0.55) {$y(n)$};
 
-    \draw[dsp line] (b0) -- ++(-0.55,0) |- (a0);
-    \draw[dsp line] (b4) -- (a0);
-    \draw[dsp line] (b1) -- ++(-0.55,0) |- (a1);
-    \draw[dsp line] (b3) -- (a1);
-    \draw[dsp line] (b2) -- (g2);
-    \draw[dsp line] (a0) -- (g0); \draw[dsp line] (g0) |- (so1);
-    \draw[dsp line] (a1) -- (g1); \draw[dsp line] (g1) -- (so1);
-    \draw[dsp line] (so1) -- (so2);
-    \draw[dsp line] (g2) -- (so2);
-    \draw[dsp line] (so2) -- (y);
+    \draw[dsp wire] (b0) -- ++(-0.55,0) |- (a0);
+    \draw[dsp wire] (b4) -- (a0);
+    \draw[dsp wire] (b1) -- ++(-0.55,0) |- (a1);
+    \draw[dsp wire] (b3) -- (a1);
+    \draw[dsp wire] (b2) -- (g2);
+    \draw[dsp wire] (a0) -- (g0); \draw[dsp wire] (g0) |- (so1);
+    \draw[dsp wire] (a1) -- (g1); \draw[dsp wire] (g1) -- (so1);
+    \draw[dsp wire] (so1) -- (so2);
+    \draw[dsp wire] (g2) -- (so2);
+    \draw[dsp wire] (so2) -- (y);
   \end{tikzpicture}
   }
   \caption{Penghematan pengali dari $M = 5$ menjadi $\frac{M+1}{2} = 3$ pada struktur FIR simetris fasa linear.}\label{fig:fir_df_vs_folded}
 \end{dspfig}
 
-\begin{proakisexample}{4.1}{Realisasi \textit{Folded Linear-Phase FIR} 5-Tap}
-Sebuah filter FIR Tipe I berkoefisien $h(n) = \{0{,}1,\; -0{,}25,\; 0{,}6,\; -0{,}25,\; 0{,}1\}$ ($0 \le n \le 4$). Tuliskan persamaan beda terlipat, hitung penghematan operasi perkalian, dan nyatakan respons frekuensinya.
+\begin{proakisexample}{4.1}{Realisasi \textit{Folded Linear-Phase FIR} 5-\textit{Tap}}
+Sebuah filter FIR Tipe I berkoefisien $h(n) = \{0{,}1,\; -0{,}25,\; 0{,}6,\; -0{,}25,\; 0{,}1\}$ ($0 \le n \le 4$). Tuliskan persamaan beda bentuk \textit{folded}, hitung penghematan operasi perkalian, dan nyatakan respons frekuensinya.
 \proakissolution
 Karena $h(0)=h(4)=0{,}1$ dan $h(1)=h(3)=-0{,}25$, Persamaan~\eqref{eq:mod4_folded_fir} menghasilkan bentuk terfaktor:
 \[
   y(n) = 0{,}1\bigl[x(n) + x(n-4)\bigr] - 0{,}25\bigl[x(n-1) + x(n-3)\bigr] + 0{,}6x(n-2).
 \]
-Implementasi \textit{direct-form} membutuhkan $5$ pengali, sedangkan struktur terlipat pada Gambar~\ref{fig:fir_folded} hanya membutuhkan $3$ pengali ($40\%$ lebih hemat) dengan jumlah register tunda tetap $4$. Respons frekuensinya berbentuk $H(\omega) = e^{-j2\omega}\bigl[0{,}6 - 0{,}5\cos(\omega) + 0{,}2\cos(2\omega)\bigr]$ yang bertunda fasa konstan $\tau_p = 2$ sampel.
+Implementasi \textit{direct-form} membutuhkan $5$ pengali, sedangkan struktur \textit{folded} pada Gambar~\ref{fig:fir_folded} hanya membutuhkan $3$ pengali ($40\%$ lebih hemat) dengan jumlah register \textit{delay} tetap $4$. Respons frekuensinya berbentuk $H(\omega) = e^{-j2\omega}\bigl[0{,}6 - 0{,}5\cos(\omega) + 0{,}2\cos(2\omega)\bigr]$ yang memiliki \textit{phase delay} konstan $\tau_p = 2$ sampel.
 \end{proakisexample}
 
-\subsection{Struktur Kaskade FIR}
+\subsection{Struktur \textit{Cascade} FIR}
 
-Fungsi sistem $H(z) = \sum_{n=0}^{M-1} b_n z^{-n}$ berderajat $M - 1$ difaktorkan menjadi hasil kali $K = \lfloor M/2 \rfloor$ seksi orde-2 (ditambah satu seksi orde-1 apabila $M - 1$ ganjil). Setiap pasangan \textit{zero} kompleks konjugat $(z_k, z_k^*)$ digabung menjadi polinomial kuadratis berkoefisien riil:
+Fungsi sistem $H(z) = \sum_{n=0}^{M-1} b_n z^{-n}$ berderajat $M - 1$ difaktorkan menjadi hasil kali $K = \lfloor M/2 \rfloor$ blok orde-2 (ditambah satu blok orde-1 apabila $M - 1$ ganjil). Setiap pasangan \textit{zero} kompleks konjugat $(z_k, z_k^*)$ digabung menjadi polinomial kuadratik berkoefisien riil:
 \begin{equation}
   H(z) = b_0 \prod_{k=1}^{K} \left(1 + \beta_{k1}z^{-1} + \beta_{k2}z^{-2}\right), \qquad \beta_{k1} = -2\re\{z_k\},\quad \beta_{k2} = |z_k|^2. \label{eq:mod4_fir_cascade}
 \end{equation}
-Untuk filter FIR fasa linear, kelompok \textit{zero} membentuk kuadrupel resiprokal konjugat $(z_k, z_k^*, 1/z_k, 1/z_k^*)$ yang dapat digabung ke satu seksi orde-4 berkoefisien simetris sehingga koefisien tiap seksi terisolasi dari gangguan kuantisasi \textit{zero} lain.
+Untuk filter FIR fasa linear, kelompok \textit{zero} membentuk kuadrupel resiprokal konjugat $(z_k, z_k^*, 1/z_k, 1/z_k^*)$ yang dapat digabung ke satu blok orde-4 berkoefisien simetris sehingga koefisien tiap blok terisolasi dari gangguan kuantisasi \textit{zero} lain.
 
 \subsection{Struktur \textit{Frequency-Sampling} FIR}
 
-Berbeda dari realisasi berbasis cuplikan waktu $h(n)$, struktur \textit{frequency-sampling} menspesifikasikan $M$ sampel respons frekuensi $H(k + \alpha) = H\!\left(\frac{2\pi(k+\alpha)}{M}\right)$ ($\alpha = 0$ atau $\frac{1}{2}$). Substitusikan hubungan IDFT $h(n) = \frac{1}{M}\sum_{k=0}^{M-1} H(k+\alpha)e^{j\frac{2\pi}{M}(k+\alpha)n}$ ke dalam definisi transformasi-$z$, lalu tukar urutan penjumlahan:
+Berbeda dari realisasi berbasis sampel waktu $h(n)$, struktur \textit{frequency-sampling} menspesifikasikan $M$ sampel respons frekuensi $H(k + \alpha) = H\!\left(\frac{2\pi(k+\alpha)}{M}\right)$ ($\alpha = 0$ atau $\frac{1}{2}$). Substitusikan hubungan IDFT $h(n) = \frac{1}{M}\sum_{k=0}^{M-1} H(k+\alpha)e^{j\frac{2\pi}{M}(k+\alpha)n}$ ke dalam definisi transformasi-$z$, lalu tukar urutan penjumlahan:
 \begin{align}
   H(z) &= \sum_{n=0}^{M-1} \left[\frac{1}{M}\sum_{k=0}^{M-1} H(k+\alpha)e^{j\frac{2\pi}{M}(k+\alpha)n}\right] z^{-n}
   = \frac{1}{M}\sum_{k=0}^{M-1} H(k+\alpha)\sum_{n=0}^{M-1} \left(e^{j\frac{2\pi}{M}(k+\alpha)}z^{-1}\right)^n \nonumber\\
-  &= \underbrace{\frac{1 - z^{-M}e^{j2\pi\alpha}}{M}}_{\text{Filter sisir (\textit{comb}) all-zero}} \sum_{k=0}^{M-1} \underbrace{\frac{H(k + \alpha)}{1 - e^{j\frac{2\pi}{M}(k+\alpha)}z^{-1}}}_{\text{Resonator paralel orde-1}}. \label{eq:mod4_freq_samp}
+  &= \underbrace{\frac{1 - z^{-M}e^{j2\pi\alpha}}{M}}_{\text{Filter \textit{comb all-zero}}} \sum_{k=0}^{M-1} \underbrace{\frac{H(k + \alpha)}{1 - e^{j\frac{2\pi}{M}(k+\alpha)}z^{-1}}}_{\text{Resonator paralel orde-1}}. \label{eq:mod4_freq_samp}
 \end{align}
 Dua sifat kritis Persamaan~\eqref{eq:mod4_freq_samp} sering menjadi jebakan konseptual:
 \begin{enumerate}
-  \item \textbf{Mengapa muncul $M$ \textit{pole} pada lingkaran satuan padahal filternya FIR?} Setiap \textit{pole} pada $p_k = e^{j2\pi(k+\alpha)/M}$ tepat dibatalkan oleh satu dari $M$ \textit{zero} milik filter sisir $1 - z^{-M}e^{j2\pi\alpha} = 0$, sehingga tidak ada \textit{pole} tersisa di luar $z = 0$ dalam aritmetika eksak. Pada implementasi berpresisi berhingga, pembatalan \textit{pole-zero} tidak pernah sempurna akibat kuantisasi koefisien; oleh sebab itu lingkaran \textit{pole} dan \textit{zero} sisir selalu digeser sedikit ke radius $r = 1 - \epsilon$ (misalnya $r = 0{,}999$) memakai $1 - r^M z^{-M}e^{j2\pi\alpha}$ dan $1 - r e^{j2\pi(k+\alpha)/M}z^{-1}$ agar sistem tetap stabil BIBO.
-  \item \textbf{Penghilangan koefisien kompleks bila $h(n) \in \mathbb{R}$:} untuk $\alpha = 0$, $H(M-k) = H^*(k)$ sehingga sepasang suku konjugat $(k, M-k)$ disatukan menjadi seksi resonator orde-2 berkoefisien sepenuhnya riil. Terlebih lagi, nilai $H(k) = 0$ di pita henti (\textit{stopband}) menggugurkan cabang paralel tersebut sama sekali sehingga hemat komputasi saat mayoritas bin bernilai nol.
+  \item \textbf{Mengapa muncul $M$ \textit{pole} pada lingkaran satuan padahal filternya FIR?} Setiap \textit{pole} pada $p_k = e^{j2\pi(k+\alpha)/M}$ tepat dibatalkan oleh satu dari $M$ \textit{zero} milik filter \textit{comb} $1 - z^{-M}e^{j2\pi\alpha} = 0$, sehingga tidak ada \textit{pole} tersisa di luar $z = 0$ dalam aritmetika eksak. Pada implementasi berpresisi berhingga, pembatalan \textit{pole-zero} tidak pernah sempurna akibat kuantisasi koefisien; oleh sebab itu lingkaran \textit{pole} dan \textit{zero comb} selalu digeser sedikit ke radius $r = 1 - \epsilon$ (misalnya $r = 0{,}999$) memakai $1 - r^M z^{-M}e^{j2\pi\alpha}$ dan $1 - r e^{j2\pi(k+\alpha)/M}z^{-1}$ agar sistem tetap stabil BIBO.
+  \item \textbf{Penghilangan koefisien kompleks bila $h(n) \in \mathbb{R}$:} untuk $\alpha = 0$, $H(M-k) = H^*(k)$ sehingga sepasang suku konjugat $(k, M-k)$ disatukan menjadi blok resonator orde-2 berkoefisien sepenuhnya riil. Terlebih lagi, nilai $H(k) = 0$ di \textit{stopband} menggugurkan cabang paralel tersebut sama sekali sehingga hemat komputasi saat mayoritas bin bernilai nol.
 \end{enumerate}
 
-\begin{proakisexample}{4.2}{Struktur \textit{Frequency-Sampling} Berkoefisien Riil untuk LPF 7-Tap}
-Bangun filter FIR LPF $M = 7$ ($\alpha = 0$) dengan sampel frekuensi $H(0) = 1$, $H(1) = H(6) = 1$, $H(2) = H(5) = 0{,}4$, dan $H(3) = H(4) = 0$. Tuliskan fungsi sistem berkoefisien riil serta cuplikan $h(n)$-nya.
+\begin{proakisexample}{4.2}{Struktur \textit{Frequency-Sampling} Berkoefisien Riil untuk LPF 7-\textit{Tap}}
+Bangun filter FIR LPF $M = 7$ ($\alpha = 0$) dengan sampel frekuensi $H(0) = 1$, $H(1) = H(6) = 1$, $H(2) = H(5) = 0{,}4$, dan $H(3) = H(4) = 0$. Tuliskan fungsi sistem berkoefisien riil, gambarkan diagram bloknya, serta hitung sampel $h(n)$-nya.
 \proakissolution
-Cabang $k = 3$ dan $k = 4$ bernilai nol dan lenyap seluruhnya. Karena $H(k)$ simetris riil, pasangan $k \in \{1, 6\}$ dan $\{2, 5\}$ digabung menggunakan $\frac{1}{1 - e^{j\theta}z^{-1}} + \frac{1}{1 - e^{-j\theta}z^{-1}} = \frac{2(1 - \cos\theta\,z^{-1})}{1 - 2\cos\theta\,z^{-1} + z^{-2}}$:
+Cabang $k = 3$ dan $k = 4$ bernilai nol dan lenyap seluruhnya. Karena $H(k)$ simetris riil, pasangan $k \in \{1, 6\}$ dan $\{2, 5\}$ digabung memakai $\frac{1}{1 - e^{j\theta}z^{-1}} + \frac{1}{1 - e^{-j\theta}z^{-1}} = \frac{2(1 - \cos\theta\,z^{-1})}{1 - 2\cos\theta\,z^{-1} + z^{-2}}$:
 \[
   H(z) = \frac{1 - z^{-7}}{7}\left[
     \frac{1}{1 - z^{-1}}
@@ -171,94 +177,149 @@ Cabang $k = 3$ dan $k = 4$ bernilai nol dan lenyap seluruhnya. Karena $H(k)$ sim
     + \frac{0{,}8(1 + 0{,}2225 z^{-1})}{1 + 0{,}4450 z^{-1} + z^{-2}}
   \right],
 \]
-dengan $\cos(2\pi/7) \approx 0{,}6235$ dan $\cos(4\pi/7) \approx -0{,}2225$. Evaluasi IDFT menghasilkan respons impuls $h(n) = \frac{1}{7}[1 + 2\cos(2\pi n/7) + 0{,}8\cos(4\pi n/7)]$, yaitu $h(0) \approx 0{,}5429$, $h(1)=h(6) \approx 0{,}2956$, $h(2)=h(5) \approx -0{,}0237$, dan $h(3)=h(4) \approx -0{,}0433$ (filter sisir $1 - z^{-7}$ diikuti satu cabang orde-1 serta dua resonator orde-2 berkoefisien riil).
+dengan $\cos(2\pi/7) \approx 0{,}6235$ dan $\cos(4\pi/7) \approx -0{,}2225$. Evaluasi IDFT menghasilkan $h(n) = \frac{1}{7}[1 + 2\cos(2\pi n/7) + 0{,}8\cos(4\pi n/7)]$, yaitu $h(0) \approx 0{,}5429$, $h(1)=h(6) \approx 0{,}2956$, $h(2)=h(5) \approx -0{,}0237$, dan $h(3)=h(4) \approx -0{,}0433$ (Gambar~\ref{fig:freq_samp_7pt}).
+
+\begin{dspfig}
+\begin{tikzpicture}[scale=0.76, transform shape]
+  \node[dsp term] (x) at (0,0) {$x(n)$};
+  \node[draw=DspTeal, fill=DspTint, minimum width=2.3cm, minimum height=0.85cm, font=\small] (comb) at (2.3,0) {\textit{Comb} $\frac{1 - z^{-7}}{7}$};
+  \node[dsp branch] (bc) at (4.3,0) {};
+
+  \node[draw=DspDarkTeal, fill=DspSubtle, minimum width=3.9cm, minimum height=0.72cm, font=\scriptsize] (r0) at (7.4, 1.35) {DC ($k=0$): $\dfrac{1}{1 - z^{-1}}$};
+  \node[draw=DspDarkTeal, fill=DspSubtle, minimum width=3.9cm, minimum height=0.72cm, font=\scriptsize] (r1) at (7.4, 0.00) {Res.\ $\{1,6\}$: $\dfrac{2(1 - 0{,}6235z^{-1})}{1 - 1{,}2470z^{-1} + z^{-2}}$};
+  \node[draw=DspDarkTeal, fill=DspSubtle, minimum width=3.9cm, minimum height=0.72cm, font=\scriptsize] (r2) at (7.4,-1.35) {Res.\ $\{2,5\}$: $\dfrac{0{,}8(1 + 0{,}2225z^{-1})}{1 + 0{,}4450z^{-1} + z^{-2}}$};
+
+  \node[dsp sum] (sout) at (10.5,0) {$+$};
+  \node[dsp term] (y) at (11.7,0) {$y(n)$};
+
+  \draw[dsp wire] (x) -- (comb);
+  \draw[dsp wire] (comb) -- (bc);
+  \draw[dsp wire] (bc) |- (r0);
+  \draw[dsp wire] (bc) -- (r1);
+  \draw[dsp wire] (bc) |- (r2);
+  \draw[dsp wire] (r0) -| (sout);
+  \draw[dsp wire] (r1) -- (sout);
+  \draw[dsp wire] (r2) -| (sout);
+  \draw[dsp wire] (sout) -- (y);
+\end{tikzpicture}
+\caption{Realisasi struktur \textit{frequency-sampling} berkoefisien riil pada Contoh~4.2 (cabang $k=3,4$ nol ditiadakan).}\label{fig:freq_samp_7pt}
+\end{dspfig}
 \end{proakisexample}
 
 \subsection{Struktur \textit{Lattice} All-Zero (FIR) dan Koefisien Refleksi}
 
-Filter \textit{lattice} all-zero orde $m$ ($m = 1, \dots, M - 1$) merealisasikan polinomial $A_m(z) = 1 + \sum_{k=1}^{m} \alpha_m(k)z^{-k}$ ($A_0(z) = 1$) lewat rekursi bertingkat antara sinyal galat prediksi maju $f_m(n)$ dan mundur $g_m(n)$:
+Filter \textit{lattice} all-zero orde $m$ ($m = 1, \dots, M - 1$) merealisasikan polinomial $A_m(z) = 1 + \sum_{k=1}^{m} \alpha_m(k)z^{-k}$ ($A_0(z) = 1$) lewat rekursi bertingkat antara sinyal \textit{error} prediksi maju $f_m(n)$ dan mundur $g_m(n)$:
 \begin{equation}
   f_0(n) = g_0(n) = x(n), \qquad
   f_m(n) = f_{m-1}(n) + K_m g_{m-1}(n - 1), \qquad
   g_m(n) = K_m f_{m-1}(n) + g_{m-1}(n - 1), \label{eq:mod4_lattice}
 \end{equation}
-di mana parameter $K_m$ disebut \textbf{koefisien refleksi} (\textit{reflection coefficients}). Dalam domain-$z$, apabila $B_m(z) = z^{-m}A_m(z^{-1})$ adalah polinomial terbalik dari $A_m(z)$, transformasi satu tingkat ke tingkat berikutnya memenuhi relasi \textit{step-up}:
+di mana parameter $K_m$ disebut \textbf{koefisien refleksi} (\textit{reflection coefficients}). Dalam domain-$z$, apabila $B_m(z) = z^{-m}A_m(z^{-1})$ adalah polinomial terbalik dari $A_m(z)$, transformasi satu tingkat ke tingkat berikutnya memenuhi relasi \textit{step-up} dan kebalikannya \textit{step-down} (untuk orde sembarang $m \ge 1$):
 \begin{equation}
-  A_m(z) = A_{m-1}(z) + K_m z^{-1} B_{m-1}(z), \qquad B_m(z) = z^{-m}A_m(z^{-1}). \label{eq:mod4_stepup}
+  A_m(z) = A_{m-1}(z) + K_m z^{-1} B_{m-1}(z), \qquad
+  K_m = \alpha_m(m), \qquad
+  A_{m-1}(z) = \frac{A_m(z) - K_m B_m(z)}{1 - K_m^2} \quad (|K_m| \ne 1), \label{eq:mod4_stepup}
 \end{equation}
-Untuk tingkat dua ($m=2$), $A_2(z) = 1 + K_1(1 + K_2)z^{-1} + K_2 z^{-2}$ sehingga diperoleh hubungan langsung dengan koefisien \textit{direct-form} $\alpha_2(1), \alpha_2(2)$: $\alpha_2(1) = K_1(1 + K_2)$ dan $\alpha_2(2) = K_2$, yang bila dibalik (\textit{step-down}) menghasilkan $K_2 = \alpha_2(2)$ dan $K_1 = \alpha_2(1)/(1 + \alpha_2(2))$. Keunggulan utama \textit{lattice} adalah seluruh akar $A_m(z)$ dijamin berada di dalam lingkaran satuan (fasa minimum / stabil pada filter all-pole) jika dan hanya jika $|K_m| < 1$ untuk seluruh $m$.
+dengan $B_m(z) = z^{-m}A_m(z^{-1})$. Untuk tingkat dua ($m=2$), $A_2(z) = 1 + K_1(1 + K_2)z^{-1} + K_2 z^{-2}$ sehingga diperoleh $K_2 = \alpha_2(2)$ dan $K_1 = \alpha_2(1)/(1 + \alpha_2(2))$. Keunggulan utama \textit{lattice} adalah seluruh akar $A_m(z)$ dijamin berada di dalam lingkaran satuan (fasa minimum / stabil pada filter all-pole) jika dan hanya jika $|K_m| < 1$ untuk seluruh $m$.
 
 \begin{dspfig}
-  \subcaptionbox{Sel \textit{lattice} all-zero tingkat $m$ dan dua tingkat berturutan.\label{fig:fir_lattice}}[0.48\linewidth]{%
-  \begin{tikzpicture}[scale=0.72, transform shape]
-    \node[dsp term] (x) at (0,1.6) {$x(n)$};
-    \node[dsp branch] (bx) at (1.0,1.6) {};
-    \node[dsp delay] (d1) at (2.1,0.4) {$z^{-1}$};
-    \node[dsp gain] (k1u) at (2.6,1.15) {$K_1$};
-    \node[dsp gain] (k1l) at (2.6,0.85) {$K_1$};
-    \node[dsp sum] (sf1) at (3.7,1.6) {$+$};
-    \node[dsp sum] (sg1) at (3.7,0.4) {$+$};
+  \subcaptionbox{Sel \textit{lattice} all-zero dua tingkat tanpa tabrakan label.\label{fig:fir_lattice}}[0.48\linewidth]{%
+  \begin{tikzpicture}[scale=0.66, transform shape]
+    \node[dsp term] (x) at (0,2.2) {$x(n)$};
+    \node[dsp branch] (bx) at (0.9,2.2) {};
+    \node[dsp branch] (bf0) at (2.0,2.2) {};
+    \node[dsp delay] (d1) at (1.9,0.2) {$z^{-1}$};
+    \node[dsp branch] (bd1) at (2.9,0.2) {};
+    \node[dsp gain] (k1l) at (2.45,1.55) {$K_1$};
+    \node[dsp gain] (k1u) at (3.35,0.85) {$K_1$};
+    \node[dsp sum] (sf1) at (4.4,2.2) {$+$};
+    \node[dsp sum] (sg1) at (4.4,0.2) {$+$};
 
-    \node[dsp delay] (d2) at (5.1,0.4) {$z^{-1}$};
-    \node[dsp gain] (k2u) at (5.6,1.15) {$K_2$};
-    \node[dsp gain] (k2l) at (5.6,0.85) {$K_2$};
-    \node[dsp sum] (sf2) at (6.7,1.6) {$+$};
-    \node[dsp sum] (sg2) at (6.7,0.4) {$+$};
-    \node[dsp term] (y) at (8.0,1.6) {$y(n) = f_2(n)$};
+    \node[dsp branch] (bf1) at (5.4,2.2) {};
+    \node[dsp delay] (d2) at (5.3,0.2) {$z^{-1}$};
+    \node[dsp branch] (bd2) at (6.3,0.2) {};
+    \node[dsp gain] (k2l) at (5.85,1.55) {$K_2$};
+    \node[dsp gain] (k2u) at (6.75,0.85) {$K_2$};
+    \node[dsp sum] (sf2) at (7.8,2.2) {$+$};
+    \node[dsp sum] (sg2) at (7.8,0.2) {$+$};
+    \node[dsp term] (y) at (9.1,2.2) {$f_2(n)$};
 
-    \draw[dsp line] (x) -- (bx) -- (sf1) -- (sf2) -- (y);
-    \draw[dsp line] (bx) |- (d1);
-    \draw[dsp line] (d1) -- (sg1) -- (d2) -- (sg2);
-    \draw[dsp line] (2.0,1.6) -- (k1l) -- (sg1);
-    \draw[dsp line] (3.1,0.4) -- (k1u) -- (sf1);
-    \draw[dsp line] (4.3,1.6) -- (k2l) -- (sg2);
-    \draw[dsp line] (5.9,0.4) -- (k2u) -- (sf2);
-    \node[font=\scriptsize, text=DspDarkTeal] at (1.1,0.15) {$g_0$};
-    \node[font=\scriptsize, text=DspDarkTeal] at (4.3,1.95) {$f_1$};
-    \node[font=\scriptsize, text=DspDarkTeal] at (4.3,0.08) {$g_1$};
+    \draw[dsp wire] (x) -- (bx);
+    \draw[dsp wire] (bx) -- (bf0); \draw[dsp wire] (bf0) -- (sf1);
+    \draw[dsp wire] (sf1) -- (bf1); \draw[dsp wire] (bf1) -- (sf2);
+    \draw[dsp wire] (sf2) -- (y);
+    \draw[dsp wire] (bx) |- (d1);
+    \draw[dsp wire] (d1) -- (bd1); \draw[dsp wire] (bd1) -- (sg1);
+    \draw[dsp wire] (sg1) -- (d2); \draw[dsp wire] (d2) -- (bd2); \draw[dsp wire] (bd2) -- (sg2);
+    \draw[dsp wire] (bf0) -- (k1l); \draw[dsp wire] (k1l) -| (sg1);
+    \draw[dsp wire] (bd1) -- (k1u); \draw[dsp wire] (k1u) -| (sf1);
+    \draw[dsp wire] (bf1) -- (k2l); \draw[dsp wire] (k2l) -| (sg2);
+    \draw[dsp wire] (bd2) -- (k2u); \draw[dsp wire] (k2u) -| (sf2);
+    \node[font=\scriptsize, text=DspDarkTeal] at (0.95,-0.12) {$g_0$};
+    \node[font=\scriptsize, text=DspDarkTeal] at (4.9,2.52) {$f_1$};
+    \node[font=\scriptsize, text=DspDarkTeal] at (4.6,-0.12) {$g_1$};
   \end{tikzpicture}
   }\hfill
-  \subcaptionbox{Struktur kaskade dua seksi FIR orde-2 dengan koefisien riil.\label{fig:fir_cascade}}[0.48\linewidth]{%
-  \begin{tikzpicture}[scale=0.72, transform shape]
-    \node[dsp term] (x) at (0,1.6) {$x(n)$};
-    \node[dsp gain] (b0) at (1.1,1.6) {$b_0$};
-    \node[dsp branch] (s1_0) at (2.1,1.6) {};
-    \node[dsp delay] (d1a) at (2.1,0.75) {$z^{-1}$};
-    \node[dsp delay] (d1b) at (2.1,-0.15) {$z^{-1}$};
-    \node[dsp gain] (b11) at (3.2,0.75) {$\beta_{11}$};
-    \node[dsp gain] (b12) at (3.2,-0.15) {$\beta_{12}$};
-    \node[dsp sum] (sum1a) at (4.2,1.6) {$+$};
-    \node[dsp sum] (sum1b) at (4.2,0.75) {$+$};
+  \subcaptionbox{Struktur \textit{cascade} dua blok FIR orde-2 berkoefisien riil.\label{fig:fir_cascade}}[0.48\linewidth]{%
+  \begin{tikzpicture}[scale=0.68, transform shape]
+    \node[dsp term] (x) at (0,2.0) {$x(n)$};
+    \node[dsp gain] (b0) at (1.0,2.0) {$b_0$};
+    \node[dsp branch] (s1_0) at (2.0,2.0) {};
+    \node[dsp delay] (d1a) at (2.0,1.15) {$z^{-1}$};
+    \node[dsp branch] (b1a) at (2.0,0.4) {};
+    \node[dsp delay] (d1b) at (2.0,-0.35) {$z^{-1}$};
+    \coordinate (b1b) at (2.0,-1.1);
+    \node[dsp gain] (b11) at (3.2,0.4) {$\beta_{11}$};
+    \node[dsp gain] (b12) at (3.2,-1.1) {$\beta_{12}$};
+    \node[dsp sum] (sum1a) at (4.3,2.0) {$+$};
+    \node[dsp sum] (sum1b) at (4.3,0.4) {$+$};
 
-    \node[dsp branch] (s2_0) at (5.3,1.6) {};
-    \node[dsp delay] (d2a) at (5.3,0.75) {$z^{-1}$};
-    \node[dsp delay] (d2b) at (5.3,-0.15) {$z^{-1}$};
-    \node[dsp gain] (b21) at (6.4,0.75) {$\beta_{21}$};
-    \node[dsp gain] (b22) at (6.4,-0.15) {$\beta_{22}$};
-    \node[dsp sum] (sum2a) at (7.4,1.6) {$+$};
-    \node[dsp sum] (sum2b) at (7.4,0.75) {$+$};
-    \node[dsp term] (y) at (8.5,1.6) {$y(n)$};
+    \node[dsp branch] (s2_0) at (5.4,2.0) {};
+    \node[dsp delay] (d2a) at (5.4,1.15) {$z^{-1}$};
+    \node[dsp branch] (b2a) at (5.4,0.4) {};
+    \node[dsp delay] (d2b) at (5.4,-0.35) {$z^{-1}$};
+    \coordinate (b2b) at (5.4,-1.1);
+    \node[dsp gain] (b21) at (6.6,0.4) {$\beta_{21}$};
+    \node[dsp gain] (b22) at (6.6,-1.1) {$\beta_{22}$};
+    \node[dsp sum] (sum2a) at (7.7,2.0) {$+$};
+    \node[dsp sum] (sum2b) at (7.7,0.4) {$+$};
+    \node[dsp term] (y) at (8.8,2.0) {$y(n)$};
 
-    \draw[dsp line] (x) -- (b0) -- (s1_0) -- (sum1a) -- (s2_0) -- (sum2a) -- (y);
-    \draw[dsp line] (s1_0) -- (d1a) -- (d1b);
-    \draw[dsp line] (2.1,0.75) -- (b11) -- (sum1b) -- (sum1a);
-    \draw[dsp line] (2.1,-0.15) -- (b12) -| (sum1b);
-    \draw[dsp line] (s2_0) -- (d2a) -- (d2b);
-    \draw[dsp line] (5.3,0.75) -- (b21) -- (sum2b) -- (sum2a);
-    \draw[dsp line] (5.3,-0.15) -- (b22) -| (sum2b);
+    \draw[dsp wire] (x) -- (b0); \draw[dsp wire] (b0) -- (s1_0);
+    \draw[dsp wire] (s1_0) -- (sum1a); \draw[dsp wire] (sum1a) -- (s2_0);
+    \draw[dsp wire] (s2_0) -- (sum2a); \draw[dsp wire] (sum2a) -- (y);
+    \draw[dsp wire] (s1_0) -- (d1a); \draw[dsp wire] (d1a) -- (b1a);
+    \draw[dsp wire] (b1a) -- (d1b); \draw[dsp line] (d1b) -- (b1b);
+    \draw[dsp wire] (b1a) -- (b11); \draw[dsp wire] (b11) -- (sum1b);
+    \draw[dsp wire] (sum1b) -- (sum1a);
+    \draw[dsp wire] (b1b) -- (b12); \draw[dsp wire] (b12) -| (sum1b);
+    \draw[dsp wire] (s2_0) -- (d2a); \draw[dsp wire] (d2a) -- (b2a);
+    \draw[dsp wire] (b2a) -- (d2b); \draw[dsp line] (d2b) -- (b2b);
+    \draw[dsp wire] (b2a) -- (b21); \draw[dsp wire] (b21) -- (sum2b);
+    \draw[dsp wire] (sum2b) -- (sum2a);
+    \draw[dsp wire] (b2b) -- (b22); \draw[dsp wire] (b22) -| (sum2b);
   \end{tikzpicture}
   }
-  \caption{Realisasi struktur \textit{lattice} 2-tingkat dan kaskade FIR dari seksi kuadratis berkoefisien riil.}\label{fig:fir_lattice_cascade}
+  \caption{Realisasi struktur \textit{lattice} 2-tingkat dan \textit{cascade} FIR dari blok kuadratik berkoefisien riil.}\label{fig:fir_lattice_cascade}
 \end{dspfig}
 
-\begin{proakisexample}{4.3}{Konversi \textit{Direct-Form} ke \textit{Lattice} FIR Orde-2}
-Ubah filter FIR $H(z) = 1 + 0{,}65z^{-1} + 0{,}3z^{-2}$ menjadi struktur \textit{lattice} dua tingkat.
+\begin{proakisexample}{4.3}{Konversi \textit{Direct-Form} ke \textit{Lattice} FIR Orde-2 dan Orde-3}
+(a) Ubah $H(z) = 1 + 0{,}65z^{-1} + 0{,}3z^{-2}$ menjadi \textit{lattice} 2-tingkat.
+(b) Hitung $(K_3, K_2, K_1)$ untuk polinomial orde-3 $A_3(z) = 1 + \frac{13}{24}z^{-1} + \frac{5}{8}z^{-2} + \frac{1}{3}z^{-3}$.
 \proakissolution
-Dengan $\alpha_2(1) = 0{,}65$ dan $\alpha_2(2) = 0{,}3$, rumus \textit{step-down} memberi:
+\textbf{(a)} Dengan $\alpha_2(1) = 0{,}65$ dan $\alpha_2(2) = 0{,}3$, rumus \textit{step-down} memberi:
 \[
   K_2 = \alpha_2(2) = 0{,}3, \qquad K_1 = \frac{\alpha_2(1)}{1 + K_2} = \frac{0{,}65}{1 + 0{,}3} = 0{,}5.
 \]
-Verifikasi: $A_2(z) = 1 + K_1(1+K_2)z^{-1} + K_2 z^{-2} = 1 + 0{,}5(1{,}3)z^{-1} + 0{,}3z^{-2} = 1 + 0{,}65z^{-1} + 0{,}3z^{-2}$ (cocok eksak). Karena $|K_1|, |K_2| < 1$, kedua akar polinomial berada di dalam lingkaran satuan.
+Verifikasi: $A_2(z) = 1 + K_1(1+K_2)z^{-1} + K_2 z^{-2} = 1 + 0{,}65z^{-1} + 0{,}3z^{-2}$ (cocok eksak; $|K_m|<1 \implies$ berfasa minimum).
+
+\textbf{(b)} Memakai Persamaan~\eqref{eq:mod4_stepup} umum: dari $K_3 = \alpha_3(3) = \frac{1}{3}$ dan $B_3(z) = \frac{1}{3} + \frac{5}{8}z^{-1} + \frac{13}{24}z^{-2} + z^{-3}$,
+\[
+  A_2(z) = \frac{A_3(z) - \frac{1}{3}B_3(z)}{1 - \frac{1}{9}}
+  = \frac{\frac{8}{9} + \frac{1}{3}z^{-1} + \frac{4}{9}z^{-2}}{8/9}
+  = 1 + \frac{3}{8}z^{-1} + \frac{1}{2}z^{-2}.
+\]
+Maka $K_2 = \frac{1}{2}$ dan $K_1 = \frac{3/8}{1 + 1/2} = \frac{1}{4}$. Seluruh $|K_m| < 1$, sehingga akar $A_3(z)$ terletak di dalam lingkaran satuan.
 \end{proakisexample}
 
 \section{Struktur Realisasi Filter IIR (\texttt{[PrMa07]} 9.3)}
@@ -267,151 +328,160 @@ Verifikasi: $A_2(z) = 1 + K_1(1+K_2)z^{-1} + K_2 z^{-2} = 1 + 0{,}5(1{,}3)z^{-1}
 
 Sistem IIR rasional $H(z) = H_1(z)H_2(z)$ dengan $H_1(z) = \sum_{k=0}^{M} b_k z^{-k}$ (bagian \textit{zero}) dan $H_2(z) = \frac{1}{1 + \sum_{k=1}^{N} a_k z^{-k}}$ (bagian \textit{pole}) dapat disusun dalam tiga arsitektur langsung:
 \begin{enumerate}
-  \item \textbf{\textit{Direct Form I} (DF-I):} menempatkan $H_1(z)$ sebelum $H_2(z)$, menghasilkan dua persamaan berurutan $v(n) = \sum_{k=0}^{M} b_k x(n-k)$ lalu $y(n) = v(n) - \sum_{k=1}^{N} a_k y(n-k)$. Karena masukan dan keluaran memiliki rantai tunda terpisah, DF-I memerlukan $M + N$ register tunda (tidak kanonik), tetapi tidak rentan terhadap luapan (\textit{overflow}) pada titik perantara sebelum penjumlahan masukan selesai.
+  \item \textbf{\textit{Direct Form I} (DF-I):} menempatkan $H_1(z)$ sebelum $H_2(z)$, menghasilkan dua persamaan berurutan $v(n) = \sum_{k=0}^{M} b_k x(n-k)$ lalu $y(n) = v(n) - \sum_{k=1}^{N} a_k y(n-k)$. Karena masukan dan keluaran memiliki rantai \textit{delay} terpisah, DF-I memerlukan $M + N$ register \textit{delay} (tidak kanonik), tetapi tidak rentan terhadap \textit{overflow} pada titik perantara sebelum penjumlahan masukan selesai.
   \item \textbf{\textit{Direct Form II} (DF-II) Kanonik:} memanfaatkan sifat komutatif sistem LTI untuk menukar urutan menjadi $H_2(z)$ sebelum $H_1(z)$. Dengan sinyal perantara $W(z) = X(z)H_2(z)$, kedua persamaan menjadi:
   \begin{equation}
     w(n) = x(n) - \sum_{k=1}^{N} a_k w(n - k), \qquad y(n) = \sum_{k=0}^{M} b_k w(n - k). \label{eq:mod4_df2}
   \end{equation}
-  Karena kedua sisi menarik nilai tunda dari sinyal yang sama $w(n-k)$, kedua rantai tunda digabung menjadi hanya $\max(M, N)$ register (\textbf{kanonik}). Perhatikan tanda koefisien umpan balik: bila fungsi alih tertulis $\frac{b_0 + \dots}{1 + a_1 z^{-1} + a_2 z^{-2}}$, maka pengali pada jalur umpan balik DF-I/DF-II bernilai \textbf{$-a_1, -a_2$}.
-  \item \textbf{\textit{Transposed Direct Form II} (TDF-II):} menerapkan Teorema Transposisi terhadap DF-II. Jumlah pengali ($M+N+1$), penjumlah ($M+N$), dan tunda kanonik ($\max(M,N)$) identik dengan DF-II, tetapi penjumlah tersebar di antara register tunda sehingga jalur kritis lebih pendek dan jauh lebih tahan terhadap saturasi aritmetika titik-tetap pada $w(n)$.
+  Karena kedua sisi menarik nilai tertunda dari sinyal yang sama $w(n-k)$, kedua rantai \textit{delay} digabung menjadi hanya $\max(M, N)$ register (\textbf{kanonik}). Perhatikan tanda koefisien umpan balik: bila fungsi alih tertulis $\frac{b_0 + \dots}{1 + a_1 z^{-1} + a_2 z^{-2}}$, maka pengali pada jalur umpan balik DF-I/DF-II bernilai \textbf{$-a_1, -a_2$}.
+  \item \textbf{\textit{Transposed Direct Form II} (TDF-II):} menerapkan Teorema Transposisi terhadap DF-II. Jumlah pengali ($M+N+1$), penjumlah ($M+N$), dan \textit{delay} kanonik ($\max(M,N)$) identik dengan DF-II, tetapi penjumlah tersebar di antara register \textit{delay} sehingga jalur kritis lebih pendek dan jauh lebih tahan terhadap saturasi aritmetika \textit{fixed-point} pada $w(n)$.
 \end{enumerate}
 
 \begin{dspfig}
-  \subcaptionbox{\textit{Direct Form I} (4 tunda untuk orde-2).\label{fig:iir_df1}}[0.49\linewidth]{%
+  \subcaptionbox{\textit{Direct Form I} ($4$ \textit{delay} untuk orde-2).\label{fig:iir_df1}}[0.49\linewidth]{%
   \begin{tikzpicture}[scale=0.69, transform shape]
     \node[dsp term] (x) at (0,2.4) {$x(n)$};
     \node[dsp branch] (x0) at (1.1,2.4) {};
-    \node[dsp delay] (dx1) at (1.1,1.3) {$z^{-1}$};
+    \node[dsp delay] (dx1) at (1.1,1.4) {$z^{-1}$};
     \node[dsp branch] (x1) at (1.1,0.5) {};
-    \node[dsp delay] (dx2) at (1.1,-0.3) {$z^{-1}$};
-    \coordinate (x2) at (1.1,-1.1);
+    \node[dsp delay] (dx2) at (1.1,-0.35) {$z^{-1}$};
+    \coordinate (x2) at (1.1,-1.15);
 
     \node[dsp gain] (gb0) at (2.4,2.4) {$b_0$};
     \node[dsp gain] (gb1) at (2.4,0.5) {$b_1$};
-    \node[dsp gain] (gb2) at (2.4,-1.1) {$b_2$};
+    \node[dsp gain] (gb2) at (2.4,-1.15) {$b_2$};
 
     \node[dsp sum] (sL1) at (3.7,2.4) {$+$};
     \node[dsp sum] (sL0) at (3.7,0.5) {$+$};
     \node[dsp sum] (sR1) at (5.0,2.4) {$+$};
     \node[dsp sum] (sR0) at (5.0,0.5) {$+$};
 
-    \node[dsp branch] (y0) at (6.6,2.4) {};
-    \node[dsp term] (y) at (7.8,2.4) {$y(n)$};
-    \node[dsp delay] (dy1) at (6.6,1.3) {$z^{-1}$};
-    \node[dsp branch] (y1) at (6.6,0.5) {};
-    \node[dsp delay] (dy2) at (6.6,-0.3) {$z^{-1}$};
-    \coordinate (y2) at (6.6,-1.1);
+    \node[dsp branch] (y0) at (6.7,2.4) {};
+    \node[dsp term] (y) at (7.9,2.4) {$y(n)$};
+    \node[dsp delay] (dy1) at (6.7,1.4) {$z^{-1}$};
+    \node[dsp branch] (y1) at (6.7,0.5) {};
+    \node[dsp delay] (dy2) at (6.7,-0.35) {$z^{-1}$};
+    \coordinate (y2) at (6.7,-1.15);
 
-    \node[dsp gain] (ga1) at (5.8,0.5) {$-a_1$};
-    \node[dsp gain] (ga2) at (5.8,-1.1) {$-a_2$};
+    \node[dsp gain left] (ga1) at (5.85,0.5) {$-a_1$};
+    \node[dsp gain left] (ga2) at (5.85,-1.15) {$-a_2$};
 
-    \draw[dsp line] (x) -- (x0) -- (gb0) -- (sL1) -- (sR1) -- (y0) -- (y);
-    \draw[dsp line] (x0) -- (dx1) -- (x1) -- (dx2) -- (x2) -- (gb2) -| (sL0) -- (sL1);
-    \draw[dsp line] (x1) -- (gb1) -- (sL0);
-    \draw[dsp line] (y0) -- (dy1) -- (y1) -- (dy2) -- (y2) -- (ga2) -| (sR0) -- (sR1);
-    \draw[dsp line] (y1) -- (ga1) -- (sR0);
+    \draw[dsp wire] (x) -- (x0); \draw[dsp wire] (x0) -- (gb0); \draw[dsp wire] (gb0) -- (sL1);
+    \draw[dsp wire] (sL1) -- (sR1); \draw[dsp wire] (sR1) -- (y0); \draw[dsp wire] (y0) -- (y);
+    \draw[dsp wire] (x0) -- (dx1); \draw[dsp wire] (dx1) -- (x1);
+    \draw[dsp wire] (x1) -- (dx2); \draw[dsp line] (dx2) -- (x2);
+    \draw[dsp wire] (x2) -- (gb2); \draw[dsp wire] (gb2) -| (sL0);
+    \draw[dsp wire] (x1) -- (gb1); \draw[dsp wire] (gb1) -- (sL0); \draw[dsp wire] (sL0) -- (sL1);
+    \draw[dsp wire] (y0) -- (dy1); \draw[dsp wire] (dy1) -- (y1);
+    \draw[dsp wire] (y1) -- (dy2); \draw[dsp line] (dy2) -- (y2);
+    \draw[dsp wire] (y2) -- (ga2); \draw[dsp wire] (ga2) -| (sR0);
+    \draw[dsp wire] (y1) -- (ga1); \draw[dsp wire] (ga1) -- (sR0); \draw[dsp wire] (sR0) -- (sR1);
   \end{tikzpicture}
   }\hfill
-  \subcaptionbox{\textit{Direct Form II} kanonik (2 tunda untuk orde-2).\label{fig:iir_df2}}[0.49\linewidth]{%
+  \subcaptionbox{\textit{Direct Form II} kanonik ($2$ \textit{delay} untuk orde-2).\label{fig:iir_df2}}[0.49\linewidth]{%
   \begin{tikzpicture}[scale=0.69, transform shape]
     \node[dsp term] (x) at (0,2.4) {$x(n)$};
-    \node[dsp sum] (sL1) at (1.5,2.4) {$+$};
-    \node[dsp sum] (sL0) at (1.5,0.5) {$+$};
+    \node[dsp sum] (sL1) at (1.4,2.4) {$+$};
+    \node[dsp sum] (sL0) at (1.4,0.5) {$+$};
     \node[dsp branch] (w0) at (3.7,2.4) {};
-    \node[dsp delay] (dw1) at (3.7,1.3) {$z^{-1}$};
+    \node[dsp delay] (dw1) at (3.7,1.4) {$z^{-1}$};
     \node[dsp branch] (w1) at (3.7,0.5) {};
-    \node[dsp delay] (dw2) at (3.7,-0.3) {$z^{-1}$};
-    \coordinate (w2) at (3.7,-1.1);
+    \node[dsp delay] (dw2) at (3.7,-0.35) {$z^{-1}$};
+    \coordinate (w2) at (3.7,-1.15);
 
-    \node[dsp gain] (ga1) at (2.5,0.5) {$-a_1$};
-    \node[dsp gain] (ga2) at (2.5,-1.1) {$-a_2$};
+    \node[dsp gain left] (ga1) at (2.55,0.5) {$-a_1$};
+    \node[dsp gain left] (ga2) at (2.55,-1.15) {$-a_2$};
     \node[dsp gain] (gb0) at (5.0,2.4) {$b_0$};
     \node[dsp gain] (gb1) at (5.0,0.5) {$b_1$};
-    \node[dsp gain] (gb2) at (5.0,-1.1) {$b_2$};
+    \node[dsp gain] (gb2) at (5.0,-1.15) {$b_2$};
 
     \node[dsp sum] (sR1) at (6.3,2.4) {$+$};
     \node[dsp sum] (sR0) at (6.3,0.5) {$+$};
     \node[dsp term] (y) at (7.6,2.4) {$y(n)$};
 
-    \draw[dsp line] (x) -- (sL1) -- (w0) -- (gb0) -- (sR1) -- (y);
-    \draw[dsp line] (w0) -- (dw1) -- (w1) -- (dw2) -- (w2);
-    \draw[dsp line] (w1) -- (ga1) -- (sL0) -- (sL1);
-    \draw[dsp line] (w2) -- (ga2) -| (sL0);
-    \draw[dsp line] (w1) -- (gb1) -- (sR0) -- (sR1);
-    \draw[dsp line] (w2) -- (gb2) -| (sR0);
-    \node[font=\scriptsize, text=DspDarkTeal] at (3.7,2.75) {$w(n)$};
+    \draw[dsp wire] (x) -- (sL1); \draw[dsp wire] (sL1) -- (w0);
+    \draw[dsp wire] (w0) -- (gb0); \draw[dsp wire] (gb0) -- (sR1); \draw[dsp wire] (sR1) -- (y);
+    \draw[dsp wire] (w0) -- (dw1); \draw[dsp wire] (dw1) -- (w1);
+    \draw[dsp wire] (w1) -- (dw2); \draw[dsp line] (dw2) -- (w2);
+    \draw[dsp wire] (w1) -- (ga1); \draw[dsp wire] (ga1) -- (sL0); \draw[dsp wire] (sL0) -- (sL1);
+    \draw[dsp wire] (w2) -- (ga2); \draw[dsp wire] (ga2) -| (sL0);
+    \draw[dsp wire] (w1) -- (gb1); \draw[dsp wire] (gb1) -- (sR0); \draw[dsp wire] (sR0) -- (sR1);
+    \draw[dsp wire] (w2) -- (gb2); \draw[dsp wire] (gb2) -| (sR0);
+    \node[font=\scriptsize, text=DspDarkTeal] at (3.7,2.78) {$w(n)$};
   \end{tikzpicture}
   }
-  \caption{Perbandingan struktur IIR orde-2 \textit{Direct Form I} ($4$ tunda) dan \textit{Direct Form II} kanonik ($2$ tunda).}\label{fig:iir_df1_df2}
+  \caption{Perbandingan struktur IIR orde-2 \textit{Direct Form I} ($4$ \textit{delay}) dan \textit{Direct Form II} kanonik ($2$ \textit{delay}).}\label{fig:iir_df1_df2}
 \end{dspfig}
 
 \begin{dspfig}
-\begin{tikzpicture}[scale=0.78, transform shape]
-  \node[dsp term] (x) at (0,2.4) {$x(n)$};
-  \node[dsp branch] (bx) at (1.0,2.4) {};
-  \node[dsp gain] (gb0) at (2.5,2.4) {$b_0$};
-  \node[dsp gain] (gb1) at (2.5,1.0) {$b_1$};
-  \node[dsp gain] (gb2) at (2.5,-0.4) {$b_2$};
+\begin{tikzpicture}[scale=0.74, transform shape]
+  \node[dsp term] (x) at (0,3.2) {$x(n)$};
+  \node[dsp branch] (bx) at (1.0,3.2) {};
+  \node[dsp gain] (gb0) at (2.6,3.2) {$b_0$};
+  \node[dsp gain] (gb1) at (2.6,1.6) {$b_1$};
+  \node[dsp gain] (gb2) at (2.6,0.0) {$b_2$};
 
-  \node[dsp sum] (s0) at (4.4,2.4) {$+$};
-  \node[dsp sum] (s1) at (4.4,1.0) {$+$};
-  \node[dsp sum] (s2) at (4.4,-0.4) {$+$};
+  \node[dsp sum] (s0) at (4.5,3.2) {$+$};
+  \node[dsp sum] (s1) at (4.5,1.6) {$+$};
+  \node[dsp sum] (s2) at (4.5,0.0) {$+$};
 
-  \node[dsp delay] (d1) at (4.4,1.7) {$z^{-1}$};
-  \node[dsp delay] (d2) at (4.4,0.3) {$z^{-1}$};
+  \node[dsp delay] (d1) at (4.5,2.4) {$z^{-1}$};
+  \node[dsp delay] (d2) at (4.5,0.8) {$z^{-1}$};
 
-  \node[dsp branch] (by) at (5.6,2.4) {};
-  \node[dsp term] (y) at (7.0,2.4) {$y(n)$};
-  \node[dsp gain] (ga1) at (5.6,1.0) {$-a_1$};
-  \node[dsp gain] (ga2) at (5.6,-0.4) {$-a_2$};
+  \node[dsp branch] (by) at (6.8,3.2) {};
+  \node[dsp term] (y) at (8.1,3.2) {$y(n)$};
+  \node[dsp gain left] (ga1) at (5.8,1.6) {$-a_1$};
+  \node[dsp gain left] (ga2) at (5.8,0.0) {$-a_2$};
 
-  \draw[dsp line] (x) -- (bx) -- (gb0) -- (s0) -- (by) -- (y);
-  \draw[dsp line] (bx) |- (gb1) -- (s1);
-  \draw[dsp line] (bx) |- (gb2) -- (s2);
-  \draw[dsp line] (s2) -- (d2) -- (s1) -- (d1) -- (s0);
-  \draw[dsp line] (by) |- (ga1) -- (s1);
-  \draw[dsp line] (by) |- (ga2) -- (s2);
+  \draw[dsp wire] (x) -- (bx); \draw[dsp wire] (bx) -- (gb0); \draw[dsp wire] (gb0) -- (s0);
+  \draw[dsp wire] (s0) -- (by); \draw[dsp wire] (by) -- (y);
+  \draw[dsp wire] (bx) |- (gb1); \draw[dsp wire] (gb1) -- (s1);
+  \draw[dsp wire] (bx) |- (gb2); \draw[dsp wire] (gb2) -- (s2);
+  \draw[dsp wire] (s2) -- (d2); \draw[dsp wire] (d2) -- (s1);
+  \draw[dsp wire] (s1) -- (d1); \draw[dsp wire] (d1) -- (s0);
+  \draw[dsp wire] (by) |- (ga1); \draw[dsp wire] (ga1) -- (s1);
+  \draw[dsp wire] (by) |- (ga2); \draw[dsp wire] (ga2) -- (s2);
 \end{tikzpicture}
 \caption{Struktur \textit{Transposed Direct Form II} (TDF-II) kanonik orde-2 hasil transposisi graf DF-II.}\label{fig:iir_tdf2}
 \end{dspfig}
 
-\subsection{Struktur Kaskade dan Paralel IIR serta Ketahanan Kuantisasi FWL}
+\subsection{Struktur \textit{Cascade} dan Paralel IIR serta Ketahanan Kuantisasi FWL}
 
 Pada realisasi \textit{direct-form} berorde tinggi ($N \ge 4$), kesalahan kuantisasi $\Delta a_k$ menggeser posisi \textit{pole} $p_i$ sejauh $\Delta p_i \approx -\sum_{k=1}^N \frac{p_i^{N-k}}{\prod_{j\neq i}(p_i - p_j)}\Delta a_k$. Ketika sekelompok \textit{pole} berdekatan (\textit{pole clustering}) di pita sempit, pembagi $\prod_{j\neq i}(p_i - p_j)$ sangat kecil sehingga kuantisasi koefisien kecil saja dapat melontarkan \textit{pole} keluar dari lingkaran satuan dan merusak stabilitas sistem.
 
-Solusinya adalah memecah $H(z)$ menjadi seksi-seksi berorde rendah ($1$ atau $2$) berkoefisien riil sehingga tiap pasangan \textit{pole} terisolasi penuh:
+Solusinya adalah memecah $H(z)$ menjadi blok-blok berorde rendah ($1$ atau $2$) berkoefisien riil sehingga tiap pasangan \textit{pole} terisolasi penuh:
 \begin{itemize}
-  \item \textbf{Struktur Kaskade IIR:} faktorkan pembilang dan penyebut ke dalam $K = \lfloor(N + 1)/2\rfloor$ blok \textit{Second-Order Sections} (SOS):
+  \item \textbf{Struktur \textit{Cascade} IIR:} faktorkan pembilang dan penyebut ke dalam $K = \lfloor(N + 1)/2\rfloor$ blok \textit{Second-Order Sections} (SOS):
   \begin{equation}
     H(z) = \prod_{k=1}^{K} H_k(z), \qquad H_k(z) = \frac{b_{k0} + b_{k1}z^{-1} + b_{k2}z^{-2}}{1 + a_{k1}z^{-1} + a_{k2}z^{-2}}, \label{eq:mod4_iir_cascade}
   \end{equation}
-  dengan penguatan global dapat digabungkan ke blok pertama. Setiap blok direalisasikan sebagai DF-II atau TDF-II kanonik orde-2 (hanya $2$ tunda per blok). Pasangkan \textit{pole} dan \textit{zero} yang paling berdekatan dalam satu blok untuk meminimalkan lonjakan magnituda perantara.
+  dengan penguatan global dapat digabungkan ke blok pertama. Setiap blok direalisasikan sebagai DF-II atau TDF-II kanonik orde-2 (hanya $2$ \textit{delay} per blok). Pasangkan \textit{pole} dan \textit{zero} yang paling berdekatan dalam satu blok untuk meminimalkan lonjakan magnituda perantara.
   \item \textbf{Struktur Paralel IIR:} lakukan ekspansi pecahan parsial (PFE) pada $H(z)$ dalam $z^{-1}$ (lakukan pembagian polinomial dahulu bila $M \ge N$), lalu gabungkan sepasang suku kompleks konjugat menjadi blok paralel orde-2 berkoefisien riil:
   \begin{equation}
     H(z) = \sum_{r=0}^{M-N} C_r z^{-r} + \sum_{k=1}^{K} \frac{e_{k0} + e_{k1}z^{-1}}{1 + a_{k1}z^{-1} + a_{k2}z^{-2}}. \label{eq:mod4_iir_parallel}
   \end{equation}
-  Struktur paralel unggul dalam pemrosesan kecepatan tinggi karena seluruh seksi dievaluasi serentak tanpa menunggu keluaran blok lain, sekaligus meminimalkan akumulasi derau pembulatan antar-blok.
+  Struktur paralel unggul dalam pemrosesan kecepatan tinggi karena seluruh blok dievaluasi serentak tanpa menunggu keluaran blok lain, sekaligus meminimalkan akumulasi \textit{round-off noise} antar-blok.
 \end{itemize}
 
-\begin{proakisexample}{4.4}{Realisasi Lengkap Sistem IIR Orde-3: DF-I, DF-II, Kaskade, dan Paralel}
+\begin{proakisexample}{4.4}{Realisasi Lengkap Sistem IIR Orde-3: DF-I, DF-II, \textit{Cascade}, dan Paralel}
 Diketahui sistem IIR kausal berorde-3:
 \[
   H(z) = \frac{3 - 2{,}2z^{-1} + 0{,}75z^{-2}}{\left(1 - 0{,}5z^{-1}\right)\left(1 - 0{,}6z^{-1} + 0{,}25z^{-2}\right)}
   = \frac{3 - 2{,}2z^{-1} + 0{,}75z^{-2}}{1 - 1{,}1z^{-1} + 0{,}55z^{-2} - 0{,}125z^{-3}}.
 \]
-Tentukan persamaan/blok untuk bentuk: (a) DF-I dan DF-II, (b) Kaskade berkoefisien riil, dan (c) Paralel berkoefisien riil.
+Tentukan persamaan dan diagram blok untuk: (a) DF-I dan DF-II, (b) \textit{Cascade} berkoefisien riil, dan (c) Paralel berkoefisien riil.
 \proakissolution
-\textbf{(a) DF-I dan DF-II:} Dari polinomial terurai, $b_0 = 3, b_1 = -2{,}2, b_2 = 0{,}75$ dan $a_1 = -1{,}1, a_2 = 0{,}55, a_3 = -0{,}125$. Jadi DF-II kanonik memakai $3$ register tunda ($\max(2,3)=3$) dengan pengali umpan balik $+1{,}1, -0{,}55, +0{,}125$:
+\textbf{(a) DF-I dan DF-II:} Dari polinomial terurai, $b_0 = 3, b_1 = -2{,}2, b_2 = 0{,}75$ dan $a_1 = -1{,}1, a_2 = 0{,}55, a_3 = -0{,}125$. Jadi DF-II kanonik memakai $3$ register \textit{delay} ($\max(2,3)=3$) dengan pengali umpan balik $+1{,}1, -0{,}55, +0{,}125$:
 \[
   w(n) = x(n) + 1{,}1w(n-1) - 0{,}55w(n-2) + 0{,}125w(n-3), \qquad y(n) = 3w(n) - 2{,}2w(n-1) + 0{,}75w(n-2).
 \]
-DF-I memerlukan $2 + 3 = 5$ register tunda untuk persamaan beda yang sama.
+DF-I memerlukan $2 + 3 = 5$ register \textit{delay} untuk persamaan beda yang sama.
 
-\textbf{(b) Struktur Kaskade ($K = 2$ seksi):} Karena derajat $M = 2 < N = 3$, kelompokkan faktor penyebut berpasangan dengan pembilang secara riil:
+\textbf{(b) Struktur \textit{Cascade} ($K = 2$ blok):} Karena derajat $M = 2 < N = 3$, kelompokkan faktor penyebut berpasangan dengan pembilang secara riil (Gambar~\ref{fig:ex44_cas}):
 \[
   H(z) = H_1(z) H_2(z) = \left[\frac{1}{1 - 0{,}5z^{-1}}\right] \left[\frac{3 - 2{,}2z^{-1} + 0{,}75z^{-2}}{1 - 0{,}6z^{-1} + 0{,}25z^{-2}}\right],
 \]
-dengan masing-masing seksi direalisasikan oleh DF-II orde-1 dan orde-2 ($1 + 2 = 3$ tunda total).
+dengan masing-masing blok direalisasikan oleh DF-II orde-1 dan orde-2 ($1 + 2 = 3$ \textit{delay} total).
 
 \textbf{(c) Struktur Paralel:} Lakukan PFE dalam $z^{-1}$ ($M < N$, tanpa konstanta $C$):
 \[
@@ -422,26 +492,146 @@ Dengan $w = z^{-1}$, penyamaan pembilang $3 - 2{,}2w + 0{,}75w^2 = A(1 - 0{,}6w 
   \item Evaluasi di $w = 2$ ($1 - 0{,}5w = 0$): $3 - 4{,}4 + 3 = A(1 - 1{,}2 + 1) \implies 1{,}6 = 0{,}8A \implies A = 2$.
   \item Koefisien $w^0$: $3 = A + B \implies B = 1$. Koefisien $w^2$: $0{,}75 = 0{,}25A - 0{,}5C \implies 0{,}75 = 0{,}5 - 0{,}5C \implies C = -0{,}5$.
 \end{itemize}
-Jadi bentuk paralel berkoefisien riil (dengan $3$ register tunda) adalah:
+Jadi bentuk paralel berkoefisien riil (dengan $3$ register \textit{delay}, Gambar~\ref{fig:ex44_par}) adalah:
 \[
   H(z) = \frac{2}{1 - 0{,}5z^{-1}} + \frac{1 - 0{,}5z^{-1}}{1 - 0{,}6z^{-1} + 0{,}25z^{-2}}.
 \]
+
+\begin{dspfig}
+  \subcaptionbox{Skema \textit{cascade} $H_1(z)H_2(z)$.\label{fig:ex44_cas}}[0.47\linewidth]{%
+  \begin{tikzpicture}[scale=0.68, transform shape]
+    \node[dsp term] (x) at (0,0) {$x(n)$};
+    \node[draw=DspTeal, fill=DspTint, minimum width=2.3cm, minimum height=0.85cm, font=\scriptsize] (h1) at (2.4,0) {$\dfrac{1}{1 - 0{,}5z^{-1}}$};
+    \node[draw=DspDarkTeal, fill=DspSubtle, minimum width=3.1cm, minimum height=0.85cm, font=\scriptsize] (h2) at (5.9,0) {$\dfrac{3 - 2{,}2z^{-1} + 0{,}75z^{-2}}{1 - 0{,}6z^{-1} + 0{,}25z^{-2}}$};
+    \node[dsp term] (y) at (8.5,0) {$y(n)$};
+    \draw[dsp wire] (x) -- (h1); \draw[dsp wire] (h1) -- (h2); \draw[dsp wire] (h2) -- (y);
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Skema paralel $H_a(z) + H_b(z)$.\label{fig:ex44_par}}[0.49\linewidth]{%
+  \begin{tikzpicture}[scale=0.68, transform shape]
+    \node[dsp term] (x) at (0,0) {$x(n)$};
+    \node[dsp branch] (bx) at (1.1,0) {};
+    \node[draw=DspTeal, fill=DspTint, minimum width=2.8cm, minimum height=0.72cm, font=\scriptsize] (ha) at (3.6,0.75) {$\dfrac{2}{1 - 0{,}5z^{-1}}$};
+    \node[draw=DspDarkTeal, fill=DspSubtle, minimum width=2.8cm, minimum height=0.72cm, font=\scriptsize] (hb) at (3.6,-0.75) {$\dfrac{1 - 0{,}5z^{-1}}{1 - 0{,}6z^{-1} + 0{,}25z^{-2}}$};
+    \node[dsp sum] (s) at (6.2,0) {$+$};
+    \node[dsp term] (y) at (7.4,0) {$y(n)$};
+    \draw[dsp wire] (x) -- (bx);
+    \draw[dsp wire] (bx) |- (ha); \draw[dsp wire] (bx) |- (hb);
+    \draw[dsp wire] (ha) -| (s); \draw[dsp wire] (hb) -| (s);
+    \draw[dsp wire] (s) -- (y);
+  \end{tikzpicture}
+  }
+  \caption{Arsitektur blok \textit{cascade} dan paralel untuk fungsi alih orde-3 pada Contoh~4.4.}\label{fig:ex44_cas_par}
+\end{dspfig}
+\end{proakisexample}
+
+\subsection{Struktur \textit{Lattice} All-Pole dan \textit{Lattice-Ladder} IIR (\texttt{[PrMa07]} 9.3.5)}
+
+Filter IIR all-pole $H(z) = \frac{1}{A_N(z)}$ disintesis langsung dengan membalik aliran garis atas filter \textit{lattice} FIR sehingga memenuhi relasi rekursif mundur terhadap $f_{m-1}(n)$:
+\begin{align}
+  f_N(n) &= x(n), \qquad f_{m-1}(n) = f_m(n) - K_m g_{m-1}(n-1), \nonumber\\
+  g_m(n) &= K_m f_{m-1}(n) + g_{m-1}(n-1), \qquad y(n) = f_0(n) = g_0(n). \label{eq:mod4_allpole_lat}
+\end{align}
+Untuk sistem IIR pole-zero umum $H(z) = \frac{C_M(z)}{A_N(z)}$ ($M \le N$, $C_M(z) = \sum_{k=0}^M c_M(k)z^{-k}$), polinomial pembilang diekspansi sebagai kombinasi linear polinomial terbalik \textit{lattice} $B_m(z)$ (\textbf{koefisien \textit{ladder}} $v_m$):
+\begin{equation}
+  C_M(z) = \sum_{m=0}^{M} v_m B_m(z) \quad\Longrightarrow\quad
+  v_m = c_m(m), \qquad C_{m-1}(z) = C_m(z) - v_m B_m(z), \label{eq:mod4_ladder}
+\end{equation}
+dan keluaran diambil dari penjumlahan berbobot cabang mundur $y(n) = \sum_{m=0}^{M} v_m g_m(n)$ (Gambar~\ref{fig:iir_lattice_ladder}).
+
+\begin{dspfig}
+\begin{tikzpicture}[scale=0.68, transform shape]
+  \node[dsp term] (x) at (0,2.6) {$x(n) = f_2$};
+  \node[dsp sum] (sf2) at (2.1,2.6) {$-$};
+  \node[dsp sum] (sf1) at (5.8,2.6) {$-$};
+  \node[dsp branch] (b0) at (8.5,2.6) {};
+  \node[font=\scriptsize, text=DspDarkTeal] at (8.8,2.95) {$f_0 = g_0$};
+
+  \node[dsp delay] (d1) at (7.4,1.1) {$z^{-1}$};
+  \node[dsp branch] (bd1) at (6.4,1.1) {};
+  \node[dsp sum] (sg1) at (5.0,1.1) {$+$};
+
+  \node[dsp delay] (d2) at (3.7,1.1) {$z^{-1}$};
+  \node[dsp branch] (bd2) at (2.7,1.1) {};
+  \node[dsp sum] (sg2) at (1.3,1.1) {$+$};
+
+  \node[dsp gain] (k2u) at (2.4,1.85) {$K_2$};
+  \node[dsp gain] (k2l) at (1.3,1.85) {$K_2$};
+  \node[dsp gain] (k1u) at (6.1,1.85) {$K_1$};
+  \node[dsp gain] (k1l) at (5.0,1.85) {$K_1$};
+
+  \node[dsp gain down] (v0) at (8.5,-0.15) {$v_0$};
+  \node[dsp gain down] (v1) at (4.3,-0.15) {$v_1$};
+  \node[dsp gain down] (v2) at (0.6,-0.15) {$v_2$};
+  \node[dsp branch] (bg1) at (4.3,1.1) {};
+  \node[dsp branch] (bg2) at (0.6,1.1) {};
+
+  \node[dsp sum] (sv1) at (4.3,-1.25) {$+$};
+  \node[dsp sum] (sv0) at (8.5,-1.25) {$+$};
+  \node[dsp term] (y) at (9.9,-1.25) {$y(n)$};
+
+  \draw[dsp wire] (x) -- (sf2); \draw[dsp wire] (sf2) -- (sf1);
+  \draw[dsp wire] (sf1) -- (b0);
+  \draw[dsp wire] (b0) -- (v0); \draw[dsp wire] (v0) -- (sv0);
+  \draw[dsp wire] (b0) |- (d1); \draw[dsp wire] (d1) -- (bd1); \draw[dsp wire] (bd1) -- (sg1);
+  \draw[dsp wire] (sg1) -- (bg1); \draw[dsp wire] (bg1) -- (d2);
+  \draw[dsp wire] (d2) -- (bd2); \draw[dsp wire] (bd2) -- (sg2); \draw[dsp wire] (sg2) -- (bg2);
+  \draw[dsp wire] (bd2) -- (k2u); \draw[dsp wire] (k2u) -- (sf2);
+  \draw[dsp wire] (sf2) -| (k2l); \draw[dsp wire] (k2l) -- (sg2);
+  \draw[dsp wire] (bd1) -- (k1u); \draw[dsp wire] (k1u) -- (sf1);
+  \draw[dsp wire] (sf1) -| (k1l); \draw[dsp wire] (k1l) -- (sg1);
+  \draw[dsp wire] (bg2) -- (v2); \draw[dsp wire] (v2) |- (sv1);
+  \draw[dsp wire] (bg1) -- (v1); \draw[dsp wire] (v1) -- (sv1);
+  \draw[dsp wire] (sv1) -- (sv0); \draw[dsp wire] (sv0) -- (y);
+\end{tikzpicture}
+\caption{Struktur \textit{lattice-ladder} IIR 2-tingkat ($K_1, K_2$ menentukan \textit{pole}; $v_0, v_1, v_2$ menentukan \textit{zero}).}\label{fig:iir_lattice_ladder}
+\end{dspfig}
+
+\begin{proakisexample}{4.5}{Desain Struktur \textit{Lattice-Ladder} IIR Orde-2}
+Tentukan parameter $(K_1, K_2)$ dan $(v_0, v_1, v_2)$ untuk sistem IIR $H(z) = \dfrac{1 + 0{,}5z^{-1}}{1 + 0{,}65z^{-1} + 0{,}3z^{-2}}$.
+\proakissolution
+\textbf{Langkah 1 (All-Pole \textit{Lattice} pada $A_2(z)$):} Memakai hasil Contoh~4.3(a), $K_2 = 0{,}3$ dan $K_1 = \frac{0{,}65}{1{,}3} = 0{,}5$ ($|K_m|<1 \implies$ stabil), dengan polinomial terbalik:
+\[
+  B_0(z) = 1, \qquad B_1(z) = 0{,}5 + z^{-1}, \qquad B_2(z) = 0{,}3 + 0{,}65z^{-1} + z^{-2}.
+\]
+\textbf{Langkah 2 (Koefisien \textit{Ladder} pada $C_2(z) = 1 + 0{,}5z^{-1} + 0z^{-2}$):} Terapkan Persamaan~\eqref{eq:mod4_ladder}:
+\begin{align*}
+  v_2 &= c_2(2) = 0 \implies C_1(z) = C_2(z) - 0\cdot B_2(z) = 1 + 0{,}5z^{-1}, \\
+  v_1 &= c_1(1) = 0{,}5 \implies C_0(z) = (1 + 0{,}5z^{-1}) - 0{,}5(0{,}5 + z^{-1}) = 0{,}75 \implies v_0 = 0{,}75.
+\end{align*}
+Verifikasi: $v_0 B_0(z) + v_1 B_1(z) + v_2 B_2(z) = 0{,}75(1) + 0{,}5(0{,}5 + z^{-1}) + 0 = 1 + 0{,}5z^{-1}$ (cocok eksak).
+\end{proakisexample}
+
+\subsection{Contoh Kuantitatif Efek FWL pada \textit{Pole Clustering}}
+
+\begin{proakisexample}{4.6}{Ketahanan Stabilitas Q5 \textit{Fixed-Point}: DF-II vs \textit{Cascade} SOS}
+Filter IIR orde-4 memiliki dua pasang \textit{pole} berdekatan pada $p_A = 0{,}92e^{\pm j15^\circ}$ dan $p_B = 0{,}92e^{\pm j22^\circ}$. Bandingkan kestabilan polinomial penyebut setelah seluruh koefisien dikuantisasi ke format Q5 ($5$ bit pecahan, resolusi $\Delta = 2^{-5} = 0{,}03125$) menggunakan struktur DF-II langsung vs \textit{cascade} SOS.
+\proakissolution
+Polinomial nominal kedua blok orde-2 adalah $s_1(z) = 1 - 1{,}7773z^{-1} + 0{,}8464z^{-2}$ dan $s_2(z) = 1 - 1{,}7060z^{-1} + 0{,}8464z^{-2}$, sehingga ekspansi penyebut DF-II orde-4 menghasilkan:
+\[
+  A(z) = s_1(z)s_2(z) = 1 - 3{,}48332z^{-1} + 4{,}72491z^{-2} - 2{,}94828z^{-3} + 0{,}71639z^{-4}.
+\]
+\begin{itemize}
+  \item \textbf{DF-II Orde-4 Terkuantisasi Q5:} Pembulatan ke kelipatan $\frac{1}{32} = 0{,}03125$ terdekat menghasilkan $A_q(z) = 1 - 3{,}46875z^{-1} + 4{,}71875z^{-2} - 2{,}93750z^{-3} + 0{,}71875z^{-4}$. Akar dominannya melonjak ke $|p|_{\max} = \mathbf{1{,}1158 > 1}$ (\textbf{tidak stabil}).
+  \item \textbf{\textit{Cascade} SOS Terkuantisasi Q5:} Pembulatan tiap blok secara terpisah menghasilkan $s_{1,q}(z) = 1 - 1{,}78125z^{-1} + 0{,}84375z^{-2}$ dan $s_{2,q}(z) = 1 - 1{,}71875z^{-1} + 0{,}84375z^{-2}$. Radius seluruh \textit{pole} menjadi $\sqrt{0{,}84375} = \mathbf{0{,}9186 < 1}$ (\textbf{tetap stabil BIBO}).
+\end{itemize}
 \end{proakisexample}
 
 \begin{table}[htbp]
   \centering
-  \caption{Ringkasan perbandingan struktur implementasi filter FIR ($M$ tap) dan IIR (orde $N \ge M$).}\label{tab:struct_comp}
+  \caption{Ringkasan perbandingan struktur implementasi filter FIR ($M$ \textit{tap}) dan IIR (orde $N \ge M$).}\label{tab:struct_comp}
   \small
-  \begin{tabular}{@{}l c c c p{4.8cm}@{}}
+  \begin{tabular}{@{}l c c c p{4.6cm}@{}}
     \toprule
-    \textbf{Struktur} & \textbf{Tunda $z^{-1}$} & \textbf{Pengali} & \textbf{Ketahanan FWL} & \textbf{Kegunaan Utama} \\
+    \textbf{Struktur} & \textbf{\textit{Delay} $z^{-1}$} & \textbf{Pengali} & \textbf{Ketahanan FWL} & \textbf{Kegunaan Utama} \\
     \midrule
     \textit{Direct-Form} FIR & $M-1$ & $M$ & Sedang & Implementasi umum non-simetris \\
     \textit{Folded Linear-Phase} FIR & $M-1$ & $\lceil M/2 \rceil$ & Tinggi & Filter FIR fasa linear hemat pengali \\
     \textit{Frequency-Sampling} FIR & $\approx M+2r$ & $2r$--$3r$ & Rendah jika $r=1$ & Filter pita sempit ($r \ll M$ kanal aktif) \\
-    \textit{Direct Form I} IIR & $M+N$ & $M+N+1$ & Buruk ($N$ tinggi) & Akumulasi titik-tetap tunggal \\
-    \textit{Direct Form II / TDF-II} & $\max(M,N)$ & $M+N+1$ & TDF-II lebih baik & Seksi orde-1 atau orde-2 kanonik \\
-    Kaskade \& Paralel IIR & $\max(M,N)$ & $\approx M+N+1$ & \textbf{Sangat tinggi} & Implementasi IIR presisi tinggi orde $\ge 4$ \\
+    \textit{Direct Form I} IIR & $M+N$ & $M+N+1$ & Buruk ($N$ tinggi) & Akumulasi \textit{fixed-point} tunggal \\
+    \textit{Direct Form II / TDF-II} & $\max(M,N)$ & $M+N+1$ & TDF-II lebih baik & Blok orde-1 atau orde-2 kanonik \\
+    \textit{Cascade} \& Paralel IIR & $\max(M,N)$ & $\approx M+N+1$ & \textbf{Sangat tinggi} & Implementasi IIR presisi tinggi orde $\ge 4$ \\
+    \textit{Lattice-Ladder} IIR & $\max(M,N)$ & $2N + M + 1$ & Tinggi ($|K_m|<1$) & Pengolahan wicara dan filter adaptif \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -449,13 +639,13 @@ Jadi bentuk paralel berkoefisien riil (dengan $3$ register tunda) adalah:
 \section{Latihan Mandiri}
 
 \begin{proakisexercise}{4.1}
-Sebuah filter FIR Tipe II ($M = 6$) mempunyai koefisien simetris $h(n) = \{h_0, h_1, h_2, h_2, h_1, h_0\}$. Gambarkan bentuk persamaan beda terlipat dan tentukan jumlah pengali serta register tunda minimumnya.
-\proakisanswer{$y(n) = h_0[x(n)+x(n-5)] + h_1[x(n-1)+x(n-4)] + h_2[x(n-2)+x(n-3)]$; membutuhkan tepat $3$ pengali dan $5$ tunda ($5$ penjumlah).}
+Sebuah filter FIR Tipe II ($M = 6$) mempunyai koefisien simetris $h(n) = \{h_0, h_1, h_2, h_2, h_1, h_0\}$. Gambarkan bentuk persamaan beda \textit{folded} dan tentukan jumlah pengali serta register \textit{delay} minimumnya.
+\proakisanswer{$y(n) = h_0[x(n)+x(n-5)] + h_1[x(n-1)+x(n-4)] + h_2[x(n-2)+x(n-3)]$; membutuhkan tepat $3$ pengali dan $5$ elemen \textit{delay} ($5$ penjumlah).}
 \end{proakisexercise}
 
 \begin{proakisexercise}{4.2}
-Tentukan fungsi alih tiap cabang paralel dan total jumlah register tunda untuk sistem $H(z) = \dfrac{1 + 2z^{-1}}{(1 - 0{,}5z^{-1})(1 + 0{,}25z^{-1})}$.
-\proakisanswer{$H(z) = \dfrac{10/3}{1 - 0{,}5z^{-1}} - \dfrac{7/3}{1 + 0{,}25z^{-1}}$; dua cabang paralel orde-1 dengan $1 + 1 = 2$ register tunda total.}
+Tentukan fungsi alih tiap cabang paralel dan total jumlah register \textit{delay} untuk sistem $H(z) = \dfrac{1 + 2z^{-1}}{(1 - 0{,}5z^{-1})(1 + 0{,}25z^{-1})}$.
+\proakisanswer{$H(z) = \dfrac{10/3}{1 - 0{,}5z^{-1}} - \dfrac{7/3}{1 + 0{,}25z^{-1}}$; dua cabang paralel orde-1 dengan $1 + 1 = 2$ register \textit{delay} total.}
 \end{proakisexercise}
 
 \begin{proakisexercise}{4.3}
@@ -464,8 +654,8 @@ Hitung koefisien refleksi $(K_1, K_2)$ untuk struktur \textit{lattice} FIR orde-
 \end{proakisexercise}
 
 \begin{proakisexercise}{4.4}
-Jelaskan alasan mengapa struktur kaskade SOS atau paralel wajib menggantikan \textit{Direct Form II} tunggal ketika mengimplementasikan filter IIR orde-8 berkoefisien titik-tetap (\textit{fixed-point}).
-\proakisanswer{Akar polinomial orde-8 sangat peka terhadap galat kuantisasi koefisien $a_k$ (berbanding terbalik dengan jarak antar-\textit{pole}), sehingga kuantisasi kecil dapat memindahkan \textit{pole} keluar dari lingkaran satuan; faktorisasi SOS mengisolasi tiap pasangan \textit{pole} dalam polinomial kuadratis tersendiri.}
+Jelaskan alasan mengapa struktur \textit{cascade} SOS atau paralel wajib menggantikan \textit{Direct Form II} tunggal ketika mengimplementasikan filter IIR orde-8 berkoefisien \textit{fixed-point}.
+\proakisanswer{Akar polinomial orde-8 sangat peka terhadap \textit{error} kuantisasi koefisien $a_k$ (berbanding terbalik dengan jarak antar-\textit{pole}), sehingga kuantisasi kecil dapat memindahkan \textit{pole} keluar dari lingkaran satuan; faktorisasi SOS mengisolasi tiap pasangan \textit{pole} dalam polinomial kuadratik tersendiri.}
 \end{proakisexercise}
 
 \end{document}
