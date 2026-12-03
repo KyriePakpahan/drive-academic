@@ -36,28 +36,35 @@ Perhatikan filter IIR orde-1 dalam realisasi Direct Form II (kiri) beserta bentu
     \node[dsp branch] (w) at (2.4,2.2) {};
     \node[dsp sum] (s2) at (3.6,2.2) {$+$};
     \node[dsp term] (y) at (4.9,2.2) {$y(n)$};
-    \node[dsp delay] (d) at (2.4,1.2) {$z^{-1}$};
-    \draw[dsp line] (x) -- (s1) -- node[above, font=\scriptsize] {$v(n)$} (w) -- (s2) -- node[above, font=\scriptsize] {$b_0$} (y);
-    \draw[dsp line] (w) -- (d);
-    \draw[dsp line] (d.south) |- node[pos=0.72, below, font=\scriptsize] {$-a$} (s1);
-    \draw[dsp line] (d.south) -| node[pos=0.28, below, font=\scriptsize] {$b$} (s2);
-    \node[font=\scriptsize, text=DspDarkTeal] at (2.4,0.1) {(Direct Form II)};
+    \node[dsp delay] (d) at (2.4,1.25) {$z^{-1}$};
+    \node[dsp branch] (bd) at (2.4,0.45) {};
+    \draw[dsp wire] (x) -- (s1);
+    \draw[dsp wire] (s1) -- node[above, font=\scriptsize] {$v(n)$} (w);
+    \draw[dsp wire] (w) -- (s2);
+    \draw[dsp wire] (s2) -- node[above, font=\scriptsize] {$b_0$} (y);
+    \draw[dsp wire] (w) -- (d);
+    \draw[dsp wire] (d) -- (bd);
+    \draw[dsp wire] (bd) -- node[below=1pt, font=\scriptsize] {$-a$} (s1.south |- bd) -- (s1.south);
+    \draw[dsp wire] (bd) -- node[below=1pt, font=\scriptsize] {$b$} (s2.south |- bd) -- (s2.south);
+    \node[font=\scriptsize, text=DspDarkTeal] at (2.4,-0.15) {(Direct Form II)};
 
     % DF-I (right)
     \node[dsp term] (xR) at (6.6,2.2) {$x(n)$};
     \node[dsp branch] (bxR) at (7.4,2.2) {};
-    \node[dsp delay] (dxR) at (7.4,1.2) {$z^{-1}$};
+    \node[dsp delay] (dxR) at (7.4,1.25) {$z^{-1}$};
     \node[dsp sum] (sR1) at (8.7,2.2) {$+$};
     \node[dsp sum] (sR2) at (10.0,2.2) {$+$};
     \node[dsp branch] (byR) at (11.2,2.2) {};
-    \node[dsp delay] (dyR) at (11.2,1.2) {$z^{-1}$};
+    \node[dsp delay] (dyR) at (11.2,1.25) {$z^{-1}$};
     \node[dsp term] (yR) at (12.1,2.2) {$y(n)$};
-    \draw[dsp line] (xR) -- (bxR) -- (sR1) -- node[above, font=\scriptsize] {$b_0$} (sR2) -- (byR) -- (yR);
-    \draw[dsp line] (bxR) -- (dxR);
-    \draw[dsp line] (dxR.south) -| node[pos=0.28, below, font=\scriptsize] {$b$} (sR1);
-    \draw[dsp line] (byR) -- (dyR);
-    \draw[dsp line] (dyR.south) |- node[pos=0.72, below, font=\scriptsize] {$-a$} (sR2);
-    \node[font=\scriptsize, text=DspDarkTeal] at (9.35,0.1) {(Direct Form I)};
+    \draw[dsp wire] (xR) -- (bxR); \draw[dsp wire] (bxR) -- (sR1);
+    \draw[dsp wire] (sR1) -- node[above, font=\scriptsize] {$b_0$} (sR2);
+    \draw[dsp wire] (sR2) -- (byR); \draw[dsp wire] (byR) -- (yR);
+    \draw[dsp wire] (bxR) -- (dxR);
+    \draw[dsp wire] (dxR.south) -- (7.4,0.45) -- node[below=1pt, font=\scriptsize] {$b$} (sR1.south |- 0,0.45) -- (sR1.south);
+    \draw[dsp wire] (byR) -- (dyR);
+    \draw[dsp wire] (dyR.south) -- (11.2,0.45) -- node[below=1pt, font=\scriptsize] {$-a$} (sR2.south |- 0,0.45) -- (sR2.south);
+    \node[font=\scriptsize, text=DspDarkTeal] at (9.35,-0.15) {(Direct Form I)};
   \end{tikzpicture}
 \end{center}
 
@@ -86,16 +93,16 @@ Tentukan posisi pole dan zero untuk masing-masing filter (a), (b), (c), dan (d),
 \begin{center}
 \begin{tikzpicture}
   \begin{axis}[dsp plot, name=pa, width=0.45\linewidth, height=3.1cm, xmin=-3.1416, xmax=3.1416, ymin=0, ymax=5.1, xtick={-3.1416,-1.5708,0,1.5708,3.1416}, xticklabels={$-\pi$,$-\frac{\pi}{2}$,$0$,$\frac{\pi}{2}$,$\pi$}, xlabel={$\omega$}, ylabel={$|H(\omega)|$}, title={(a)}]
-    \addplot[curve main] coordinates {(-3.14,0.80)(-2.75,0.77)(-2.36,0.68)(-1.96,0.47)(-1.57,0.00)(-1.18,1.22)(-0.79,3.94)(-0.39,4.29)(0.00,4.00)(0.39,4.29)(0.79,3.94)(1.18,1.22)(1.57,0.00)(1.96,0.47)(2.36,0.68)(2.75,0.77)(3.14,0.80)};
+    \addplot[curve main, domain=-3.1416:3.1416, samples=121] {2*abs(cos(deg(x))) / sqrt((1 - cos(deg(x)) + 0.5*cos(deg(2*x)))^2 + (sin(deg(x)) - 0.5*sin(deg(2*x)))^2)};
   \end{axis}
   \begin{axis}[dsp plot, at={(pa.outer north east)}, anchor=outer north west, xshift=0.6cm, width=0.45\linewidth, height=3.1cm, xmin=-3.1416, xmax=3.1416, ymin=0, ymax=4.5, xtick={-3.1416,-2.3562,0,2.3562,3.1416}, xticklabels={$-\pi$,$-\frac{3\pi}{4}$,$0$,$\frac{3\pi}{4}$,$\pi$}, xlabel={$\omega$}, ylabel={$|H(\omega)|$}, title={(b)}]
-    \addplot[curve main] coordinates {(-3.14,0.00)(-2.75,0.38)(-2.36,2.95)(-1.96,2.06)(-1.57,1.62)(-1.18,1.47)(-0.79,1.41)(-0.39,1.38)(0.00,1.37)(0.39,1.38)(0.79,1.41)(1.18,1.47)(1.57,1.62)(1.96,2.06)(2.36,2.95)(2.75,0.38)(3.14,0.00)};
+    \addplot[curve main, domain=-3.1416:3.1416, samples=121] {2*(1 + cos(deg(x))) / sqrt((1 + 1.2*cos(deg(x)) + 0.72*cos(deg(2*x)))^2 + (1.2*sin(deg(x)) + 0.72*sin(deg(2*x)))^2)};
   \end{axis}
   \begin{axis}[dsp plot, at={(pa.outer south west)}, anchor=outer north west, yshift=-0.5cm, width=0.45\linewidth, height=3.1cm, xmin=-3.1416, xmax=3.1416, ymin=0, ymax=1.5, xtick={-3.1416,-2.3562,0,2.3562,3.1416}, xticklabels={$-\pi$,$-\frac{3\pi}{4}$,$0$,$\frac{3\pi}{4}$,$\pi$}, xlabel={$\omega$}, ylabel={$|H(\omega)|$}, title={(c)}]
-    \addplot[curve main] coordinates {(-3.14,1.13)(-2.75,1.07)(-2.36,0.00)(-1.96,1.08)(-1.57,1.15)(-1.18,1.16)(-0.79,1.17)(-0.39,1.17)(0.00,1.17)(0.39,1.17)(0.79,1.17)(1.18,1.16)(1.57,1.15)(1.96,1.08)(2.36,0.00)(2.75,1.07)(3.14,1.13)};
+    \addplot[curve main, domain=-3.1416:3.1416, samples=121] {abs(2*cos(deg(x)) + 1.41421356) / sqrt((1 + 1.2*cos(deg(x)) + 0.72*cos(deg(2*x)))^2 + (1.2*sin(deg(x)) + 0.72*sin(deg(2*x)))^2)};
   \end{axis}
   \begin{axis}[dsp plot, at={(pa.outer south east)}, anchor=outer north west, xshift=0.6cm, yshift=-0.5cm, width=0.45\linewidth, height=3.1cm, xmin=-3.1416, xmax=3.1416, ymin=0, ymax=4.8, xtick={-3.1416,-0.7854,0,0.7854,3.1416}, xticklabels={$-\pi$,$-\frac{\pi}{4}$,$0$,$\frac{\pi}{4}$,$\pi$}, xlabel={$\omega$}, ylabel={$|H(\omega)|$}, title={(d)}]
-    \addplot[curve main] coordinates {(-3.14,0.00)(-2.75,0.32)(-2.36,0.68)(-1.96,1.13)(-1.57,1.79)(-1.18,2.94)(-0.79,3.94)(-0.39,1.78)(0.00,0.00)(0.39,1.78)(0.79,3.94)(1.18,2.94)(1.57,1.79)(1.96,1.13)(2.36,0.68)(2.75,0.32)(3.14,0.00)};
+    \addplot[curve main, domain=-3.1416:3.1416, samples=121] {2*abs(sin(deg(x))) / sqrt((1 - cos(deg(x)) + 0.5*cos(deg(2*x)))^2 + (sin(deg(x)) - 0.5*sin(deg(2*x)))^2)};
   \end{axis}
 \end{tikzpicture}
 \end{center}
@@ -118,7 +125,7 @@ Diketahui dua buah sinyal waktu diskrit berdurasi terbatas yakni $x_1(n) = \{1, 
 
 \section{Post Test 4 Tahun 2016 (Hal.\ 182--185)}
 
-\begin{examproblem}{PT4 2016 $\cdot$ Nomor 1}{Filter FIR Fasa Linear 3-Tap dan Respons Sinusoidal}
+\begin{examproblem}{PT4 2016 $\cdot$ Nomor 1}{Filter FIR Fasa Linear 3-\textit{Tap} dan Respons Sinusoidal}
 Sebuah filter FIR berfasa \verbatimexam{linier} dinyatakan dalam persamaan diferens sebagai berikut:
 \[
   y(n) = b_0 x(n) + b_1 x(n - 1) + b_2 x(n - 2).
@@ -137,7 +144,7 @@ Sebuah filter FIR berfasa \verbatimexam{linier} dinyatakan dalam persamaan difer
 Perhatikan filter digital dengan realisasi sebagai berikut:
 
 \begin{center}
-\begin{tikzpicture}[scale=0.82, transform shape]
+\begin{tikzpicture}[scale=0.80, transform shape]
   \node[dsp term] (x) at (0,1.2) {$x(n)$};
   \node[dsp branch] (b0) at (1.0,1.2) {};
   \node[dsp delay] (d1) at (2.4,1.2) {$z^{-1}$};
@@ -145,15 +152,16 @@ Perhatikan filter digital dengan realisasi sebagai berikut:
   \node[dsp delay] (d2) at (5.0,1.2) {$z^{-1}$};
   \node[dsp sum] (s) at (6.6,1.2) {$+$};
   \node[dsp term] (y) at (7.8,1.2) {$y(n)$};
-  \draw[dsp line] (x) -- (b0) -- (d1) -- (b1) -- (d2) -- (s) -- (y);
-  \draw[dsp line] (b0) -- (1.0,2.2) -| (s);
-  \draw[dsp line] (b1) |- node[pos=0.75, below, font=\scriptsize] {$a^* = -2\cos\omega_0$} (6.6,0.2) -- (s);
+  \draw[dsp wire] (x) -- (b0); \draw[dsp wire] (b0) -- (d1); \draw[dsp wire] (d1) -- (b1);
+  \draw[dsp wire] (b1) -- (d2); \draw[dsp wire] (d2) -- (s); \draw[dsp wire] (s) -- (y);
+  \draw[dsp wire] (b0) -- (1.0,2.2) -| (s);
+  \draw[dsp wire] (b1) |- node[pos=0.75, below, font=\scriptsize] {$a^* = -2\cos\omega_0$} (6.6,0.2) -- (s);
 \end{tikzpicture}
 \end{center}
 
 \begin{enumerate}[label=(\alph*)]
   \item Tentukan: (i) relasi input-output dalam domain waktu diskrit, dan (ii) respons frekuensi dari sistem tersebut.
-  \item Tentukan: (i) respons magnituda dan respons phasa dari filter, serta (ii) daerah frekuensi yang diblok oleh filter.
+  \item Tentukan: (i) respons magnituda dan respons \verbatimexam{phasa} dari filter, serta (ii) daerah frekuensi yang diblok oleh filter.
   \item Saat $\omega_0 = \frac{\pi}{4}$, tentukan $y(n)$ jika $x(n) = 5\cos\!\left(\frac{\pi}{2}n + 45^\circ\right)$.
 \end{enumerate}
 \end{examproblem}
@@ -164,39 +172,43 @@ Perhatikan filter digital dengan realisasi sebagai berikut:
 Diberikan diagram blok sistem waktu diskrit 3 cabang paralel di bawah ini. Tentukan relasi input-output, fungsi sistem $H(z)$, respons impuls $h(n)$, serta analisis kausalitas dan stabilitas sistem.
 
 \begin{center}
-\begin{tikzpicture}[scale=0.78, transform shape]
+\begin{tikzpicture}[scale=0.72, transform shape]
   \node[dsp term] (x) at (0,1.6) {$x[n]$};
   \node[dsp branch] (bx) at (0.8,1.6) {};
-  \node[dsp gain] (g5) at (3.6,2.85) {$5$};
+  \node[dsp gain] (g5) at (3.6,2.75) {$5$};
 
   % Middle branch v(n)
-  \node[dsp sum] (sv) at (2.1,1.6) {$+$};
-  \node[dsp branch] (bv0) at (2.8,1.6) {};
+  \node[dsp sum] (sv) at (2.0,1.6) {$+$};
+  \node[dsp branch] (bv0) at (2.75,1.6) {};
   \node[dsp delay] (dv) at (3.6,1.6) {$z^{-1}$};
   \node[dsp branch] (bv1) at (4.5,1.6) {};
-  \node[dsp gain] (gv) at (3.6,0.8) {$-\frac{1}{3}$};
+  \node[dsp gain left] (gv) at (3.6,0.82) {$-\frac{1}{3}$};
 
   % Bottom branch w(n)
-  \node[dsp sum] (swL) at (2.1,0.0) {$+$};
-  \node[dsp branch] (bw0) at (2.9,0.0) {};
-  \node[dsp delay] (dw) at (3.6,-0.95) {$z^{-1}$};
-  \node[dsp branch] (bw1) at (3.6,-1.7) {};
-  \node[dsp gain] (gwL) at (2.6,-1.7) {$\frac{1}{2}$};
-  \node[dsp gain] (gwR) at (4.6,-1.7) {$2$};
+  \node[dsp sum] (swL) at (2.0,0.0) {$+$};
+  \node[dsp branch] (bw0) at (3.6,0.0) {};
+  \node[dsp delay] (dw) at (3.6,-0.92) {$z^{-1}$};
+  \node[dsp branch] (bw1) at (3.6,-1.65) {};
+  \node[dsp gain left] (gwL) at (2.7,-1.65) {$\frac{1}{2}$};
+  \node[dsp gain] (gwR) at (4.5,-1.65) {$2$};
   \node[dsp sum] (swR) at (5.4,0.0) {$+$};
 
   \node[dsp sum] (sy) at (6.4,1.6) {$+$};
   \node[dsp term] (y) at (7.5,1.6) {$y[n]$};
 
-  \draw[dsp line] (x) -- (bx) -- (sv) -- (bv0) -- (dv) -- (bv1) -- (sy) -- (y);
-  \draw[dsp line] (bx) |- (g5) -| (sy);
-  \draw[dsp line] (bv1) |- (gv) -| (sv);
-  \draw[dsp line] (bx) |- (swL) -- (bw0) -- (swR) -| (sy);
-  \draw[dsp line] (bw0) -- (dw) -- (bw1);
-  \draw[dsp line] (bw1) -- (gwL) -| (swL);
-  \draw[dsp line] (bw1) -- (gwR) -| (swR);
-  \node[font=\scriptsize, text=DspDarkTeal] at (2.85,1.92) {$v[n]$};
-  \node[font=\scriptsize, text=DspDarkTeal] at (4.6,1.92) {$v[n-1]$};
+  \draw[dsp wire] (x) -- (bx); \draw[dsp wire] (bx) -- (sv);
+  \draw[dsp wire] (sv) -- (bv0); \draw[dsp wire] (bv0) -- (dv);
+  \draw[dsp wire] (dv) -- (bv1); \draw[dsp wire] (bv1) -- (sy); \draw[dsp wire] (sy) -- (y);
+  \draw[dsp wire] (bx) |- (g5); \draw[dsp wire] (g5) -| (sy);
+  \draw[dsp wire] (bv1) |- (gv); \draw[dsp wire] (gv) -| (sv);
+  \draw[dsp wire] (bx) |- (swL); \draw[dsp wire] (swL) -- (bw0);
+  \draw[dsp wire] (bw0) -- (swR); \draw[dsp wire] (swR) -| (sy);
+  \draw[dsp wire] (bw0) -- (dw); \draw[dsp wire] (dw) -- (bw1);
+  \draw[dsp wire] (bw1) -- (gwL); \draw[dsp wire] (gwL) -| (swL);
+  \draw[dsp wire] (bw1) -- (gwR); \draw[dsp wire] (gwR) -| (swR);
+  \node[font=\scriptsize, text=DspDarkTeal] at (2.8,1.92) {$v[n]$};
+  \node[font=\scriptsize, text=DspDarkTeal] at (4.65,1.92) {$v[n-1]$};
+  \node[font=\scriptsize, text=DspDarkTeal] at (2.85,0.28) {$q[n]$};
   \node[font=\scriptsize, text=DspDarkTeal] at (5.9,0.28) {$w(n)$};
 \end{tikzpicture}
 \end{center}
@@ -206,7 +218,7 @@ Diberikan diagram blok sistem waktu diskrit 3 cabang paralel di bawah ini. Tentu
 Diketahui sistem dengan respons impuls $h(n) = \{\mathbf{1}, 0, 1\}$ diberikan sinyal masukan $x(n) = \{\mathbf{1}, -2, -2, 1\}$. Tentukan respons keluaran $y(n)$ menggunakan metode perkalian 8-point DFT/IDFT ($N \ge 6$).
 \end{examproblem}
 
-\begin{examproblem}{PT4 2017 $\cdot$ Nomor 3}{Realisasi Direct Form II, Kaskade, dan Paralel Sistem Orde-3}
+\begin{examproblem}{PT4 2017 $\cdot$ Nomor 3}{Realisasi Direct Form II, \textit{Cascade}, dan Paralel Sistem Orde-3}
 Diketahui fungsi sistem suatu filter IIR orde-3:
 \[
   H(z) = \frac{1 + z^{-2}}{\left(1 - \frac{1}{4}z^{-1}\right)\left(1 + \frac{1}{4}z^{-2}\right)}.
@@ -214,7 +226,7 @@ Diketahui fungsi sistem suatu filter IIR orde-3:
 \begin{enumerate}[label=(\alph*)]
   \item Tentukan lokasi seluruh pole dan zero dari sistem.
   \item Gambarkan realisasi struktur Direct Form II.
-  \item Gambarkan realisasi struktur Kaskade berkoefisien riil.
+  \item Gambarkan realisasi struktur \verbatimexam{Kaskade} berkoefisien riil.
   \item Gambarkan realisasi struktur Paralel berkoefisien riil.
 \end{enumerate}
 \end{examproblem}
@@ -251,12 +263,12 @@ Tentukan transformasi Fourier $X(\omega)$ dari sinyal $x(n) = \{1, 2, \mathbf{3}
 \section{Pembahasan Post Test 3 Tahun 2017}
 
 \subsection{Pembahasan Nomor 1 (PT3 2017)}
-\textbf{(a) Inversi DTFT $x(n)$:} Karena $X(\omega)$ riil dan genap pada $[-\pi, \pi]$, integral inversi menyederhana menjadi bagian kosinus pada $[0, \pi]$:
+\textbf{(a) Inversi DTFT $x(n)$:} Karena $X(\omega)$ riil dan genap pada $[-\pi, \pi]$, integral inversi disederhanakan menjadi bagian kosinus pada $[0, \pi]$:
 \[
   x(n) = \frac{1}{\pi}\left[\int_{0}^{\pi/8} 2\cos(\omega n)\,d\omega + \int_{\pi/8}^{7\pi/8} \cos(\omega n)\,d\omega + \int_{7\pi/8}^{\pi} 2\cos(\omega n)\,d\omega\right].
 \]
 Untuk $n = 0$: $x(0) = \frac{1}{\pi}\left[2\cdot\frac{\pi}{8} + \frac{6\pi}{8} + 2\cdot\frac{\pi}{8}\right] = \frac{1}{\pi}\cdot\frac{10\pi}{8} = \frac{5}{4}$.
-Untuk $n \neq 0$, integrasi dan identitas $\sin(\pi n) = 0$ serta $\sin\!\left(\frac{7\pi n}{8}\right)$ menghasilkan:
+Untuk $n \neq 0$, integrasi dan identitas $\sin(\pi n) = 0$ serta substitusi batas integral menghasilkan:
 \begin{align*}
   x(n) &= \frac{1}{\pi n}\left[2\sin\!\left(\frac{\pi n}{8}\right) + \sin\!\left(\frac{7\pi n}{8}\right) - \sin\!\left(\frac{\pi n}{8}\right) + 2\sin(\pi n) - 2\sin\!\left(\frac{7\pi n}{8}\right)\right] \\
   &= \frac{1}{\pi n}\left[\sin\!\left(\frac{\pi n}{8}\right) - \sin\!\left(\frac{7\pi n}{8}\right)\right], \qquad n \neq 0.
@@ -313,9 +325,9 @@ Cetakan buku bundel asli menulis $e^{-j}\omega$ tanpa eksponen $e^{-j\omega}$ se
 \subsection{Pembahasan Nomor 3 (PT3 2017)}
 \begin{itemize}
   \item \textbf{Grafik (a):} puncak resonansi kuat berada di $\omega = \pm\pi/4$ ($p_{1,2} = 0{,}5 \pm j0{,}5$) dan lembah nol eksak di $\omega = \pm\pi/2$ ($z_{1,2} = e^{\pm j\pi/2} = \pm j$).
-  \item \textbf{Grafik (b):} puncak tinggi berada di frekuensi tinggi $\omega = \pm 3\pi/4$ ($p_{1,2} = -0{,}6 \pm j0{,}6$) dan nol di $\omega = \pm\pi$ dengan peluruhan landai kuadratis ($z_{1,2} = e^{\pm j\pi} = -1$, zero ganda).
-  \item \textbf{Grafik (c):} magnituda nyaris konstan di semua frekuensi kecuali notch tajam tepat di $\omega = \pm 3\pi/4$, membutuhkan pasangan zero di lingkaran satuan dan pasangan \textit{pole} tepat di belakangnya pada sudut sama: $z_{1,2} = e^{\pm j3\pi/4}$ dan $p_{1,2} = -0{,}6 \pm j0{,}6$.
-  \item \textbf{Grafik (d):} resonator \textit{band-pass} berpuncak di $\omega = \pm\pi/4$ ($p_{1,2} = 0{,}5 \pm j0{,}5$) serta menihilkan DC ($\omega = 0$) dan Nyquist ($\omega = \pi$), sehingga memiliki $z_1 = +1$ ($e^{j0}$) dan $z_2 = -1$ ($e^{j\pi}$).
+  \item \textbf{Grafik (b):} puncak tinggi berada di frekuensi tinggi $\omega = \pm 3\pi/4$ ($p_{1,2} = -0{,}6 \pm j0{,}6$) dan nol di $\omega = \pm\pi$ dengan peluruhan kuadratik ($z_{1,2} = e^{\pm j\pi} = -1$, zero ganda).
+  \item \textbf{Grafik (c):} magnituda hampir konstan di semua frekuensi kecuali notch tajam tepat di $\omega = \pm 3\pi/4$, membutuhkan pasangan zero di lingkaran satuan dan pasangan \textit{pole} tepat di belakangnya pada sudut sama: $z_{1,2} = e^{\pm j3\pi/4}$ dan $p_{1,2} = -0{,}6 \pm j0{,}6$.
+  \item \textbf{Grafik (d):} resonator \textit{band-pass} berpuncak di $\omega = \pm\pi/4$ ($p_{1,2} = 0{,}5 \pm j0{,}5$) serta menolkan DC ($\omega = 0$) dan Nyquist ($\omega = \pi$), sehingga memiliki $z_1 = +1$ ($e^{j0}$) dan $z_2 = -1$ ($e^{j\pi}$).
 \end{itemize}
 
 \begin{auditnote}{Audit Koreksi Buku Bundel (Hal.\ 176 -- Item 3)}
@@ -334,19 +346,17 @@ Untuk $v(n) = \{3, 2, 1, 0, 1, 2\}$ ($0 \le n \le 5$), DFT 6-titiknya ($e^{-j\fr
   V(k) &= 3 + 2e^{-j\frac{2\pi k}{6}} + e^{-j\frac{2\pi k}{6}(2)} + e^{j\frac{2\pi k}{6}(2)} + 2e^{j\frac{2\pi k}{6}} \\
   &= 3 + 4\cos\!\left(\frac{2\pi k}{6}\right) + 2\cos\!\left(\frac{2\pi k}{6}\cdot 2\right) = \{9,\; 4,\; 0,\; 1,\; 0,\; 4\}.
 \end{align*}
-Hubungannya: $v(n)$ adalah versi tergeser sirkular 6-titik dari $x(n)$ menuju rentang $0 \le n \le 5$, sehingga \textbf{$V(k) = X(\omega)\big|_{\omega = 2\pi k/6}$}, yakni pencuplikan seragam spektrum kontinu $X(\omega)$ pada 6 titik berjarak $\Delta\omega = \pi/3$.
+Hubungannya: $v(n)$ adalah versi tergeser sirkular 6-titik dari $x(n)$ menuju rentang $0 \le n \le 5$, sehingga \textbf{$V(k) = X(\omega)\big|_{\omega = 2\pi k/6}$}, yakni \textit{sampling} seragam spektrum kontinu $X(\omega)$ pada 6 titik berjarak $\Delta\omega = \pi/3$.
 
 \subsection{Pembahasan Nomor 2 (PT3 2018)}
 Diberikan $x_1(n) = \{1, 2, 3, 1\}$ ($L_1 = 4$) dan $x_2(n) = \{4, 3, 2, 2\}$ ($L_2 = 4$).
 
-\textbf{(a) Konvolusi sirkular bebas aliasing:} Agar tidak ada pelipatan siklik, panjang minimum adalah $N_{\min} = L_1 + L_2 - 1 = 4 + 4 - 1 = 7$. Dengan \textit{zero-padding} hingga $N = 7$:
+\textbf{(a) Konvolusi sirkular bebas aliasing:} Agar tidak terjadi efek \textit{wrap-around}, panjang minimum adalah $N_{\min} = L_1 + L_2 - 1 = 4 + 4 - 1 = 7$. Dengan \textit{zero-padding} hingga $N = 7$:
 \begin{align*}
-  y(0) &= 1(4) = 4, &
-  y(1) &= 1(3) + 2(4) = 11, &
-  y(2) &= 1(2) + 2(3) + 3(4) = 20, \\
-  y(3) &= 1(2) + 2(2) + 3(3) + 1(4) = 19, &
-  y(4) &= 2(2) + 3(2) + 1(3) = 13, &
-  y(5) &= 3(2) + 1(2) = 8, \qquad y(6) = 1(2) = 2.
+  y(0) &= 1(4) = 4, & y(4) &= 2(2) + 3(2) + 1(3) = 13, \\
+  y(1) &= 1(3) + 2(4) = 11, & y(5) &= 3(2) + 1(2) = 8, \\
+  y(2) &= 1(2) + 2(3) + 3(4) = 20, & y(6) &= 1(2) = 2. \\
+  y(3) &= 1(2) + 2(2) + 3(3) + 1(4) = 19, & &
 \end{align*}
 Jadi hasil konvolusi bebas aliasing adalah $y(n) = \{4,\; 11,\; 20,\; 19,\; 13,\; 8,\; 2\}$.
 
@@ -363,11 +373,11 @@ Inversi DFT 4-titik $x_3(n) = \frac{1}{4}\sum_{k=0}^{3} X_3(k)j^{kn} = \frac{1}{
   x_3(2) = \frac{88}{4} = 22, \quad
   x_3(3) = \frac{76}{4} = 19 \implies x_3(n) = \{17,\; 19,\; 22,\; 19\}.
 \]
-Terlihat jelas pelipatan siklik dari konvolusi linear bagian (a): $17 = 4+13$, $19 = 11+8$, $22 = 20+2$.
+Terlihat jelas efek \textit{wrap-around} siklik dari konvolusi linear bagian (a): $17 = 4+13$, $19 = 11+8$, $22 = 20+2$.
 
 \begin{auditnote}{Audit Koreksi Buku Bundel (Hal.\ 178, 180--181 -- Items 4 \& 5)}
 (1) Naskah soal bundel hal.\ 178 salah mencetak $x_1(n)$ dua kali; deret kedua adalah $x_2(n) = \{4, 3, 2, 2\}$.
-(2) Solusi bundel hal.\ 180--181 menuliskan indeks keliru $X_3(4) = X_3(4+4) = X_3(0)$ untuk membuktikan pelipatan modulo-4 padahal pelipatan polinomial DFT 4-titik terjadi pada faktor $W_4^{4k} = 1$ di domain frekuensi.
+(2) Solusi bundel hal.\ 180--181 menuliskan indeks keliru $X_3(4) = X_3(4+4) = X_3(0)$ untuk membuktikan efek \textit{wrap-around} modulo-4 padahal pengulangan polinomial DFT 4-titik terjadi pada faktor $W_4^{4k} = 1$ di domain frekuensi.
 \end{auditnote}
 
 \textbf{(c) Energi sinyal $x_3(n)$:} $E_{x_3} = \sum_{n=0}^{3} |x_3(n)|^2 = 17^2 + 19^2 + 22^2 + 19^2 = 289 + 361 + 484 + 361 = 1495$. (Verifikasi Parseval: $\frac{1}{4}(77^2 + (-5)^2 + 1^2 + (-5)^2) = \frac{5980}{4} = 1495$).
@@ -438,15 +448,16 @@ Solusi bundel menuliskan rumus salah cetak $y(n) = |H(\omega)|x(n + \angle H(\om
 \section{Pembahasan Post Test 4 Tahun 2017}
 
 \subsection{Pembahasan Nomor 1 (PT4 2017)}
-Tiga cabang paralel pada diagram blok memenuhi persamaan beda masing-masing:
+Tiga cabang paralel pada diagram blok memenuhi persamaan beda masing-masing (dengan variabel keadaan internal $q[n]$ pada cabang bawah):
 \[
   v[n] = x[n] - \frac{1}{3}v[n-1], \qquad
-  w(n) = x[n] + \frac{1}{2}w(n-1) + 2x[n-1] \;\;(\text{via pengali } 2 \text{ sesudah } z^{-1}),
+  q[n] = x[n] + \frac{1}{2}q[n-1], \qquad
+  w[n] = q[n] + 2q[n-1],
 \]
-dan keluaran total $y[n] = 5x[n] + v[n-1] + w(n)$. Dalam domain-$z$:
+dan keluaran total $y[n] = 5x[n] + v[n-1] + w[n]$. Dalam domain-$z$, $Q(z) = \frac{1}{1 - \frac{1}{2}z^{-1}}X(z)$, sehingga:
 \[
   V(z) = \frac{1}{1 + \frac{1}{3}z^{-1}}X(z), \qquad
-  W(z) = \frac{1 + 2z^{-1}}{1 - \frac{1}{2}z^{-1}}X(z),
+  W(z) = (1 + 2z^{-1})Q(z) = \frac{1 + 2z^{-1}}{1 - \frac{1}{2}z^{-1}}X(z),
 \]
 sehingga fungsi sistem total adalah:
 \[
@@ -466,7 +477,7 @@ Panjang sinyal $h(n) = \{1, 0, 1\}$ ($L_h = 3$) dan $x(n) = \{1, -2, -2, 1\}$ ($
 \[
   X(k) = 1 - 2e^{-j\frac{\pi k}{4}} - 2e^{-j\frac{\pi k}{2}} + e^{-j\frac{3\pi k}{4}}.
 \]
-Kalikan secara langsung sebagai polinomial dalam peubah $u_k = e^{-j\frac{2\pi k}{8}}$ (identik dengan aturan perkalian koefisien):
+Kalikan secara langsung sebagai polinomial dalam variabel $u_k = e^{-j\frac{2\pi k}{8}}$ (identik dengan aturan perkalian koefisien):
 \begin{align*}
   Y(k) &= (1 + u_k^2)(1 - 2u_k - 2u_k^2 + u_k^3) \\
   &= 1 - 2u_k - u_k^2 - u_k^3 - 2u_k^4 + u_k^5 \\
@@ -490,9 +501,9 @@ Diberikan $H(z) = \frac{1 + z^{-2}}{(1 - \frac{1}{4}z^{-1})(1 + \frac{1}{4}z^{-2
   \item \textbf{Pole:} $p_1 = \frac{1}{4}$, $p_2 = +j\frac{1}{2}$, dan $p_3 = -j\frac{1}{2}$.
 \end{itemize}
 
-\textbf{(b) Direct Form II:} Uraikan penyebut menjadi $A(z) = 1 - \frac{1}{4}z^{-1} + \frac{1}{4}z^{-2} - \frac{1}{16}z^{-3}$, sehingga $H(z) = \frac{1 + 0z^{-1} + z^{-2}}{1 - \frac{1}{4}z^{-1} + \frac{1}{4}z^{-2} - \frac{1}{16}z^{-3}}$ (membutuhkan $3$ tunda kanonik dengan pengali umpan balik $\frac{1}{4}, -\frac{1}{4}, \frac{1}{16}$).
+\textbf{(b) Direct Form II:} Uraikan penyebut menjadi $A(z) = 1 - \frac{1}{4}z^{-1} + \frac{1}{4}z^{-2} - \frac{1}{16}z^{-3}$, sehingga $H(z) = \frac{1 + 0z^{-1} + z^{-2}}{1 - \frac{1}{4}z^{-1} + \frac{1}{4}z^{-2} - \frac{1}{16}z^{-3}}$ (membutuhkan $3$ elemen \textit{delay} kanonik dengan pengali umpan balik $\frac{1}{4}, -\frac{1}{4}, \frac{1}{16}$).
 
-\textbf{(c) Struktur Kaskade berkoefisien riil:} Pasangkan komponen orde-1 dan orde-2 berkoefisien riil langsung: $H(z) = H_1(z)H_2(z)$ dengan $H_1(z) = \frac{1}{1 - \frac{1}{4}z^{-1}}$ dan $H_2(z) = \frac{1 + z^{-2}}{1 + \frac{1}{4}z^{-2}}$.
+\textbf{(c) Struktur \textit{Cascade} berkoefisien riil:} Pasangkan komponen orde-1 dan orde-2 berkoefisien riil langsung: $H(z) = H_1(z)H_2(z)$ dengan $H_1(z) = \frac{1}{1 - \frac{1}{4}z^{-1}}$ dan $H_2(z) = \frac{1 + z^{-2}}{1 + \frac{1}{4}z^{-2}}$.
 
 \textbf{(d) Struktur Paralel berkoefisien riil:} PFE dalam $z^{-1}$ memberi:
 \[
@@ -502,11 +513,11 @@ Dengan menyamakan pembilang $1 + z^{-2} = A(1 + \frac{1}{4}z^{-2}) + (B + Cz^{-1
 \[
   H(z) = \frac{3{,}4}{1 - 0{,}25z^{-1}} + \frac{-2{,}4 - 0{,}6z^{-1}}{1 + 0{,}25z^{-2}}.
 \]
-Diagram blok DF-II, Kaskade, dan Paralel ditunjukkan pada Gambar~\ref{fig:bs3_pt43}.
+Diagram blok DF-II, \textit{Cascade}, dan Paralel ditunjukkan pada Gambar~\ref{fig:bs3_pt43}.
 
 \begin{dspfig}
-  \subcaptionbox{Direct Form II ($3$ tunda).\label{fig:pt43_df2}}[0.31\linewidth]{%
-  \begin{tikzpicture}[scale=0.56, transform shape]
+  \subcaptionbox{Direct Form II ($3$ elemen \textit{delay}).\label{fig:pt43_df2}}[0.47\linewidth]{%
+  \begin{tikzpicture}[scale=0.72, transform shape]
     \node[dsp term] (x) at (0,2.8) {$x(n)$};
     \node[dsp sum] (sL) at (1.2,2.8) {$+$};
     \node[dsp branch] (w0) at (2.8,2.8) {};
@@ -518,65 +529,84 @@ Diagram blok DF-II, Kaskade, dan Paralel ditunjukkan pada Gambar~\ref{fig:bs3_pt
     \coordinate (w3) at (2.8,-2.6);
     \node[dsp sum] (sR) at (4.5,2.8) {$+$};
     \node[dsp term] (y) at (5.6,2.8) {$y(n)$};
-    \draw[dsp line] (x) -- (sL) -- (w0) -- (sR) -- (y);
+    \draw[dsp wire] (x) -- (sL);
+    \draw[dsp line] (sL) -- (w0);
+    \draw[dsp wire] (w0) -- (sR);
+    \draw[dsp wire] (sR) -- (y);
     \draw[dsp line] (w0) -- (d1) -- (w1) -- (d2) -- (w2) -- (d3) -- (w3);
-    \draw[dsp line] (w1) -| node[pos=0.3, above, font=\scriptsize] {$\frac{1}{4}$} (sL);
-    \draw[dsp line] (w2) -| node[pos=0.3, above, font=\scriptsize] {$-\frac{1}{4}$} (sL);
-    \draw[dsp line] (w3) -| node[pos=0.3, above, font=\scriptsize] {$\frac{1}{16}$} (sL);
-    \draw[dsp line] (w2) -| (sR);
+    \draw[dsp wire] (w1) -- node[pos=0.45, above, font=\scriptsize] {$\frac{1}{4}$} (1.2,0.9) -- (sL.south);
+    \draw[dsp wire] (w2) -- node[pos=0.45, above, font=\scriptsize] {$-\frac{1}{4}$} (1.2,-0.9) -- (1.2,0.9);
+    \draw[dsp wire] (w3) -- node[pos=0.45, above, font=\scriptsize] {$\frac{1}{16}$} (1.2,-2.6) -- (1.2,-0.9);
+    \draw[dsp wire] (w2) -| (sR.south);
   \end{tikzpicture}
   }\hfill
-  \subcaptionbox{Kaskade berkoefisien riil.\label{fig:pt43_cas}}[0.33\linewidth]{%
-  \begin{tikzpicture}[scale=0.56, transform shape]
+  \subcaptionbox{\textit{Cascade} berkoefisien riil.\label{fig:pt43_cas}}[0.49\linewidth]{%
+  \begin{tikzpicture}[scale=0.72, transform shape]
     \node[dsp term] (x) at (0,2.5) {$x(n)$};
     \node[dsp sum] (s1) at (1.0,2.5) {$+$};
     \node[dsp branch] (b1) at (2.2,2.5) {};
     \node[dsp delay] (d1) at (2.2,1.3) {$z^{-1}$};
+    \coordinate (b1e) at (2.2,0.4);
     \node[dsp sum] (s2) at (3.5,2.5) {$+$};
     \node[dsp branch] (b2) at (4.8,2.5) {};
-    \node[dsp delay] (d2a) at (4.8,1.5) {$z^{-1}$};
-    \node[dsp delay] (d2b) at (4.8,0.2) {$z^{-1}$};
-    \coordinate (b2end) at (4.8,-0.6);
+    \node[dsp delay] (d2a) at (4.8,1.45) {$z^{-1}$};
+    \node[dsp delay] (d2b) at (4.8,0.25) {$z^{-1}$};
+    \coordinate (b2end) at (4.8,-0.65);
     \node[dsp sum] (so) at (6.2,2.5) {$+$};
     \node[dsp term] (y) at (7.2,2.5) {$y(n)$};
-    \draw[dsp line] (x) -- (s1) -- (b1) -- (s2) -- (b2) -- (so) -- (y);
-    \draw[dsp line] (b1) -- (d1);
-    \draw[dsp line] (d1.south) |- node[pos=0.75, below, font=\scriptsize] {$\frac{1}{4}$} (s1);
+    \draw[dsp wire] (x) -- (s1);
+    \draw[dsp line] (s1) -- (b1);
+    \draw[dsp wire] (b1) -- (s2);
+    \draw[dsp line] (s2) -- (b2);
+    \draw[dsp wire] (b2) -- (so);
+    \draw[dsp wire] (so) -- (y);
+    \draw[dsp line] (b1) -- (d1) -- (b1e);
+    \draw[dsp wire] (b1e) -| node[pos=0.25, below, font=\scriptsize] {$\frac{1}{4}$} (s1.south);
     \draw[dsp line] (b2) -- (d2a) -- (d2b) -- (b2end);
-    \draw[dsp line] (b2end) -| node[pos=0.25, below, font=\scriptsize] {$-\frac{1}{4}$} (s2);
-    \draw[dsp line] (b2end) -| (so);
-  \end{tikzpicture}
-  }\hfill
-  \subcaptionbox{Paralel berkoefisien riil.\label{fig:pt43_par}}[0.33\linewidth]{%
-  \begin{tikzpicture}[scale=0.56, transform shape]
-    \node[dsp term] (x) at (0,1.5) {$x(n)$};
-    \node[dsp branch] (bx) at (0.7,1.5) {};
-    \node[dsp sum] (s1) at (1.8,2.5) {$+$};
-    \node[dsp branch] (b1) at (2.8,2.5) {};
-    \node[dsp gain] (g1) at (4.1,2.5) {$3{,}4$};
-    \node[dsp delay] (d1) at (2.8,1.6) {$z^{-1}$};
-
-    \node[dsp sum] (s2) at (1.8,0.4) {$+$};
-    \node[dsp branch] (b2) at (2.8,0.4) {};
-    \node[dsp delay] (d2a) at (2.8,-0.45) {$z^{-1}$};
-    \node[dsp branch] (b2m) at (2.8,-1.1) {};
-    \node[dsp delay] (d2b) at (2.8,-1.85) {$z^{-1}$};
-    \coordinate (b2e) at (2.8,-2.5);
-    \node[dsp sum] (so2) at (4.8,0.4) {$+$};
-    \node[dsp sum] (sy) at (6.0,1.5) {$+$};
-    \node[dsp term] (y) at (6.9,1.5) {$y(n)$};
-
-    \draw[dsp line] (x) -- (bx);
-    \draw[dsp line] (bx) |- (s1) -- (b1) -- (g1) -| (sy);
-    \draw[dsp line] (b1) -- (d1); \draw[dsp line] (d1.south) |- node[pos=0.75, below, font=\scriptsize] {$0{,}25$} (s1);
-    \draw[dsp line] (bx) |- (s2) -- (b2) -- node[above, font=\scriptsize] {$-2{,}4$} (so2) -| (sy);
-    \draw[dsp line] (b2) -- (d2a) -- (b2m) -- (d2b) -- (b2e);
-    \draw[dsp line] (b2e) -| node[pos=0.25, below, font=\scriptsize] {$-0{,}25$} (s2);
-    \draw[dsp line] (b2m) -| node[pos=0.35, below, font=\scriptsize] {$-0{,}6$} (so2);
-    \draw[dsp line] (sy) -- (y);
+    \draw[dsp wire] (b2end) -| node[pos=0.25, below, font=\scriptsize] {$-\frac{1}{4}$} (s2.south);
+    \draw[dsp wire] (b2end) -| (so.south);
   \end{tikzpicture}
   }
-  \caption{Realisasi DF-II, Kaskade, dan Paralel untuk Post Test 4 2017 Nomor 3.}\label{fig:bs3_pt43}
+  \\[6pt]
+  \centering
+  \subcaptionbox{Paralel berkoefisien riil.\label{fig:pt43_par}}[0.65\linewidth]{%
+  \begin{tikzpicture}[scale=0.74, transform shape]
+    \node[dsp term] (x) at (0,1.4) {$x(n)$};
+    \node[dsp branch] (bx) at (0.7,1.4) {};
+    \node[dsp sum] (s1) at (1.8,2.6) {$+$};
+    \node[dsp branch] (b1) at (2.9,2.6) {};
+    \node[dsp gain] (g1) at (4.3,2.6) {$3{,}4$};
+    \node[dsp delay] (d1) at (2.9,1.7) {$z^{-1}$};
+    \coordinate (b1e) at (2.9,1.0);
+
+    \node[dsp sum] (s2) at (1.8,0.2) {$+$};
+    \node[dsp branch] (b2) at (2.9,0.2) {};
+    \node[dsp delay] (d2a) at (2.9,-0.65) {$z^{-1}$};
+    \node[dsp branch] (b2m) at (2.9,-1.3) {};
+    \node[dsp delay] (d2b) at (2.9,-2.05) {$z^{-1}$};
+    \coordinate (b2e) at (2.9,-2.7);
+    \node[dsp sum] (so2) at (4.9,0.2) {$+$};
+    \node[dsp sum] (sy) at (6.1,1.4) {$+$};
+    \node[dsp term] (y) at (7.0,1.4) {$y(n)$};
+
+    \draw[dsp line] (x) -- (bx);
+    \draw[dsp wire] (bx) |- (s1);
+    \draw[dsp line] (s1) -- (b1);
+    \draw[dsp wire] (b1) -- (g1);
+    \draw[dsp wire] (g1) -| (sy.north);
+    \draw[dsp line] (b1) -- (d1) -- (b1e);
+    \draw[dsp wire] (b1e) -| node[pos=0.25, below, font=\scriptsize] {$0{,}25$} (s1.south);
+    \draw[dsp wire] (bx) |- (s2);
+    \draw[dsp line] (s2) -- (b2);
+    \draw[dsp wire] (b2) -- node[above, font=\scriptsize] {$-2{,}4$} (so2);
+    \draw[dsp wire] (so2) -| (sy.south);
+    \draw[dsp line] (b2) -- (d2a) -- (b2m) -- (d2b) -- (b2e);
+    \draw[dsp wire] (b2e) -| node[pos=0.25, below, font=\scriptsize] {$-0{,}25$} (s2.south);
+    \draw[dsp wire] (b2m) -| node[pos=0.35, below, font=\scriptsize] {$-0{,}6$} (so2.south);
+    \draw[dsp wire] (sy) -- (y);
+  \end{tikzpicture}
+  }
+  \caption{Realisasi DF-II, \textit{Cascade}, dan Paralel untuk Post Test 4 2017 Nomor 3.}\label{fig:bs3_pt43}
 \end{dspfig}
 
 \section{Pembahasan Post Test 5 Tahun 2016}
@@ -584,7 +614,7 @@ Diagram blok DF-II, Kaskade, dan Paralel ditunjukkan pada Gambar~\ref{fig:bs3_pt
 \subsection{Pembahasan Nomor 1 (PT5 2016)}
 Diberikan $x_1(n) = \{1, 2, 3, 1\}$ dan $x_2(n) = \{4, 3, 2, 2\}$.
 
-\textbf{Cara I (Konvolusi sirkular langsung di kawasan waktu):}
+\textbf{Cara I (Konvolusi sirkular langsung di domain waktu):}
 Rumus $x_3(n) = \sum_{m=0}^{3} x_1(m)x_2((n-m)_4)$ menggunakan pembalikan sirkular $x_2((-m)_4) = \{4, 2, 2, 3\}$ dan rotasi ke kanan:
 \begin{align*}
   x_3(0) &= 1(4) + 2(2) + 3(2) + 1(3) = 17, \\
@@ -622,7 +652,15 @@ Secara matriks konvolusi sirkular 5-titik ($s(n) = \{1, 0, 0, 0, 0\}$):
   =
   \begin{bmatrix} 1 \\ 0 \\ 0 \\ 0 \\ 0 \end{bmatrix}.
 \]
-Eliminasi Gauss-Jordan (atau langsung melalui IDFT 5-titik $x_3(n) = \operatorname{IDFT}\{1/X_1(k)\}$) menghasilkan vektor unik:
+Karena matriks sirkulan memiliki jumlah setiap kolom sama ($0+1+2+3+4 = 10$), penjumlahan kelima baris $R_0 + R_1 + R_2 + R_3 + R_4$ memberi $10\Sigma = 1 \implies \Sigma = \sum_{k=0}^{4} x_3(k) = 0{,}10$. Selanjutnya, selisih baris berdekatan $R_k - R_{(k+1)\bmod 5}$ langsung memisahkan setiap komponen ($5x_3((k+1)_5) - \Sigma = b_k - b_{(k+1)_5}$):
+\begin{align*}
+  R_0 - R_1:\quad & 5x_3(1) - \Sigma = 1 - 0 \implies 5x_3(1) = 1{,}10 \implies x_3(1) = 0{,}22, \\
+  R_1 - R_2:\quad & 5x_3(2) - \Sigma = 0 - 0 \implies 5x_3(2) = 0{,}10 \implies x_3(2) = 0{,}02, \\
+  R_2 - R_3:\quad & 5x_3(3) - \Sigma = 0 - 0 \implies 5x_3(3) = 0{,}10 \implies x_3(3) = 0{,}02, \\
+  R_3 - R_4:\quad & 5x_3(4) - \Sigma = 0 - 0 \implies 5x_3(4) = 0{,}10 \implies x_3(4) = 0{,}02, \\
+  R_4 - R_0:\quad & 5x_3(0) - \Sigma = 0 - 1 \implies 5x_3(0) = -0{,}90 \implies x_3(0) = -0{,}18.
+\end{align*}
+Dengan demikian diperoleh vektor unik (identik dengan $\operatorname{IDFT}\{1/X_1(k)\}$):
 \[
   x_3(n) = \{-0{,}18,\; 0{,}22,\; 0{,}02,\; 0{,}02,\; 0{,}02\}.
 \]
@@ -640,7 +678,14 @@ Dari persamaan IDFT $\mathbf{x}_4 = \mathbf{W}_4^{-1}\mathbf{X}_4 = \frac{1}{4}\
     1 & -j & -1 & j
   \end{bmatrix},
 \]
-eliminasi Gauss-Jordan pada $[\frac{1}{4}\mathbf{A} \mid \mathbf{I}_4] \sim [\mathbf{A} \mid 4\mathbf{I}_4] \to [\mathbf{I}_4 \mid 4\mathbf{A}^{-1}]$ menghasilkan invers matriks $\mathbf{W}_4 = 4\mathbf{A}^{-1} = \mathbf{A}^*$:
+eliminasi Gauss-Jordan pada matriks perluasan $[\frac{1}{4}\mathbf{A} \mid \mathbf{I}_4] \sim [\mathbf{A} \mid 4\mathbf{I}_4]$ memanfaatkan kombinasi baris simetris $(R_1 \pm R_3)$ dan $(R_2 \pm R_4)$ tanpa pecahan:
+\begin{align*}
+  R_1 + R_3 &= [\,2,\; 0,\; 2,\; 0 \;\mid\; 4,\; 0,\; 4,\; 0\,], &
+  R_1 - R_3 &= [\,0,\; 2,\; 0,\; 2 \;\mid\; 4,\; 0,\; -4,\; 0\,], \\
+  R_2 + R_4 &= [\,2,\; 0,\; -2,\; 0 \;\mid\; 0,\; 4,\; 0,\; 4\,], &
+  -j(R_2 - R_4) &= [\,0,\; 2,\; 0,\; -2 \;\mid\; 0,\; -4j,\; 0,\; 4j\,].
+\end{align*}
+Penjumlahan dan pengurangan pasangan di atas dibagi $4$ langsung mendiagonalisasi menjadi $[\mathbf{I}_4 \mid 4\mathbf{A}^{-1}]$, yakni $\frac{1}{4}[(R_1+R_3) \pm (R_2+R_4)]$ untuk baris $1$ dan $3$, serta $\frac{1}{4}[(R_1-R_3) \mp j(R_2-R_4)]$ untuk baris $2$ dan $4$, sehingga $\mathbf{W}_4 = 4\mathbf{A}^{-1} = \mathbf{A}^*$:
 \[
   \mathbf{X}_4 = \mathbf{W}_4 \mathbf{x}_4 =
   \begin{bmatrix}
@@ -662,7 +707,7 @@ eliminasi Gauss-Jordan pada $[\frac{1}{4}\mathbf{A} \mid \mathbf{I}_4] \sim [\ma
 (3) Hal.\ 196 salah cetak menulis $X_4 = W_N x_4$ (subskrip $N$ seharusnya $4$).
 \end{auditnote}
 
-\textbf{(b) Cek melalui definisi langsung $X(k) = \sum_{n=0}^{3} x(n)e^{-j\pi kn/2}$:}
+\textbf{(b) Periksa melalui definisi langsung $X(k) = \sum_{n=0}^{3} x(n)e^{-j\pi kn/2}$:}
 \begin{align*}
   X(0) &= 1 + 2 + 3 + 1 = 7, \\
   X(1) &= 1 + 2(-j) + 3(-1) + 1(j) = -2 - j, \\
@@ -684,20 +729,21 @@ Diberikan $x(n) = \{1, 2, \mathbf{3}, 2, 1, 0\}$ ($n = -2$ sampai $n = 3$, pusat
     = 3 + 4\cos\!\left(\frac{\pi k}{3}\right) + 2\cos\!\left(\frac{2\pi k}{3}\right),
   \]
   menghasilkan $V(k) = \{9,\; 4,\; 0,\; 1,\; 0,\; 4\}$ untuk $k = 0, \dots, 5$.
-  \item \textbf{Hubungan $X(\omega)$ dan $V(k)$:} Karena $v(n) = x((n)_6)$ untuk $0 \le n \le 5$ adalah pembungkus sirkular 6-titik dari $x(n)$, berlaku \textbf{$V(k) = X(\omega)\big|_{\omega = 2\pi k/6 = \pi k/3}$}: yakni pencuplikan seragam dari spektrum kontinu $X(\omega)$ pada 6 titik berjarak $\Delta\omega = \frac{2\pi}{6} = \frac{\pi}{3}$.
+  \item \textbf{Hubungan $X(\omega)$ dan $V(k)$:} Karena $v(n) = x((n)_6)$ untuk $0 \le n \le 5$ adalah pergeseran sirkular modulo-6 dari $x(n)$, berlaku \textbf{$V(k) = X(\omega)\big|_{\omega = 2\pi k/6 = \pi k/3}$}: yakni \textit{sampling} seragam dari spektrum kontinu $X(\omega)$ pada 6 titik berjarak $\Delta\omega = \frac{2\pi}{6} = \frac{\pi}{3}$.
 \end{itemize}
 
 \begin{auditnote}{Audit Koreksi Buku Bundel (Hal.\ 191 -- Item 10)}
 Naskah soal Post Test 5 Tahun 2016 No.\ 4 mencetak kata "antaran $X(\omega)$ dan $V(k)$"; ejaan baku yang benar adalah "antara".
 \end{auditnote}
 
+\clearpage
 \section{Ringkasan Audit 13 Salah Cetak Buku Bundel 2018/2019}
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
   \centering
   \caption{Daftar lengkap 13 salah cetak dan kesalahan matematis pada Bundel Soal 2018/2019 beserta koreksi terverifikasinya.}\label{tab:audit_13}
   \footnotesize
-  \begin{tabular}{@{}c p{3.0cm} p{5.0cm} p{6.8cm}@{}}
+  \begin{tabular}{@{}c >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}p{6.8cm}@{}}
     \toprule
     \textbf{No.} & \textbf{Paket \& Hal.} & \textbf{Cetakan Buku Bundel} & \textbf{Koreksi Terverifikasi} \\
     \midrule
@@ -705,7 +751,7 @@ Naskah soal Post Test 5 Tahun 2016 No.\ 4 mencetak kata "antaran $X(\omega)$ dan
     2  & PT3 2017 Q2b (173) & Rumus magnituda $(\mp\sin\omega)^2$ & Hilang faktor $0{,}5$; seharusnya $(\mp 0{,}5\sin\omega)^2$. \\
     3  & PT3 2017 Q3b (176) & "terdapat pole orde dua $z_{1,2}=-1$" & Seharusnya \textbf{zero orde dua} ($p_{1,2}=-0{,}6\pm j0{,}6$). \\
     4  & PT3 2018 Q2 (178) & Sinyal $x_1(n)$ dicetak dua kali & Sinyal kedua seharusnya $x_2(n) = \{4,3,2,2\}$. \\
-    5  & PT3 2018 Q2b (180--181) & $X_3(4) = X_3(4+4) = X_3(0)$ & Salah domain/tanda; pelipatan siklik waktu modulo $4$. \\
+    5  & PT3 2018 Q2b (180--181) & $X_3(4) = X_3(4+4) = X_3(0)$ & Salah domain/tanda; \textit{wrap-around} siklik waktu modulo $4$. \\
     6  & PT4 2016 Q1c (184) & Hilang fungsi $\cos$ di baris ulang $x(n)$ & Seharusnya $+\frac{1}{2}\cos(\frac{\pi}{2}n + \frac{\pi}{4})$. \\
     7  & PT4 2016 Q2c (185) & $y(n) = |H(\omega)|x(n + \angle H(\omega))$ & Fasa dijumlahkan ke argumen sudut, bukan ke $n$. \\
     8  & PT4 2017 Nr 2 (187) & Akhir deret $y(n) = \{1,-2,-1,-1,-2,-1\}$ & Salah tanda akhir; seharusnya berakhir di $+1$. \\
