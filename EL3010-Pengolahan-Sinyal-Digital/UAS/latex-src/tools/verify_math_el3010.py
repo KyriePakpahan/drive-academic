@@ -242,7 +242,375 @@ def verify_bank_soal_01():
     print("PASS verify_bank_soal_01()")
 
 
+# ==============================================================================
+# MODUL 00: Prasyarat Pra-UTS (Transformasi-Z, PFE, ZIR/ZSR, DTFT, Parseval)
+# ==============================================================================
+def verify_modul_00():
+    zm1 = sp.Symbol("zm1")
+    # Contoh 0.2: Improper X(z) = (1 + 2 z^-1 + z^-2) / (1 - 1.5 z^-1 + 0.5 z^-2)
+    X2 = (1 + 2 * zm1 + zm1**2) / (1 - sp.Rational(3, 2) * zm1 + sp.Rational(1, 2) * zm1**2)
+    X2_pfe = 2 + 8 / (1 - zm1) - 9 / (1 - sp.Rational(1, 2) * zm1)
+    assert sp.simplify(X2 - X2_pfe) == 0, "Contoh 0.2 PFE mismatch"
+
+    # Contoh 0.3: Repeated real + complex conjugate poles
+    # H(z) = 1 / ((1 - 0.5 z^-1)^2 (1 + 0.25 z^-2))
+    H3 = 1 / ((1 - sp.Rational(1, 2) * zm1) ** 2 * (1 + sp.Rational(1, 4) * zm1**2))
+    H3_pfe = (
+        sp.Rational(1, 4) * zm1 / (1 + sp.Rational(1, 4) * zm1**2)
+        + sp.Rational(1, 2) / (1 - sp.Rational(1, 2) * zm1)
+        + sp.Rational(1, 2) / (1 - sp.Rational(1, 2) * zm1) ** 2
+    )
+    assert sp.simplify(H3 - H3_pfe) == 0, "Contoh 0.3 PFE mismatch"
+    # Check time-domain samples n=0..6
+    n_idx = np.arange(7)
+    h3_time = (
+        0.5 * (0.5) ** n_idx
+        + 0.5 * (n_idx + 1) * (0.5) ** n_idx
+        + 0.5 * (0.5) ** n_idx * np.sin(0.5 * math.pi * n_idx)
+    )
+    h3_lfilter = sig.lfilter([1.0], [1.0, -1.0, 0.5, -0.25, 0.0625], np.eye(1, 7)[0])
+    assert np.max(np.abs(h3_time - h3_lfilter)) < 1e-12, "Contoh 0.3 time-domain mismatch"
+
+    # Contoh 0.4: ZIR & ZSR one-sided z-transform
+    # y(n) - 0.7 y(n-1) + 0.12 y(n-2) = x(n) + 0.5 x(n-1), y(-1)=2, y(-2)=-1, x(n)=(0.5)^n u(n)
+    Y_zi = (sp.Rational(38, 25) - sp.Rational(6, 25) * zm1) / ((1 - sp.Rational(2, 5) * zm1) * (1 - sp.Rational(3, 10) * zm1))
+    Y_zi_pfe = sp.Rational(92, 25) / (1 - sp.Rational(2, 5) * zm1) - sp.Rational(54, 25) / (1 - sp.Rational(3, 10) * zm1)
+    assert sp.simplify(Y_zi - Y_zi_pfe) == 0, "Contoh 0.4 Y_zi PFE mismatch"
+    Y_zs = (1 + sp.Rational(1, 2) * zm1) / ((1 - sp.Rational(1, 2) * zm1) * (1 - sp.Rational(2, 5) * zm1) * (1 - sp.Rational(3, 10) * zm1))
+    Y_zs_pfe = 25 / (1 - sp.Rational(1, 2) * zm1) - 36 / (1 - sp.Rational(2, 5) * zm1) + 12 / (1 - sp.Rational(3, 10) * zm1)
+    assert sp.simplify(Y_zs - Y_zs_pfe) == 0, "Contoh 0.4 Y_zs PFE mismatch"
+
+    y_rec = {-2: -1.0, -1: 2.0}
+    for k in range(10):
+        xk = 0.5**k
+        xkm1 = 0.5 ** (k - 1) if k >= 1 else 0.0
+        y_rec[k] = 0.7 * y_rec[k - 1] - 0.12 * y_rec[k - 2] + xk + 0.5 * xkm1
+        y_zi_k = 3.68 * (0.4**k) - 2.16 * (0.3**k)
+        y_zs_k = 25.0 * (0.5**k) - 36.0 * (0.4**k) + 12.0 * (0.3**k)
+        assert_close(y_rec[k], y_zi_k + y_zs_k, 1e-12, f"Contoh 0.4 y({k})")
+
+    # Contoh 0.5: DTFT ideal LPF X(w) = A on [-pi/3, pi/3], Parseval check
+    # E_freq = (1/(2*pi)) * (2*pi/3) * A^2 = A^2 / 3
+    n_large = np.arange(-4000, 4001)
+    x_sinc = np.array([1.0 / 3.0 if k == 0 else math.sin(math.pi * k / 3.0) / (math.pi * k) for k in n_large])
+    assert_close(float(np.sum(x_sinc**2)), 1.0 / 3.0, 1e-4, "Contoh 0.5 Parseval truncated series")
+    e_quad, _ = integrate.quad(lambda w: 1.0 / (2 * math.pi), -math.pi / 3, math.pi / 3)
+    assert_close(e_quad, 1.0 / 3.0, 1e-12, "Contoh 0.5 Parseval integral")
+    print("PASS verify_modul_00()")
+
+
+# ==============================================================================
+# MODUL 02: DFT, Konvolusi Sirkular & Linear, Overlap-Add/Save (Bab 7)
+# ==============================================================================
+def verify_modul_02():
+    # Orthogonal matrix W_4 * W_4^H = 4 I
+    k, n = np.meshgrid(np.arange(4), np.arange(4), indexing="ij")
+    W4 = np.exp(-1j * 2 * math.pi * k * n / 4.0)
+    assert np.allclose(W4 @ W4.conj().T, 4 * np.eye(4), atol=1e-12), "W4 orthogonality"
+
+    # Contoh 2.1: Time-domain aliasing of length L=6 signal x={1,2,3,4,5,6} at N=4 vs N=6,8
+    x_a = np.array([1, 2, 3, 4, 5, 6], dtype=float)
+    X_w4 = np.array([np.sum(x_a * np.exp(-1j * 2 * math.pi * kk * np.arange(6) / 4.0)) for kk in range(4)])
+    xp_4 = np.fft.ifft(X_w4).real
+    assert np.allclose(xp_4, [6.0, 8.0, 3.0, 4.0], atol=1e-12), "Contoh 2.1 aliasing N=4"
+
+    # Contoh 2.4: Circular vs linear convolution x1={1,2,3,1}, x2={2,1,-1}
+    x1 = np.array([1, 2, 3, 1], float)
+    x2_pad = np.array([2, 1, -1, 0], float)
+    y_c4 = np.fft.ifft(np.fft.fft(x1) * np.fft.fft(x2_pad)).real
+    assert np.allclose(y_c4, [0, 4, 7, 3], atol=1e-12), "Contoh 2.4 circular 4-pt"
+    y_l6 = np.fft.ifft(np.fft.fft(x1, n=6) * np.fft.fft([2, 1, -1], n=6)).real
+    assert np.allclose(y_l6, np.convolve(x1, [2, 1, -1]), atol=1e-12), "Contoh 2.4 linear 6-pt"
+
+    # Contoh 2.5: Overlap-Add & Overlap-Save verification
+    # x = [1, 2, -1, 3, 0, 2, 1, -2, 1] (len 9), h = [1, 2, 1] (M=3)
+    x_long = np.array([1, 2, -1, 3, 0, 2, 1, -2, 1], float)
+    h_f = np.array([1, 2, 1], float)
+    y_exact = np.convolve(x_long, h_f)
+    # OLA with L=3, N = L+M-1 = 5
+    H5 = np.fft.fft(h_f, n=5)
+    y_ola = np.zeros(len(x_long) + len(h_f) - 1)
+    for blk_idx in range(3):
+        xb = x_long[3 * blk_idx : 3 * (blk_idx + 1)]
+        yb = np.fft.ifft(np.fft.fft(xb, n=5) * H5).real
+        y_ola[3 * blk_idx : 3 * blk_idx + 5] += yb
+    assert np.allclose(y_ola, y_exact, atol=1e-12), "Contoh 2.5 OLA mismatch"
+
+    # OLS with N=5, M=3 -> L=3 valid samples per block (discard first M-1=2)
+    x_pad = np.concatenate([np.zeros(2), x_long, np.zeros(4)])
+    y_ols = []
+    for start in range(0, len(x_long) + 2, 3):
+        blk = x_pad[start : start + 5]
+        if len(blk) < 5:
+            break
+        yb = np.fft.ifft(np.fft.fft(blk, n=5) * H5).real
+        y_ols.extend(yb[2:])
+    assert np.allclose(y_ols[: len(y_exact)], y_exact, atol=1e-12), "Contoh 2.5 OLS mismatch"
+    print("PASS verify_modul_02()")
+
+
+# ==============================================================================
+# MODUL 03: Fast Fourier Transform (FFT Radix-2 DIT & DIF) (Bab 8)
+# ==============================================================================
+def dit_fft_8_stages(x):
+    # Bit-reversed order for N=8: [0, 4, 2, 6, 1, 5, 3, 7]
+    br = [0, 4, 2, 6, 1, 5, 3, 7]
+    s0 = np.array([complex(x[i]) for i in br])
+    # Stage 1: pairs (0,1), (2,3), (4,5), (6,7) with W_8^0 = 1
+    s1 = s0.copy()
+    for p in range(0, 8, 2):
+        a, b = s0[p], s0[p + 1]
+        s1[p], s1[p + 1] = a + b, a - b
+    # Stage 2: pairs distance 2, twiddles W_8^0=1, W_8^2=-j
+    s2 = s1.copy()
+    tw2 = [1.0, -1j]
+    for grp in (0, 4):
+        for m in range(2):
+            a, b = s1[grp + m], tw2[m] * s1[grp + m + 2]
+            s2[grp + m], s2[grp + m + 2] = a + b, a - b
+    # Stage 3: distance 4, twiddles W_8^0..3
+    s3 = s2.copy()
+    for m in range(4):
+        w = cmath.exp(-1j * 2 * math.pi * m / 8.0)
+        a, b = s2[m], w * s2[m + 4]
+        s3[m], s3[m + 4] = a + b, a - b
+    return s0, s1, s2, s3
+
+
+def dif_fft_8_stages(x):
+    s0 = np.array([complex(v) for v in x])
+    # Stage 1: distance 4, twiddles W_8^0..3 after subtraction
+    s1 = s0.copy()
+    for m in range(4):
+        w = cmath.exp(-1j * 2 * math.pi * m / 8.0)
+        a, b = s0[m], s0[m + 4]
+        s1[m], s1[m + 4] = a + b, (a - b) * w
+    # Stage 2: distance 2, twiddles W_8^0=1, W_8^2=-j
+    s2 = s1.copy()
+    tw2 = [1.0, -1j]
+    for grp in (0, 4):
+        for m in range(2):
+            a, b = s1[grp + m], s1[grp + m + 2]
+            s2[grp + m], s2[grp + m + 2] = a + b, (a - b) * tw2[m]
+    # Stage 3: distance 1, twiddle 1 -> output in bit-reversed order
+    s3 = s2.copy()
+    for p in range(0, 8, 2):
+        a, b = s2[p], s2[p + 1]
+        s3[p], s3[p + 1] = a + b, a - b
+    br = [0, 4, 2, 6, 1, 5, 3, 7]
+    X_norm = np.zeros(8, dtype=complex)
+    for idx, k_val in enumerate(br):
+        X_norm[k_val] = s3[idx]
+    return s1, s2, s3, X_norm
+
+
+def verify_modul_03():
+    # Contoh 3.2: 8-pt DIT FFT for x = [1, 2, 3, 4, 4, 3, 2, 1]
+    x_dit = [1, 2, 3, 4, 4, 3, 2, 1]
+    s0, s1, s2, X_dit = dit_fft_8_stages(x_dit)
+    assert np.allclose(X_dit, np.fft.fft(x_dit), atol=1e-12), "Contoh 3.2 DIT mismatch"
+    assert np.allclose(s1, [5, -3, 5, 1, 5, -1, 5, 3], atol=1e-12), "Contoh 3.2 Stage 1"
+
+    # Contoh 3.3: 8-pt DIF FFT for x = [1, 1, 1, 1, 0, 0, 0, 0]
+    x_dif = [1, 1, 1, 1, 0, 0, 0, 0]
+    d1, d2, d3, X_dif = dif_fft_8_stages(x_dif)
+    assert np.allclose(X_dif, np.fft.fft(x_dif), atol=1e-12), "Contoh 3.3 DIF mismatch"
+
+    # Contoh 3.4: IFFT using forward FFT (both conjugate & swap methods)
+    _, _, _, fwd_conj = dit_fft_8_stages(np.conj(X_dif))
+    x_rec1 = np.conj(fwd_conj) / 8.0
+    assert np.allclose(x_rec1, x_dif, atol=1e-12), "Contoh 3.4 IFFT conjugate mismatch"
+    X_swapped = np.imag(X_dif) + 1j * np.real(X_dif)
+    _, _, _, fwd_swap = dit_fft_8_stages(X_swapped)
+    x_rec2 = (np.imag(fwd_swap) + 1j * np.real(fwd_swap)) / 8.0
+    assert np.allclose(x_rec2, x_dif, atol=1e-12), "Contoh 3.4 IFFT swap mismatch"
+    print("PASS verify_modul_03()")
+
+
+# ==============================================================================
+# MODUL 04: Struktur & Implementasi Filter Digital (Bab 9)
+# ==============================================================================
+def verify_modul_04():
+    z = sp.Symbol("z")
+    zm1 = sp.Symbol("zm1")
+
+    # Contoh 4.1: Folded Linear-Phase FIR 5-tap h = [0.1, -0.25, 0.6, -0.25, 0.1]
+    h41 = np.array([0.1, -0.25, 0.6, -0.25, 0.1])
+    w_grid = np.linspace(0, math.pi, 200)
+    H_direct = np.array([sum(h41[n] * np.exp(-1j * w * n) for n in range(5)) for w in w_grid])
+    H_amp = 0.6 + 2 * (-0.25) * np.cos(w_grid) + 2 * 0.1 * np.cos(2 * w_grid)
+    H_folded = np.exp(-2j * w_grid) * H_amp
+    assert np.max(np.abs(H_direct - H_folded)) < 1e-12, "Contoh 4.1 folded FIR mismatch"
+
+    # Contoh 4.2: Frequency-Sampling 7-tap LPF (M=7, alpha=0)
+    # H(0)=1, H(1)=H(6)=1, H(2)=H(5)=0.4, H(3)=H(4)=0
+    Hk42 = np.array([1.0, 1.0, 0.4, 0.0, 0.0, 0.4, 1.0])
+    h42_idft = np.fft.ifft(Hk42).real
+    # Explicit real-coefficient formula:
+    # h(n) = (1/7)*(1 + 2*cos(2pi n/7) + 0.8*cos(4pi n/7))
+    h42_cos = np.array([
+        (1.0 + 2.0 * math.cos(2 * math.pi * n / 7.0) + 0.8 * math.cos(4 * math.pi * n / 7.0)) / 7.0
+        for n in range(7)
+    ])
+    assert np.allclose(h42_idft, h42_cos, atol=1e-12), "Contoh 4.2 freq-sampling h(n) mismatch"
+    # Verify H(z) from comb + 2nd-order real sections matches H42(z) = sum h(n) z^-n
+    H42_poly = sum(sp.Float(h42_idft[n]) * zm1**n for n in range(7))
+    c1 = math.cos(2 * math.pi / 7.0)
+    c2 = math.cos(4 * math.pi / 7.0)
+    H42_fs = ((1 - zm1**7) / 7) * (
+        sp.Integer(1) / (1 - zm1)
+        + (2 * (1 - c1 * zm1)) / (1 - 2 * c1 * zm1 + zm1**2)
+        + (sp.Float(0.8) * (1 - c2 * zm1)) / (1 - 2 * c2 * zm1 + zm1**2)
+    )
+    for w_test in [0.15, 0.7, 1.4, 2.5]:
+        v1 = complex(H42_poly.subs(zm1, np.exp(-1j * w_test)))
+        v2 = complex(H42_fs.subs(zm1, np.exp(-1j * w_test)))
+        assert_close(v1, v2, 1e-10, f"Contoh 4.2 comb+resonator at w={w_test}")
+
+    # Contoh 4.3: FIR Lattice step-up & step-down for order 2:
+    # alpha_2(1) = 1.3, alpha_2(2) = 0.3 -> K2 = 0.3, K1 = 1.3 / 1.3 = 1.0 (or use K1 = 0.5, K2 = 0.3)
+    # Use alpha_2(1) = 0.65, alpha_2(2) = 0.3 -> K2 = 0.3, K1 = 0.65 / 1.3 = 0.5
+    K1, K2 = Fraction(1, 2), Fraction(3, 10)
+    a21 = K1 * (1 + K2)
+    a22 = K2
+    assert a21 == Fraction(13, 20) and a22 == Fraction(3, 10)
+    assert a21 / (1 + a22) == K1
+
+    # Contoh 4.4: Order-3 IIR realization in DF-I, DF-II, TDF-II, Cascade, Parallel
+    # H(z) = (1 + 2.25 z^-1 + 0.5 z^-2) / ((1 - 0.5 z^-1)(1 - 0.5 z^-1 + 0.25 z^-2))
+    # Let's check nice clean PFE numbers! Suppose H(z) = (5 - 2.6 z^-1 + 0.5 z^-2) / ((1 - 0.5 z^-1)(1 - 0.4 z^-1 + 0.2 z^-2))
+    # Wait: test an even cleaner one:
+    # H(z) = A / (1 - 0.5 z^-1) + (B + C z^-1)/(1 - 0.6 z^-1 + 0.25 z^-2)
+    # Pick A=2, B=1, C=-0.5 -> num = 2(1 - 0.6 z^-1 + 0.25 z^-2) + (1 - 0.5 z^-1)(1 - 0.5 z^-1)
+    #   = (2 - 1.2 z^-1 + 0.5 z^-2) + (1 - z^-1 + 0.25 z^-2) = 3 - 2.2 z^-1 + 0.75 z^-2
+    # Also check numerator roots for Cascade: 3(1 - (11/15) z^-1 + 0.25 z^-2) -> clean 2nd-order numerator too!
+    A44, B44, C44 = sp.Integer(2), sp.Integer(1), sp.Rational(-1, 2)
+    H44_par = A44 / (1 - sp.Rational(1, 2) * zm1) + (B44 + C44 * zm1) / (
+        1 - sp.Rational(3, 5) * zm1 + sp.Rational(1, 4) * zm1**2
+    )
+    H44_num = 3 - sp.Rational(11, 5) * zm1 + sp.Rational(3, 4) * zm1**2
+    H44_den_cas = (1 - sp.Rational(1, 2) * zm1) * (1 - sp.Rational(3, 5) * zm1 + sp.Rational(1, 4) * zm1**2)
+    H44_den_df = 1 - sp.Rational(11, 10) * zm1 + sp.Rational(11, 20) * zm1**2 - sp.Rational(1, 8) * zm1**3
+    assert sp.simplify(sp.expand(H44_den_cas) - H44_den_df) == 0, "Contoh 4.4 den expand"
+    assert sp.simplify(sp.together(H44_par) - H44_num / H44_den_df) == 0, "Contoh 4.4 PFE check"
+
+    # Latihan 4.2: Parallel form for H(z) = (1 + 2 z^-1) / ((1 - 0.5 z^-1)(1 + 0.25 z^-1))
+    H_l42 = (1 + 2 * zm1) / ((1 - sp.Rational(1, 2) * zm1) * (1 + sp.Rational(1, 4) * zm1))
+    H_l42_par = sp.Rational(10, 3) / (1 - sp.Rational(1, 2) * zm1) - sp.Rational(7, 3) / (1 + sp.Rational(1, 4) * zm1)
+    assert sp.simplify(H_l42 - H_l42_par) == 0, "Latihan 4.2 parallel PFE"
+
+    # Latihan 4.3: Lattice step-down for H(z) = 1 + 0.9 z^-1 + 0.5 z^-2 -> K2 = 0.5, K1 = 0.9/1.5 = 0.6
+    assert_close(0.9 / 1.5, 0.6, 1e-12, "Latihan 4.3 K1")
+    print("PASS verify_modul_04()")
+
+
+# ==============================================================================
+# MODUL 05: Desain Filter Digital FIR, IIR, & Transformasi Frekuensi (Bab 10)
+# ==============================================================================
+def verify_modul_05():
+    zm1 = sp.Symbol("zm1")
+    s = sp.Symbol("s")
+
+    # Contoh 5.1: Linear-phase FIR LPF Hamming M=7, wc = pi/3
+    M51 = 7
+    alpha51 = (M51 - 1) / 2.0  # 3
+    wc51 = math.pi / 3.0
+    hd51 = np.array([
+        wc51 / math.pi if n == 3 else math.sin(wc51 * (n - alpha51)) / (math.pi * (n - alpha51))
+        for n in range(M51)
+    ])
+    w_ham51 = np.array([0.54 - 0.46 * math.cos(2 * math.pi * n / (M51 - 1)) for n in range(M51)])
+    h51 = hd51 * w_ham51
+    assert np.allclose(w_ham51, [0.08, 0.31, 0.77, 1.0, 0.77, 0.31, 0.08], atol=1e-12), "Contoh 5.1 Hamming M=7"
+    assert np.allclose(h51, h51[::-1], atol=1e-12), "Contoh 5.1 symmetry"
+    # Check DC gain ~ 1: sum(h51)
+    dc51 = float(np.sum(h51))
+    assert_close(dc51, 0.843312561598, 1e-6, "Contoh 5.1 DC")
+
+    # Window spectra for Gambar 5.3 (M=25) sanity check
+    for name, fn in [
+        ("rect", lambda n, M: 1.0),
+        ("bart", lambda n, M: 1.0 - 2.0 * abs(n - (M - 1) / 2.0) / (M - 1)),
+        ("hann", lambda n, M: 0.5 * (1.0 - math.cos(2 * math.pi * n / (M - 1)))),
+        ("hamm", lambda n, M: 0.54 - 0.46 * math.cos(2 * math.pi * n / (M - 1))),
+        ("blac", lambda n, M: 0.42 - 0.5 * math.cos(2 * math.pi * n / (M - 1)) + 0.08 * math.cos(4 * math.pi * n / (M - 1))),
+    ]:
+        w25 = np.array([fn(n, 25) for n in range(25)])
+        assert abs(np.sum(w25)) > 0
+
+    # Contoh 5.3: Impulse Invariance for Ha(s) = (s + 1) / ((s + 1)^2 + 4) = 1/((s+1)-2j) * 0.5 + 1/((s+1)+2j) * 0.5
+    # Wait: PFE of (s+1)/((s+1)^2 + 4): residue at -1+2j is 0.5, residue at -1-2j is 0.5
+    # With T = 0.2 s: H(z) = T * Re-combined = T * (1 - e^{-T} cos(2T) z^-1) / (1 - 2 e^{-T} cos(2T) z^-1 + e^{-2T} z^-2)
+    T53 = 0.2
+    eT = math.exp(-T53)
+    c2T = math.cos(2 * T53)
+    H53_a = (T53 * 0.5) / (1 - eT * cmath.exp(2j * T53) * zm1) + (T53 * 0.5) / (1 - eT * cmath.exp(-2j * T53) * zm1)
+    H53_real = T53 * (1 - eT * c2T * zm1) / (1 - 2 * eT * c2T * zm1 + (eT**2) * zm1**2)
+    for w_t in [0.1, 0.8, 1.5]:
+        assert_close(
+            complex(H53_a.subs(zm1, np.exp(-1j * w_t))),
+            complex(H53_real.subs(zm1, np.exp(-1j * w_t))),
+            1e-12,
+            f"Contoh 5.3 impulse invariance at w={w_t}",
+        )
+
+    # Contoh 5.4: Bilinear Transformation Butterworth Order-2 wc = pi/2
+    Ha_b2 = 1 / (s**2 + sp.sqrt(2) * s + 1)
+    H_lp_b2 = sp.simplify(Ha_b2.subs(s, (1 - zm1) / (1 + zm1)))
+    H_lp_expected = (1 + zm1) ** 2 / ((2 + sp.sqrt(2)) + (2 - sp.sqrt(2)) * zm1**2)
+    assert sp.simplify(H_lp_b2 - H_lp_expected) == 0, "Contoh 5.4 bilinear B2"
+    b_54 = np.array([1.0, 2.0, 1.0]) / (2.0 + math.sqrt(2.0))
+    a_54 = np.array([1.0, 0.0, (2.0 - math.sqrt(2.0)) / (2.0 + math.sqrt(2.0))])
+    assert_close(b_54[0], 0.2928932188, 1e-8)
+    assert_close(a_54[2], 0.1715728753, 1e-8)
+    # Check |H(pi/2)|^2 == 0.5
+    _, h_54_pi2 = sig.freqz(b_54, a_54, worN=[0.0, math.pi / 2.0, math.pi])
+    assert_close(abs(h_54_pi2[0]), 1.0, 1e-12)
+    assert_close(abs(h_54_pi2[1]) ** 2, 0.5, 1e-12)
+    assert_close(abs(h_54_pi2[2]), 0.0, 1e-12)
+
+    # Contoh 5.5: Order estimation Butterworth digital specs wp = 0.2*pi, ws = 0.4*pi, Rp = 1 dB, As = 15 dB
+    Op55 = math.tan(0.1 * math.pi)
+    Os55 = math.tan(0.2 * math.pi)
+    N55_exact = math.log10((10 ** (15 / 10) - 1) / (10 ** (1 / 10) - 1)) / (2 * math.log10(Os55 / Op55))
+    assert math.ceil(N55_exact) == 3, f"Contoh 5.5 order mismatch: {N55_exact}"
+
+    # Contoh 5.6: Digital frequency transformation
+    # (a) LPF (theta_p = pi/2) -> HPF (wp = pi/2) => alpha = 0, z^-1 -> -z^-1
+    alpha_hp = -math.cos((math.pi / 2 + math.pi / 2) / 2) / math.cos(0)
+    assert_close(alpha_hp, 0.0, 1e-12)
+    H_hp_56 = H_lp_expected.subs(zm1, -zm1)
+    h_hp_pi2 = complex(H_hp_56.subs(zm1, np.exp(-1j * math.pi / 2)))
+    assert_close(abs(h_hp_pi2) ** 2, 0.5, 1e-12, "Contoh 5.6 HPF -3dB")
+
+    # (b) Order-1 LPF (theta_p = pi/2): H_LP(z) = 0.5*(1 + z^-1) (since Omega_c = tan(pi/4) = 1 -> 1/(s+1) -> 0.5(1+z^-1))
+    # Transform to BPF [w1, w2] = [pi/4, 3pi/4]:
+    w1, w2 = math.pi / 4.0, 3 * math.pi / 4.0
+    alpha_bp = math.cos((w2 + w1) / 2) / math.cos((w2 - w1) / 2)  # cos(pi/2)/cos(pi/4) = 0
+    k_bp = (1.0 / math.tan((w2 - w1) / 2)) * math.tan((math.pi / 2) / 2)  # cot(pi/4)*tan(pi/4) = 1
+    assert_close(alpha_bp, 0.0, 1e-12)
+    assert_close(k_bp, 1.0, 1e-12)
+    # Then z^-1 -> -z^-2 => H_BP(z) = 0.5 * (1 - z^-2), magnitude at pi/2 is 1, at pi/4 & 3pi/4 is 1/sqrt(2)!
+    H_bp = sp.Rational(1, 2) * (1 - zm1**2)
+    assert_close(abs(complex(H_bp.subs(zm1, np.exp(-1j * w1)))) ** 2, 0.5, 1e-12, "Contoh 5.6 BPF w1")
+    assert_close(abs(complex(H_bp.subs(zm1, np.exp(-1j * math.pi / 2)))), 1.0, 1e-12, "Contoh 5.6 BPF center")
+    assert_close(abs(complex(H_bp.subs(zm1, np.exp(-1j * w2)))) ** 2, 0.5, 1e-12, "Contoh 5.6 BPF w2")
+
+    # Latihan 5.3: LPF Butterworth order-1 wc=pi/3 (T=2) -> HPF wp=2pi/3
+    Oc_l53 = 1.0 / math.sqrt(3.0)
+    b_l53 = Oc_l53 / (1.0 + Oc_l53)
+    a1_l53 = (Oc_l53 - 1.0) / (1.0 + Oc_l53)
+    assert_close(b_l53, 0.3660254, 1e-6)
+    assert_close(a1_l53, -0.2679492, 1e-6)
+    print("PASS verify_modul_05()")
+
+
 if __name__ == "__main__":
+    verify_modul_00()
     verify_modul_01()
+    verify_modul_02()
+    verify_modul_03()
+    verify_modul_04()
+    verify_modul_05()
     verify_bank_soal_01()
     print("\nALL IMPLEMENTED MATH ASSERTIONS PASSED.")
