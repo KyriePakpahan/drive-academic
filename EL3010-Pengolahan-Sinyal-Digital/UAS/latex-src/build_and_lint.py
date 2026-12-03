@@ -85,6 +85,7 @@ FORBIDDEN_PROSE_REGEX = [
     (r",\s+namun\b", "Konjungsi antarkalimat 'namun' jangan ditaruh setelah koma di tengah kalimat; gunakan ', tetapi' atau awali kalimat baru 'Namun,'."),
     (r"\\includegraphics\b", "Gambar raster (\\includegraphics) dilarang; seluruh figur wajib vektor TikZ/PGFPlots."),
     (r"(?:^|[\s(])\*(?![\s\*\{])[A-Za-z][^*$\n]{1,35}\*(?=[\s.,;:)])", "Sintaks miring Markdown (*kata*) tertinggal di LaTeX; gunakan \\textit{...}."),
+    (r"\*\*[^*\n]{1,120}\*\*", "Sintaks tebal Markdown (**kata**) tertinggal di LaTeX; gunakan \\textbf{...}."),
 ]
 
 INDEPENDENCE_REGEX = [
@@ -123,6 +124,7 @@ def lint_tex_file(key: str, tex_path: Path) -> list[str]:
         cleaned = re.sub(r"![0-9]+!", "", cleaned)
         cleaned = re.sub(r"[A-Za-z]+![0-9]+", "", cleaned)
         cleaned = re.sub(r"\$[^$]*\$", "", cleaned)
+        cleaned = re.sub(r"(?<![A-Za-z])[0-9nsmkN]!(?=[\s\\,\.\*\)\}]|$)", "", cleaned)
         if "!" in cleaned:
             issues.append(f"{tex_path.name}:{idx}: Tanda seru naratif '!' dilarang -> {line.strip()[:110]}")
     return issues

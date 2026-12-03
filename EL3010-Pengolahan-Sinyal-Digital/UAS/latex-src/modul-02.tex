@@ -1,0 +1,316 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3010-proakis}
+\usepackage{el3010-dsp}
+\dspsetchapterseq{2}
+
+\begin{document}
+
+\makedspheader{MOD-02}{Minggu 11 $\cdot$ Bab 7}{DFT, Sifat-Sifat, Pentapisan Linear, dan Analisis Frekuensi}{Referensi Utama: Proakis \& Manolakis Ed.\ 4 (\texttt{[PrMa07]}) Bab 7 (7.1--7.4, Sasaran 7.1--7.9) dan Diktat EL3010 ITB}
+
+\section{Pencuplikan Domain Frekuensi dan \textit{Discrete Fourier Transform}}
+
+Transformasi Fourier waktu diskrit (\textit{Discrete-Time Fourier Transform}, DTFT) $X(\omega)$ merupakan fungsi kontinu dari peubah $\omega \in [-\pi, \pi)$ sehingga tidak dapat disimpan atau dievaluasi langsung pada seluruh titiknya oleh prosesor digital. Agar analisis spektral maupun penyaringan sinyal dapat dijalankan secara numerik, spektrum frekuensi dicuplik pada sejumlah berhingga $N$ titik berjarak seragam $\omega_k = \frac{2\pi k}{N}$ untuk $k = 0, 1, \dots, N - 1$.
+
+\subsection{Replikasi Periodik Domain Waktu dan Syarat Bebas \textit{Aliasing}}
+
+Misalkan suatu sinyal aperiodik $x(n)$ memiliki energi berhingga dan DTFT $X(\omega) = \sum_{n=-\infty}^{\infty} x(n)e^{-j\omega n}$. Apabila spektrum $X(\omega)$ dicuplik pada $\omega_k = \frac{2\pi k}{N}$, diperoleh deret bilangan kompleks:
+\begin{equation}
+  X\!\left(\frac{2\pi k}{N}\right) = \sum_{n=-\infty}^{\infty} x(n)e^{-j\frac{2\pi}{N}kn}, \qquad k = 0, 1, \dots, N - 1. \label{eq:freq_samp}
+\end{equation}
+Untuk melihat dampak pencuplikan tersebut di kawasan waktu, pecah indeks penjumlahan $n = lN + m$ dengan $l \in \mathbb{Z}$ dan $0 \le m \le N - 1$:
+\begin{align}
+  X\!\left(\frac{2\pi k}{N}\right) &= \sum_{l=-\infty}^{\infty} \sum_{m=0}^{N-1} x(lN + m)e^{-j\frac{2\pi}{N}k(lN + m)} \nonumber\\
+  &= \sum_{m=0}^{N-1} \left[\sum_{l=-\infty}^{\infty} x(m + lN)\right] e^{-j\frac{2\pi}{N}km} = \sum_{m=0}^{N-1} x_p(m)e^{-j\frac{2\pi}{N}km}, \label{eq:poisson_time}
+\end{align}
+karena $e^{-j2\pi kl} = 1$. Deret $x_p(n) = \sum_{l=-\infty}^{\infty} x(n - lN)$ merupakan \textbf{replikasi periodik} dari $x(n)$ dengan periode $N$. Apabila $x(n)$ berdurasi terbatas sepanjang $L$ sampel ($x(n) = 0$ untuk $n < 0$ dan $n \ge L$), dua hal berikut terjadi:
+\begin{enumerate}
+  \item Jika $N \ge L$, setiap salinan tergeser $x(n - lN)$ terpisah rapi tanpa saling menimpa sehingga $x_p(n) = x(n)$ pada $0 \le n \le N - 1$ dan sinyal asli dapat dipulihkan tepat.
+  \item Jika $N < L$, salinan berdekatan saling tumpang tindih dan menjumlah pada rentang indeks awal ($0 \le n \le L - 1 - N$). Fenomena ini disebut \textbf{\textit{time-domain aliasing}} dan merusak pemulihan sinyal.
+\end{enumerate}
+
+\begin{proakisexample}{2.1}{Dampak \textit{Time-Domain Aliasing} saat $N < L$ vs $N \ge L$}
+Sinyal berdurasi $L = 6$ sampel diberikan sebagai $x(n) = \{1, 2, 3, 4, 5, 6\}$ untuk $0 \le n \le 5$. Tentukan deret pemulihan $x_p(n)$ apabila spektrum $X(\omega)$ dicuplik pada $N = 4$ titik dan dibandingkan dengan $N = 8$ titik.
+\proakissolution
+Untuk $N = 4 < L = 6$, salinan $x(n)$ ($l=0$) dan $x(n+4)$ ($l=-1$) saling tumpang tindih pada indeks $n = 0$ dan $n = 1$:
+\begin{align*}
+  x_p(0) &= x(0) + x(4) = 1 + 5 = 6, & x_p(1) &= x(1) + x(5) = 2 + 6 = 8, \\
+  x_p(2) &= x(2) = 3, & x_p(3) &= x(3) = 4.
+\end{align*}
+Jadi $x_p(n) = \{6, 8, 3, 4\}$ mengalami \textit{time-domain aliasing}. Sebaliknya, untuk $N = 8 \ge 6$, dua nol ditambahkan di akhir menjadi $x_p(n) = \{1, 2, 3, 4, 5, 6, 0, 0\}$ sehingga tidak ada sampel yang bertumpuk dan pemulihan $x(n)$ bersifat eksak.
+\end{proakisexample}
+
+\begin{dspfig}
+  \subcaptionbox{Pencuplikan kurang ($N = 4 < L = 6$): terjadi \textit{aliasing}.\label{fig:td_alias}}[0.48\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp stem, width=0.92\linewidth, height=3.8cm, xmin=-0.5, xmax=7.5, ymin=0, ymax=9.5, xtick={0,1,2,3,4,5,6,7}, xlabel={$n$}, ylabel={$x_p(n)$}]
+    \addplot[stem acc] coordinates {(0,6)(1,8)(2,3)(3,4)(4,6)(5,8)(6,3)(7,4)};
+  \end{axis}\end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Pencuplikan cukup ($N = 8 \ge L = 6$): bebas \textit{aliasing}.\label{fig:td_noalias}}[0.48\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp stem, width=0.92\linewidth, height=3.8cm, xmin=-0.5, xmax=7.5, ymin=0, ymax=9.5, xtick={0,1,2,3,4,5,6,7}, xlabel={$n$}, ylabel={$x_p(n)$}]
+    \addplot[stem main] coordinates {(0,1)(1,2)(2,3)(3,4)(4,5)(5,6)(6,0)(7,0)};
+  \end{axis}\end{tikzpicture}
+  }
+  \caption{Ilustrasi Contoh~2.1: replikasi periodik di kawasan waktu akibat pencuplikan spektrum pada $N=4$ dan $N=8$.}\label{fig:aliasing_n4_n8}
+\end{dspfig}
+
+\subsection{Definisi DFT, IDFT, dan Representasi Matriks $\mathbf{W}_N$}
+
+Dengan mendefinisikan faktor fasa kompleks (\textit{twiddle factor}) $W_N \equiv e^{-j\frac{2\pi}{N}}$, pasangan analisis dan sintesis \textbf{\textit{Discrete Fourier Transform} (DFT)} $N$-titik adalah:
+\begin{equation}
+  X(k) = \sum_{n=0}^{N-1} x(n) W_N^{kn}, \qquad x(n) = \frac{1}{N}\sum_{k=0}^{N-1} X(k) W_N^{-kn}, \qquad 0 \le k, n \le N - 1. \label{eq:dft_pair}
+\end{equation}
+Jika $x(n)$ dan $X(k)$ disusun sebagai vektor kolom $\mathbf{x}_N$ dan $\mathbf{X}_N$, Persamaan~\eqref{eq:dft_pair} berbentuk perkalian matriks $\mathbf{X}_N = \mathbf{W}_N \mathbf{x}_N$ dengan entri $[\mathbf{W}_N]_{k,n} = W_N^{kn}$. Karena baris dan kolom matriks $\mathbf{W}_N$ saling ortogonal ($\mathbf{W}_N \mathbf{W}_N^H = N\mathbf{I}_N$), matriks inversinya cukup dibentuk melalui konjugat kompleks:
+\begin{equation}
+  \mathbf{W}_N^{-1} = \frac{1}{N}\mathbf{W}_N^* \implies \mathbf{x}_N = \frac{1}{N}\mathbf{W}_N^* \mathbf{X}_N. \label{eq:wn_inv}
+\end{equation}
+
+\begin{proakisexample}{2.2}{Perhitungan Matriks DFT 4-Titik dan Verifikasi Cepat}
+Hitung 4-point DFT dari $x(n) = \{1, 2, -1, 0\}$ menggunakan matriks $\mathbf{W}_4$ dan uji hasilnya.
+\proakissolution
+Dengan $W_4 = e^{-j\pi/2} = -j$, matriks $\mathbf{W}_4$ dan perkalian $\mathbf{X}_4 = \mathbf{W}_4\mathbf{x}_4$ adalah:
+\[
+  \mathbf{X}_4 =
+  \begin{bmatrix}
+    1 & 1 & 1 & 1 \\
+    1 & -j & -1 & j \\
+    1 & -1 & 1 & -1 \\
+    1 & j & -1 & -j
+  \end{bmatrix}
+  \begin{bmatrix} 1 \\ 2 \\ -1 \\ 0 \end{bmatrix}
+  =
+  \begin{bmatrix}
+    1 + 2 - 1 + 0 \\
+    1 - j2 + 1 + 0 \\
+    1 - 2 - 1 + 0 \\
+    1 + j2 + 1 + 0
+  \end{bmatrix}
+  =
+  \begin{bmatrix} 2 \\ 2 - j2 \\ -2 \\ 2 + j2 \end{bmatrix}.
+\]
+Uji tiga identitas cepat: $X(0) = \sum x(n) = 2$ (cocok); $X(2) = \sum (-1)^n x(n) = 1 - 2 - 1 = -2$ (cocok); dan Parseval $\sum |x(n)|^2 = 1 + 4 + 1 = 6$, sedangkan $\frac{1}{4}\sum |X(k)|^2 = \frac{1}{4}(4 + 8 + 4 + 8) = 6$ (cocok).
+\end{proakisexample}
+
+\section{Sifat-Sifat DFT dan Pergeseran Sirkular untuk Fasa Linear}
+
+Seluruh operasi indeks dalam DFT $N$-titik bersifat periodik modulo-$N$, ditulis $\modn[N]{m} \equiv m \pmod{N}$ pada rentang $\{0, 1, \dots, N-1\}$. Tabel~\ref{tab:dft_props} merangkum sifat DFT beserta simetri untuk sinyal bernilai riil.
+
+\begin{table}[!ht]
+\centering
+\caption{Sifat dasar dan simetri sinyal riil pada DFT $N$-titik.}\label{tab:dft_props}
+\small
+\begin{tabularx}{\textwidth}{@{}l l l@{}}
+\toprule
+\textbf{Sifat} & \textbf{Domain Waktu ($0 \le n \le N-1$)} & \textbf{Domain Frekuensi ($0 \le k \le N-1$)} \\
+\midrule
+Periodisitas & $x(n + N) = x(n)$ & $X(k + N) = X(k)$ \\
+Linearitas & $a_1 x_1(n) + a_2 x_2(n)$ & $a_1 X_1(k) + a_2 X_2(k)$ \\
+Pembalikan waktu sirkular & $x(\modn[N]{-n}) = x(N - n)$ & $X(\modn[N]{-k}) = X(N - k)$ \\
+Pergeseran waktu sirkular & $x(\modn[N]{n - l})$ & $X(k)W_N^{kl} = X(k)e^{-j\frac{2\pi}{N}kl}$ \\
+Pergeseran frekuensi sirkular & $x(n)e^{j\frac{2\pi}{N}ln}$ & $X(\modn[N]{k - l})$ \\
+Konvolusi sirkular & $x_1(n) \circn[N] x_2(n)$ & $X_1(k)X_2(k)$ \\
+Parseval DFT & $\sum_{n=0}^{N-1} |x(n)|^2$ & $\frac{1}{N}\sum_{k=0}^{N-1} |X(k)|^2$ \\
+Simetri sinyal riil ($x(n) \in \mathbb{R}$) & $X(k) = X^*(N - k)$ & $|X(k)| = |X(N - k)|,\; \angle X(k) = -\angle X(N - k)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Pergeseran waktu sirkular $x(\modn[N]{n - l})$ memutar elemen barisan pada lingkaran berindeks $N$ searah jarum jam sebanyak $l$ posisi (Gambar~\ref{fig:circ_shift_circle}). Sifat ini sangat krusial saat mendesain filter FIR fasa linear dari target magnituda \textit{zero-phase} $H_d(\omega)$: IDFT dari sampel riil genap $H_p(k)$ selalu menghasilkan barisan simetris terhadap $n = 0$ ($h_p(n) = h_p(N - n)$) yang puncaknya terbelah di tepi. Menggeser $h_p(n)$ secara sirkular sejauh $l = \lfloor N/2 \rfloor$ memindahkan puncak utama ke tengah jendela kausal $0 \le n \le M - 1$, sehingga koefisien hasil pemotongan memenuhi syarat simetri $h(n) = h(M - 1 - n)$ dan memiliki fasa linear sejati.
+
+\begin{proakisexample}{2.3}{Pergeseran Sirkular Membentuk Filter FIR Fasa Linear 7-Tap}
+Sampel 6-titik filter ideal diberikan oleh $H_p(k) = \{1, 1, 0, 0, 0, 1\}$. Tentukan $h_p(n)$ dan bentuklah filter FIR kausal 7-tap ($0 \le n \le 6$) berfasa linear melalui pergeseran sirkular.
+\proakissolution
+Hitung 6-point IDFT: $h_p(n) = \frac{1}{6}\bigl(1 + e^{j\pi n/3} + e^{j5\pi n/3}\bigr) = \frac{1}{6}\bigl(1 + 2\cos\frac{\pi n}{3}\bigr)$, yang menghasilkan $h_p(n) = \bigl\{\frac{1}{2},\; \frac{1}{3},\; 0,\; -\frac{1}{6},\; 0,\; \frac{1}{3}\bigr\}$. Pergeseran sirkular ke kanan sejauh $l = 3$ menempatkan puncak $h_p(0) = \frac{1}{2}$ di pusat $n = 3$, sementara untuk $M = 7$ indeks $n = 6$ mengambil $h_p(\modn[6]{6 - 3}) = h_p(3) = -\frac{1}{6}$:
+\[
+  h(n) = h_p(\modn[6]{n - 3}) = \left\{-\frac{1}{6},\; 0,\; \frac{1}{3},\; \frac{1}{2},\; \frac{1}{3},\; 0,\; -\frac{1}{6}\right\}, \qquad 0 \le n \le 6.
+\]
+Simetri $h(n) = h(6 - n)$ terpenuhi tepat dengan tunda kelompok konstan $\tau_g = 3$ sampel.
+\end{proakisexample}
+
+\begin{dspfig}
+  \subcaptionbox{Rotasi indeks sirkular $N = 6$ ($l = 3$).\label{fig:circ_shift_circle}}[0.42\linewidth]{%
+  \begin{tikzpicture}[scale=1.05]
+    \draw[DspRule, thick] (0,0) circle (1.1);
+    \foreach \idx/\ang/\val in {0/90/{\frac{1}{2}}, 1/30/{\frac{1}{3}}, 2/-30/{0}, 3/-90/{-\frac{1}{6}}, 4/-150/{0}, 5/150/{\frac{1}{3}}} {
+      \fill[DspTeal] (\ang:1.1) circle (2.2pt);
+      \node[font=\scriptsize, text=DspInk] at (\ang:1.45) {$n=\idx:\val$};
+    }
+    \draw[->, DspAccent, thick] (78:0.78) arc (78:-78:0.78) node[midway, left=2pt, font=\scriptsize, text=DspAccent] {geser $+3$};
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Sebelum vs sesudah geser sirkular (7-tap).\label{fig:circ_shift_stem}}[0.54\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp stem, width=0.95\linewidth, height=3.8cm, xmin=-0.5, xmax=6.5, ymin=-0.28, ymax=0.62, xtick={0,1,2,3,4,5,6}, xlabel={$n$}, ylabel={Amplitudo}, legend pos=north east]
+    \addplot[stem acc] coordinates {(0,0.5)(1,0.333)(2,0)(3,-0.167)(4,0)(5,0.333)};
+    \addlegendentry{$h_p(n)$}
+    \addplot[stem main] coordinates {(0,-0.167)(1,0)(2,0.333)(3,0.5)(4,0.333)(5,0)(6,-0.167)};
+    \addlegendentry{$h(n)$ simetris}
+  \end{axis}\end{tikzpicture}
+  }
+  \caption{Pergeseran sirkular Contoh~2.3 mengubah barisan nonkausal $h_p(n)$ menjadi respons impuls FIR kausal simetris.}\label{fig:circ_shift}
+\end{dspfig}
+
+\section{Konvolusi Sirkular, Konvolusi Linear, dan Pentapisan Blok}
+
+Perkalian langsung dua DFT $N$-titik $Y(k) = X_1(k)X_2(k)$ menghasilkan \textbf{konvolusi sirkular} $N$-titik di kawasan waktu, bukan konvolusi linear:
+\begin{equation}
+  y_c(n) = \sum_{m=0}^{N-1} x_1(m)x_2(\modn[N]{n - m}) = \sum_{l=-\infty}^{\infty} y_{\text{lin}}(n - lN), \qquad 0 \le n \le N - 1. \label{eq:circ_vs_lin}
+\end{equation}
+Karena konvolusi linear dua deret berpanjang $L$ dan $M$ menghasilkan deret sepanjang $L + M - 1$ sampel ($0 \le n \le L + M - 2$), Persamaan~\eqref{eq:circ_vs_lin} memperlihatkan bahwa jika $N < L + M - 1$, tepat $L + M - 1 - N$ sampel ekor dari $y_{\text{lin}}(n)$ melipat kembali (\textit{wrap-around}) menimpa sampel awal $y_c(0), \dots, y_c(L+M-2-N)$. Dengan demikian, agar konvolusi sirkular $N$-titik tepat sama dengan konvolusi linear, kedua sinyal wajib ditambah nol (\textit{zero-padding}) hingga panjang DFT memenuhi:
+\begin{equation}
+  N \ge L + M - 1. \label{eq:zero_pad_conv}
+\end{equation}
+
+\begin{proakisexample}{2.4}{Konvolusi Sirkular 4-Titik vs Konvolusi Linear 6-Titik}
+Diberikan $x_1(n) = \{1, 2, 3, 1\}$ ($L = 4$) dan $x_2(n) = \{2, 1, -1\}$ ($M = 3$). Bandingkan hasil konvolusi sirkular 4-titik dengan konvolusi linear menggunakan 6-point DFT.
+\proakissolution
+Konvolusi linear sejati berpanjang $4 + 3 - 1 = 6$ menghasilkan:
+\[
+  y_{\text{lin}}(n) = \{2,\; 5,\; 7,\; 3,\; -2,\; -1\}, \qquad 0 \le n \le 5.
+\]
+Jika hanya memakai $N = 4$ (tambahkan satu nol pada $x_2$ menjadi $\{2, 1, -1, 0\}$), metode matriks sirkulan atau perkalian 4-point DFT menghasilkan:
+\[
+  y_c(n) = \begin{bmatrix} 1 & 1 & 3 & 2 \\ 2 & 1 & 1 & 3 \\ 3 & 2 & 1 & 1 \\ 1 & 3 & 2 & 1 \end{bmatrix} \begin{bmatrix} 2 \\ 1 \\ -1 \\ 0 \end{bmatrix} = \begin{bmatrix} 0 \\ 4 \\ 7 \\ 3 \end{bmatrix}.
+\]
+Terlihat eksak efek pelipatan Persamaan~\eqref{eq:circ_vs_lin}: $y_c(0) = y_{\text{lin}}(0) + y_{\text{lin}}(4) = 2 + (-2) = 0$ dan $y_c(1) = y_{\text{lin}}(1) + y_{\text{lin}}(5) = 5 + (-1) = 4$, sedangkan $y_c(2) = 7$ dan $y_c(3) = 3$ bebas \textit{aliasing}. Dengan memilih $N = 6$ (menambahkan dua nol ke $x_1$ dan tiga nol ke $x_2$), IFFT dari $X_1(k)X_2(k)$ mengembalikan $y_{\text{lin}}(n)$ seluruhnya tanpa distorsi.
+\end{proakisexample}
+
+\subsection{Pentapisan Sinyal Panjang: Metode \textit{Overlap-Add} dan \textit{Overlap-Save}}
+
+Ketika sinyal masukan $x(n)$ sangat panjang atau mengalir kontinu ($L_x \gg M$), komputasi satu DFT raksasa tidak efisien akibat tunda pemrosesan dan kebutuhan memori. Solusinya adalah memecah $x(n)$ ke blok-blok kecil ukuran DFT $N$ melalui dua metode setara (Gambar~\ref{fig:ola_ols}):
+\begin{enumerate}
+  \item \textbf{Metode \textit{Overlap-Add} (OLA):} Sinyal $x(n)$ dipotong menjadi blok tak tumpang-tindih $x_r(n)$ masing-masing sepanjang $L$ sampel. Setiap blok ditambah $M - 1$ nol menjadi $N = L + M - 1$ titik (memenuhi Persamaan~\eqref{eq:zero_pad_conv}), ditapis melalui $Y_r(k) = X_r(k)H(k)$ dan IFFT $N$-titik menjadi $y_r(n)$ bebas \textit{aliasing} sepanjang $L + M - 1$. Karena dua blok berurutan tumpang tindih pada $M - 1$ indeks peralihan, $M - 1$ sampel ekor blok $y_r(n)$ dijumlahkan dengan $M - 1$ sampel kepala blok $y_{r+1}(n)$.
+  \item \textbf{Metode \textit{Overlap-Save} (OLS):} Panjang DFT $N > M$ ditetapkan terlebih dahulu tanpa menambah nol di dalam blok masukan ($L = N - M + 1$ sampel baru per blok). Setiap segmen masukan $x_r(n)$ berpanjang $N$ dibentuk dari $M - 1$ sampel terakhir blok sebelumnya (untuk blok pertama $r=0$, diisi $M - 1$ nol) diikuti $L$ sampel baru. Saat $x_r(n)$ dikonvolusikan secara sirkular $N$-titik dengan $h(n)$, tepat \textbf{$M - 1$ sampel pertama} rusak oleh pelipatan siklik, sedangkan \textbf{$L = N - M + 1$ sampel terakhir} bernilai tepat sama dengan konvolusi linear sehingga disimpan dan dirangkaikan langsung tanpa penjumlahan.
+\end{enumerate}
+
+\begin{dspfig}
+  \subcaptionbox{Skema \textit{Overlap-Add} ($L$ sampel baru $+$ $M-1$ nol, lalu jumlahkan ekor).\label{fig:ola_sch}}[0.48\linewidth]{%
+  \begin{tikzpicture}[scale=0.82, transform shape]
+    \draw[fill=DspTint, draw=DspTeal] (0,2.35) rectangle (2.2,2.80) node[midway, font=\scriptsize] {$x_0$ ($L$)};
+    \draw[fill=DspTint, draw=DspTeal] (2.2,2.35) rectangle (4.4,2.80) node[midway, font=\scriptsize] {$x_1$ ($L$)};
+    \draw[fill=DspTint, draw=DspTeal] (4.4,2.35) rectangle (6.6,2.80) node[midway, font=\scriptsize] {$x_2$ ($L$)};
+
+    \draw[fill=DspTeal!22, draw=DspTeal] (0,1.30) rectangle (2.2,1.70) node[midway, font=\scriptsize] {$y_0[0..L-1]$};
+    \draw[fill=DspAccent!25, draw=DspAccent] (2.2,1.30) rectangle (3.1,1.70) node[midway, font=\scriptsize] {$M-1$};
+    \draw[fill=DspAccent!25, draw=DspAccent] (2.2,0.70) rectangle (3.1,1.10) node[midway, font=\scriptsize] {$M-1$};
+    \draw[fill=DspTeal!22, draw=DspTeal] (3.1,0.70) rectangle (4.4,1.10) node[midway, font=\scriptsize] {$y_1$};
+    \draw[fill=DspAccent!25, draw=DspAccent] (4.4,0.70) rectangle (5.3,1.10) node[midway, font=\scriptsize] {$M-1$};
+    \draw[fill=DspAccent!25, draw=DspAccent] (4.4,0.10) rectangle (5.3,0.50) node[midway, font=\scriptsize] {$M-1$};
+    \draw[fill=DspTeal!22, draw=DspTeal] (5.3,0.10) rectangle (6.6,0.50) node[midway, font=\scriptsize] {$y_2$};
+    \node[font=\scriptsize, text=DspAccent] at (2.65,1.95) {jumlahkan};
+    \node[font=\scriptsize, text=DspAccent] at (4.85,1.35) {jumlahkan};
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Skema \textit{Overlap-Save} (tumpang $M-1$ masukan, buang $M-1$ awal).\label{fig:ols_sch}}[0.48\linewidth]{%
+  \begin{tikzpicture}[scale=0.82, transform shape]
+    \draw[fill=DspSubtle, draw=DspSlate] (0,2.35) rectangle (0.95,2.80) node[midway, font=\scriptsize] {$0$};
+    \draw[fill=DspTint, draw=DspTeal] (0.95,2.35) rectangle (3.15,2.80) node[midway, font=\scriptsize] {$L$ baru ($x_0$)};
+    \draw[fill=DspAccent!20, draw=DspAccent] (2.20,1.65) rectangle (3.15,2.05) node[midway, font=\scriptsize] {$M-1$};
+    \draw[fill=DspTint, draw=DspTeal] (3.15,1.65) rectangle (5.35,2.05) node[midway, font=\scriptsize] {$L$ baru ($x_1$)};
+
+    \draw[fill=DspSlate!25, draw=DspSlate] (0,0.70) rectangle (0.95,1.10) node[midway, font=\scriptsize] {buang};
+    \draw[fill=DspTeal!22, draw=DspTeal] (0.95,0.70) rectangle (3.15,1.10) node[midway, font=\scriptsize] {simpan $y_0$};
+    \draw[fill=DspSlate!25, draw=DspSlate] (2.20,0.10) rectangle (3.15,0.50) node[midway, font=\scriptsize] {buang};
+    \draw[fill=DspTeal!22, draw=DspTeal] (3.15,0.10) rectangle (5.35,0.50) node[midway, font=\scriptsize] {simpan $y_1$};
+  \end{tikzpicture}
+  }
+  \caption{Perbandingan penyelarasan blok pada metode \textit{Overlap-Add} dan \textit{Overlap-Save}.}\label{fig:ola_ols}
+\end{dspfig}
+
+\begin{proakisexample}{2.5}{Perhitungan Penuh \textit{Overlap-Add} dan \textit{Overlap-Save}}
+Tapis sinyal $x(n) = \{1, 2, -1, 3, 0, 2, 1, -2, 1\}$ ($9$ sampel) menggunakan filter $h(n) = \{1, 2, 1\}$ ($M = 3$) memakai ukuran DFT $N = 5$ dengan metode OLA ($L = 3$) dan OLS ($L = N - M + 1 = 3$).
+\proakissolution
+Syarat minimum $N = L + M - 1 = 3 + 3 - 1 = 5$ terpenuhi. Hasil konvolusi linear blok-per-blok pada OLA adalah:
+\begin{itemize}
+  \item $x_0 = \{1, 2, -1, 0, 0\} \implies y_0 = x_0 \circn[5] h = \{1, 4, 4, \mathbf{0, -1}\}$,
+  \item $x_1 = \{3, 0, 2, 0, 0\} \implies y_1 = x_1 \circn[5] h = \{\mathbf{3, 6}, 5, \mathbf{4, 2}\}$,
+  \item $x_2 = \{1, -2, 1, 0, 0\} \implies y_2 = x_2 \circn[5] h = \{\mathbf{1, 0}, -2, 0, 1\}$.
+\end{itemize}
+Penjumlahan $M-1 = 2$ sampel tumpang tindih pada indeks $(3,4)$ dan $(6,7)$ menghasilkan:
+\begin{align*}
+  y_0 &= \{1,\; 4,\; 4,\; 0,\; -1\} \\
+  y_1\text{ (mulai } n=3\text{)} &= \phantom{\{1,\; 4,\; 4,\; } \{3,\; 6,\; 5,\; 4,\; 2\} \\
+  y_2\text{ (mulai } n=6\text{)} &= \phantom{\{1,\; 4,\; 4,\; 0,\; -1,\; 5,\; } \{1,\; 0,\; -2,\; 0,\; 1\} \\
+  \hline
+  y(n) &= \{1,\; 4,\; 4,\; 3,\; 5,\; 5,\; 5,\; 2,\; -2,\; 0,\; 1\}.
+\end{align*}
+Untuk metode \textbf{OLS} ($N = 5$, buang $2$ sampel pertama tiap blok):
+\begin{itemize}
+  \item Blok $0$: $\tilde{x}_0 = \{0, 0, 1, 2, -1\} \implies \tilde{x}_0 \circn[5] h = \{\underline{-2}, \underline{-1}, 1, 4, 4\} \to$ simpan $\{1, 4, 4\}$,
+  \item Blok $1$: $\tilde{x}_1 = \{2, -1, 3, 0, 2\} \implies \tilde{x}_1 \circn[5] h = \{\underline{6}, \underline{5}, 3, 5, 5\} \to$ simpan $\{3, 5, 5\}$,
+  \item Blok $2$: $\tilde{x}_2 = \{0, 2, 1, -2, 1\} \implies \tilde{x}_2 \circn[5] h = \{\underline{0}, \underline{3}, 5, 2, -2\} \to$ simpan $\{5, 2, -2\}$,
+  \item Blok $3$: $\tilde{x}_3 = \{-2, 1, 0, 0, 0\} \implies \tilde{x}_3 \circn[5] h = \{\underline{-2}, \underline{-3}, 0, 1, 0\} \to$ simpan $\{0, 1\}$.
+\end{itemize}
+Penggabungan seluruh bagian yang disimpan menghasilkan deret identik $y(n) = \{1, 4, 4, 3, 5, 5, 5, 2, -2, 0, 1\}$.
+\end{proakisexample}
+
+\section{Analisis Frekuensi Memakai DFT: \textit{Windowing} $L$ vs \textit{Zero-Padding} $N$}
+
+Ketika sinyal panjang atau kontinu dianalisis memakai jendela pengamatan sepanjang $L$ sampel ($\hat{x}(n) = x(n)w(n)$), spektrumnya menjadi konvolusi periodik $\hat{X}(\omega) = \frac{1}{2\pi}X(\omega) * W(\omega)$. Untuk jendela rektangular $w(n) = 1$ ($0 \le n \le L - 1$), transformasi Fouriernya adalah:
+\begin{equation}
+  W(\omega) = \frac{\sin(\omega L / 2)}{\sin(\omega / 2)}e^{-j\omega(L-1)/2}, \label{eq:rect_win_dtft}
+\end{equation}
+yang memiliki nol pertama (\textit{mainlobe half-width}) pada $\Delta\omega_{\text{res}} = \frac{2\pi}{L}$ (lebar lobus utama $\frac{4\pi}{L}$). Apabila sinyal mengandung dua sinusoida berdekatan pada $\omega_1$ dan $\omega_2$, kedua puncak hanya dapat dipisahkan jika selisih frekuensinya memenuhi batas resolusi:
+\begin{equation}
+  |\omega_1 - \omega_2| \ge \frac{2\pi}{L} \iff L \ge \frac{2\pi}{|\omega_1 - \omega_2|}. \label{eq:freq_res_bound}
+\end{equation}
+Perbedaan mendasar antara memperbesar panjang pengamatan $L$ melawan memperbesar titik DFT $N > L$ melalui \textit{zero-padding} sering diuji pada soal esai maupun uraian:
+\begin{itemize}
+  \item \textbf{Menaikkan $L$ (menambah data fisik):} mempersempit lobus utama $W(\omega)$ sehingga \textbf{meningkatkan resolusi frekuensi sejati} dan mengurangi kebocoran spektral (\textit{spectral leakage}) di luar puncak.
+  \item \textbf{Menaikkan $N$ via \textit{zero-padding} (dengan $L$ tetap):} hanya mengevaluasi kurva kontinu $\hat{X}(\omega)$ yang sama pada kisi $\omega_k = \frac{2\pi k}{N}$ yang lebih rapat. Langkah ini mengurangi efek \textit{picket-fence} (keterlewatan puncak di antara dua bin DFT), tetapi \textbf{tidak pernah meningkatkan resolusi frekuensi} dua nada berdekatan apabila $L$ belum memenuhi Persamaan~\eqref{eq:freq_res_bound}.
+\end{itemize}
+
+\begin{proakisexample}{2.6}{Pemisahan Dua Sinusoida Berdekatan: Efek $L$ vs Efek $N$}
+Sinyal uji $x(n) = \cos(0{,}20\pi n) + \cos(0{,}28\pi n)$ diamati dengan variasi $(L=16, N=16)$, $(L=16, N=64)$, dan $(L=64, N=64)$. Jelaskan perbedaan spektrum ketiganya.
+\proakissolution
+Selisih kedua frekuensi adalah $\Delta\omega = 0{,}28\pi - 0{,}20\pi = 0{,}08\pi$. Syarat resolusi minimum adalah $L \ge \frac{2\pi}{0{,}08\pi} = 25$ sampel. Pada $L = 16 < 25$, baik memakai $N = 16$ maupun \textit{zero-padding} hingga $N = 64$, kedua puncak melebur menjadi satu lobus tunggal karena lebar lobus utama jendela rektangular ($2\pi/16 = 0{,}125\pi > 0{,}08\pi$) terlalu lebar. Hanya ketika $L$ dinaikkan ke $64 \ge 25$, dua puncak tajam di $\omega = 0{,}20\pi$ dan $0{,}28\pi$ terpisah sempurna (Gambar~\ref{fig:res_l_vs_n}).
+\end{proakisexample}
+
+\begin{dspfig}
+  \subcaptionbox{$L=16, N=16$ (kasar, 1 puncak).\label{fig:l16n16}}[0.32\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=0.96\linewidth, height=3.5cm, xmin=0, xmax=1.6, ymin=0, ymax=36, xtick={0,0.7854,1.5708}, xticklabels={$0$,$\frac{\pi}{4}$,$\frac{\pi}{2}$}]
+    \draw[dashed, DspSlate!60] (axis cs:0.628,0) -- (axis cs:0.628,34);
+    \draw[dashed, DspSlate!60] (axis cs:0.880,0) -- (axis cs:0.880,34);
+    \addplot[stem acc] coordinates {(0,0.92)(0.3927,1.4)(0.7854,14.2)(1.1781,4.8)(1.5708,1.3)};
+  \end{axis}\end{tikzpicture}
+  }\hfill
+  \subcaptionbox{$L=16, N=64$ (halus, tetap 1 puncak).\label{fig:l16n64}}[0.32\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=0.96\linewidth, height=3.5cm, xmin=0, xmax=1.6, ymin=0, ymax=36, xtick={0,0.7854,1.5708}, xticklabels={$0$,$\frac{\pi}{4}$,$\frac{\pi}{2}$}]
+    \draw[dashed, DspSlate!60] (axis cs:0.628,0) -- (axis cs:0.628,34);
+    \draw[dashed, DspSlate!60] (axis cs:0.880,0) -- (axis cs:0.880,34);
+    \addplot[DspAccent, line width=0.95pt] coordinates {(0,0.9)(0.2,1.1)(0.4,1.6)(0.628,11.5)(0.754,14.9)(0.880,11.8)(1.05,5.1)(1.3,1.9)(1.57,1.2)};
+  \end{axis}\end{tikzpicture}
+  }\hfill
+  \subcaptionbox{$L=64, N=64$ (2 puncak terpisah).\label{fig:l64n64}}[0.32\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=0.96\linewidth, height=3.5cm, xmin=0, xmax=1.6, ymin=0, ymax=36, xtick={0,0.7854,1.5708}, xticklabels={$0$,$\frac{\pi}{4}$,$\frac{\pi}{2}$}]
+    \draw[dashed, DspSlate!60] (axis cs:0.628,0) -- (axis cs:0.628,34);
+    \draw[dashed, DspSlate!60] (axis cs:0.880,0) -- (axis cs:0.880,34);
+    \addplot[curve main] coordinates {(0,0.5)(0.4,1.2)(0.54,5.0)(0.628,31.5)(0.754,3.1)(0.880,31.4)(0.98,4.8)(1.2,1.1)(1.57,0.4)};
+    \node[font=\tiny, text=DspDarkTeal, anchor=east] at (axis cs:0.59,30) {$\omega_1$};
+    \node[font=\tiny, text=DspDarkTeal, anchor=west] at (axis cs:0.92,30) {$\omega_2$};
+  \end{axis}\end{tikzpicture}
+  }
+  \caption{Perbandingan pengaruh panjang jendela $L$ vs ukuran DFT $N$ pada Contoh~2.6 ($\omega_1=0{,}20\pi$, $\omega_2=0{,}28\pi$).}\label{fig:res_l_vs_n}
+\end{dspfig}
+
+\section{Latihan Mandiri}
+
+\begin{proakisexercise}{2.1}
+Hitung 4-point DFT dari $x(n) = \{2, 0, -2, 0\}$ melalui perkalian matriks $\mathbf{W}_4$ dan uji dengan Teorema Parseval DFT.
+\proakisanswer{$X(k) = \{0, 4, 0, 4\}$; energi waktu $\sum |x(n)|^2 = 8$ dan $\frac{1}{4}\sum |X(k)|^2 = \frac{1}{4}(16 + 16) = 8$.}
+\end{proakisexercise}
+
+\begin{proakisexercise}{2.2}
+Hitung konvolusi sirkular 5-titik antara $x_1(n) = \{1, 1, 1, 0, 0\}$ dan $x_2(n) = \{1, 2, 3, 0, 0\}$, lalu tentukan panjang DFT minimum untuk konvolusi linear bebas \textit{aliasing}.
+\proakisanswer{Konvolusi sirkular 5-titik sama dengan konvolusi linear karena $L=3, M=3 \implies L+M-1 = 5$: $y(n) = \{1, 3, 6, 5, 3\}$.}
+\end{proakisexercise}
+
+\begin{proakisexercise}{2.3}
+Untuk metode \textit{Overlap-Save} dengan panjang filter $M = 3$ dan ukuran DFT $N = 6$, berapa sampel baru ($L$) yang diproses per blok dan sampel mana yang dibuang dari hasil IFFT?
+\proakisanswer{$L = N - M + 1 = 4$ sampel baru per blok; tepat $M - 1 = 2$ sampel pertama ($n = 0, 1$) dibuang dan $4$ sampel terakhir ($n = 2, 3, 4, 5$) disimpan.}
+\end{proakisexercise}
+
+\begin{proakisexercise}{2.4}
+Dua komponen sinyal berada pada $f_1 = 200\text{ Hz}$ dan $f_2 = 250\text{ Hz}$ dengan laju pencuplikan $F_s = 1000\text{ Hz}$. Berapa panjang jendela rektangular minimum $L$ agar keduanya terpisah dalam spektrum DFT?
+\proakisanswer{$\Delta\omega = 2\pi(50/1000) = 0{,}1\pi$, sehingga $L_{\min} = \frac{2\pi}{0{,}1\pi} = 20$ sampel.}
+\end{proakisexercise}
+
+\end{document}

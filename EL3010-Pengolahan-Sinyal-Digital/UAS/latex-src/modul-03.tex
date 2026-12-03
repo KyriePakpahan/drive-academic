@@ -1,0 +1,339 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3010-proakis}
+\usepackage{el3010-dsp}
+\dspsetchapterseq{3}
+
+\begin{document}
+
+\makedspheader{MOD-03}{Minggu 12 $\cdot$ Bab 8}{\textit{Fast Fourier Transform} (FFT \textit{Radix-2} DIT dan DIF)}{Referensi Utama: Proakis \& Manolakis Ed.\ 4 (\texttt{[PrMa07]}) Bab 8 (8.1--8.2, Sasaran 8.1--8.3) dan Diktat EL3010 ITB}
+
+\section{Kompleksitas DFT Langsung dan Sifat Faktor \textit{Twiddle}}
+
+Perhitungan langsung DFT $N$-titik:
+\begin{equation}
+  X(k) = \sum_{n=0}^{N-1} x(n)W_N^{kn}, \qquad W_N \equiv e^{-j\frac{2\pi}{N}}, \qquad 0 \le k \le N - 1, \label{eq:fft_dft_def}
+\end{equation}
+memerlukan $N$ perkalian kompleks dan $N - 1$ penjumlahan kompleks untuk setiap satu nilai $k$. Karena ada $N$ indeks frekuensi $k$, biaya komputasi langsung berjumlah tepat $N^2$ perkalian kompleks dan $N(N - 1)$ penjumlahan kompleks. Untuk ukuran besar seperti $N = 1024$, beban $N^2 = 1.048.576$ perkalian kompleks sangat mahal bagi pemrosesan waktu nyata.
+
+Algoritma \textbf{\textit{Fast Fourier Transform} (FFT)} menekan kompleksitas tersebut menjadi $\frac{N}{2}\log_2 N$ perkalian kompleks dan $N\log_2 N$ penjumlahan kompleks dengan memanfaatkan tiga sifat simetri dan periodisitas faktor \textit{twiddle} $W_N^k$ pada lingkaran satuan (Gambar~\ref{fig:twiddle_circle}):
+\begin{enumerate}
+  \item \textbf{Sifat simetri setengah periode:} $W_N^{k + N/2} = e^{-j\frac{2\pi}{N}(k + N/2)} = e^{-j\pi}W_N^k = -W_N^k$.
+  \item \textbf{Sifat periodisitas:} $W_N^{k + N} = e^{-j\frac{2\pi}{N}(k + N)} = W_N^k$.
+  \item \textbf{Sifat reduksi skala:} $W_N^{2k} = e^{-j\frac{2\pi}{N}(2k)} = e^{-j\frac{2\pi}{N/2}k} = W_{N/2}^k$.
+\end{enumerate}
+
+\begin{dspfig}
+  \subcaptionbox{Posisi faktor \textit{twiddle} $W_8^0 \dots W_8^7$ ($W_8^{k+4} = -W_8^k$).\label{fig:twiddle_circle}}[0.44\linewidth]{%
+  \begin{tikzpicture}[scale=1.15]
+    \dspzplane{1.42}
+    \fill[DspTeal] (0:1) circle (1.9pt);   \node[font=\scriptsize, text=DspDarkTeal, anchor=west, fill=white, inner sep=0.8pt]       at (12:1.10)    {$W_8^0 = 1$};
+    \fill[DspTeal] (-45:1) circle (1.9pt); \node[font=\scriptsize, text=DspDarkTeal, anchor=north west, fill=white, inner sep=0.8pt] at (-45:1.08)   {$W_8^1 = \frac{1-j}{\sqrt{2}}$};
+    \fill[DspTeal] (-90:1) circle (1.9pt); \node[font=\scriptsize, text=DspDarkTeal, anchor=north west, fill=white, inner sep=0.8pt] at (-82:1.10)   {$W_8^2 = -j$};
+    \fill[DspTeal] (-135:1) circle (1.9pt);\node[font=\scriptsize, text=DspDarkTeal, anchor=north east, fill=white, inner sep=0.8pt] at (-135:1.08)  {$W_8^3 = \frac{-1-j}{\sqrt{2}}$};
+    \fill[DspTeal] (180:1) circle (1.9pt); \node[font=\scriptsize, text=DspDarkTeal, anchor=east, fill=white, inner sep=0.8pt]       at (168:1.10)   {$W_8^4 = -1$};
+    \fill[DspTeal] (135:1) circle (1.9pt); \node[font=\scriptsize, text=DspDarkTeal, anchor=south east, fill=white, inner sep=0.8pt] at (135:1.08)   {$W_8^5 = \frac{-1+j}{\sqrt{2}}$};
+    \fill[DspTeal] (90:1) circle (1.9pt);  \node[font=\scriptsize, text=DspDarkTeal, anchor=south west, fill=white, inner sep=0.8pt] at (82:1.10)    {$W_8^6 = j$};
+    \fill[DspTeal] (45:1) circle (1.9pt);  \node[font=\scriptsize, text=DspDarkTeal, anchor=south west, fill=white, inner sep=0.8pt] at (45:1.08)    {$W_8^7 = \frac{1+j}{\sqrt{2}}$};
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Perbandingan perkalian kompleks DFT langsung vs FFT.\label{fig:fft_cost_plot}}[0.52\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=0.94\linewidth, height=4.2cm, xmode=log, ymode=log, xmin=4, xmax=2048, ymin=2, ymax=6000000, xtick={4,16,64,256,1024}, xticklabels={$4$,$16$,$64$,$256$,$1024$}, xlabel={Ukuran $N$}, ylabel={Jumlah perkalian kompleks}, legend pos=north west]
+    \addplot[curve ideal, mark=square*, mark size=1.7pt] coordinates {(4,16)(8,64)(16,256)(32,1024)(64,4096)(128,16384)(256,65536)(512,262144)(1024,1048576)};
+    \addlegendentry{DFT langsung $N^2$}
+    \addplot[curve main, mark=*, mark size=1.8pt] coordinates {(4,4)(8,12)(16,32)(32,80)(64,192)(128,448)(256,1024)(512,2304)(1024,5120)};
+    \addlegendentry{Radix-2 FFT $\frac{N}{2}\log_2 N$}
+  \end{axis}\end{tikzpicture}
+  }
+  \caption{Geometri faktor \textit{twiddle} 8-titik serta penghematan komputasi algoritma FFT \textit{Radix-2}.}\label{fig:twiddle_and_cost}
+\end{dspfig}
+
+\subsection{Pendekatan \textit{Divide-and-Conquer} Umum ($N = L \times M$)}
+
+Apabila $N$ dapat difaktorkan menjadi $N = L \cdot M$, indeks waktu $n$ dan frekuensi $k$ disusun sebagai larik dua dimensi $n = Ml + m$ ($0 \le l \le L - 1$, $0 \le m \le M - 1$) dan $k = Lp + q$ ($0 \le p \le M - 1$, $0 \le q \le L - 1$). Substitusi ke Persamaan~\eqref{eq:fft_dft_def} memecah DFT $N$-titik menjadi tiga tahap: $M$ buah DFT $L$-titik, perkalian dengan faktor fasa $W_N^{mq}$, lalu $L$ buah DFT $M$-titik, menurunkan perkalian menjadi $N(L + M + 1)$.
+
+\begin{proakisexample}{3.1}{Dekomposisi \textit{Divide-and-Conquer} untuk $N = 6 = 2 \times 3$}
+Bandingkan jumlah perkalian kompleks DFT langsung untuk $N = 6$ terhadap dekomposisi $L = 2, M = 3$.
+\proakissolution
+DFT langsung membutuhkan $N^2 = 36$ perkalian kompleks. Dengan $L = 2$ dan $M = 3$: susun masukan ke dalam $3$ baris dan $2$ kolom, hitung tiga DFT $2$-titik pada tiap kolom ($3 \times 4 = 12$ perkalian), kalikan dengan $W_6^{mq}$ ($6$ perkalian), lalu hitung dua DFT $3$-titik pada tiap baris ($2 \times 9 = 18$ perkalian) sehingga jumlah paling banyak $N(L+M+1) = 36$ secara umum, atau hanya $0 + 2 + 12 = 14$ perkalian tak trivial karena DFT $2$-titik hanya berupa penjumlahan/pengurangan tanpa pengali. Kasus khusus $N = 2^\nu$ mengulang pemecahan ukuran $2$ terus-menerus hingga seluruh pengali di tahap dasar lenyap.
+\end{proakisexample}
+
+\section{Algoritma \textit{Radix-2 Decimation-in-Time} (DIT) dan \textit{Bit-Reversal}}
+
+Untuk $N = 2^\nu$, algoritma \textbf{Radix-2 DIT} memisahkan sinyal masukan berdasarkan indeks genap $x(2r)$ dan indeks ganjil $x(2r + 1)$ dengan $r = 0, \dots, \frac{N}{2} - 1$:
+\begin{align}
+  X(k) &= \sum_{r=0}^{\frac{N}{2}-1} x(2r) W_N^{2rk} + \sum_{r=0}^{\frac{N}{2}-1} x(2r + 1) W_N^{(2r + 1)k} \nonumber\\
+  &= \underbrace{\sum_{r=0}^{\frac{N}{2}-1} x(2r) W_{N/2}^{rk}}_{G(k)} + W_N^k \underbrace{\sum_{r=0}^{\frac{N}{2}-1} x(2r + 1) W_{N/2}^{rk}}_{H(k)}. \label{eq:dit_split}
+\end{align}
+Karena $G(k)$ dan $H(k)$ adalah DFT $\frac{N}{2}$-titik yang periodik dengan periode $N/2$, berlaku $G(k + N/2) = G(k)$ dan $H(k + N/2) = H(k)$. Memanfaatkan sifat simetri $W_N^{k + N/2} = -W_N^k$, satu pasangan nilai keluaran dihitung bersama melalui satu \textbf{sel \textit{butterfly} DIT}:
+\begin{equation}
+  X(k) = G(k) + W_N^k H(k), \qquad X\!\left(k + \frac{N}{2}\right) = G(k) - W_N^k H(k), \qquad 0 \le k \le \frac{N}{2} - 1. \label{eq:dit_butterfly}
+\end{equation}
+Satu sel \textit{butterfly} membutuhkan tepat satu perkalian kompleks $W_N^k H(k)$ dan dua penjumlahan/pengurangan kompleks. Pemecahan rekursif diteruskan $\nu = \log_2 N$ tahap sampai tersisa DFT 2-titik. Untuk $N = 8$ ($\nu = 3$ tahap), pemisahan genap-ganjil berulang mengurutkan bit indeks masukan $(b_2 b_1 b_0)_2$ secara terbalik menjadi $(b_0 b_1 b_2)_2$ (\textbf{\textit{bit-reversal order}}), sementara keluaran $X(0)\dots X(7)$ keluar dalam urutan normal:
+\[
+  \{x(0),\; x(4),\; x(2),\; x(6),\; x(1),\; x(5),\; x(3),\; x(7)\}.
+\]
+Sel \textit{butterfly} dasar DIT dan graf aliran sinyal penuh 8-titik DIT beserta seluruh bobot $W_8^r$ ditunjukkan pada Gambar~\ref{fig:dit_flow}.
+
+\begin{dspfig}
+  \subcaptionbox{Sel \textit{butterfly} dasar DIT (1 pengali).\label{fig:dit_cell}}[0.30\linewidth]{%
+  \begin{tikzpicture}[scale=0.92, transform shape]
+    \node[fft node] (a0) at (0,1.2) {};
+    \node[fft node] (b0) at (0,0) {};
+    \node[fft node] (a1) at (2.8,1.2) {};
+    \node[fft node] (b1) at (2.8,0) {};
+    \node[left=3pt of a0, dsp lbl] {$A$};
+    \node[left=3pt of b0, dsp lbl] {$B$};
+    \node[right=3pt of a1, dsp lbl] {$A + W_N^r B$};
+    \node[right=3pt of b1, dsp lbl] {$A - W_N^r B$};
+    \draw[fft edge] (a0) -- (a1);
+    \draw[fft edge] (b0) -- node[pos=0.35, below=1pt, fft twiddle] {$W_N^r$} (b1);
+    \node[fft neg] at (2.35,-0.25) {$-1$};
+    \draw[fft edge] (a0) -- (b1);
+    \draw[fft edge] (b0) -- (a1);
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Urutan indeks \textit{bit-reversal} $N=8$.\label{fig:br_table}}[0.22\linewidth]{%
+  \small
+  \begin{tabular}{@{}c c c@{}}
+  \toprule
+  Asal & Biner & Terbalik \\
+  \midrule
+  $0$ & $000$ & $000 \to 0$ \\
+  $1$ & $001$ & $100 \to 4$ \\
+  $2$ & $010$ & $010 \to 2$ \\
+  $3$ & $011$ & $110 \to 6$ \\
+  $4$ & $100$ & $001 \to 1$ \\
+  $5$ & $101$ & $101 \to 5$ \\
+  $6$ & $110$ & $011 \to 3$ \\
+  $7$ & $111$ & $111 \to 7$ \\
+  \bottomrule
+  \end{tabular}
+  }\hfill
+  \subcaptionbox{Graf aliran sinyal lengkap FFT 8-titik \textit{Radix-2} DIT.\label{fig:dit_8pt}}[0.45\linewidth]{%
+  \begin{tikzpicture}[scale=0.62, transform shape]
+    % Columns: x=0 (in), x=2.6 (s1), x=5.6 (s2), x=9.2 (out)
+    \foreach \i/\lbl in {0/0, 1/4, 2/2, 3/6, 4/1, 5/5, 6/3, 7/7} {
+      \pgfmathsetmacro{\y}{7-\i}
+      \node[fft node] (n0_\i) at (0,\y) {};
+      \node[left=3pt of n0_\i, font=\small] {$x(\lbl)$};
+      \node[fft node] (n1_\i) at (2.7,\y) {};
+      \node[fft node] (n2_\i) at (5.9,\y) {};
+      \node[fft node] (n3_\i) at (9.6,\y) {};
+      \node[right=3pt of n3_\i, font=\small] {$X(\i)$};
+    }
+    % Stage 1 (pairs 0-1, 2-3, 4-5, 6-7)
+    \foreach \a/\b in {0/1, 2/3, 4/5, 6/7} {
+      \draw[fft edge] (n0_\a) -- (n1_\a);
+      \draw[fft edge] (n0_\a) -- (n1_\b);
+      \draw[fft edge] (n0_\b) -- (n1_\a);
+      \draw[fft edge] (n0_\b) -- (n1_\b);
+      \node[fft neg, fill=white, inner sep=0.8pt] at (2.35, 7-\b-0.25) {$-1$};
+      \node[fft twiddle, fill=white, inner sep=0.8pt] at (0.6, 7-\b-0.25) {$W_8^0$};
+    }
+    % Stage 2 (distance 2)
+    \foreach \g in {0, 4} {
+      \foreach \m/\tw in {0/0, 1/2} {
+        \pgfmathtruncatemacro{\ia}{\g+\m}
+        \pgfmathtruncatemacro{\ib}{\g+\m+2}
+        \draw[fft edge] (n1_\ia) -- (n2_\ia);
+        \draw[fft edge] (n1_\ia) -- (n2_\ib);
+        \draw[fft edge] (n1_\ib) -- (n2_\ia);
+        \draw[fft edge] (n1_\ib) -- (n2_\ib);
+        \node[fft neg, fill=white, inner sep=0.8pt] at (5.55, 7-\ib-0.25) {$-1$};
+        \node[fft twiddle, fill=white, inner sep=0.8pt] at (3.35, 7-\ib-0.25) {$W_8^{\tw}$};
+      }
+    }
+    % Stage 3 (distance 4)
+    \foreach \m in {0, 1, 2, 3} {
+      \pgfmathtruncatemacro{\ib}{\m+4}
+      \draw[fft edge] (n2_\m) -- (n3_\m);
+      \draw[fft edge] (n2_\m) -- (n3_\ib);
+      \draw[fft edge] (n2_\ib) -- (n3_\m);
+      \draw[fft edge] (n2_\ib) -- (n3_\ib);
+      \node[fft neg, fill=white, inner sep=0.8pt] at (9.2, 7-\ib-0.25) {$-1$};
+      \node[fft twiddle, fill=white, inner sep=0.8pt] at (6.55, 7-\ib-0.25) {$W_8^{\m}$};
+    }
+  \end{tikzpicture}
+  }
+  \caption{Arsitektur \textit{Radix-2 Decimation-in-Time} (DIT) 8-titik dengan masukan terurut \textit{bit-reversal}.}\label{fig:dit_flow}
+\end{dspfig}
+
+\begin{proakisexample}{3.2}{Perhitungan Tangan FFT 8-Titik \textit{Radix-2} DIT Tahap demi Tahap}
+Hitung 8-point DFT dari deret simetris $x(n) = \{1, 2, 3, 4, 4, 3, 2, 1\}$ ($0 \le n \le 7$) menggunakan algoritma \textit{Radix-2} DIT FFT.
+\proakissolution
+Susun masukan dalam urutan \textit{bit-reversal} $s_0 = \{x(0), x(4), x(2), x(6), x(1), x(5), x(3), x(7)\} = \{1, 4, 3, 2, 2, 3, 4, 1\}$.
+
+\textbf{Tahap 1 ($4$ pasang berjarak $1$, $W_8^0 = 1$):}
+\[
+  s_1 = \{1+4,\; 1-4,\; 3+2,\; 3-2,\; 2+3,\; 2-3,\; 4+1,\; 4-1\} = \{5,\; -3,\; 5,\; 1,\; 5,\; -1,\; 5,\; 3\}.
+\]
+
+\textbf{Tahap 2 ($2$ grup berjarak $2$, pengali $W_8^0 = 1$, $W_8^2 = -j$):}
+Untuk grup atas $\{5, -3, 5, 1\}$: $(5+5,\; -3 + (-j)1,\; 5-5,\; -3 - (-j)1) = \{10,\; -3-j,\; 0,\; -3+j\}$.
+Untuk grup bawah $\{5, -1, 5, 3\}$: $(5+5,\; -1 + (-j)3,\; 5-5,\; -1 - (-j)3) = \{10,\; -1-j3,\; 0,\; -1+j3\}$.
+
+\textbf{Tahap 3 (berjarak $4$, pengali $W_8^0 = 1$, $W_8^1 = \frac{1-j}{\sqrt{2}}$, $W_8^2 = -j$, $W_8^3 = \frac{-1-j}{\sqrt{2}}$):}
+Hitung suku hasil kali $T_m = W_8^m s_2(m+4)$ terlebih dahulu:
+\begin{align*}
+  T_0 &= 1\cdot 10 = 10, &
+  T_1 &= \frac{1-j}{\sqrt{2}}(-1 - j3) = \frac{-4 - j2}{\sqrt{2}} = -2\sqrt{2} - j\sqrt{2} \approx -2{,}8284 - j1{,}4142, \\
+  T_2 &= (-j)\cdot 0 = 0, &
+  T_3 &= \frac{-1-j}{\sqrt{2}}(-1 + j3) = \frac{4 - j2}{\sqrt{2}} = 2\sqrt{2} - j\sqrt{2} \approx 2{,}8284 - j1{,}4142.
+\end{align*}
+Gabungkan $X(m) = s_2(m) + T_m$ dan $X(m+4) = s_2(m) - T_m$:
+\begin{align*}
+  X(0) &= 10 + 10 = 20, & X(4) &= 10 - 10 = 0, \\
+  X(1) &= (-3 - j) + (-2\sqrt{2} - j\sqrt{2}) = -5{,}8284 - j2{,}4142, & X(5) &= -0{,}1716 + j0{,}4142, \\
+  X(2) &= 0 + 0 = 0, & X(6) &= 0 - 0 = 0, \\
+  X(3) &= (-3 + j) + (2\sqrt{2} - j\sqrt{2}) = -0{,}1716 - j0{,}4142, & X(7) &= -5{,}8284 + j2{,}4142.
+\end{align*}
+Cek Parseval: $\sum |x(n)|^2 = 2(1 + 4 + 9 + 16) = 60$, dan $\frac{1}{8}\sum |X(k)|^2 = \frac{1}{8}(400 + 2(39{,}799 + 0{,}201)) = \frac{480}{8} = 60$ (cocok tepat).
+\end{proakisexample}
+
+\section{Algoritma \textit{Radix-2 Decimation-in-Frequency} (DIF) dan IFFT}
+
+Berlawanan dengan DIT, algoritma \textbf{Radix-2 DIF} memecah deret masukan menjadi paruh pertama $x(n)$ dan paruh kedua $x(n + N/2)$:
+\begin{equation}
+  X(k) = \sum_{n=0}^{\frac{N}{2}-1} x(n)W_N^{kn} + W_N^{kN/2}\sum_{n=0}^{\frac{N}{2}-1} x\!\left(n + \frac{N}{2}\right)W_N^{kn} = \sum_{n=0}^{\frac{N}{2}-1} \left[x(n) + (-1)^k x\!\left(n + \frac{N}{2}\right)\right] W_N^{kn}. \label{eq:dif_split}
+\end{equation}
+Pemisahan indeks keluaran $X(k)$ menjadi indeks genap $X(2r)$ ($(-1)^{2r}=+1$) dan indeks ganjil $X(2r + 1)$ ($(-1)^{2r+1}=-1$) menggunakan $W_N^{2rn} = W_{N/2}^{rn}$ menghasilkan \textbf{sel \textit{butterfly} DIF} (pengali $W_N^n$ berada \textbf{sesudah} pengurangan):
+\begin{equation}
+  g_1(n) = x(n) + x\!\left(n + \frac{N}{2}\right), \qquad g_2(n) = \left[x(n) - x\!\left(n + \frac{N}{2}\right)\right] W_N^n, \qquad 0 \le n \le \frac{N}{2} - 1. \label{eq:dif_butterfly}
+\end{equation}
+Pada DIF, masukan $x(0)\dots x(7)$ masuk dalam urutan normal, sedangkan keluaran $X(k)$ keluar dalam urutan \textit{bit-reversal} $\{X(0), X(4), X(2), X(6), X(1), X(5), X(3), X(7)\}$ (Gambar~\ref{fig:dif_flow}). Biaya komputasi DIT dan DIF identik ($\frac{N}{2}\log_2 N$ perkalian kompleks).
+
+\begin{dspfig}
+  \subcaptionbox{Sel \textit{butterfly} dasar DIF.\label{fig:dif_cell}}[0.34\linewidth]{%
+  \begin{tikzpicture}[scale=0.92, transform shape]
+    \node[fft node] (a0) at (0,1.2) {};
+    \node[fft node] (b0) at (0,0) {};
+    \node[fft node] (a1) at (2.8,1.2) {};
+    \node[fft node] (b1) at (2.8,0) {};
+    \node[left=3pt of a0, dsp lbl] {$a$};
+    \node[left=3pt of b0, dsp lbl] {$b$};
+    \node[right=3pt of a1, dsp lbl] {$a + b$};
+    \node[right=3pt of b1, dsp lbl] {$(a - b)W_N^n$};
+    \draw[fft edge] (a0) -- (a1);
+    \draw[fft edge] (b0) -- node[pos=0.72, below=1pt, fft twiddle] {$W_N^n$} (b1);
+    \node[fft neg] at (1.55,-0.25) {$-1$};
+    \draw[fft edge] (a0) -- (b1);
+    \draw[fft edge] (b0) -- (a1);
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Graf aliran sinyal lengkap FFT 8-titik \textit{Radix-2} DIF.\label{fig:dif_8pt}}[0.62\linewidth]{%
+  \begin{tikzpicture}[scale=0.64, transform shape]
+    \foreach \i/\lbl in {0/0, 1/4, 2/2, 3/6, 4/1, 5/5, 6/3, 7/7} {
+      \pgfmathsetmacro{\y}{7-\i}
+      \node[fft node] (m0_\i) at (0,\y) {};
+      \node[left=3pt of m0_\i, font=\small] {$x(\i)$};
+      \node[fft node] (m1_\i) at (3.5,\y) {};
+      \node[fft node] (m2_\i) at (6.8,\y) {};
+      \node[fft node] (m3_\i) at (9.6,\y) {};
+      \node[right=3pt of m3_\i, font=\small] {$X(\lbl)$};
+    }
+    % Stage 1 (distance 4)
+    \foreach \n in {0, 1, 2, 3} {
+      \pgfmathtruncatemacro{\ib}{\n+4}
+      \draw[fft edge] (m0_\n) -- (m1_\n);
+      \draw[fft edge] (m0_\n) -- (m1_\ib);
+      \draw[fft edge] (m0_\ib) -- (m1_\n);
+      \draw[fft edge] (m0_\ib) -- (m1_\ib);
+      \node[fft neg, fill=white, inner sep=0.8pt] at (1.45, 7-\ib-0.25) {$-1$};
+      \node[fft twiddle, fill=white, inner sep=0.8pt] at (2.85, 7-\ib-0.25) {$W_8^{\n}$};
+    }
+    % Stage 2 (distance 2)
+    \foreach \g in {0, 4} {
+      \foreach \n/\tw in {0/0, 1/2} {
+        \pgfmathtruncatemacro{\ia}{\g+\n}
+        \pgfmathtruncatemacro{\ib}{\g+\n+2}
+        \draw[fft edge] (m1_\ia) -- (m2_\ia);
+        \draw[fft edge] (m1_\ia) -- (m2_\ib);
+        \draw[fft edge] (m1_\ib) -- (m2_\ia);
+        \draw[fft edge] (m1_\ib) -- (m2_\ib);
+        \node[fft neg, fill=white, inner sep=0.8pt] at (4.7, 7-\ib-0.25) {$-1$};
+        \node[fft twiddle, fill=white, inner sep=0.8pt] at (6.1, 7-\ib-0.25) {$W_8^{\tw}$};
+      }
+    }
+    % Stage 3 (distance 1)
+    \foreach \a/\b in {0/1, 2/3, 4/5, 6/7} {
+      \draw[fft edge] (m2_\a) -- (m3_\a);
+      \draw[fft edge] (m2_\a) -- (m3_\b);
+      \draw[fft edge] (m2_\b) -- (m3_\a);
+      \draw[fft edge] (m2_\b) -- (m3_\b);
+      \node[fft neg, fill=white, inner sep=0.8pt] at (9.15, 7-\b-0.25) {$-1$};
+    }
+  \end{tikzpicture}
+  }
+  \caption{Arsitektur \textit{Radix-2 Decimation-in-Frequency} (DIF) 8-titik dengan keluaran terurut \textit{bit-reversal}.}\label{fig:dif_flow}
+\end{dspfig}
+
+\begin{proakisexample}{3.3}{Perhitungan FFT 8-Titik \textit{Radix-2} DIF}
+Hitung 8-point DFT dari pulsa kotak $x(n) = \{1, 1, 1, 1, 0, 0, 0, 0\}$ menggunakan algoritma \textit{Radix-2} DIF.
+\proakissolution
+Masukan berada dalam urutan normal $x(0)\dots x(7)$:
+\begin{itemize}
+  \item \textbf{Tahap 1 (jarak $4$, pengali $W_8^0, W_8^1, W_8^2, W_8^3$ sesudah selisih):}
+  $d_1 = \bigl\{1,\; 1,\; 1,\; 1,\; 1,\; \frac{1-j}{\sqrt{2}},\; -j,\; \frac{-1-j}{\sqrt{2}}\bigr\}$.
+  \item \textbf{Tahap 2 (jarak $2$, pengali $W_8^0=1$, $W_8^2=-j$):}
+  Grup atas $\{1,1,1,1\} \to \{2, 2, 0, 0\}$. Grup bawah $\bigl\{1,\; \frac{1-j}{\sqrt{2}},\; -j,\; \frac{-1-j}{\sqrt{2}}\bigr\} \to \bigl\{1-j,\; -j\sqrt{2},\; 1+j,\; -j\sqrt{2}\bigr\}$ (periksa: $(1 - (-j))(1) = 1+j$ dan $(\frac{1-j}{\sqrt{2}} - \frac{-1-j}{\sqrt{2}})(-j) = \sqrt{2}(-j) = -j\sqrt{2}$).
+  \item \textbf{Tahap 3 (jarak $1$, hasil keluar dalam urutan \textit{bit-reversal} $X(0,4,2,6,1,5,3,7)$):}
+  $X(0) = 4,\; X(4) = 0,\; X(2) = 0,\; X(6) = 0,\; X(1) = 1 - j(1+\sqrt{2}) = 1 - j2{,}4142,\; X(5) = 1 + j(\sqrt{2}-1) = 1 + j0{,}4142,\; X(3) = 1 - j(\sqrt{2}-1) = 1 - j0{,}4142,\; X(7) = 1 + j(1+\sqrt{2}) = 1 + j2{,}4142$.
+\end{itemize}
+\end{proakisexample}
+
+\subsection{Perhitungan IFFT Memakai Rutin FFT Maju}
+
+Untuk menghindari penulisan perangkat keras atau subrutin terpisah bagi IDFT $x(n) = \frac{1}{N}\sum_{k=0}^{N-1} X(k)W_N^{-kn}$, ambil konjugat kompleks kedua ruas lalu gunakan sifat $(A^*)^* = A$:
+\begin{equation}
+  x(n) = \frac{1}{N}\left[\sum_{k=0}^{N-1} X^*(k)W_N^{kn}\right]^* = \frac{1}{N}\Bigl[\mathrm{FFT}\bigl\{X^*(k)\bigr\}\Bigr]^*. \label{eq:ifft_conj}
+\end{equation}
+Metode alternatif tanpa operasi konjugat menukar bagian riil dan imajiner sebelum dan sesudah FFT maju: $\tilde{X}(k) = \im\{X(k)\} + j\re\{X(k)\} = j X^*(k)$, sehingga $\frac{1}{N}\operatorname{swap}\bigl(\mathrm{FFT}\{\tilde{X}(k)\}\bigr) = x(n)$ (Gambar~\ref{fig:ifft_via_fft}).
+
+\begin{dspfig}
+\begin{tikzpicture}[node distance=1.1cm]
+  \node[dsp term] (in) at (0,0) {};
+  \node[left=3pt of in, dsp lbl] {$X(k)$};
+  \node[draw=DspTeal, fill=DspTint, minimum width=1.6cm, minimum height=0.75cm, font=\small] (c1) at (1.9,0) {Konjugat $(\cdot)^*$};
+  \node[draw=DspDarkTeal, fill=DspSubtle, line width=0.8pt, minimum width=2.3cm, minimum height=0.85cm, font=\small\bfseries] (fft) at (4.7,0) {FFT Maju $N$-pt};
+  \node[draw=DspTeal, fill=DspTint, minimum width=1.6cm, minimum height=0.75cm, font=\small] (c2) at (7.5,0) {Konjugat $(\cdot)^*$};
+  \node[draw=DspInk, fill=white, minimum width=1.1cm, minimum height=0.75cm, font=\small] (div) at (9.6,0) {$\times \frac{1}{N}$};
+  \node[dsp term] (out) at (11.1,0) {};
+  \node[right=3pt of out, dsp lbl] {$x(n)$};
+  \draw[dsp wire] (in) -- (c1);
+  \draw[dsp wire] (c1) -- (fft);
+  \draw[dsp wire] (fft) -- (c2);
+  \draw[dsp wire] (c2) -- (div);
+  \draw[dsp wire] (div) -- (out);
+\end{tikzpicture}
+\caption{Diagram blok perhitungan IFFT memanfaatkan subrutin FFT maju yang sama via metode konjugat.}\label{fig:ifft_via_fft}
+\end{dspfig}
+
+\begin{proakisexample}{3.4}{Verifikasi IFFT Memakai FFT Maju}
+Pulihkan $x(0)$ dan $x(1)$ dari hasil Contoh~3.3 menggunakan Persamaan~\eqref{eq:ifft_conj}.
+\proakissolution
+Konjugat spektrum adalah $X^*(k) = \{4,\; 1+j2{,}4142,\; 0,\; 1+j0{,}4142,\; 0,\; 1-j0{,}4142,\; 0,\; 1-j2{,}4142\}$. Evaluasi FFT maju menghasilkan $8$ di indeks $n=0$ (dibagi $8 \to 1$) dan $\sum X^*(k)W_8^k = 4 + (1+j2{,}4142)\frac{1-j}{\sqrt{2}} + (1+j0{,}4142)\frac{-1-j}{\sqrt{2}} + (1-j0{,}4142)\frac{-1+j}{\sqrt{2}} + (1-j2{,}4142)\frac{1+j}{\sqrt{2}} = 4 + 4 = 8$ di indeks $n=1$ (konjugat lalu dibagi $8 \to 1$), serta nol di $n = 4\dots 7$.
+\end{proakisexample}
+
+\section{Latihan Mandiri}
+
+\begin{proakisexercise}{3.1}
+Hitung jumlah perkalian kompleks DFT langsung vs \textit{Radix-2} FFT serta rasio percepatannya untuk $N = 1024$ dan $N = 4096$.
+\proakisanswer{$N=1024$: $1.048.576$ vs $5.120$ ($204{,}8\times$); $N=4096$: $16.777.216$ vs $24.576$ ($682{,}7\times$).}
+\end{proakisexercise}
+
+\begin{proakisexercise}{3.2}
+Hitung 4-point DFT dari $x(n) = \{0, 1, 2, 3\}$ menggunakan algoritma \textit{Radix-2} DIT (tampilkan urutan \textit{bit-reversal} dan keluaran Tahap 1 serta Tahap 2).
+\proakisanswer{Urutan masukan $\{0, 2, 1, 3\}$; Tahap 1 memberi $\{2, -2, 4, -2\}$; Tahap 2 ($W_4^0=1, W_4^1=-j$) memberi $X(k) = \{6,\; -2 + j2,\; -2,\; -2 - j2\}$.}
+\end{proakisexercise}
+
+\begin{proakisexercise}{3.3}
+Hitung 8-point DFT dari $x(n) = \cos(\pi n / 2) = \{1, 0, -1, 0, 1, 0, -1, 0\}$ memakai \textit{Radix-2} DIF.
+\proakisanswer{Tahap 1 memberi $\{2, 0, -2, 0, 0, 0, 0, 0\}$; keluaran terbalik bit memberi $X(0)=0, X(4)=0, X(2)=4, X(6)=4$ dan $X(1,3,5,7)=0$.}
+\end{proakisexercise}
+
+\begin{proakisexercise}{3.4}
+Buktikan kebenaran metode pertukaran bagian riil dan imajiner untuk menghitung IFFT via FFT maju.
+\proakisanswer{Dengan $\tilde{X}(k) = \im\{X(k)\} + j\re\{X(k)\} = j X^*(k)$, keluaran $\mathrm{FFT}\{\tilde{X}(k)\} = j\sum X^*(k)W_N^{kn} = j N x^*(n) = N\im\{x(n)\} + j N\re\{x(n)\}$, sehingga menukar bagian riil-imajiner kembali dan membagi $N$ menghasilkan $x(n)$ secara eksak.}
+\end{proakisexercise}
+
+\end{document}

@@ -1,0 +1,396 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3010-proakis}
+\usepackage{el3010-dsp}
+\dspsetchapterseq{0}
+
+\begin{document}
+
+\makedspheader{MOD-00}{Prasyarat Pra-UTS $\cdot$ Bab 3--4}{Transformasi-$z$, ZIR/ZSR Satu Sisi, dan DTFT}{Referensi Utama: Proakis \& Manolakis Ed.\ 4 (\texttt{[PrMa07]}) Bab 3 (3.1--3.6) dan Bab 4 (4.2--4.4) serta Diktat EL3010 ITB}
+
+\section{Transformasi-$z$ Dua Sisi dan Wilayah Konvergensi (ROC)}
+
+Analisis sistem waktu diskrit untuk sinyal tak berdurasi terbatas maupun sistem dengan umpan balik membutuhkan representasi aljabar yang mengubah persamaan beda menjadi persamaan polinomial rasional. Transformasi-$z$ memetakan barisan waktu diskrit $x(n)$ ke fungsi variabel kompleks $z$, sekaligus menyediakan jembatan langsung menuju analisis spektral \textit{Discrete-Time Fourier Transform} (DTFT) pada lingkaran satuan $|z| = 1$.
+
+\subsection{Definisi Deret Laurent dan Syarat Konvergensi}
+
+Transformasi-$z$ dua sisi (\textit{bilateral z-transform}) dari suatu sinyal waktu diskrit $x(n)$ didefinisikan sebagai deret pangkat Laurent:
+\begin{equation}
+  X(z) \equiv \ztr\{x(n)\} = \sum_{n=-\infty}^{\infty} x(n)z^{-n}. \label{eq:zt_def}
+\end{equation}
+Dalam penulisan buku acuan \texttt{[PrMa07]}, sinyal waktu diskrit dinotasikan dengan kurung biasa $x(n)$ (di sejumlah buku lain sering ditulis setara sebagai $x[n]$). Karena $X(z)$ berbentuk deret tak hingga, fungsi tersebut hanya terdefinisi pada himpunan bilangan kompleks $z$ yang membuat deret konvergen secara mutlak:
+\begin{equation}
+  \sum_{n=-\infty}^{\infty} \bigl|x(n)z^{-n}\bigr| = \sum_{n=-\infty}^{\infty} |x(n)|\,r^{-n} < \infty, \qquad z = r e^{j\omega}. \label{eq:roc_abs}
+\end{equation}
+Himpunan nilai $z$ yang memenuhi Persamaan~\eqref{eq:roc_abs} disebut \textbf{wilayah konvergensi} (\textit{Region of Convergence}, ROC). Karena $|z^{-n}| = r^{-n}$ hanya bergantung pada radius $r = |z|$ dan tidak bergantung pada sudut $\omega$, setiap ROC selalu berbentuk simetris melingkar terhadap titik asal bidang-$z$.
+
+Untuk menurunkan bentuk ROC secara analitis tanpa menghafal, pisahkan deret Persamaan~\eqref{eq:zt_def} menjadi bagian kanan ($n \ge 0$) dan bagian kiri ($n < 0$):
+\begin{equation}
+  X(z) = \sum_{n=0}^{\infty} x(n)z^{-n} + \sum_{m=1}^{\infty} x(-m)z^{m}. \label{eq:zt_split}
+\end{equation}
+Tinjau terlebih dahulu sinyal kausal sisi kanan $x_1(n) = a^n u(n)$ ($x_1(n) = 0$ untuk $n < 0$). Uji rasio deret geometri memberikan $\sum_{n=0}^{\infty} |a\,z^{-1}|^n < \infty \iff |a\,z^{-1}| < 1 \iff |z| > |a|$, sehingga jumlah deretnya adalah $\frac{1}{1 - az^{-1}}$ pada bagian luar lingkaran $|z| > |a|$. Sebaliknya, tinjau sinyal antikausal sisi kiri $x_2(n) = -b^n u(-n-1)$ ($x_2(n) = 0$ untuk $n \ge 0$). Substitusi $m = -n \ge 1$ menghasilkan:
+\begin{equation}
+  X_2(z) = -\sum_{m=1}^{\infty} b^{-m} z^m = -\frac{b^{-1}z}{1 - b^{-1}z} = \frac{1}{1 - bz^{-1}}, \label{eq:zt_anticausal}
+\end{equation}
+yang konvergen jika dan hanya jika $|b^{-1}z| < 1 \iff |z| < |b|$ (bagian dalam lingkaran). Meskipun bentuk aljabar rasional $\frac{1}{1 - az^{-1}}$ tampak identik untuk $a^n u(n)$ dan $-a^n u(-n-1)$, perbedaan ROC menentukan secara tunggal apakah sinyal bersifat sisi kanan atau sisi kiri. Untuk sinyal dua sisi yang merupakan gabungan komponen kausal dan antikausal, ROC total merupakan irisan kedua wilayah konvergensi tersebut sehingga berbentuk cincin $R_+ < |z| < R_-$. Apabila $R_+ \ge R_-$, irisannya kosong dan transformasi-$z$ sinyal tersebut tidak ada. Gambar~\ref{fig:roc_four} merangkum empat bentuk dasar ROC pada bidang kompleks-$z$.
+
+\begin{dspfig}
+  \subcaptionbox{Sisi kanan: $|z| > R_+$.\label{fig:roc_right}}[0.23\linewidth]{%
+    \begin{tikzpicture}[scale=0.68]\fill[DspTeal!15](-1.5,-1.5)rectangle(1.5,1.5);\fill[white](0,0)circle(0.65);\draw[dashed,DspAccent](0,0)circle(0.65);\dspzplane{1.4}\dsppole{0.65}{0}\end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Sisi kiri: $|z| < R_-$.\label{fig:roc_left}}[0.23\linewidth]{%
+    \begin{tikzpicture}[scale=0.68]\fill[DspTeal!15](0,0)circle(1.15);\draw[dashed,DspAccent](0,0)circle(1.15);\dspzplane{1.4}\dsppole{-1.15}{0}\end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Dua sisi: $R_+ < |z| < R_-$.\label{fig:roc_ring}}[0.23\linewidth]{%
+    \begin{tikzpicture}[scale=0.68]\fill[DspTeal!15](0,0)circle(1.15);\fill[white](0,0)circle(0.55);\draw[dashed,DspAccent](0,0)circle(1.15);\draw[dashed,DspAccent](0,0)circle(0.55);\dspzplane{1.4}\dsppole{0.55}{0}\dsppole{-1.15}{0}\end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Durasi hingga: $z \neq 0, \infty$.\label{fig:roc_fin}}[0.23\linewidth]{%
+    \begin{tikzpicture}[scale=0.68]\fill[DspTeal!12](-1.4,-1.4)rectangle(1.4,1.4);\dspzplane{1.4}\end{tikzpicture}
+  }
+  \caption{Empat bentuk wilayah konvergensi (ROC) transformasi-$z$ pada bidang kompleks: (a) sinyal sisi kanan; (b) sinyal sisi kiri; (c) sinyal dua sisi berbentuk cincin; (d) sinyal berdurasi terbatas.}\label{fig:roc_four}
+\end{dspfig}
+
+\begin{proakisexample}{0.1}{Penentuan ROC Gabungan Sinyal Dua Sisi}
+Tentukan transformasi-$z$ dan ROC dari kedua sinyal berikut:
+\begin{enumerate}[label=\alph*)]
+  \item $x_a(n) = (0{,}5)^n u(n) + (2)^n u(-n - 1)$,
+  \item $x_b(n) = (2)^n u(n) + (0{,}5)^n u(-n - 1)$.
+\end{enumerate}
+\proakissolution
+\textbf{Bagian (a):} Suku pertama $(0{,}5)^n u(n)$ memiliki transformasi $\frac{1}{1 - 0{,}5z^{-1}}$ dengan $\roc_1: |z| > 0{,}5$. Suku kedua $(2)^n u(-n - 1) = -\bigl[-(2)^n u(-n - 1)\bigr]$ memiliki transformasi $-\frac{1}{1 - 2z^{-1}}$ dengan $\roc_2: |z| < 2$. Irisan kedua wilayah tidak kosong, yaitu cincin $0{,}5 < |z| < 2$:
+\[
+  X_a(z) = \frac{1}{1 - 0{,}5z^{-1}} - \frac{1}{1 - 2z^{-1}} = \frac{-1{,}5z^{-1}}{(1 - 0{,}5z^{-1})(1 - 2z^{-1})}, \qquad 0{,}5 < |z| < 2.
+\]
+Karena cincin ROC memuat lingkaran satuan ($0{,}5 < 1 < 2$), sinyal $x_a(n)$ terjumlahkan mutlak dan DTFT-nya ada.
+
+\textbf{Bagian (b):} Suku pertama $(2)^n u(n)$ menuntut $|z| > 2$, sedangkan suku kedua $(0{,}5)^n u(-n - 1)$ menuntut $|z| < 0{,}5$. Irisan $\{z : |z| > 2\} \cap \{z : |z| < 0{,}5\} = \emptyset$ sehingga $x_b(n)$ tidak memiliki transformasi-$z$.
+\end{proakisexample}
+
+\subsection{Sifat-Sifat Transformasi-$z$ dan Pasangan Baku}
+
+Untuk setiap sinyal dengan transformasi-$z$ masing-masing $X_1(z)$ ($\roc_1$) dan $X_2(z)$ ($\roc_2$), berlaku sifat-sifat baku yang dirangkum pada Tabel~\ref{tab:zt_props}.
+
+\begin{table}[!ht]
+\centering
+\caption{Sifat utama transformasi-$z$ dua sisi dan delapan pasangan dasar.}\label{tab:zt_props}
+\small
+\begin{tabularx}{\textwidth}{@{}l l l l@{}}
+\toprule
+\textbf{Sifat / Sinyal} & \textbf{Domain Waktu} & \textbf{Domain-$z$} & \textbf{Wilayah Konvergensi (ROC)} \\
+\midrule
+Linearitas & $a_1 x_1(n) + a_2 x_2(n)$ & $a_1 X_1(z) + a_2 X_2(z)$ & Minimal $\roc_1 \cap \roc_2$ \\
+Pergeseran waktu & $x(n - k)$ & $z^{-k}X(z)$ & $\roc$, kecuali mungkin $z=0$ atau $\infty$ \\
+Penskalaan domain-$z$ & $a^n x(n)$ & $X(a^{-1}z)$ & $|a|r_2 < |z| < |a|r_1$ \\
+Pembalikan waktu & $x(-n)$ & $X(z^{-1})$ & $1/r_1 < |z| < 1/r_2$ \\
+Diferensiasi domain-$z$ & $n x(n)$ & $-z\dfrac{dX(z)}{dz}$ & $\roc$ tetap \\
+Konvolusi & $x_1(n) * x_2(n)$ & $X_1(z)X_2(z)$ & Minimal $\roc_1 \cap \roc_2$ \\
+Teorema nilai awal & $x(n)$ kausal ($n \ge 0$) & $x(0) = \lim_{z\to\infty} X(z)$ & $|z| > r_{\max}$ \\
+\midrule
+Impuls & $\delta(n)$ & $1$ & Seluruh bidang-$z$ \\
+Tangga satuan & $u(n)$ & $\dfrac{1}{1 - z^{-1}}$ & $|z| > 1$ \\
+Eksponensial kausal & $a^n u(n)$ & $\dfrac{1}{1 - az^{-1}}$ & $|z| > |a|$ \\
+Ramp eksponensial & $n a^n u(n)$ & $\dfrac{az^{-1}}{(1 - az^{-1})^2}$ & $|z| > |a|$ \\
+Kosinus teredam & $r^n \cos(\omega_0 n) u(n)$ & $\dfrac{1 - r\cos(\omega_0)z^{-1}}{1 - 2r\cos(\omega_0)z^{-1} + r^2 z^{-2}}$ & $|z| > r$ \\
+Sinus teredam & $r^n \sin(\omega_0 n) u(n)$ & $\dfrac{r\sin(\omega_0)z^{-1}}{1 - 2r\cos(\omega_0)z^{-1} + r^2 z^{-2}}$ & $|z| > r$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Analisis Sistem LTI di Kawasan-$z$: Kausalitas dan Stabilitas BIBO}
+
+Suatu sistem LTI dengan persamaan beda linear berkoefisien konstan:
+\begin{equation}
+  y(n) = -\sum_{k=1}^{N} a_k y(n - k) + \sum_{m=0}^{M} b_m x(n - m), \label{eq:diff_eq_gen}
+\end{equation}
+memiliki fungsi sistem rasional yang diperoleh dengan menerapkan sifat linearitas dan pergeseran waktu pada kondisi awal nol:
+\begin{equation}
+  H(z) = \frac{Y(z)}{X(z)} = \frac{\sum_{m=0}^{M} b_m z^{-m}}{1 + \sum_{k=1}^{N} a_k z^{-k}} = b_0 z^{N - M} \frac{\prod_{m=1}^{M} (z - z_m)}{\prod_{k=1}^{N} (z - p_k)}. \label{eq:hz_gen}
+\end{equation}
+Syarat fisis sistem LTI dibaca langsung dari bentuk ROC milik $H(z)$:
+\begin{enumerate}
+  \item \textbf{Kausalitas:} Sistem kausal ($h(n) = 0$ untuk $n < 0$) jika dan hanya jika ROC berada di bagian luar lingkaran yang melewati \textit{pole} terjauh ($|z| > r_{\max}$) dan mencakup titik $z = \infty$ (yakni derajat pembilang dalam $z$ tidak melebihi derajat penyebut).
+  \item \textbf{Stabilitas BIBO:} Sistem stabil jika dan hanya jika $\sum_{n=-\infty}^{\infty} |h(n)| < \infty$, yang secara ekuivalen berarti \textbf{lingkaran satuan $|z| = 1$ tercakup di dalam ROC}.
+\end{enumerate}
+Menggabungkan kedua syarat tersebut menghasilkan kriteria fundamental sistem LTI rasional: \textbf{sistem kausal dan stabil BIBO jika dan hanya jika seluruh \textit{pole} dari $H(z)$ terletak sepenuhnya di dalam lingkaran satuan ($|p_k| < 1$ untuk seluruh $k$)}. Gambar~\ref{fig:causal_bibo} memperlihatkan irisan kedua syarat tersebut pada bidang-$z$.
+
+\begin{dspfig}
+\begin{tikzpicture}[scale=1.2]
+  \fill[DspTeal!14] (-1.65,-1.65) rectangle (1.65,1.65);
+  \fill[white] (0,0) circle (0.72);
+  \draw[dashed, DspAccent, line width=0.8pt] (0,0) circle (0.72);
+  \dspzplane{1.55}
+  \dsppole{0.55}{0.46}
+  \dsppole{0.55}{-0.46}
+  \dspzero{-0.8}{0}
+  \node[font=\scriptsize, text=DspAccent, anchor=south west] at (0.56,0.46) {$|p_k| = r_{\max} < 1$};
+  \node[font=\scriptsize, text=DspDarkTeal] at (1.15,-1.2) {ROC: $|z| > r_{\max}$};
+\end{tikzpicture}
+\caption{Kriteria kausalitas dan stabilitas BIBO: seluruh \textit{pole} berada di dalam lingkaran $|z| < 1$ sehingga ROC bagian luar $|z| > r_{\max}$ mencakup lingkaran satuan $|z| = 1$.}\label{fig:causal_bibo}
+\end{dspfig}
+
+\section{Inversi Transformasi-$z$ dan Prosedur Ekspansi Pecahan Parsial (PFE)}
+
+Untuk mengembalikan $X(z)$ ke kawasan waktu $x(n)$, terdapat tiga metode utama: (1) inspeksi langsung memakai Tabel~\ref{tab:zt_props}; (2) pembagian panjang (\textit{long division}) untuk memperoleh beberapa sampel awal $x(0), x(1), x(2), \dots$ secara rekursif; serta (3) ekspansi pecahan parsial (\textit{partial-fraction expansion}, PFE) untuk mendapatkan rumus tertutup bagi seluruh $n$.
+
+\subsection{Mengapa Pembagian Polinomial Wajib Dilakukan Saat $M \ge N$}
+
+Sebagian besar kesalahan aljabar saat melakukan PFE bersumber dari penerapan langsung rumus pecahan parsial terhadap fungsi rasional dalam variabel $z^{-1}$ yang pembilangnya berderajat $M \ge N$. Tinjau fungsi rasional $X(z) = \frac{B(z)}{A(z)}$ dalam pangkat $z^{-1}$. Jika $M \ge N$, derajat pembilang tidak lebih kecil daripada derajat penyebut. Apabila fungsi langsung dipecah menjadi $\sum \frac{A_k}{1 - p_k z^{-1}}$, suku koefisien pangkat tinggi $z^{-M}$ pada pembilang tidak pernah dapat dibentuk ulang oleh penjumlahan pecahan berderajat penyebut $N$ (atau apabila ditulis dalam variabel $z$, pembagian langsung tanpa $X(z)/z$ memunculkan suku konstanta yang tidak tepat).
+
+Aturan baku bebas galat dalam $z^{-1}$ terdiri atas empat langkah berurutan:
+\begin{enumerate}
+  \item \textbf{Uji derajat $M$ terhadap $N$:} Jika $M \ge N$, lakukan pembagian polinomial berurut dari pangkat $z^{-1}$ tertinggi menuju pangkat terendah hingga bersisa polinomial $B_1(z)$ berderajat $\le N - 1$:
+  \begin{equation}
+    X(z) = \sum_{r=0}^{M - N} C_r z^{-r} + \frac{B_1(z)}{A(z)}, \qquad \deg_{z^{-1}} B_1 < N. \label{eq:pfe_div}
+  \end{equation}
+  Hasil bagi $\sum C_r z^{-r}$ langsung berinversi menjadi deret impuls $\sum C_r \delta(n - r)$.
+  \item \textbf{Faktorkan penyebut:} $A(z) = \prod_{k=1}^{N} (1 - p_k z^{-1})$.
+  \item \textbf{Tentukan residu sesuai jenis \textit{pole}:}
+  \begin{itemize}
+    \item Untuk \textit{pole} tunggal $p_k$: $A_k = (1 - p_k z^{-1})\frac{B_1(z)}{A(z)}\Big|_{z^{-1}=1/p_k}$.
+    \item Untuk \textit{pole} berulang orde-$m$ di $p_i$: pecah menjadi $\sum_{l=1}^{m} \frac{C_{il}}{(1 - p_i z^{-1})^l}$, dengan koefisiennya dihitung dari penyamaan pembilang atau turunan terhadap variabel $w = z^{-1}$:
+    \begin{equation}
+      C_{i,\,m-s} = \frac{1}{s!\,(-p_i)^s} \frac{d^s}{dw^s}\left[(1 - p_i w)^m \frac{B_1(w)}{A(w)}\right]_{w=1/p_i}, \qquad s = 0, \dots, m - 1. \label{eq:pfe_repeated}
+    \end{equation}
+    \item Untuk pasangan \textit{pole} kompleks konjugat $p, p^* = r e^{\pm j\omega_0}$: gabungkan menjadi seksi kuadratik berkoefisien riil $\frac{\beta_0 + \beta_1 z^{-1}}{1 - 2r\cos(\omega_0)z^{-1} + r^2 z^{-2}}$, lalu uraikan ke bentuk kosinus dan sinus teredam pada Tabel~\ref{tab:zt_props}, atau selesaikan secara kompleks $c_1 p^n + c_1^*(p^*)^n = 2|c_1|r^n\cos(\omega_0 n + \angle c_1)$.
+  \end{itemize}
+  \item \textbf{Inversikan sesuai ROC dan uji konsistensi $x(0)$:} Pastikan faktor $(1 - p_k z^{-1})^{-1}$ diinversikan menjadi $p_k^n u(n)$ bila $|z| > |p_k|$ berada dalam ROC, atau $-p_k^n u(-n - 1)$ bila $|z| < |p_k|$.
+\end{enumerate}
+
+\begin{proakisexample}{0.2}{PFE Fungsi Improper ($M = N$) dengan Pembagian Polinomial}
+Tentukan invers transformasi-$z$ kausal untuk $X(z) = \dfrac{1 + 2z^{-1} + z^{-2}}{1 - 1{,}5z^{-1} + 0{,}5z^{-2}}$ dengan ROC $|z| > 1$.
+\proakissolution
+Karena derajat pembilang dan penyebut sama ($M = N = 2$), bagi pangkat tertinggi $z^{-2}$ terlebih dahulu: $\frac{z^{-2}}{0{,}5z^{-2}} = 2$. Pengurangan menghasilkan sisa:
+\[
+  (1 + 2z^{-1} + z^{-2}) - 2(1 - 1{,}5z^{-1} + 0{,}5z^{-2}) = -1 + 5z^{-1}.
+\]
+Dengan demikian $X(z) = 2 + \dfrac{-1 + 5z^{-1}}{(1 - z^{-1})(1 - 0{,}5z^{-1})}$. Bagian pecahan murni dipecah sebagai $\dfrac{A_1}{1 - z^{-1}} + \dfrac{A_2}{1 - 0{,}5z^{-1}}$:
+\[
+  A_1 = \frac{-1 + 5(1)}{1 - 0{,}5(1)} = \frac{4}{0{,}5} = 8, \qquad A_2 = \frac{-1 + 5(2)}{1 - 2} = \frac{9}{-1} = -9.
+\]
+Verifikasi pada $z^{-1} = 0$: $2 + 8 - 9 = 1$ (cocok dengan suku konstan pembilang). Karena ROC $|z| > 1$ berada di luar kedua \textit{pole}, invers kausal adalah:
+\[
+  x(n) = 2\delta(n) + \bigl[8 - 9(0{,}5)^n\bigr]u(n).
+\]
+Uji nilai awal: $x(0) = 2 + 8 - 9 = 1$ dan $x(1) = 8 - 4{,}5 = 3{,}5$, cocok dengan hasil bagi panjang $1 + 3{,}5z^{-1} + \dots$.
+\end{proakisexample}
+
+\begin{proakisexample}{0.3}{PFE dengan \textit{Pole} Ganda dan \textit{Pole} Kompleks Konjugat}
+Tentukan respons impuls kausal $h(n)$ dari sistem:
+\[
+  H(z) = \frac{1}{\bigl(1 - 0{,}5z^{-1}\bigr)^2\bigl(1 + 0{,}25z^{-2}\bigr)}, \qquad |z| > 0{,}5.
+\]
+\proakissolution
+Sistem memiliki \textit{pole} ganda orde-2 di $z = 0{,}5$ dan pasangan kompleks konjugat di $z = \pm j0{,}5$ ($r = 0{,}5, \omega_0 = \frac{\pi}{2}$). Tuliskan dekomposisi dalam $w = z^{-1}$:
+\[
+  H(z) = \frac{C_1}{1 - 0{,}5z^{-1}} + \frac{C_2}{\bigl(1 - 0{,}5z^{-1}\bigr)^2} + \frac{B_0 + B_1 z^{-1}}{1 + 0{,}25z^{-2}}.
+\]
+Penyamaan pembilang $1 = C_1(1 - 0{,}5w)(1 + 0{,}25w^2) + C_2(1 + 0{,}25w^2) + (B_0 + B_1 w)(1 - w + 0{,}25w^2)$ memberikan:
+\begin{itemize}
+  \item Evaluasi di $w = 2$ ($1 - 0{,}5w = 0$): $1 = C_2(1 + 1) \implies C_2 = \frac{1}{2}$.
+  \item Evaluasi di $w = 2j$ ($1 + 0{,}25w^2 = 0$): $1 = (B_0 + j2B_1)(1 - j2 + (-1)) = (B_0 + j2B_1)(-2j) = 4B_1 - j2B_0 \implies B_0 = 0,\; B_1 = \frac{1}{4}$.
+  \item Evaluasi di $w = 0$: $1 = C_1 + C_2 + B_0 \implies C_1 = 1 - \frac{1}{2} - 0 = \frac{1}{2}$.
+\end{itemize}
+Diperoleh dekomposisi eksak:
+\[
+  H(z) = \frac{1/2}{1 - 0{,}5z^{-1}} + \frac{1/2}{(1 - 0{,}5z^{-1})^2} + \frac{\frac{1}{4}z^{-1}}{1 + 0{,}25z^{-2}}.
+\]
+Menggunakan pasangan Tabel~\ref{tab:zt_props} (perhatikan $\frac{1}{(1 - az^{-1})^2} \leftrightarrow (n+1)a^n u(n)$ dan $\frac{0{,}5\sin(\pi/2)z^{-1}}{1 + 0{,}25z^{-2}} \leftrightarrow (0{,}5)^n \sin\left(\frac{\pi n}{2}\right)u(n)$), diperoleh:
+\[
+  h(n) = \left[\frac{1}{2}(0{,}5)^n + \frac{1}{2}(n+1)(0{,}5)^n + \frac{1}{2}(0{,}5)^n \sin\!\left(\frac{\pi n}{2}\right)\right]u(n).
+\]
+Plot lokasi \textit{pole-zero} Contoh~0.3 ditunjukkan pada Gambar~\ref{fig:ex03_pz}.
+\end{proakisexample}
+
+\begin{dspfig}
+\begin{tikzpicture}[scale=1.25]
+  \fill[DspTeal!12] (-1.5,-1.5) rectangle (1.5,1.5);
+  \fill[white] (0,0) circle (0.5);
+  \draw[dashed, DspAccent, line width=0.7pt] (0,0) circle (0.5);
+  \dspzplane{1.4}
+  \dsppole{0.5}{0}
+  \dsppole{0}{0.5}
+  \dsppole{0}{-0.5}
+  \dspzero{0}{0}
+  \node[font=\scriptsize, text=DspAccent, anchor=south, fill=white, inner sep=1pt] at (0.50,0.12) {$0{,}5$ (orde 2)};
+  \node[font=\scriptsize, text=DspAccent, anchor=south west, fill=white, inner sep=1pt] at (0.12,0.52) {$+j0{,}5$};
+  \node[font=\scriptsize, text=DspAccent, anchor=north west, fill=white, inner sep=1pt] at (0.12,-0.52) {$-j0{,}5$};
+\end{tikzpicture}
+\caption{Plot \textit{pole-zero} dan ROC $|z| > 0{,}5$ untuk Contoh~0.3.}\label{fig:ex03_pz}
+\end{dspfig}
+
+\section{Transformasi-$z$ Satu Sisi dan Dekomposisi ZIR serta ZSR}
+
+Ketika suatu sistem berorde-$N$ mulai bekerja pada $n = 0$ dengan memori penyimpan tunda yang belum bernilai nol ($y(-1), \dots, y(-N) \neq 0$), transformasi-$z$ dua sisi tidak lagi memadai karena tidak menyimpan riwayat syarat awal. Penyelesaian persamaan beda dengan syarat awal diselesaikan secara sistematis menggunakan \textbf{transformasi-$z$ satu sisi} (\textit{unilateral z-transform}):
+\begin{equation}
+  X^+(z) \equiv \ztr^+\{x(n)\} = \sum_{n=0}^{\infty} x(n)z^{-n}. \label{eq:zt_one_sided}
+\end{equation}
+
+\subsection{Penurunan Sifat Pergeseran Mundur Satu Sisi dan Pemisahan ZIR/ZSR}
+
+Tinjau pergeseran satu langkah $y(n - 1)$ yang dievaluasi dengan batas penjumlahan bawah $n = 0$:
+\begin{equation}
+  \ztr^+\{y(n - 1)\} = \sum_{n=0}^{\infty} y(n - 1)z^{-n} = y(-1) + \sum_{n=1}^{\infty} y(n - 1)z^{-n} \stackrel{l = n - 1}{=} y(-1) + z^{-1}\sum_{l=0}^{\infty} y(l)z^{-l} = z^{-1}Y^+(z) + y(-1). \label{eq:shift1_plus}
+\end{equation}
+Melalui substitusi indeks yang sama untuk pergeseran $k \ge 1$ sampel mundur ($l = n - k$), seluruh sampel negatif $y(-k), \dots, y(-1)$ muncul tepat di depan deret $Y^+(z)$:
+\begin{equation}
+  \ztr^+\{y(n - k)\} = z^{-k}Y^+(z) + \sum_{m=1}^{k} y(-m)z^{-(k - m)}. \label{eq:shiftk_plus}
+\end{equation}
+Secara khusus, untuk sistem orde-2 yang kerap muncul pada soal ujian:
+\begin{equation}
+  \ztr^+\{y(n - 2)\} = z^{-2}Y^+(z) + y(-1)z^{-1} + y(-2). \label{eq:shift2_plus}
+\end{equation}
+Dengan menerapkan Persamaan~\eqref{eq:shiftk_plus} ke persamaan beda umum~\eqref{eq:diff_eq_gen} untuk masukan kausal $x(n) = 0$ pada $n < 0$ ($X^+(z) = X(z)$):
+\begin{equation}
+  A(z)Y^+(z) + \sum_{k=1}^{N} a_k \sum_{m=1}^{k} y(-m)z^{-(k - m)} = B(z)X(z), \label{eq:zir_zsr_alg}
+\end{equation}
+sehingga transformasi-$z$ keluaran total terpisah bersih menjadi dua komponen linear bebas:
+\begin{equation}
+  Y^+(z) = \underbrace{\frac{-\sum_{k=1}^{N} a_k \sum_{m=1}^{k} y(-m)z^{-(k - m)}}{A(z)}}_{\text{Zero-Input Response } Y_{\text{zi}}(z)} + \underbrace{\frac{B(z)}{A(z)}X(z)}_{\text{Zero-State Response } Y_{\text{zs}}(z)}. \label{eq:zir_zsr_split}
+\end{equation}
+Komponen $y_{\text{zi}}(n) = \ztr^{-1}\{Y_{\text{zi}}(z)\}$ menyatakan respons murni akibat syarat awal saat masukan dinolkan ($x(n) = 0$), sedangkan $y_{\text{zs}}(n) = \ztr^{-1}\{Y_{\text{zs}}(z)\}$ menyatakan respons paksa murni saat seluruh syarat awal dianggap nol ($y(-1) = y(-2) = 0$).
+
+\begin{proakisexample}{0.4}{Dekomposisi Lengkap ZIR dan ZSR Persamaan Beda Orde-2}
+Diketahui sistem LTI kausal memenuhi persamaan beda:
+\[
+  y(n) - 0{,}7y(n - 1) + 0{,}12y(n - 2) = x(n) + 0{,}5x(n - 1),
+\]
+dengan syarat awal $y(-1) = 2$, $y(-2) = -1$, dan sinyal masukan kausal $x(n) = (0{,}5)^n u(n)$. Hitunglah $y_{\text{zi}}(n)$ dan $y_{\text{zs}}(n)$ secara terpisah, kemudian verifikasi $y(0), y(1), y(2)$ secara rekursif.
+\proakissolution
+\textbf{Langkah 1 (Terapkan transformasi-$z$ satu sisi):} Karena $x(n)$ kausal, $x(-1) = 0$ sehingga $\ztr^+\{x(n - 1)\} = z^{-1}X(z)$. Substitusi Persamaan~\eqref{eq:shift1_plus} dan~\eqref{eq:shift2_plus} ke ruas kiri memberikan:
+\[
+  Y^+(z) - 0{,}7\bigl[z^{-1}Y^+(z) + 2\bigr] + 0{,}12\bigl[z^{-2}Y^+(z) + 2z^{-1} - 1\bigr] = \bigl(1 + 0{,}5z^{-1}\bigr)\frac{1}{1 - 0{,}5z^{-1}}.
+\]
+Kumpulkan suku syarat awal di ruas kiri menjadi $-0{,}7(2) + 0{,}12(2z^{-1} - 1) = -1{,}52 + 0{,}24z^{-1}$, lalu pindahkan ke ruas kanan dengan membalik tanda:
+\[
+  \bigl(1 - 0{,}7z^{-1} + 0{,}12z^{-2}\bigr)Y^+(z) = \underbrace{\bigl(1{,}52 - 0{,}24z^{-1}\bigr)}_{\text{dari syarat awal}} + \underbrace{\frac{1 + 0{,}5z^{-1}}{1 - 0{,}5z^{-1}}}_{\text{dari masukan}}.
+\]
+Karena $1 - 0{,}7z^{-1} + 0{,}12z^{-2} = (1 - 0{,}4z^{-1})(1 - 0{,}3z^{-1})$, pembagian dengan $A(z)$ menghasilkan $Y_{\text{zi}}(z)$ dan $Y_{\text{zs}}(z)$.
+
+\textbf{Langkah 2 (Hitung \textit{Zero-Input Response} $y_{\text{zi}}(n)$):}
+\[
+  Y_{\text{zi}}(z) = \frac{1{,}52 - 0{,}24z^{-1}}{(1 - 0{,}4z^{-1})(1 - 0{,}3z^{-1})} = \frac{K_1}{1 - 0{,}4z^{-1}} + \frac{K_2}{1 - 0{,}3z^{-1}}.
+\]
+Metode \textit{cover-up}: $K_1 = \frac{1{,}52 - 0{,}24(2{,}5)}{1 - 0{,}3(2{,}5)} = \frac{0{,}92}{0{,}25} = 3{,}68$; $K_2 = \frac{1{,}52 - 0{,}24(10/3)}{1 - 0{,}4(10/3)} = \frac{0{,}72}{-1/3} = -2{,}16$. Jadi:
+\[
+  y_{\text{zi}}(n) = \bigl[3{,}68(0{,}4)^n - 2{,}16(0{,}3)^n\bigr]u(n).
+\]
+
+\textbf{Langkah 3 (Hitung \textit{Zero-State Response} $y_{\text{zs}}(n)$):}
+\[
+  Y_{\text{zs}}(z) = \frac{1 + 0{,}5z^{-1}}{(1 - 0{,}5z^{-1})(1 - 0{,}4z^{-1})(1 - 0{,}3z^{-1})} = \frac{D_1}{1 - 0{,}5z^{-1}} + \frac{D_2}{1 - 0{,}4z^{-1}} + \frac{D_3}{1 - 0{,}3z^{-1}}.
+\]
+Evaluasi residu:
+\[
+  D_1 = \frac{1 + 1}{(1 - 0{,}8)(1 - 0{,}6)} = \frac{2}{0{,}08} = 25, \qquad
+  D_2 = \frac{1 + 1{,}25}{(1 - 1{,}25)(1 - 0{,}75)} = \frac{2{,}25}{-0{,}0625} = -36, \qquad
+  D_3 = \frac{1 + 5/3}{(1 - 5/3)(1 - 4/3)} = \frac{8/3}{2/9} = 12.
+\]
+Jadi $y_{\text{zs}}(n) = \bigl[25(0{,}5)^n - 36(0{,}4)^n + 12(0{,}3)^n\bigr]u(n)$.
+
+\textbf{Langkah 4 (Verifikasi rekursif):} Respons total pada $n = 0, 1, 2$ dari rumus $y(n) = y_{\text{zi}}(n) + y_{\text{zs}}(n)$ memberi $y(0) = 1{,}52 + 1 = 2{,}52$; $y(1) = (1{,}472 - 0{,}648) + (12{,}5 - 14{,}4 + 3{,}6) = 0{,}824 + 1{,}7 = 2{,}524$; $y(2) = 0{,}3944 + 1{,}57 = 1{,}9644$. Rekursi langsung dari persamaan beda: $y(0) = 0{,}7(2) - 0{,}12(-1) + 1 = 2{,}52$; $y(1) = 0{,}7(2{,}52) - 0{,}12(2) + 0{,}5 + 0{,}5(1) = 2{,}524$; $y(2) = 0{,}7(2{,}524) - 0{,}12(2{,}52) + 0{,}25 + 0{,}5(0{,}5) = 1{,}9644$ (cocok eksak).
+\end{proakisexample}
+
+\begin{dspfig}
+\begin{tikzpicture}
+  \begin{axis}[
+    dsp plot,
+    width=0.90\linewidth, height=4.4cm,
+    xmin=-0.3, xmax=9.3, ymin=-0.2, ymax=2.85,
+    xtick={0,1,2,3,4,5,6,7,8,9},
+    xlabel={Indeks waktu $n$}, ylabel={Amplitudo keluaran},
+    legend pos=north east,
+    legend columns=3
+  ]
+    \addplot[curve main, mark=*, mark size=1.8pt] coordinates {
+      (0,2.52) (1,2.524) (2,1.9644) (3,1.3222) (4,0.8148) (5,0.4742) (6,0.2647) (7,0.1432) (8,0.0757) (9,0.0394)
+    };
+    \addlegendentry{$y(n) = y_{\text{zi}}+y_{\text{zs}}$}
+    \addplot[curve ideal, mark=square*, mark size=1.6pt] coordinates {
+      (0,1.52) (1,0.824) (2,0.3944) (3,0.1772) (4,0.0768) (5,0.0325) (6,0.0135) (7,0.0056) (8,0.0023) (9,0.0009)
+    };
+    \addlegendentry{$y_{\text{zi}}(n)$}
+    \addplot[DspSlate, dotted, line width=1.0pt, mark=triangle*, mark size=1.7pt] coordinates {
+      (0,1.0) (1,1.7) (2,1.57) (3,1.145) (4,0.738) (5,0.4417) (6,0.2512) (7,0.1376) (8,0.0734) (9,0.0385)
+    };
+    \addlegendentry{$y_{\text{zs}}(n)$}
+  \end{axis}
+\end{tikzpicture}
+\caption{Kurva dekomposisi ZIR ($y_{\text{zi}}(n)$), ZSR ($y_{\text{zs}}(n)$), dan keluaran total $y(n)$ untuk Contoh~0.4.}\label{fig:zir_zsr_plot}
+\end{dspfig}
+
+\section{DTFT, Simetri Spektral, dan Teorema Parseval}
+
+\subsection{Jembatan Transformasi-$z$ ke DTFT dan Pasangan Analisis-Sintesis}
+
+Apabila lingkaran satuan $|z| = 1$ terletak di dalam ROC milik $X(z)$, evaluasi Persamaan~\eqref{eq:zt_def} pada kontur $z = e^{j\omega}$ menghasilkan pasangan analisis dan sintesis \textit{Discrete-Time Fourier Transform} (DTFT):
+\begin{equation}
+  X(\omega) = \sum_{n=-\infty}^{\infty} x(n)e^{-j\omega n}, \qquad x(n) = \frac{1}{2\pi}\int_{-\pi}^{\pi} X(\omega)e^{j\omega n}\,d\omega. \label{eq:dtft_pair}
+\end{equation}
+Fungsi $X(\omega)$ selalu periodik terhadap $\omega$ dengan periode $2\pi$ karena $e^{-j(\omega + 2\pi)n} = e^{-j\omega n}$. Apabila sebuah sinyal memiliki energi tak berhingga namun berdaya rata-rata berhingga (seperti $u(n)$ atau $\cos(\omega_0 n)$, yang memiliki \textit{pole} tepat pada $|z| = 1$ sehingga lingkaran satuan tidak berada di dalam ROC konvergensi mutlak), substitusi langsung $z = e^{j\omega}$ tidak sah: DTFT-nya hanya terdefinisi dalam arti distribusi memakai fungsi impuls Dirac $\delta(\omega)$, misalnya $\dtft\{1\} = 2\pi\sum_{k=-\infty}^{\infty}\delta(\omega - 2\pi k)$ dan $\dtft\{u(n)\} = \frac{1}{1 - e^{-j\omega}} + \pi\sum_{k=-\infty}^{\infty}\delta(\omega - 2\pi k)$.
+
+Untuk sebarang sinyal bernilai riil ($x(n) \in \mathbb{R}$), berlaku sifat simetri konjugat $X(-\omega) = X^*(\omega)$ yang langsung menyederhanakan bagian riil, bagian imajiner, magnituda, fasa, serta integral inversi DTFT:
+\begin{equation}
+  |X(-\omega)| = |X(\omega)|, \quad \angle X(-\omega) = -\angle X(\omega), \quad x(n) = \frac{1}{\pi}\int_{0}^{\pi} \re\{X(\omega)e^{j\omega n}\}\,d\omega. \label{eq:dtft_real_sym}
+\end{equation}
+
+\subsection{Penurunan Teorema Parseval dan Energi Sinyal Tak Berhingga}
+
+Energi total suatu sinyal $x(n)$ adalah $E_x = \sum_{n=-\infty}^{\infty} |x(n)|^2$. Tuliskan $|x(n)|^2 = x(n)x^*(n)$ dan substitusikan bentuk sintesis Persamaan~\eqref{eq:dtft_pair} untuk $x^*(n)$:
+\begin{equation}
+  E_x = \sum_{n=-\infty}^{\infty} x(n) \left[\frac{1}{2\pi}\int_{-\pi}^{\pi} X^*(\omega)e^{-j\omega n}\,d\omega\right] = \frac{1}{2\pi}\int_{-\pi}^{\pi} X^*(\omega)\left[\sum_{n=-\infty}^{\infty} x(n)e^{-j\omega n}\right]d\omega = \frac{1}{2\pi}\int_{-\pi}^{\pi} |X(\omega)|^2\,d\omega. \label{eq:parseval_dtft}
+\end{equation}
+Persamaan~\eqref{eq:parseval_dtft} (Teorema Parseval) menjelaskan fakta penting yang sering keliru dianalisis: sinyal berdurasi tak hingga yang meluruh cukup cepat (seperti sinyal fungsi $\sinc$ hasil inversi spektrum kotak ideal) tetap memiliki energi total \textbf{berhingga} karena luas kurva $|X(\omega)|^2$ pada $[-\pi, \pi]$ bernilai berhingga, bukan tak hingga.
+
+\begin{proakisexample}{0.5}{Inversi DTFT dan Energi Parseval Spektrum Ideal}
+Suatu sinyal riil memiliki spektrum fundamental $X(\omega) = A$ untuk $|\omega| \le \frac{\pi}{3}$ dan $0$ untuk $\frac{\pi}{3} < |\omega| \le \pi$. Tentukan $x(n)$ dan energi total $E_x$.
+\proakissolution
+Karena $X(\omega)$ riil dan genap, untuk $n = 0$ diperoleh $x(0) = \frac{1}{\pi}\int_{0}^{\pi/3} A\,d\omega = \frac{A}{3}$, sedangkan untuk $n \neq 0$:
+\[
+  x(n) = \frac{A}{\pi}\int_{0}^{\pi/3} \cos(\omega n)\,d\omega = \frac{A}{\pi n}\sin\!\left(\frac{\pi n}{3}\right), \qquad n \neq 0.
+\]
+Meskipun $x(n)$ tak nol hingga $n \to \pm\infty$, energi totalnya langsung diperoleh dari Parseval tanpa perlu menjumlahkan deret $\sinc^2$ tak hingga:
+\[
+  E_x = \frac{1}{2\pi}\int_{-\pi/3}^{\pi/3} A^2\,d\omega = \frac{A^2}{2\pi}\cdot \frac{2\pi}{3} = \frac{A^2}{3}.
+\]
+\end{proakisexample}
+
+\begin{dspfig}
+  \subcaptionbox{Bagian tengah sinyal $x(n)/A$ Contoh~0.5.\label{fig:ex05_sinc}}[0.48\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp stem, width=0.92\linewidth, height=3.8cm, xmin=-7.5, xmax=7.5, ymin=-0.12, ymax=0.40, xtick={-6,-3,0,3,6}, xlabel={$n$}, ylabel={$x(n)/A$}]
+    \addplot[stem main] coordinates {
+      (-7,-0.0394)(-6,0)(-5,0.0551)(-4,0.0689)(-3,0)(-2,-0.1378)(-1,0.2757)(0,0.3333)(1,0.2757)(2,-0.1378)(3,0)(4,0.0689)(5,0.0551)(6,0)(7,-0.0394)
+    };
+  \end{axis}\end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Kerapatan energi spektral $|X(\omega)|^2$ pada $[-\pi,\pi]$.\label{fig:ex05_parseval}}[0.48\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=0.94\linewidth, height=3.8cm, xmin=-3.1416, xmax=3.1416, ymin=0, ymax=1.45, xtick={-3.1416,-1.0472,0,1.0472,3.1416}, xticklabels={$-\pi$,$-\pi/3$,$0$,$\pi/3$,$\pi$}, ytick={0,1}, yticklabels={$0$,$A^2$}, xlabel={$\omega$}, ylabel={$|X(\omega)|^2$}]
+    \addplot[fill=DspTeal!18, draw=DspTeal, line width=1.1pt, const plot] coordinates {(-3.1416,0)(-1.0472,1)(1.0472,0)(3.1416,0)};
+    \node[font=\scriptsize, text=DspDarkTeal] at (axis cs:0,1.22) {$E_x = \frac{1}{2\pi}\text{Luas} = \frac{A^2}{3}$};
+    \draw[->, thin, DspDarkTeal] (axis cs:0,1.09) -- (axis cs:0,0.55);
+  \end{axis}\end{tikzpicture}
+  }
+  \caption{Sinyal $\sinc$ berdurasi tak hingga dan luas kerapatan energi spektral berhingga pada Contoh~0.5.}\label{fig:dtft_parseval}
+\end{dspfig}
+
+\section{Latihan Mandiri}
+
+\begin{proakisexercise}{0.1}
+Untuk fungsi sistem $H(z) = \dfrac{1}{(1 - 0{,}4z^{-1})(1 - 2{,}5z^{-1})}$, tuliskan tiga kemungkinan ROC beserta sifat kausalitas dan stabilitas BIBO masing-masing.
+\proakisanswer{(i) $|z| > 2{,}5$: kausal, tidak stabil; (ii) $0{,}4 < |z| < 2{,}5$: dua sisi, stabil BIBO; (iii) $|z| < 0{,}4$: antikausal, tidak stabil.}
+\end{proakisexercise}
+
+\begin{proakisexercise}{0.2}
+Tentukan invers transformasi-$z$ kausal untuk $X(z) = \dfrac{2 - 3z^{-1} + z^{-3}}{1 - 0{,}5z^{-1}}$ pada ROC $|z| > 0{,}5$.
+\proakisanswer{Bagi polinomial menghasilkan $-2z^{-2} - 4z^{-1} - 5 + \frac{7}{1 - 0{,}5z^{-1}}$, sehingga $x(n) = -2\delta(n-2) - 4\delta(n-1) - 5\delta(n) + 7(0{,}5)^n u(n)$ (cek: $x(0) = 2$, $x(1) = -0{,}5$).}
+\end{proakisexercise}
+
+\begin{proakisexercise}{0.3}
+Selesaikan persamaan beda $y(n) - 0{,}5y(n-1) = x(n)$ dengan syarat awal $y(-1) = 4$ dan masukan $x(n) = \delta(n) + 2\delta(n-1)$ dalam bentuk $y_{\text{zi}}(n) + y_{\text{zs}}(n)$.
+\proakisanswer{$y_{\text{zi}}(n) = 2(0{,}5)^n u(n)$, $y_{\text{zs}}(n) = (0{,}5)^n u(n) + 2(0{,}5)^{n-1}u(n-1)$, sehingga $y(0) = 3$, $y(1) = 3{,}5$, $y(2) = 1{,}75$.}
+\end{proakisexercise}
+
+\begin{proakisexercise}{0.4}
+Diketahui sinyal kotak simetris $x(n) = 1$ untuk $-2 \le n \le 2$ dan $0$ lainnya. Hitung DTFT $X(\omega)$ dan verifikasi energi total via Teorema Parseval.
+\proakisanswer{$X(\omega) = 1 + 2\cos(\omega) + 2\cos(2\omega) = \frac{\sin(5\omega/2)}{\sin(\omega/2)}$; energi di kedua domain sama-sama bernilai $E_x = 5$.}
+\end{proakisexercise}
+
+\end{document}
