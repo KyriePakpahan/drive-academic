@@ -1,0 +1,84 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{el3010-dsp}[2026/12/03 v1.0 EL3010 TikZ/PGFPlots DSP Vector Primitives]
+
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric, patterns, decorations.markings}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ------------------------------------------------------------------------------
+% 1. Global TikZ Styles for DSP Block Diagrams, Z-Plane, & FFT Butterflies
+% ------------------------------------------------------------------------------
+\tikzset{
+  >=Stealth,
+  dsp wire/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.65pt, color=DspInk},
+  dsp line/.style={line width=0.65pt, color=DspInk},
+  dsp teal wire/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.7pt, color=DspTeal},
+  dsp acc wire/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.7pt, color=DspAccent},
+  dsp delay/.style={draw=DspInk, fill=white, line width=0.65pt, minimum width=0.76cm, minimum height=0.70cm, font=\small},
+  dsp sum/.style={circle, draw=DspInk, fill=white, line width=0.65pt, inner sep=0pt, minimum size=0.52cm, font=\small},
+  dsp gain/.style={isosceles triangle, draw=DspInk, fill=DspTint, line width=0.6pt, inner sep=1.2pt, minimum size=0.44cm, font=\scriptsize},
+  dsp branch/.style={circle, fill=DspInk, inner sep=1.25pt},
+  dsp term/.style={circle, draw=DspInk, fill=white, inner sep=1.35pt, line width=0.6pt},
+  dsp lbl/.style={font=\footnotesize, text=DspInk},
+  dsp coeff/.style={font=\footnotesize, text=DspDarkTeal, fill=white, inner sep=1.2pt},
+  dsp acc lbl/.style={font=\footnotesize, text=DspAccent, fill=white, inner sep=1.2pt},
+  dsp pole/.style={color=DspAccent, line width=1.15pt},
+  dsp zero/.style={circle, draw=DspTeal, fill=white, line width=1.05pt, inner sep=2.0pt},
+  fft node/.style={circle, fill=DspInk, inner sep=1.35pt},
+  fft edge/.style={-{Stealth[length=4.0pt,width=2.8pt]}, line width=0.58pt, color=DspInk},
+  fft twiddle/.style={font=\scriptsize, text=DspDarkTeal, fill=white, inner sep=1.0pt},
+  fft neg/.style={font=\scriptsize, text=DspAccent, fill=white, inner sep=0.9pt},
+  zplane axis/.style={->, line width=0.55pt, color=DspSlate},
+  unit circle/.style={dashed, line width=0.75pt, color=DspTeal}
+}
+
+% Pole (X) & Zero (O) markers at exact coordinates (x, y)
+\newcommand{\dsppole}[2]{%
+  \draw[dsp pole] (#1,#2) ++(-0.085,-0.085) -- ++(0.17,0.17) ++(-0.17,0) -- ++(0.17,-0.17);%
+}
+\newcommand{\dspzero}[2]{%
+  \node[dsp zero] at (#1,#2) {};%
+}
+
+% Standard z-plane axes with unit circle of radius #1 (usually 1.5 or 1.8 cm via scale)
+% Usage inside tikzpicture: \dspzplane{1.75} draws axes from -L to +L and unit circle r=1
+\newcommand{\dspzplane}[1]{%
+  \draw[zplane axis] (-#1,0) -- (#1,0) node[right, font=\footnotesize, text=DspSlate] {$\operatorname{Re}\{z\}$};%
+  \draw[zplane axis] (0,-#1) -- (0,#1) node[above, font=\footnotesize, text=DspSlate] {$\operatorname{Im}\{z\}$};%
+  \draw[unit circle] (0,0) circle (1);%
+  \node[font=\scriptsize, text=DspTeal, anchor=north east] at (0.98,-0.04) {$1$};%
+  \node[font=\scriptsize, text=DspTeal, anchor=north west] at (-0.98,-0.04) {$-1$};%
+  \node[font=\scriptsize, text=DspTeal, anchor=south west] at (0.04,0.98) {$j$};%
+  \node[font=\scriptsize, text=DspTeal, anchor=north west] at (0.04,-0.98) {$-j$};%
+}
+
+% ------------------------------------------------------------------------------
+% 2. Global PGFPlots Styles for DSP Spectra & Discrete-Time Stems
+% ------------------------------------------------------------------------------
+\pgfplotsset{
+  dsp plot/.style={
+    tick label style={font=\footnotesize, color=DspInk},
+    label style={font=\small, color=DspInk},
+    legend style={font=\footnotesize, draw=DspRule, fill=white, fill opacity=0.92, text opacity=1},
+    title style={font=\sffamily\bfseries\small, text=DspDarkTeal},
+    axis line style={line width=0.6pt, color=DspInk},
+    grid=major,
+    major grid style={dotted, color=DspRule, line width=0.45pt},
+    every axis plot/.append style={line width=1.05pt}
+  },
+  dsp stem/.style={
+    dsp plot,
+    axis x line=middle,
+    axis y line=left,
+    xlabel style={at={(ticklabel* cs:1.02)}, anchor=west},
+    ylabel style={at={(ticklabel* cs:1.02)}, anchor=south}
+  },
+  stem main/.style={ycomb, mark=*, mark size=1.8pt, color=DspTeal, mark options={fill=DspTeal}, line width=0.9pt},
+  stem acc/.style={ycomb, mark=square*, mark size=1.7pt, color=DspAccent, mark options={fill=DspAccent}, line width=0.85pt},
+  curve main/.style={color=DspTeal, line width=1.1pt},
+  curve ideal/.style={color=DspAccent, dashed, line width=1.0pt},
+  curve ref/.style={color=DspSlate, dotted, line width=0.9pt}
+}
+
+\endinput
