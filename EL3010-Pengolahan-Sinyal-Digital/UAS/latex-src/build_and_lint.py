@@ -30,7 +30,7 @@ BUILD_DIR = SRC_DIR / "build"
 TARGETS = {
     "modul-00": ("modul-00.tex", UAS_DIR / "01-materi-uas/Modul-00_Prasyarat-Pra-UTS_Transformasi-Z_dan_DTFT.pdf"),
     "modul-01": ("modul-01.tex", UAS_DIR / "01-materi-uas/Modul-01_Mg09-10_Bab5_Respons-Frekuensi-LTI_dan_Filter-Selektif.pdf"),
-    "modul-02": ("modul-02.tex", UAS_DIR / "01-materi-uas/Modul-02_Mg11_Bab7_DFT_Pentapisan-Linear_dan_Analisis-Frekuensi.pdf"),
+    "modul-02": ("modul-02.tex", UAS_DIR / "01-materi-uas/Modul-02_Mg11_Bab7_DFT_Filtering-Linear_dan_Analisis-Frekuensi.pdf"),
     "modul-03": ("modul-03.tex", UAS_DIR / "01-materi-uas/Modul-03_Mg12_Bab8_Fast-Fourier-Transform-FFT.pdf"),
     "modul-04": ("modul-04.tex", UAS_DIR / "01-materi-uas/Modul-04_Mg13_Bab9_Struktur-dan-Implementasi-Filter.pdf"),
     "modul-05": ("modul-05.tex", UAS_DIR / "01-materi-uas/Modul-05_Mg14-15_Bab10_Desain-Filter-Digital_FIR_IIR_dan_Transformasi.pdf"),
@@ -62,7 +62,7 @@ FORBIDDEN_PROSE_REGEX = [
     (r"memainkan peran (penting|vital)", "Inflasi signifikansi AI dilarang."),
     (r"menandai era baru", "Inflasi signifikansi AI dilarang."),
     (r"secara holistik|menyelami lebih dalam|benang merah|tonggak penting", "Kosakata AI kosong dilarang."),
-    (r"—", "Karakter em-dash (—) dilarang; gunakan koma, titik dua, tanda kurung, atau '--'."),
+    (r"—|---", "Karakter em-dash ('—' atau '---') dilarang; gunakan koma, titik dua, atau tanda kurung."),
     (r"\banalisa\b", "Bentuk tidak baku 'analisa'; gunakan 'analisis'."),
     (r"\bpraktek\b", "Bentuk tidak baku 'praktek'; gunakan 'praktik'."),
     (r"\bresiko\b", "Bentuk tidak baku 'resiko'; gunakan 'risiko'."),
@@ -78,11 +78,61 @@ FORBIDDEN_PROSE_REGEX = [
     (r"\baktifitas\b", "Bentuk tidak baku 'aktifitas'; gunakan 'aktivitas'."),
     (r"\btehnik\b", "Bentuk tidak baku 'tehnik'; gunakan 'teknik'."),
     (r"\blinier\b", "Bentuk tidak baku 'linier'; gunakan 'linear' (kecuali di dalam \\verbatimexam{...})."),
+    (r"\bphasa\b", "Bentuk tidak baku 'phasa'; gunakan 'fasa' (kecuali di dalam \\verbatimexam{...})."),
+    (r"\bfase\b", "Gunakan istilah konsisten 'fasa' (bukan 'fase')."),
+    (r"\bmagnitudo\b", "Gunakan istilah konsisten 'magnituda'."),
     (r"\bbati\b", "Diksi puris arkais 'bati' dilarang; gunakan 'penguatan'."),
     (r"\bmangkus\b|\bsangkil\b", "Diksi puris arkais 'mangkus/sangkil' dilarang; gunakan 'efektif/efisien'."),
     (r"\bpiranti\b", "Diksi arkais 'piranti' dilarang; gunakan 'perangkat' atau 'alat'."),
     (r"\bmengejawantahkan\b|\bkeniscayaan\b|\btataran\b", "Diksi puris/klise dilarang."),
-    (r",\s+namun\b", "Konjungsi antarkalimat 'namun' jangan ditaruh setelah koma di tengah kalimat; gunakan ', tetapi' atau awali kalimat baru 'Namun,'."),
+    # Category 1: Purist/unnatural EE-DSP terms banned everywhere in prose
+    (r"\b(?:pen)?tapis(?:an)?\b|\bpenapis(?:an)?\b|\b(?:di|me)tapis\b|\bpenyaringan\b", "Diksi tidak lazim 'tapis/pentapisan/penyaringan'; gunakan 'filter/filtering'."),
+    (r"\bkupu-kupu\b", "Diksi tidak lazim 'kupu-kupu'; gunakan 'butterfly'."),
+    (r"\bfilter\s+sisir\b|\bsisir\b", "Diksi tidak lazim 'sisir'; gunakan 'comb filter'."),
+    (r"\bsadapan\b", "Diksi tidak lazim 'sadapan'; gunakan 'tap'."),
+    (r"\bpeubah\b", "Diksi puris 'peubah'; gunakan 'variabel'."),
+    (r"\blarik\b", "Diksi tidak lazim 'larik'; gunakan 'array' atau 'matriks'."),
+    (r"\btunak\b", "Diksi puris 'tunak'; gunakan 'steady-state'."),
+    (r"\bluapan\b", "Diksi tidak lazim 'luapan'; gunakan 'overflow'."),
+    (r"\bpenalaan\b", "Diksi tidak lazim 'penalaan'; gunakan 'parameter transformasi' atau 'penyesuaian'."),
+    (r"\bkisi\b", "Diksi tidak lazim 'kisi'; gunakan 'grid frekuensi'."),
+    (r"\bmenihilkan\b", "Diksi kaku 'menihilkan'; gunakan 'menolkan' atau 'memblokir penuh'."),
+    (r"\bterbalik\s+bit\b", "Diksi kaku 'terbalik bit'; gunakan 'bit-reversal'."),
+    (r"\bpembungkus\s+sirkular\b", "Diksi kaku 'pembungkus sirkular'; gunakan 'pergeseran sirkular modulo-N'."),
+    (r"\bterjumlahkan\b", "Diksi kaku 'terjumlahkan'; gunakan 'absolutely summable'."),
+    (r"\bketerlewatan\b", "Bentuk tidak baku 'keterlewatan'; jelaskan secara langsung."),
+    (r"\bkeadaan\s+relaks\b", "Diksi terjemahan kaku 'keadaan relaks'; gunakan 'kondisi awal nol'."),
+    (r"\btitik-tetap\b", "Diksi terjemahan kaku 'titik-tetap'; gunakan 'fixed-point'."),
+    (r"\bpanjang\s+kata\b", "Diksi terjemahan kaku 'panjang kata'; gunakan 'finite-word-length (FWL)'."),
+    (r"\bstruktur\s+terlipat\b", "Diksi kaku 'struktur terlipat'; gunakan 'struktur folded'."),
+    (r"\bmeruncing\b", "Diksi tidak lazim 'meruncing'; gunakan 'tapered' atau 'berujung landai'."),
+    # Category 2: Standardized ITB DSP terminology
+    (r"\b(?:pen|di|ter|men)?cuplik(?:an)?\b", "Gunakan istilah standar ITB 'sampling/di-sampling/sampel' (bukan 'cuplik/pencuplikan')."),
+    (r"\bjendela\b", "Gunakan istilah standar ITB 'window' (bukan 'jendela')."),
+    (r"\blobus\b", "Gunakan istilah standar ITB 'mainlobe/sidelobe' (bukan 'lobus')."),
+    (r"\bpita\s+(?:lolos|henti|toleransi)\b", "Gunakan istilah standar ITB 'passband/stopband/pita transisi' (bukan 'pita lolos/henti/toleransi')."),
+    (r"\btunda\s+(?:kelompok|fasa)\b|\bregister\s+tunda\b|\belemen\s+tunda\b|\bpenunda\b", "Gunakan 'group delay/phase delay/elemen delay z^-1'."),
+    (r"\bselubung\b", "Gunakan 'envelope' (bukan 'selubung')."),
+    (r"\btangga\s+satuan\b", "Gunakan 'unit step' (bukan 'tangga satuan')."),
+    (r"\barus\s+searah\b", "Gunakan 'DC' (bukan 'arus searah')."),
+    (r"\b(?:pe|me|ter)lipat(?:an)?\b", "Gunakan 'aliasing' atau 'wrap-around' (bukan 'pelipatan/terlipat')."),
+    (r"\bkaskade\b", "Gunakan istilah konsisten ITB 'cascade' (bukan 'kaskade')."),
+    (r"\bderau\b", "Gunakan istilah standar ITB 'noise' (bukan 'derau')."),
+    (r"\bgalat\b", "Gunakan 'error' atau 'kesalahan' (bukan 'galat')."),
+    (r"\briak\b", "Gunakan 'ripple' (bukan 'riak')."),
+    (r"\bseksi(?:-seksi|nya)?\b", "Gunakan 'blok' atau 'section' (bukan 'seksi')."),
+    # Category 3 & 4: Consistency & KBBI morphology
+    (r"\bkawasan\b", "Gunakan istilah konsisten 'domain' (bukan 'kawasan')."),
+    (r"\bkuadratis\b", "Bentuk baku KBBI adalah 'kuadratik' (bukan 'kuadratis')."),
+    (r"\baritmetik\b", "Bentuk baku KBBI adalah 'aritmetika' (bukan 'aritmetik')."),
+    (r"\bbarisan\b", "Gunakan istilah konsisten 'deret'."),
+    (r"\bmengali\b", "Bentuk tidak baku 'mengali'; gunakan 'mengalikan'."),
+    (r"\bmensubstitusi(?:kan)?\b", "Peluluhan KBBI: gunakan 'menyubstitusi(kan)'."),
+    (r"\bmengkonvolusi(?:kan)?\b", "Peluluhan KBBI: gunakan 'mengonvolusi(kan)'."),
+    (r"\bpengkuantisasian\b", "Gunakan 'kuantisasi' (bukan 'pengkuantisasian')."),
+    (r"\bmencek\b", "Bentuk tidak baku 'mencek'; gunakan 'memeriksa' atau 'menguji'."),
+    (r"\bmenyederhana\b", "Bentuk tidak baku 'menyederhana'; gunakan 'disederhanakan menjadi'."),
+    (r",\s+namun\b", "Konjungsi antarkalimat 'namun' jangan ditaruh setelah koma di tengah kalimat; gunakan ', tetapi'."),
     (r"\\includegraphics\b", "Gambar raster (\\includegraphics) dilarang; seluruh figur wajib vektor TikZ/PGFPlots."),
     (r"(?:^|[\s(])\*(?![\s\*\{])[A-Za-z][^*$\n]{1,35}\*(?=[\s.,;:)])", "Sintaks miring Markdown (*kata*) tertinggal di LaTeX; gunakan \\textit{...}."),
     (r"\*\*[^*\n]{1,120}\*\*", "Sintaks tebal Markdown (**kata**) tertinggal di LaTeX; gunakan \\textbf{...}."),
@@ -107,11 +157,14 @@ def lint_tex_file(key: str, tex_path: Path) -> list[str]:
         line = re.sub(r"(?<!\\)%.*$", "", raw)
         if not line.strip():
             continue
-        # Allow exact verbatim exam spelling inside \verbatimexam{...} (e.g. "linier" in original 2021 PDF)
+        # Allow exact verbatim exam spelling inside \verbatimexam{...}
         line_for_prose = re.sub(r"\\verbatimexam\{[^}]*\}", "", line)
         for pat, msg in FORBIDDEN_PROSE_REGEX:
             if re.search(pat, line_for_prose, flags=re.IGNORECASE):
                 issues.append(f"{tex_path.name}:{idx}: {msg} -> {line.strip()[:110]}")
+        # Case-sensitive check for mid-sentence 'namun' (not preceded by sentence end)
+        if re.search(r"[a-z0-9\)\}\$]\s+namun\b", line_for_prose):
+            issues.append(f"{tex_path.name}:{idx}: Hindari 'namun' di tengah kalimat; gunakan 'tetapi' -> {line.strip()[:110]}")
         if key in INDEPENDENT_TARGETS:
             line_for_indep = re.sub(r"\\(?:usepackage|documentclass)(?:\[[^\]]*\])?\{[^}]*\}", "", line_for_prose)
             for pat, msg in INDEPENDENCE_REGEX:
@@ -170,15 +223,29 @@ def compile_and_audit(key: str, strict: bool = True) -> dict:
 
     undef_refs = re.findall(r"LaTeX Warning: (?:Reference|Citation) `[^']+' on page \d+ undefined", log_txt)
     overfulls = []
-    for m in re.finditer(r"Overfull \\hbox \(([0-9.]+)pt too wide\) in paragraph at lines (\d+)--(\d+)", log_txt):
+    for m in re.finditer(r"Overfull \\hbox \(([0-9.]+)pt too wide\)(.*)", log_txt):
         pts = float(m.group(1))
         if pts > 3.0:
-            overfulls.append(f"{pts:.1f}pt at lines {m.group(2)}--{m.group(3)}")
+            overfulls.append(f"{pts:.2f}pt {m.group(2).strip()}")
+    overfull_vboxes = [
+        f"{float(m.group(1)):.2f}pt {m.group(2).strip()}"
+        for m in re.finditer(r"Overfull \\vbox \(([0-9.]+)pt too high\)(.*)", log_txt)
+        if float(m.group(1)) > 3.0
+    ]
+    pkg_warns = [
+        l.strip()
+        for l in log_txt.splitlines()
+        if any(w in l for w in ["Package pgf Warning:", "Package fancyhdr Warning:", "Package caption Warning:", "Package hyperref Warning:"])
+    ]
 
     if strict and undef_refs:
         raise ValueError(f"Undefined references in {tex_name}: {undef_refs}")
     if strict and overfulls:
         raise ValueError(f"Overfull \\hbox (> 3.0pt) in {tex_name}: {overfulls}")
+    if strict and overfull_vboxes:
+        raise ValueError(f"Overfull \\vbox (> 3.0pt) in {tex_name}: {overfull_vboxes}")
+    if strict and pkg_warns:
+        raise ValueError(f"Package warning(s) in {tex_name}:\n  " + "\n  ".join(pkg_warns[:20]))
 
     info_out = subprocess.check_output(["pdfinfo", str(built_pdf)], text=True)
     pages_m = re.search(r"^Pages:\s+(\d+)", info_out, flags=re.MULTILINE)

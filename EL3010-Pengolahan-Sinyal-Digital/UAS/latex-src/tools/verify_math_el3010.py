@@ -424,6 +424,38 @@ def verify_modul_03():
     _, _, _, fwd_swap = dit_fft_8_stages(X_swapped)
     x_rec2 = (np.imag(fwd_swap) + 1j * np.real(fwd_swap)) / 8.0
     assert np.allclose(x_rec2, x_dif, atol=1e-12), "Contoh 3.4 IFFT swap mismatch"
+
+    # Contoh 3.5: Two 4-pt real DFTs via one 4-pt complex FFT
+    xr1 = np.array([1.0, 2.0, 1.0, 0.0])
+    xr2 = np.array([0.0, 1.0, 2.0, 1.0])
+    Xc35 = np.fft.fft(xr1 + 1j * xr2)
+    assert np.allclose(Xc35, [4 + 4j, -4j, 0, 0], atol=1e-12), "Contoh 3.5 Xc"
+    X1_rec = np.array([0.5 * (Xc35[k] + np.conj(Xc35[(-k) % 4])) for k in range(4)])
+    X2_rec = np.array([(Xc35[k] - np.conj(Xc35[(-k) % 4])) / (2j) for k in range(4)])
+    assert np.allclose(X1_rec, [4, -2j, 0, 2j], atol=1e-12), "Contoh 3.5 X1"
+    assert np.allclose(X2_rec, [4, -2, 0, -2], atol=1e-12), "Contoh 3.5 X2"
+
+    # Contoh 3.6: 8-pt real DFT via one 4-pt complex FFT
+    g36 = np.array([1.0, 2.0, 0.0, -1.0, 1.0, 0.0, 0.0, 1.0])
+    Xc36 = np.fft.fft(g36[0::2] + 1j * g36[1::2])
+    assert np.allclose(Xc36, [2 + 2j, -2 + 2j, 2 + 2j, 2 + 2j], atol=1e-12), "Contoh 3.6 Xc"
+    X1_36 = np.array([0.5 * (Xc36[k] + np.conj(Xc36[(-k) % 4])) for k in range(4)])
+    X2_36 = np.array([(Xc36[k] - np.conj(Xc36[(-k) % 4])) / (2j) for k in range(4)])
+    assert np.allclose(X1_36, [2, 0, 2, 0], atol=1e-12)
+    assert np.allclose(X2_36, [2, 2 + 2j, 2, 2 - 2j], atol=1e-12)
+    G36 = np.array([X1_36[k % 4] + cmath.exp(-1j * 2 * math.pi * k / 8.0) * X2_36[k % 4] for k in range(8)])
+    assert np.allclose(G36, np.fft.fft(g36), atol=1e-12), "Contoh 3.6 2N-pt mismatch"
+
+    # Contoh 3.7 & Latihan 3.5: Goertzel for x={1,2,3,1}, N=4, k=1 and k=2
+    x_g = [1.0, 2.0, 3.0, 1.0, 0.0]
+    for k_bin, X_exp in [(1, -2 - 1j), (2, 1 + 0j)]:
+        c_g = 2.0 * math.cos(2.0 * math.pi * k_bin / 4.0)
+        v_prev2, v_prev1 = 0.0, 0.0
+        for val in x_g:
+            v_cur = val + c_g * v_prev1 - v_prev2
+            v_prev2, v_prev1 = v_prev1, v_cur
+        Xk = v_prev1 - cmath.exp(-1j * 2.0 * math.pi * k_bin / 4.0) * v_prev2
+        assert_close(Xk, X_exp, 1e-12, f"Goertzel k={k_bin}")
     print("PASS verify_modul_03()")
 
 
@@ -467,23 +499,22 @@ def verify_modul_04():
         v2 = complex(H42_fs.subs(zm1, np.exp(-1j * w_test)))
         assert_close(v1, v2, 1e-10, f"Contoh 4.2 comb+resonator at w={w_test}")
 
-    # Contoh 4.3: FIR Lattice step-up & step-down for order 2:
-    # alpha_2(1) = 1.3, alpha_2(2) = 0.3 -> K2 = 0.3, K1 = 1.3 / 1.3 = 1.0 (or use K1 = 0.5, K2 = 0.3)
-    # Use alpha_2(1) = 0.65, alpha_2(2) = 0.3 -> K2 = 0.3, K1 = 0.65 / 1.3 = 0.5
+    # Contoh 4.3: FIR Lattice step-up & step-down for order 2 & order 3
     K1, K2 = Fraction(1, 2), Fraction(3, 10)
     a21 = K1 * (1 + K2)
     a22 = K2
     assert a21 == Fraction(13, 20) and a22 == Fraction(3, 10)
     assert a21 / (1 + a22) == K1
+    # Order-3: A3(z) = 1 + 13/24 z^-1 + 5/8 z^-2 + 1/3 z^-3
+    A3 = [Fraction(1), Fraction(13, 24), Fraction(5, 8), Fraction(1, 3)]
+    K3_b = A3[3]
+    A2_b = [(A3[k] - K3_b * A3[3 - k]) / (1 - K3_b**2) for k in range(3)]
+    assert A2_b == [Fraction(1), Fraction(3, 8), Fraction(1, 2)], "Contoh 4.3b A2"
+    K2_b = A2_b[2]
+    K1_b = A2_b[1] / (1 + K2_b)
+    assert (K1_b, K2_b, K3_b) == (Fraction(1, 4), Fraction(1, 2), Fraction(1, 3)), "Contoh 4.3b K"
 
     # Contoh 4.4: Order-3 IIR realization in DF-I, DF-II, TDF-II, Cascade, Parallel
-    # H(z) = (1 + 2.25 z^-1 + 0.5 z^-2) / ((1 - 0.5 z^-1)(1 - 0.5 z^-1 + 0.25 z^-2))
-    # Let's check nice clean PFE numbers! Suppose H(z) = (5 - 2.6 z^-1 + 0.5 z^-2) / ((1 - 0.5 z^-1)(1 - 0.4 z^-1 + 0.2 z^-2))
-    # Wait: test an even cleaner one:
-    # H(z) = A / (1 - 0.5 z^-1) + (B + C z^-1)/(1 - 0.6 z^-1 + 0.25 z^-2)
-    # Pick A=2, B=1, C=-0.5 -> num = 2(1 - 0.6 z^-1 + 0.25 z^-2) + (1 - 0.5 z^-1)(1 - 0.5 z^-1)
-    #   = (2 - 1.2 z^-1 + 0.5 z^-2) + (1 - z^-1 + 0.25 z^-2) = 3 - 2.2 z^-1 + 0.75 z^-2
-    # Also check numerator roots for Cascade: 3(1 - (11/15) z^-1 + 0.25 z^-2) -> clean 2nd-order numerator too!
     A44, B44, C44 = sp.Integer(2), sp.Integer(1), sp.Rational(-1, 2)
     H44_par = A44 / (1 - sp.Rational(1, 2) * zm1) + (B44 + C44 * zm1) / (
         1 - sp.Rational(3, 5) * zm1 + sp.Rational(1, 4) * zm1**2
@@ -493,6 +524,25 @@ def verify_modul_04():
     H44_den_df = 1 - sp.Rational(11, 10) * zm1 + sp.Rational(11, 20) * zm1**2 - sp.Rational(1, 8) * zm1**3
     assert sp.simplify(sp.expand(H44_den_cas) - H44_den_df) == 0, "Contoh 4.4 den expand"
     assert sp.simplify(sp.together(H44_par) - H44_num / H44_den_df) == 0, "Contoh 4.4 PFE check"
+
+    # Contoh 4.5: IIR Lattice-Ladder Order-2 H(z) = (1 + 0.5 z^-1)/(1 + 0.65 z^-1 + 0.3 z^-2)
+    B0_l = sp.Integer(1)
+    B1_l = sp.Rational(1, 2) + zm1
+    B2_l = sp.Rational(3, 10) + sp.Rational(13, 20) * zm1 + zm1**2
+    v0_l, v1_l, v2_l = sp.Rational(3, 4), sp.Rational(1, 2), sp.Integer(0)
+    assert sp.expand(v0_l * B0_l + v1_l * B1_l + v2_l * B2_l) == 1 + sp.Rational(1, 2) * zm1, "Contoh 4.5 ladder"
+
+    # Contoh 4.6: Q5 Fixed-Point Pole Clustering (pA = 0.92 e^{+-j15}, pB = 0.92 e^{+-j22})
+    s1_nom = [1.0, -2.0 * 0.92 * math.cos(math.radians(15)), 0.92**2]
+    s2_nom = [1.0, -2.0 * 0.92 * math.cos(math.radians(22)), 0.92**2]
+    A_nom = np.convolve(s1_nom, s2_nom)
+    q5 = lambda arr: np.round(np.array(arr) * 32.0) / 32.0
+    A_q5 = q5(A_nom)
+    r_df2_q5 = float(np.max(np.abs(np.roots(A_q5))))
+    assert_close(r_df2_q5, 1.1158, 5e-4, "Contoh 4.6 DF-II Q5 pole radius")
+    s1_q5, s2_q5 = q5(s1_nom), q5(s2_nom)
+    r_sos_q5 = float(max(np.max(np.abs(np.roots(s1_q5))), np.max(np.abs(np.roots(s2_q5)))))
+    assert_close(r_sos_q5, math.sqrt(0.84375), 1e-4, "Contoh 4.6 SOS Q5 pole radius")
 
     # Latihan 4.2: Parallel form for H(z) = (1 + 2 z^-1) / ((1 - 0.5 z^-1)(1 + 0.25 z^-1))
     H_l42 = (1 + 2 * zm1) / ((1 - sp.Rational(1, 2) * zm1) * (1 + sp.Rational(1, 4) * zm1))
@@ -523,11 +573,11 @@ def verify_modul_05():
     h51 = hd51 * w_ham51
     assert np.allclose(w_ham51, [0.08, 0.31, 0.77, 1.0, 0.77, 0.31, 0.08], atol=1e-12), "Contoh 5.1 Hamming M=7"
     assert np.allclose(h51, h51[::-1], atol=1e-12), "Contoh 5.1 symmetry"
-    # Check DC gain ~ 1: sum(h51)
     dc51 = float(np.sum(h51))
     assert_close(dc51, 0.843312561598, 1e-6, "Contoh 5.1 DC")
 
-    # Window spectra for Gambar 5.3 (M=25) sanity check
+    # Window spectra 46-pt (M=25) & 51-pt But vs Cheb sanity check
+    w_grid46 = np.linspace(0, math.pi, 46)
     for name, fn in [
         ("rect", lambda n, M: 1.0),
         ("bart", lambda n, M: 1.0 - 2.0 * abs(n - (M - 1) / 2.0) / (M - 1)),
@@ -536,11 +586,10 @@ def verify_modul_05():
         ("blac", lambda n, M: 0.42 - 0.5 * math.cos(2 * math.pi * n / (M - 1)) + 0.08 * math.cos(4 * math.pi * n / (M - 1))),
     ]:
         w25 = np.array([fn(n, 25) for n in range(25)])
-        assert abs(np.sum(w25)) > 0
+        spec = np.abs(np.sum(w25[:, None] * np.exp(-1j * np.arange(25)[:, None] * w_grid46[None, :]), axis=0))
+        assert np.isfinite(spec[0]) and spec[0] > 0
 
-    # Contoh 5.3: Impulse Invariance for Ha(s) = (s + 1) / ((s + 1)^2 + 4) = 1/((s+1)-2j) * 0.5 + 1/((s+1)+2j) * 0.5
-    # Wait: PFE of (s+1)/((s+1)^2 + 4): residue at -1+2j is 0.5, residue at -1-2j is 0.5
-    # With T = 0.2 s: H(z) = T * Re-combined = T * (1 - e^{-T} cos(2T) z^-1) / (1 - 2 e^{-T} cos(2T) z^-1 + e^{-2T} z^-2)
+    # Contoh 5.3: Impulse Invariance for Ha(s) = (s + 1) / ((s + 1)^2 + 4)
     T53 = 0.2
     eT = math.exp(-T53)
     c2T = math.cos(2 * T53)
@@ -563,34 +612,37 @@ def verify_modul_05():
     a_54 = np.array([1.0, 0.0, (2.0 - math.sqrt(2.0)) / (2.0 + math.sqrt(2.0))])
     assert_close(b_54[0], 0.2928932188, 1e-8)
     assert_close(a_54[2], 0.1715728753, 1e-8)
-    # Check |H(pi/2)|^2 == 0.5
     _, h_54_pi2 = sig.freqz(b_54, a_54, worN=[0.0, math.pi / 2.0, math.pi])
     assert_close(abs(h_54_pi2[0]), 1.0, 1e-12)
     assert_close(abs(h_54_pi2[1]) ** 2, 0.5, 1e-12)
     assert_close(abs(h_54_pi2[2]), 0.0, 1e-12)
 
-    # Contoh 5.5: Order estimation Butterworth digital specs wp = 0.2*pi, ws = 0.4*pi, Rp = 1 dB, As = 15 dB
+    # Contoh 5.5(a) & (b): Butterworth vs Chebyshev I order estimation & pole ellipse
     Op55 = math.tan(0.1 * math.pi)
     Os55 = math.tan(0.2 * math.pi)
     N55_exact = math.log10((10 ** (15 / 10) - 1) / (10 ** (1 / 10) - 1)) / (2 * math.log10(Os55 / Op55))
-    assert math.ceil(N55_exact) == 3, f"Contoh 5.5 order mismatch: {N55_exact}"
+    assert math.ceil(N55_exact) == 3, f"Contoh 5.5a order mismatch: {N55_exact}"
+    eps55 = math.sqrt(10 ** (1 / 10) - 1)
+    N55b_but = math.ceil(math.log10((10 ** (25 / 10) - 1) / (eps55**2)) / (2 * math.log10(Os55 / Op55)))
+    N55b_cheb = math.ceil(math.acosh(math.sqrt(10 ** (25 / 10) - 1) / eps55) / math.acosh(Os55 / Op55))
+    assert N55b_but == 5 and N55b_cheb == 3, "Contoh 5.5b orders"
+    beta55 = (1.0 / 3.0) * math.asinh(1.0 / eps55)
+    assert_close(math.sinh(beta55), 0.4942, 1e-4, "Contoh 5.5b cheb real pole")
+    assert_close(math.sinh(beta55) * math.sin(math.pi / 6), 0.2471, 1e-4)
+    assert_close(math.cosh(beta55) * math.cos(math.pi / 6), 0.9660, 1e-4)
 
     # Contoh 5.6: Digital frequency transformation
-    # (a) LPF (theta_p = pi/2) -> HPF (wp = pi/2) => alpha = 0, z^-1 -> -z^-1
     alpha_hp = -math.cos((math.pi / 2 + math.pi / 2) / 2) / math.cos(0)
     assert_close(alpha_hp, 0.0, 1e-12)
     H_hp_56 = H_lp_expected.subs(zm1, -zm1)
     h_hp_pi2 = complex(H_hp_56.subs(zm1, np.exp(-1j * math.pi / 2)))
     assert_close(abs(h_hp_pi2) ** 2, 0.5, 1e-12, "Contoh 5.6 HPF -3dB")
 
-    # (b) Order-1 LPF (theta_p = pi/2): H_LP(z) = 0.5*(1 + z^-1) (since Omega_c = tan(pi/4) = 1 -> 1/(s+1) -> 0.5(1+z^-1))
-    # Transform to BPF [w1, w2] = [pi/4, 3pi/4]:
     w1, w2 = math.pi / 4.0, 3 * math.pi / 4.0
-    alpha_bp = math.cos((w2 + w1) / 2) / math.cos((w2 - w1) / 2)  # cos(pi/2)/cos(pi/4) = 0
-    k_bp = (1.0 / math.tan((w2 - w1) / 2)) * math.tan((math.pi / 2) / 2)  # cot(pi/4)*tan(pi/4) = 1
+    alpha_bp = math.cos((w2 + w1) / 2) / math.cos((w2 - w1) / 2)
+    k_bp = (1.0 / math.tan((w2 - w1) / 2)) * math.tan((math.pi / 2) / 2)
     assert_close(alpha_bp, 0.0, 1e-12)
     assert_close(k_bp, 1.0, 1e-12)
-    # Then z^-1 -> -z^-2 => H_BP(z) = 0.5 * (1 - z^-2), magnitude at pi/2 is 1, at pi/4 & 3pi/4 is 1/sqrt(2)!
     H_bp = sp.Rational(1, 2) * (1 - zm1**2)
     assert_close(abs(complex(H_bp.subs(zm1, np.exp(-1j * w1)))) ** 2, 0.5, 1e-12, "Contoh 5.6 BPF w1")
     assert_close(abs(complex(H_bp.subs(zm1, np.exp(-1j * math.pi / 2)))), 1.0, 1e-12, "Contoh 5.6 BPF center")
@@ -683,6 +735,12 @@ def verify_bank_soal_02():
     A25_2 = (1 - 0.9 * zm1 + 0.81 * zm1**2) * (1 + 0.85 * zm1)
     assert np.allclose(sp.Poly(sp.expand(B25_2), zm1).all_coeffs()[::-1], [1.0, 0.1765, -0.1765, 1.1765], atol=1e-4)
     assert np.allclose(sp.Poly(sp.expand(A25_2), zm1).all_coeffs()[::-1], [1.0, -0.05, 0.045, 0.6885], atol=1e-4)
+    w37 = np.linspace(0, math.pi, 37)
+    ejw37 = np.exp(-1j * w37)
+    H25_2_grid = ((1 - ejw37 + ejw37**2) * (1 + (20.0 / 17.0) * ejw37)) / (
+        (1 - 0.9 * ejw37 + 0.81 * ejw37**2) * (1 + 0.85 * ejw37)
+    )
+    assert np.min(np.abs(H25_2_grid)) < 1e-10, "BS2 P2 exact zero at pi/3"
 
     # --- 2025/2026 Problem 3 ---
     h25_3 = np.array([1.0, -0.5, 0.0, 0.0])
@@ -710,6 +768,19 @@ def verify_bank_soal_03():
     assert_close(abs(H_pt3_2(math.pi)), 1.0 / 9.0, 1e-12)
     assert_close(cmath.phase(H_pt3_2(math.pi / 2)), -math.atan(4.0 / 3.0), 1e-12)
 
+    # PT3 2017 Q3: 4 analytic pole-zero magnitude curves on 121-sample grid
+    w121 = np.linspace(-math.pi, math.pi, 121)
+    den_a = np.sqrt((1 - np.cos(w121) + 0.5 * np.cos(2 * w121)) ** 2 + (np.sin(w121) - 0.5 * np.sin(2 * w121)) ** 2)
+    den_b = np.sqrt((1 + 1.2 * np.cos(w121) + 0.72 * np.cos(2 * w121)) ** 2 + (1.2 * np.sin(w121) + 0.72 * np.sin(2 * w121)) ** 2)
+    Ha = 2 * np.abs(np.cos(w121)) / den_a
+    Hb = 2 * (1 + np.cos(w121)) / den_b
+    Hc = np.abs(2 * np.cos(w121) + math.sqrt(2)) / den_b
+    Hd = 2 * np.abs(np.sin(w121)) / den_a
+    assert Ha[w121 == 0][0] > 0 and abs(Ha[30]) < 1e-12  # pi/2 zero
+    assert abs(Hb[0]) < 1e-12 and abs(Hb[-1]) < 1e-12      # pi double zero
+    assert abs(Hc[15]) < 1e-7                              # 3pi/4 notch
+    assert abs(Hd[60]) < 1e-12 and abs(Hd[0]) < 1e-12      # DC & pi zeros
+
     # PT3 2018 Q1 & PT5 2016 Q4: x={1,2,3*,2,1,0}, v={3,2,1,0,1,2}
     v_pt = np.array([3, 2, 1, 0, 1, 2], dtype=float)
     V_pt = np.fft.fft(v_pt)
@@ -727,7 +798,6 @@ def verify_bank_soal_03():
     assert_close(float(np.sum(y_circ_4**2)), 1495.0, 1e-12)
 
     # PT4 2016 Q1: b0=b2=0.5, b1=0 -> x(n)=1 + 2sin(pi n/3 + pi/6) + 0.5 cos(pi n/2 + pi/4)
-    # At w=0: H=1; w=pi/3: |H|=|cos(pi/3)|=0.5, angle=-pi/3; w=pi/2: |H|=0
     b_pt41 = np.array([0.5, 0.0, 0.5])
     n_test = np.arange(10, 20)
     x_pt41 = 1 + 2 * np.sin(math.pi * n_test / 3 + math.pi / 6) + 0.5 * np.cos(math.pi * n_test / 2 + math.pi / 4)
@@ -737,13 +807,11 @@ def verify_bank_soal_03():
 
     # PT4 2016 Q2: H(z)=1 - 2cos(w0)z^-1 + z^-2, w0=pi/4, x=5 cos(pi n/2 + pi/4)
     w0_pt42 = math.pi / 4.0
-    b_pt42 = np.array([1.0, -2 * math.cos(w0_pt42), 1.0])
     H_pt42_val = 2 * (math.cos(math.pi / 2) - math.cos(w0_pt42)) * np.exp(-1j * math.pi / 2)
     assert_close(abs(H_pt42_val), math.sqrt(2.0), 1e-12)
-    assert_close(cmath.phase(H_pt42_val), math.pi / 2.0, 1e-12)  # -pi/2 + pi = +pi/2!
+    assert_close(cmath.phase(H_pt42_val), math.pi / 2.0, 1e-12)
 
     # PT4 2017 Nr 1: H(z) = 5 + z^-1/(1 + 1/3 z^-1) + (1 + 2 z^-1)/(1 - 0.5 z^-1)
-    # Check impulse values h(0)=6, h(1)=1 + 1/2 + 2 = 3.5, h(2)=-1/3 + 1/4 + 1 = 11/12
     zm1 = sp.Symbol("zm1")
     H_pt417 = 5 + zm1 / (1 + sp.Rational(1, 3) * zm1) + (1 + 2 * zm1) / (1 - sp.Rational(1, 2) * zm1)
     s_pt417 = sp.series(H_pt417, zm1, 0, 5)
@@ -777,26 +845,41 @@ def verify_simulasi_uas():
     H_s1 = (2 + sp.Rational(1, 5) * zm1) / (1 - sp.Rational(4, 5) * zm1 + sp.Rational(3, 20) * zm1**2)
     H_s1_par = 6 / (1 - sp.Rational(1, 2) * zm1) - 4 / (1 - sp.Rational(3, 10) * zm1)
     assert sp.simplify(H_s1 - H_s1_par) == 0
-    # ZIR: y(-1)=1, y(-2)=-2 -> Nzi = 1.1 - 0.15 z^-1 = 2/(1-0.5 z^-1) - 0.9/(1-0.3 z^-1)
     Nzi_s1 = sp.Rational(11, 10) - sp.Rational(3, 20) * zm1
     assert sp.simplify(Nzi_s1 / (1 - sp.Rational(4, 5) * zm1 + sp.Rational(3, 20) * zm1**2) - (2 / (1 - sp.Rational(1, 2) * zm1) - sp.Rational(9, 10) / (1 - sp.Rational(3, 10) * zm1))) == 0
-    # ZSR: x = delta(n) + 2 delta(n-1)
     Yzs_s1 = H_s1 * (1 + 2 * zm1)
     Yzs_s1_pfe = sp.Rational(8, 3) + 30 / (1 - sp.Rational(1, 2) * zm1) - sp.Rational(92, 3) / (1 - sp.Rational(3, 10) * zm1)
     assert sp.simplify(Yzs_s1 - Yzs_s1_pfe) == 0
 
-    # Problem 2: DIT FFT x=[1,1,1,1,0,0,0,0], and OLA h=[2,1,1], xlong=[1,2,-1,3,0,1]
-    x_s2 = [1, 1, 1, 1, 0, 0, 0, 0]
-    _, _, _, X_s2 = dit_fft_8_stages(x_s2)
+    # Problem 2: DIT FFT x=[1,2,0,-1,1,0,0,1], and OLA h=[2,1,1], xlong=[1,2,-1,3,0,1]
+    x_s2 = [1, 2, 0, -1, 1, 0, 0, 1]
+    s0, s1, s2, X_s2 = dit_fft_8_stages(x_s2)
+    assert np.allclose(s0, [1, 1, 0, 0, 2, 0, -1, 1], atol=1e-12)
+    assert np.allclose(s1, [2, 0, 0, 0, 2, 2, 0, -2], atol=1e-12)
+    assert np.allclose(s2, [2, 0, 2, 0, 2, 2 + 2j, 2, 2 - 2j], atol=1e-12)
+    s8 = math.sqrt(8.0)
+    assert np.allclose(X_s2, [4, s8, 2 - 2j, -s8, 0, -s8, 2 + 2j, s8], atol=1e-12)
     assert np.allclose(X_s2, np.fft.fft(x_s2), atol=1e-12)
     y_ola = np.convolve([1, 2, -1, 3, 0, 1], [2, 1, 1])
     assert np.allclose(y_ola, [2, 5, 1, 7, 2, 5, 1, 1], atol=1e-12)
 
-    # Problem 3: Hanning M=5 wc=pi/2 + Bilinear order-1 wc=pi/3 -> HPF wp=2pi/3
+    # Problem 3: Hanning M=5 wc=pi/2 + Bilinear order-1 wc=2pi/3 -> HPF wp=pi/3
     w_s3 = np.array([0.5 * (1 - math.cos(2 * math.pi * n / 4.0)) for n in range(5)])
     hd_s3 = np.array([0.5 if n == 2 else math.sin(0.5 * math.pi * (n - 2)) / (math.pi * (n - 2)) for n in range(5)])
     h_s3 = hd_s3 * w_s3
     assert np.allclose(h_s3, [0.0, 1 / (2 * math.pi), 0.5, 1 / (2 * math.pi), 0.0], atol=1e-12)
+    Oc_s3 = math.tan(math.pi / 3.0)  # sqrt(3)
+    b0_s3 = Oc_s3 / (1.0 + Oc_s3)
+    a1_s3 = (Oc_s3 - 1.0) / (1.0 + Oc_s3)
+    assert_close(b0_s3, 0.6339746, 1e-6)
+    assert_close(a1_s3, 0.2679492, 1e-6)
+    H_lp_wc = b0_s3 * (1 + np.exp(-1j * 2 * math.pi / 3)) / (1 + a1_s3 * np.exp(-1j * 2 * math.pi / 3))
+    assert_close(abs(H_lp_wc) ** 2, 0.5, 1e-12, "Simulasi 3d -3dB")
+    # Constantinides theta_p=2pi/3 -> wp=pi/3 gives alpha = 0 -> z^-1 -> -z^-1
+    H_hp_0 = b0_s3 * (1 - 1.0) / (1 - a1_s3 * 1.0)
+    H_hp_pi = b0_s3 * (1 + 1.0) / (1 + a1_s3 * 1.0)
+    assert_close(H_hp_0, 0.0, 1e-12)
+    assert_close(H_hp_pi, 1.0, 1e-12)
     print("PASS verify_simulasi_uas()")
 
 
