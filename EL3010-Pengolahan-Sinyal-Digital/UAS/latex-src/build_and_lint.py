@@ -84,6 +84,7 @@ FORBIDDEN_PROSE_REGEX = [
     (r"\bmengejawantahkan\b|\bkeniscayaan\b|\btataran\b", "Diksi puris/klise dilarang."),
     (r",\s+namun\b", "Konjungsi antarkalimat 'namun' jangan ditaruh setelah koma di tengah kalimat; gunakan ', tetapi' atau awali kalimat baru 'Namun,'."),
     (r"\\includegraphics\b", "Gambar raster (\\includegraphics) dilarang; seluruh figur wajib vektor TikZ/PGFPlots."),
+    (r"(?:^|[\s(])\*(?![\s\*\{])[A-Za-z][^*$\n]{1,35}\*(?=[\s.,;:)])", "Sintaks miring Markdown (*kata*) tertinggal di LaTeX; gunakan \\textit{...}."),
 ]
 
 INDEPENDENCE_REGEX = [
@@ -111,8 +112,9 @@ def lint_tex_file(key: str, tex_path: Path) -> list[str]:
             if re.search(pat, line_for_prose, flags=re.IGNORECASE):
                 issues.append(f"{tex_path.name}:{idx}: {msg} -> {line.strip()[:110]}")
         if key in INDEPENDENT_TARGETS:
+            line_for_indep = re.sub(r"\\(?:usepackage|documentclass)(?:\[[^\]]*\])?\{[^}]*\}", "", line_for_prose)
             for pat, msg in INDEPENDENCE_REGEX:
-                if re.search(pat, line_for_prose, flags=re.IGNORECASE):
+                if re.search(pat, line_for_indep, flags=re.IGNORECASE):
                     issues.append(f"{tex_path.name}:{idx}: [INDEPENDENSI] {msg} -> {line.strip()[:110]}")
         # Narrative exclamation check outside LaTeX syntax & math-mode factorials
         cleaned = re.sub(r"\\!", "", line)

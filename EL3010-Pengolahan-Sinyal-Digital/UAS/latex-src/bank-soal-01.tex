@@ -1,0 +1,862 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3010-proakis}
+\usepackage{el3010-dsp}
+
+\begin{document}
+
+\makedspheader{BS-01}{Bank Soal dan Penyelesaian}{UAS EL3010 (2020/2021--2022/2023)}{Arsip Resmi Ujian Akhir Semester Teknik Elektro ITB dengan Penyelesaian Mandiri dan Catatan Audit Arsip}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL LATIHAN MANDIRI
+% ==============================================================================
+\dsppartbanner{BAGIAN I: NASKAH SOAL LATIHAN MANDIRI}{Naskah ujian bersih dalam bahasa asli masing-masing lembar ujian resmi untuk latihan mandiri.}
+
+\section*{1. UAS EL3010 Semester 1 Tahun 2020/2021}
+
+\begin{examproblem}{Soal 1 (2020/2021)}{Inversi DTFT, \textit{Windowing} 8 Sampel, 8-Point DFT, dan Rasio Energi}
+Suatu sinyal diskrit domain waktu $x(n)$ memiliki spektrum frekuensi pada rentang fundamentalnya seperti terlihat pada Gambar~\ref{fig:bs01_2020_s1_spec}.
+
+\begin{dspfig}
+\begin{tikzpicture}
+  \begin{axis}[
+    dsp plot,
+    width=0.72\linewidth, height=3.8cm,
+    xmin=-3.45, xmax=3.45, ymin=-0.1, ymax=1.25,
+    axis x line=middle, axis y line=middle,
+    xtick={-3.1416, -2.3562, -1.5708, -0.7854, 0, 0.7854, 1.5708, 2.3562, 3.1416},
+    xticklabels={$-\pi$, $-\frac{3\pi}{4}$, $-\frac{\pi}{2}$, $-\frac{\pi}{4}$, $0$, $\frac{\pi}{4}$, $\frac{\pi}{2}$, $\frac{3\pi}{4}$, $\pi$},
+    ytick={0, 0.5, 1}, yticklabels={$0$, , $A$},
+    xlabel={$\omega$}, ylabel={$X(\omega)$},
+    xlabel style={at={(ticklabel* cs:1.02)}, anchor=west},
+    ylabel style={at={(ticklabel* cs:1.02)}, anchor=south}
+  ]
+    \addplot[DspTeal, line width=1.3pt, const plot] coordinates {
+      (-3.1416, 1) (-2.3562, 0) (-0.7854, 1) (0.7854, 0) (2.3562, 1) (3.1416, 1)
+    };
+    \draw[DspTeal, line width=1.3pt] (axis cs:3.1416,1) -- (axis cs:3.1416,0);
+    \draw[DspTeal, line width=1.3pt] (axis cs:-3.1416,1) -- (axis cs:-3.1416,0);
+  \end{axis}
+\end{tikzpicture}
+\caption{Spektrum frekuensi $X(\omega)$ pada rentang fundamental untuk UAS 2020/2021 Soal 1.}\label{fig:bs01_2020_s1_spec}
+\end{dspfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item Tentukan representasi sinyal $x(n)$ di domain waktu diskrit.
+  \item Misalkan sinyal $y(n)$ merepresentasikan hasil \textit{windowing} sinyal $x(n)$ dengan \textit{window} rektangular berdurasi $8$ sampel, tentukan nilai $y(n)$ untuk $n = 0, \dots, 7$.
+  \item Tentukan $Y(k)$ yakni DFT-8 titik dari sinyal $y(n)$.
+  \item Hitung nilai magnituda $|Y(k)|$ untuk $k = 0, \dots, 7$ dan sketsakan pada gambar yang sama dengan spektrum magnituda $|X(\omega)|$. Jelaskan fenomena apa yang terjadi berdasarkan perbandingan kedua kurva tersebut.
+  \item Hitunglah rasio energi sinyal $y(n)$ terhadap $x(n)$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2 (2020/2021)}{Realisasi Sistem LTI Dua Cabang Paralel, \textit{Pole-Zero}, dan Respons Sinusoida}
+\textit{(Catatan berkas asli: halaman soal cetak bertajuk UTS: SOAL 2, tetapi tergabung dalam paket kompilasi UAS 2020/2021.)}
+
+Diberikan sistem LTI yang dinyatakan dengan realisasi sistem pada Gambar~\ref{fig:bs01_2020_s2_blk}.
+
+\begin{dspfig}
+\begin{tikzpicture}[node distance=1.2cm]
+  \node[dsp term] (xin) at (0,0) {};
+  \node[left=3pt of xin, dsp lbl] {$x(n)$};
+  \node[dsp branch] (b0) at (1.0,0) {};
+
+  % Top branch (Transposed DF-II)
+  \node[dsp sum] (sumT1) at (2.2,1.35) {$+$};
+  \node[dsp delay] (delT) at (4.1,1.35) {$z^{-1}$};
+  \node[dsp sum] (sumT2) at (5.6,1.35) {$+$};
+  \node[dsp branch] (bT) at (6.4,1.35) {};
+
+  % Bottom branch (Direct Form II)
+  \node[dsp sum] (sumB1) at (2.2,-1.1) {$+$};
+  \node[dsp branch] (bB) at (4.1,-1.1) {};
+  \node[dsp delay] (delB) at (4.1,-2.2) {$z^{-1}$};
+  \node[dsp sum] (sumB2) at (6.0,-1.1) {$+$};
+
+  % Output adder
+  \node[dsp sum] (sumOut) at (7.4,0.12) {$+$};
+  \node[dsp term] (yout) at (8.7,0.12) {};
+  \node[right=3pt of yout, dsp lbl] {$y(n)$};
+
+  % Input splits
+  \draw[dsp line] (xin) -- (b0);
+  \draw[dsp wire] (b0) |- (sumT1.west) node[pos=0.72, below=1pt, dsp lbl] {$2$};
+  \draw[dsp wire] (b0) |- (sumB1.west);
+  \draw[dsp wire] (b0) -- (5.6,0) -- (sumT2.south);
+
+  % Top branch wiring & feedback
+  \draw[dsp wire] (sumT1.east) -- (delT.west);
+  \draw[dsp wire] (delT.east) -- (sumT2.west);
+  \draw[dsp line] (sumT2.east) -- (bT);
+  \draw[dsp wire] (bT) -- (6.4,2.2) -- node[midway, below=1pt, dsp lbl] {$-1/2$} (2.2,2.2) -- (sumT1.north);
+  \draw[dsp wire] (bT) -| (sumOut.north);
+
+  % Bottom branch wiring & feedback/feedforward
+  \draw[dsp wire] (sumB1.east) -- (sumB2.west);
+  \draw[dsp wire] (bB) -- (delB.north);
+  \draw[dsp wire] (delB.south) -- (4.1,-3.1) -- node[midway, below=1pt, dsp lbl] {$1/3$} (2.2,-3.1) -- (sumB1.south);
+  \draw[dsp wire] (4.1,-3.1) -- node[midway, below=1pt, dsp lbl] {$3$} (6.0,-3.1) -- (sumB2.south);
+  \draw[dsp wire] (sumB2.east) -| (sumOut.south);
+
+  \draw[dsp wire] (sumOut.east) -- (yout);
+\end{tikzpicture}
+\caption{Diagram blok realisasi sistem LTI untuk UAS 2020/2021 Soal 2.}\label{fig:bs01_2020_s2_blk}
+\end{dspfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item Tentukan fungsi sistem dan respons impuls dari sistem.
+  \item Tentukan \textit{pole} dan \textit{zero} dari sistem dan gambarkan dalam bidang kompleks.
+  \item Jelaskan apakah sistem tersebut stabil.
+  \item Hitunglah respons sistem jika sistem diberi sinyal masukan $x(n) = 10\cos\!\left(\frac{\pi n}{2}\right)$.
+\end{enumerate}
+\end{examproblem}
+
+\section*{2. UAS EL3010 Semester 1 Tahun 2021/2022}
+
+\begin{examproblem}{Soal 1 (2021/2022)}{Desain Filter Bandpass FIR Berfasa Linear via 8-Point DFT/IDFT}
+Telah diketahui bahwa filter digital ideal tidak dapat direalisasikan karena batasan kausalitas. Terdapat banyak metode yang dapat digunakan untuk mendapatkan suatu filter digital kausal yang cukup dekat dengan respon magnituda yang diinginkan. Salah satu pendekatan yang paling sederhana adalah dengan memanfaatkan DFT/IDFT dan \textit{windowing} untuk memperoleh koefisien filter FIR \verbatimexam{berfasa linier}. (Catatan: Pendekatan ini bukanlah pendekatan yang optimal namun mudah diimplementasikan.)
+
+\begin{dspfig}
+\begin{tikzpicture}
+  \begin{axis}[
+    dsp plot,
+    width=0.72\linewidth, height=3.6cm,
+    xmin=-0.35, xmax=6.75, ymin=-0.1, ymax=1.25,
+    axis x line=middle, axis y line=middle,
+    xtick={0, 1.5708, 3.1416, 4.7124, 6.2832},
+    xticklabels={$0$, $\pi/2$, $\pi$, $3\pi/2$, $2\pi$},
+    ytick={0, 1}, yticklabels={$0$, $1$},
+    xlabel={$\omega$}, ylabel={$H_d(\omega)$},
+    xlabel style={at={(ticklabel* cs:1.02)}, anchor=west},
+    ylabel style={at={(ticklabel* cs:1.02)}, anchor=south}
+  ]
+    \addplot[DspTeal, line width=1.3pt, const plot] coordinates {
+      (0,0) (0.7854,1) (2.3562,0) (3.9270,1) (5.4978,0) (6.2832,0)
+    };
+    \draw[DspTeal, line width=1.3pt] (axis cs:2.3562,1) -- (axis cs:2.3562,0);
+    \draw[DspTeal, line width=1.3pt] (axis cs:5.4978,1) -- (axis cs:5.4978,0);
+  \end{axis}
+\end{tikzpicture}
+\caption{Respons frekuensi filter digital ideal $H_d(\omega)$ untuk UAS 2021/2022 Soal 1.}\label{fig:bs01_2021_s1_ideal}
+\end{dspfig}
+
+Misalkan suatu filter \textit{bandpass} digital ideal dengan \textit{zero phase} memiliki respons frekuensi $H_d(\omega)$ seperti yang terlihat pada Gambar~\ref{fig:bs01_2021_s1_ideal}.
+\begin{enumerate}[label=\alph*)]
+  \item Tentukan $h_p(n)$ yakni sinyal waktu diskrit yang memiliki DFT-8 titik $H_p(k)$ hasil sampling $H_d(\omega)$ pada $\omega = \frac{2\pi k}{8}$ dengan $k = 0, 1, \dots, 7$.
+  \item Tentukan sinyal kausal durasi terbatas $h(n)$ dengan memanfaatkan $h_p(n)$ dan \textit{window} rektangular
+  \[
+    w(n) = \begin{cases} 1, & n = 0, \dots, 8 \\ 0, & \text{lainnya} \end{cases}
+  \]
+  yang akan menjadi respons impuls filter FIR sedemikian rupa sehingga filter ini memiliki \textbf{fasa \verbatimexam{linier}}. (Petunjuk: manfaatkan sifat pergeseran waktu sirkular dari DFT untuk memperoleh sifat simetris/antisimetris filter FIR sebagai syarat fasa \verbatimexam{linier}.)
+  \item Tentukan respons magnituda $|H(\omega)|$ dan respons fasa $\Theta(\omega)$ dari filter riil ini.
+  \item Sketsakan respons magnituda filter riil $|H(\omega)|$, serta bandingkan dengan filter ideal $|H_d(\omega)|$. (Petunjuk: hitung nilai $|H(\omega)|$ pada $\omega = \frac{2\pi k}{8}$ dengan $k = 0, 1, \dots, 7$ untuk memudahkan perbandingan.)
+  \item Berikan pendapat Saudara, bagaimana langkah yang dapat dilakukan guna mendekatkan respons magnituda filter riil yang diperoleh dengan respons filter ideal yang diharapkan. Jelaskan alasannya.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2 (2021/2022)}{Diagram Realisasi Kaskade, Struktur Paralel, Stabilitas, dan Respons Sinusoida}
+Diketahui sebuah sistem waktu diskrit dinyatakan dalam bentuk diagram blok yang terlihat pada Gambar~\ref{fig:bs01_2021_s2_blk} dengan $x(n)$ adalah sinyal masukan dan $y(n)$ adalah sinyal luaran atau respons sistem.
+
+\begin{dspfig}
+\begin{tikzpicture}
+  \node[dsp term] (xin) at (0,0) {};
+  \node[left=3pt of xin, dsp lbl] {$x(n)$};
+  \node[dsp sum] (s1) at (1.5,0) {$+$};
+  \node[dsp branch] (b1) at (2.8,0) {};
+  \node[dsp sum] (s2) at (4.1,0) {$+$};
+  \node[dsp delay] (d1) at (2.8,-1.05) {$z^{-1}$};
+  \node[dsp branch] (b1d) at (2.8,-1.9) {};
+
+  \node[dsp sum] (s3) at (5.9,0) {$+$};
+  \node[dsp branch] (by) at (7.1,0) {};
+  \node[dsp term] (yout) at (8.4,0) {};
+  \node[right=3pt of yout, dsp lbl] {$y(n)$};
+
+  \node[dsp delay] (d2) at (7.1,-0.95) {$z^{-1}$};
+  \node[dsp delay] (d3) at (7.1,-2.2) {$z^{-1}$};
+
+  % First section
+  \draw[dsp wire] (xin) -- (s1.west);
+  \draw[dsp wire] (s1.east) -- (s2.west);
+  \draw[dsp wire] (b1) -- (d1.north);
+  \draw[dsp line] (d1.south) -- (b1d);
+  \draw[dsp wire] (b1d) -| (s1.south);
+  \draw[dsp wire] (b1d) -| (s2.south);
+
+  % Connection to second section
+  \draw[dsp wire] (s2.east) -- (s3.west);
+  \draw[dsp wire] (s3.east) -- (yout);
+
+  % Second section feedback
+  \draw[dsp wire] (by) -- (d2.north);
+  \draw[dsp wire] (d2.south) -- (d3.north);
+  \draw[dsp wire] (7.1,-1.55) -- node[midway, above=1pt, dsp lbl] {$0{,}9\sqrt{2}$} (5.9,-1.55) -- (s3.south);
+  \draw[dsp wire] (d3.south) -- (7.1,-2.95) -- node[midway, above=1pt, dsp lbl] {$-0{,}81$} (5.9,-2.95) -- (5.9,-1.55);
+\end{tikzpicture}
+\caption{Diagram realisasi sistem waktu diskrit untuk UAS 2021/2022 Soal 2.}\label{fig:bs01_2021_s2_blk}
+\end{dspfig}
+
+\begin{enumerate}[label=\alph*)]
+  \item Tentukan dan gambarkan plot \textit{pole-zero} dari sistem.
+  \item Tentukan fungsi sistem dari sistem tersebut di atas.
+  \item Gambarkan diagram blok sistem dalam struktur paralel.
+  \item Jelaskan apakah sistem tersebut stabil.
+  \item Tentukan respons sistem terhadap sinyal masukan $x(n) = \cos(\pi n/2)$.
+\end{enumerate}
+\end{examproblem}
+
+\section*{3. UAS EL3010 Semester 1 Tahun 2022/2023}
+
+\begin{examproblem}{Problem 1 (2022/2023)}{Difference Equation, System Response, and Filter Realizations}
+A causal LTI system is described by the difference equation as follows. This system is in relax condition.
+\[
+  y(n) = \frac{1}{9}y(n - 2) + x(n)
+\]
+\begin{enumerate}[label=\alph*)]
+  \item Determine the system function, $H(z)$, and the impulse response of the system, $h(n)$.
+  \item Determine the response of the system to the input signal
+  \[
+    x(n) = \left[\left(\frac{1}{3}\right)^n + \left(-\frac{1}{3}\right)^n\right] u(n)
+  \]
+  \item Determine the direct form II, parallel form, and cascade-form realizations for this system.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Problem 2 (2022/2023)}{Hanning Window DFT Analysis and FIR Low-Pass Filter Design}
+Windowing method is often used for designing a finite impulse response (FIR) filter. One of the most common window is Hanning window described by the following equation:
+\[
+  w(n) = \begin{cases} \dfrac{1}{2}\left(1 - \cos\left(\dfrac{2\pi n}{M - 1}\right)\right), & 0 \le n \le M - 1 \\ 0, & \text{elsewhere} \end{cases}
+\]
+with $M$ represents the window length. We would like to analyze its frequency domain characteristics using Discrete Fourier Transform (DFT). Without loss of generality, we consider a window with $5$-sample length.
+\begin{enumerate}[label=\alph*)]
+  \item Explain the condition of the DFT to obtain correct representation of the sampled frequency spectrum.
+  \item Describe the frequency spectrum of this window $W(\omega)$.
+  \item Compute and sketch the magnitude and phase of $W(k)$, the $8$-point DFT of $w(n)$.
+  \item Supposed we use this windowing method to approximate an ideal low pass filter with frequency spectrum given by:
+  \[
+    H_d(\omega) = \begin{cases} e^{-j2\omega}, & 0 \le |\omega| \le \dfrac{\pi}{3} \\ 0, & \dfrac{\pi}{3} \le |\omega| \le \pi \end{cases}
+  \]
+  Compute and sketch magnitude and phase of $H(k)$ which is the $8$-point of the windowing result $h(n)$ given by
+  \[
+    h(n) = h_d(n)w(n)
+  \]
+  \item Compare your result of $H(k)$ with the ideal $H_d(\omega)$. Describe the phenomenon from your observation. What would happen if we increase $M$ and $N$?
+  \item Describe the stability of this filter.
+\end{enumerate}
+\end{examproblem}
+
+\clearpage
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN LENGKAP MANDIRI & AUDIT ARSIP
+% ==============================================================================
+\dsppartbanner{BAGIAN II: PEMBAHASAN LENGKAP MANDIRI DAN AUDIT ARSIP}{Setiap penyelesaian diturunkan lengkap dari prinsip dasar tanpa lompatan aljabar, dilengkapi grafik vektor mandiri serta kotak audit faktual untuk kekeliruan arsip lama.}
+
+\section{Pembahasan UAS 2020/2021}
+
+\subsection{Pembahasan Soal 1 (2020/2021)}
+
+Berdasarkan grafik spektrum pada rentang fundamental $[-\pi, \pi]$, sinyal memiliki spektrum bernilai $X(\omega) = A$ pada tiga selang simetris, yaitu $[-\pi, -3\pi/4]$, $[-\pi/4, \pi/4]$, dan $[3\pi/4, \pi]$, serta bernilai nol untuk $\pi/4 < |\omega| < 3\pi/4$.
+
+\paragraph{(a) Representasi Sinyal $x(n)$ di Domain Waktu Diskrit.}
+Pasangan sintesis \textit{Discrete-Time Fourier Transform} (DTFT) adalah:
+\begin{equation}
+  x(n) = \frac{1}{2\pi}\int_{-\pi}^{\pi} X(\omega)e^{j\omega n}\,d\omega. \label{eq:bs01_idft_2020}
+\end{equation}
+Karena $X(\omega)$ bernilai riil dan merupakan fungsi genap ($X(-\omega) = X(\omega)$), bagian imajiner $X(\omega)\sin(\omega n)$ berbentuk fungsi ganjil sehingga integralnya di selang simetris $[-\pi, \pi]$ bernilai nol. Integral inversi menyederhana menjadi:
+\[
+  x(n) = \frac{1}{\pi}\int_{0}^{\pi} X(\omega)\cos(\omega n)\,d\omega.
+\]
+Untuk $n = 0$, integrasi langsung menghindari bentuk tak tentu $0/0$:
+\[
+  x(0) = \frac{1}{\pi}\left(\int_{0}^{\pi/4} A\,d\omega + \int_{3\pi/4}^{\pi} A\,d\omega\right) = \frac{A}{\pi}\left(\frac{\pi}{4} + \frac{\pi}{4}\right) = \frac{A}{2}.
+\]
+Untuk $n \neq 0$, integrasi pada kedua selang frekuensi bernilai tak nol menghasilkan:
+\begin{align*}
+  x(n) &= \frac{A}{\pi}\left(\int_{0}^{\pi/4} \cos(\omega n)\,d\omega + \int_{3\pi/4}^{\pi} \cos(\omega n)\,d\omega\right) \\
+  &= \frac{A}{\pi n}\Biggl(\Bigl[\sin(\omega n)\Bigr]_{0}^{\pi/4} + \Bigl[\sin(\omega n)\Bigr]_{3\pi/4}^{\pi}\Biggr) = \frac{A}{\pi n}\left(\sin\frac{\pi n}{4} + \sin(\pi n) - \sin\frac{3\pi n}{4}\right).
+\end{align*}
+Karena $\sin(\pi n) = 0$ untuk seluruh bilangan bulat $n$, representasi penuh sinyal di kawasan waktu diskrit adalah:
+\[
+  x(n) = \begin{cases}
+    \dfrac{A}{2}, & n = 0, \\[6pt]
+    \dfrac{A}{\pi n}\left(\sin\dfrac{\pi n}{4} - \sin\dfrac{3\pi n}{4}\right), & n \neq 0.
+  \end{cases}
+\]
+Memakai identitas $\sin\frac{3\pi n}{4} = \sin\left(\pi n - \frac{\pi n}{4}\right) = -(-1)^n\sin\frac{\pi n}{4}$, terlihat bahwa seluruh suku $n$ ganjil saling meniadakan ($x(n) = 0$), sedangkan untuk $n$ genap tak nol berlaku $x(n) = \frac{2A}{\pi n}\sin\frac{\pi n}{4}$.
+
+\paragraph{(b) Nilai Sinyal Hasil \textit{Windowing} $y(n)$ untuk $n = 0, \dots, 7$.}
+Dengan \textit{window} rektangular kausal $w(n) = 1$ pada $0 \le n \le 7$ dan nol lainnya, $y(n) = x(n)w(n)$ dievaluasi satu per satu:
+\begin{align*}
+  y(0) &= x(0) = \frac{A}{2} = 0{,}5A, &
+  y(1) &= y(3) = y(5) = y(7) = 0, \\
+  y(2) &= \frac{A}{2\pi}\left(\sin\frac{\pi}{2} - \sin\frac{3\pi}{2}\right) = \frac{A}{\pi} \approx 0{,}3183A, &
+  y(4) &= \frac{A}{4\pi}(\sin\pi - \sin 3\pi) = 0, \\
+  y(6) &= \frac{A}{6\pi}\left(\sin\frac{3\pi}{2} - \sin\frac{9\pi}{2}\right) = \frac{A}{6\pi}(-1 - 1) = -\frac{A}{3\pi} \approx -0{,}1061A.
+\end{align*}
+Jadi, deret $y(n)$ berdurasi $8$ sampel adalah:
+\[
+  y(n) = \left\{\frac{A}{2},\; 0,\; \frac{A}{\pi},\; 0,\; 0,\; 0,\; -\frac{A}{3\pi},\; 0\right\}.
+\]
+
+\paragraph{(c) 8-Point DFT $Y(k)$.}
+Definisi DFT-$8$ titik adalah $Y(k) = \sum_{n=0}^{7} y(n)e^{-j\frac{2\pi}{8}kn}$ untuk $k = 0, \dots, 7$. Karena hanya indeks $n = 0, 2, 6$ yang tidak nol:
+\[
+  Y(k) = y(0) + y(2)e^{-j\pi k/2} + y(6)e^{-j3\pi k/2} = \frac{A}{2} + \frac{A}{\pi}(-j)^k - \frac{A}{3\pi}(+j)^k.
+\]
+Hasil evaluasi untuk setiap $k = 0, \dots, 7$ tercantum pada Tabel~\ref{tab:bs01_2020_s1_dft}, memenuhi sifat simetri konjugat sinyal riil $Y(k) = Y^*(8-k)$.
+
+\begin{table}[!ht]
+\centering
+\caption{Nilai eksak dan polar 8-point DFT $Y(k)/A$ untuk UAS 2020/2021 Soal 1.}\label{tab:bs01_2020_s1_dft}
+\small
+\begin{tabular}{@{}c c l c c c@{}}
+\toprule
+$k$ & $\omega_k = \frac{2\pi k}{8}$ & Bentuk Eksak $Y(k)/A$ & Nilai Kompleks $Y(k)/A$ & $|Y(k)|/A$ & $\angle Y(k)$ \\
+\midrule
+$0$ & $0$ & $\frac{1}{2} + \frac{1}{\pi} - \frac{1}{3\pi} = \frac{1}{2} + \frac{2}{3\pi}$ & $0{,}7122$ & $0{,}7122$ & $0^\circ$ \\
+$1$ & $\pi/4$ & $\frac{1}{2} - j\frac{1}{\pi} - j\frac{1}{3\pi} = \frac{1}{2} - j\frac{4}{3\pi}$ & $0{,}5000 - j0{,}4244$ & $0{,}6558$ & $-40{,}33^\circ$ \\
+$2$ & $\pi/2$ & $\frac{1}{2} - \frac{1}{\pi} + \frac{1}{3\pi} = \frac{1}{2} - \frac{2}{3\pi}$ & $0{,}2878$ & $0{,}2878$ & $0^\circ$ \\
+$3$ & $3\pi/4$ & $\frac{1}{2} + j\frac{1}{\pi} + j\frac{1}{3\pi} = \frac{1}{2} + j\frac{4}{3\pi}$ & $0{,}5000 + j0{,}4244$ & $0{,}6558$ & $+40{,}33^\circ$ \\
+$4$ & $\pi$ & $\frac{1}{2} + \frac{2}{3\pi}$ & $0{,}7122$ & $0{,}7122$ & $0^\circ$ \\
+$5$ & $5\pi/4$ & $\frac{1}{2} - j\frac{4}{3\pi}$ & $0{,}5000 - j0{,}4244$ & $0{,}6558$ & $-40{,}33^\circ$ \\
+$6$ & $3\pi/2$ & $\frac{1}{2} - \frac{2}{3\pi}$ & $0{,}2878$ & $0{,}2878$ & $0^\circ$ \\
+$7$ & $7\pi/4$ & $\frac{1}{2} + j\frac{4}{3\pi}$ & $0{,}5000 + j0{,}4244$ & $0{,}6558$ & $+40{,}33^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{(d) Perbandingan $|Y(k)|$ terhadap $|X(\omega)|$ dan Penjelasan Fenomena.}
+Gambar~\ref{fig:bs01_2020_s1_sol} menunjukkan sinyal $y(n)$ serta perbandingan magnituda $|Y(k)|$ terhadap spektrum asli $|X(\omega)|$ pada rentang $[0, 2\pi]$. Pemotongan $x(n)$ menggunakan jendela rektangular kausal $8$ sampel menimbulkan dua efek utama:
+\begin{enumerate}
+  \item \textbf{Kebocoran spektral (\textit{spectral leakage}) dan pelebaran pita transisi:} Perkalian $y(n) = x(n)w(n)$ setara dengan konvolusi spektrum $Y(\omega) = \frac{1}{2\pi}X(\omega) * W(\omega)$. Lobus utama dan lobus samping fungsi $\sinc$ milik $W(\omega)$ mengaburkan tepi tajam pada $\omega = \pi/4$ dan $3\pi/4$: puncak pita lolos turun dari $A$ menjadi $0{,}7122A$, sedangkan pita henti di $\omega = \pi/2$ naik dari $0$ menjadi $0{,}2878A$.
+  \item \textbf{Pemotongan sepihak (asimetris):} Sinyal $x(n)$ asli simetris terhadap $n = 0$, sedangkan jendela hanya menyisakan sisi kanan ($n = 0, \dots, 7$). Pembuangan separuh energi di $n < 0$ memunculkan komponen imajiner sehingga fasa pada $k = 1, 3, 5, 7$ menjadi tak nol ($\pm 40{,}33^\circ$).
+\end{enumerate}
+
+\begin{dspfig}
+  \subcaptionbox{Sinyal hasil \textit{windowing} $y(n)/A$.\label{fig:bs01_2020_s1_yn}}[0.46\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp stem, width=0.92\linewidth, height=3.8cm, xmin=-0.5, xmax=7.5, ymin=-0.22, ymax=0.62, xtick={0,1,2,3,4,5,6,7}, xlabel={$n$}, ylabel={$y(n)/A$}]
+    \addplot[stem main] coordinates {(0,0.5) (1,0) (2,0.3183) (3,0) (4,0) (5,0) (6,-0.1061) (7,0)};
+  \end{axis}\end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Perbandingan $|Y(k)|/A$ vs $|X(\omega)|/A$.\label{fig:bs01_2020_s1_cmp}}[0.51\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=\linewidth, height=3.8cm, xmin=-0.2, xmax=6.5, ymin=0, ymax=1.18, xtick={0,1.5708,3.1416,4.7124,6.2832}, xticklabels={$0$,$\pi/2$,$\pi$,$3\pi/2$,$2\pi$}, xlabel={$\omega$}, ylabel={Magnituda / $A$}, legend pos=south west]
+    \addplot[curve ideal, const plot] coordinates {(0,1) (0.7854,0) (2.3562,1) (3.9270,0) (5.4978,1) (6.2832,1)};
+    \addlegendentry{$|X(\omega)|/A$}
+    \addplot[stem main] coordinates {(0,0.7122) (0.7854,0.6558) (1.5708,0.2878) (2.3562,0.6558) (3.1416,0.7122) (3.9270,0.6558) (4.7124,0.2878) (5.4978,0.6558)};
+    \addlegendentry{$|Y(k)|/A$}
+  \end{axis}\end{tikzpicture}
+  }
+  \caption{Visualisasi penyelesaian UAS 2020/2021 Soal 1.}\label{fig:bs01_2020_s1_sol}
+\end{dspfig}
+
+\paragraph{(e) Rasio Energi Sinyal $y(n)$ terhadap $x(n)$.}
+Berdasarkan Teorema Parseval DTFT, energi total sinyal $x(n)$ dihitung langsung dari spektrumnya pada $[-\pi, \pi]$:
+\[
+  E_x = \sum_{n=-\infty}^{\infty} |x(n)|^2 = \frac{1}{2\pi}\int_{-\pi}^{\pi} |X(\omega)|^2\,d\omega = \frac{1}{2\pi} A^2\left(\frac{\pi}{4} + \frac{\pi}{2} + \frac{\pi}{4}\right) = \frac{A^2}{2} = 0{,}5A^2.
+\]
+Energi sinyal $y(n)$ dihitung di domain waktu (dan terverifikasi identik melalui Parseval DFT $\frac{1}{8}\sum_{k=0}^{7} |Y(k)|^2$):
+\[
+  E_y = \sum_{n=0}^{7} |y(n)|^2 = \left(\frac{A}{2}\right)^2 + \left(\frac{A}{\pi}\right)^2 + \left(-\frac{A}{3\pi}\right)^2 = A^2\left(\frac{1}{4} + \frac{10}{9\pi^2}\right) \approx 0{,}362579A^2.
+\]
+Dengan demikian, rasio energi keduanya adalah:
+\[
+  \frac{E_y}{E_x} = \frac{\frac{1}{4} + \frac{10}{9\pi^2}}{\frac{1}{2}} = \frac{1}{2} + \frac{20}{9\pi^2} \approx 0{,}7252 \quad (72{,}52\%).
+\]
+
+\begin{auditnote}{Audit Koreksi Arsip Lama (Kompilasi hal.\ 1--2 dan Tutorial 2023)}
+Kedua arsip solusi lama keliru secara konseptual pada bagian (e) dengan menyimpulkan $E_x = \infty$ karena durasi $x(n)$ tak berhingga sehingga rasio $E_y/E_x$ dianggap nol. Melalui Teorema Parseval DTFT terbukti $E_x = A^2/2$ berhingga dan rasionya bernilai tepat $72{,}52\%$. Selain itu, Kompilasi hal.\ 1--2 salah tanda pada $y(0) = -A/2$ (seharusnya $+A/2$) dan memakai tanda eksponen DFT positif $e^{+j2\pi kn/8}$, sehingga menghasilkan nilai keliru $Y(0) = -0{,}07559A$.
+\end{auditnote}
+
+\subsection{Pembahasan Soal 2 (2020/2021)}
+
+Sistem pada Gambar~\ref{fig:bs01_2020_s2_blk} merupakan sambungan paralel dua subsistem $y(n) = y_1(n) + y_2(n)$ sehingga $H(z) = H_1(z) + H_2(z)$.
+
+\paragraph{(a) Fungsi Sistem $H(z)$ dan Respons Impuls $h(n)$.}
+Pada cabang atas (struktur \textit{Transposed Direct Form II}), masukan elemen tunda $z^{-1}$ adalah $2X(z) - \frac{1}{2}Y_1(z)$, lalu keluarannya dijumlahkan dengan $X(z)$ membentuk $Y_1(z)$:
+\[
+  Y_1(z) = X(z) + z^{-1}\left[2X(z) - \frac{1}{2}Y_1(z)\right] \implies Y_1(z)\left(1 + \frac{1}{2}z^{-1}\right) = X(z)\left(1 + 2z^{-1}\right),
+\]
+sehingga diperoleh fungsi sistem cabang atas beserta pembagian polinomialnya:
+\[
+  H_1(z) = \frac{1 + 2z^{-1}}{1 + \frac{1}{2}z^{-1}} = 4 - \frac{3}{1 + \frac{1}{2}z^{-1}}.
+\]
+Pada cabang bawah (struktur \textit{Direct Form II}), misalkan simpul di antara kedua penjumlah adalah $W_2(z)$. Penjumlahan umpan balik di sebelah kiri dan umpan maju di sebelah kanan menghasilkan:
+\[
+  W_2(z) = X(z) + \frac{1}{3}z^{-1}W_2(z) \implies W_2(z) = \frac{X(z)}{1 - \frac{1}{3}z^{-1}}, \qquad Y_2(z) = \bigl(1 + 3z^{-1}\bigr)W_2(z),
+\]
+sehingga diperoleh fungsi sistem cabang bawah beserta pembagian polinomialnya:
+\[
+  H_2(z) = \frac{1 + 3z^{-1}}{1 - \frac{1}{3}z^{-1}} = -9 + \frac{10}{1 - \frac{1}{3}z^{-1}}.
+\]
+Penjumlahan kedua cabang memberikan bentuk pecahan parsial dan bentuk rasional tunggal $H(z)$:
+\begin{align*}
+  H(z) = H_1(z) + H_2(z) &= -5 - \frac{3}{1 + \frac{1}{2}z^{-1}} + \frac{10}{1 - \frac{1}{3}z^{-1}} \\
+  &= \frac{\bigl(1 + 2z^{-1}\bigr)\bigl(1 - \frac{1}{3}z^{-1}\bigr) + \bigl(1 + 3z^{-1}\bigr)\bigl(1 + \frac{1}{2}z^{-1}\bigr)}{\bigl(1 + \frac{1}{2}z^{-1}\bigr)\bigl(1 - \frac{1}{3}z^{-1}\bigr)} = \frac{2 + \frac{31}{6}z^{-1} + \frac{5}{6}z^{-2}}{1 + \frac{1}{6}z^{-1} - \frac{1}{6}z^{-2}}.
+\end{align*}
+Untuk sistem kausal, wilayah konvergensi (\textit{Region of Convergence}, ROC) berada di luar \textit{pole} terluar: $|z| > \frac{1}{2}$. Inversi bentuk pecahan parsial menghasilkan respons impuls:
+\[
+  h(n) = -5\delta(n) - 3\left(-\frac{1}{2}\right)^n u(n) + 10\left(\frac{1}{3}\right)^n u(n).
+\]
+Uji nilai awal memberikan $h(0) = -5 - 3 + 10 = 2$, cocok dengan koefisien $b_0 = 2$ pada $H(z)$.
+
+\paragraph{(b) Lokasi \textit{Pole}, \textit{Zero}, dan Plot Bidang Kompleks.}
+Mengalikan pembilang dan penyebut $H(z)$ dengan $z^2$ menghasilkan:
+\[
+  H(z) = \frac{2z^2 + \frac{31}{6}z + \frac{5}{6}}{\left(z + \frac{1}{2}\right)\left(z - \frac{1}{3}\right)} = \frac{\frac{1}{6}(12z^2 + 31z + 5)}{\left(z + \frac{1}{2}\right)\left(z - \frac{1}{3}\right)}.
+\]
+Dua \textit{pole} terletak di $p_1 = -\frac{1}{2} = -0{,}5$ dan $p_2 = \frac{1}{3} \approx 0{,}3333$. Dua \textit{zero} merupakan akar $12z^2 + 31z + 5 = 0$:
+\[
+  z_{1,2} = \frac{-31 \pm \sqrt{31^2 - 4(12)(5)}}{24} = \frac{-31 \pm \sqrt{721}}{24} \implies z_1 \approx -2{,}4105,\quad z_2 \approx -0{,}1729.
+\]
+Diagram \textit{pole-zero} beserta arsiran ROC $|z| > 0{,}5$ ditunjukkan pada Gambar~\ref{fig:bs01_2020_s2_sol}(a).
+
+\begin{dspfig}
+  \subcaptionbox{Peta \textit{pole-zero} dan ROC $|z| > 0{,}5$.\label{fig:bs01_2020_s2_pz}}[0.46\linewidth]{%
+  \begin{tikzpicture}[scale=1.08]
+    \fill[DspTeal!12] (-2.75,-1.55) rectangle (1.45,1.55);
+    \fill[white] (0,0) circle (0.5);
+    \draw[dashed, DspAccent, line width=0.7pt] (0,0) circle (0.5);
+    \dspzplane{1.4}
+    \dsppole{-0.5}{0}
+    \dsppole{0.333}{0}
+    \dspzero{-2.41}{0}
+    \dspzero{-0.173}{0}
+    \node[font=\scriptsize, text=DspAccent, anchor=south, fill=white, inner sep=0.6pt] at (-0.54,0.12) {$-0{,}5$};
+    \node[font=\scriptsize, text=DspAccent, anchor=south, fill=white, inner sep=0.6pt] at (0.36,0.12) {$1/3$};
+    \node[font=\scriptsize, text=DspTeal, anchor=north] at (-2.41,-0.11) {$-2{,}41$};
+    \node[font=\scriptsize, text=DspTeal, anchor=north, fill=white, inner sep=0.6pt] at (-0.22,-0.12) {$-0{,}17$};
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Respons magnituda $|H(\omega)|$.\label{fig:bs01_2020_s2_mag}}[0.51\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=\linewidth, height=3.8cm, xmin=0, xmax=3.1416, ymin=0, ymax=17, xtick={0,1.5708,3.1416}, xticklabels={$0$,$\pi/2$,$\pi$}, xlabel={$\omega$}, ylabel={$|H(\omega)|$}]
+    \addplot[curve main, domain=0:3.1416, samples=120]
+      {sqrt((2 + 31/6*cos(deg(x)) + 5/6*cos(deg(2*x)))^2 + (31/6*sin(deg(x)) + 5/6*sin(deg(2*x)))^2) / sqrt((1 + 1/6*cos(deg(x)) - 1/6*cos(deg(2*x)))^2 + (1/6*sin(deg(x)) - 1/6*sin(deg(2*x)))^2)};
+    \addplot[only marks, mark=*, mark size=2.2pt, color=DspAccent] coordinates {(1.5708, 4.4944)};
+    \node[font=\scriptsize, text=DspAccent, anchor=south west] at (axis cs:1.58,4.6) {$4{,}494$};
+  \end{axis}\end{tikzpicture}
+  }
+  \caption{Diagram \textit{pole-zero} dan kurva respons magnituda untuk UAS 2020/2021 Soal 2.}\label{fig:bs01_2020_s2_sol}
+\end{dspfig}
+
+\paragraph{(c) Analisis Stabilitas.}
+Sistem kausal ini stabil BIBO karena seluruh \textit{pole} terletak di dalam lingkaran satuan ($|p_1| = 0{,}5 < 1$ dan $|p_2| = \frac{1}{3} < 1$), sehingga ROC $|z| > 0{,}5$ mencakup lingkaran satuan $|z| = 1$.
+
+\paragraph{(d) Respons terhadap $x(n) = 10\cos\!\left(\frac{\pi n}{2}\right)$.}
+Karena sistem stabil BIBO, keluaran \textit{steady-state} adalah $y(n) = 10\left|H\!\left(\frac{\pi}{2}\right)\right|\cos\!\left(\frac{\pi n}{2} + \angle H\!\left(\frac{\pi}{2}\right)\right)$. Evaluasi pada $\omega = \frac{\pi}{2}$ ($z = j$, $z^{-1} = -j$):
+\begin{align*}
+  H_1\!\left(\frac{\pi}{2}\right) &= \frac{1 - 2j}{1 - 0{,}5j} = \frac{(1 - 2j)(1 + 0{,}5j)}{1^2 + 0{,}5^2} = \frac{2 - j1{,}5}{1{,}25} = 1{,}6 - j1{,}2, \\
+  H_2\!\left(\frac{\pi}{2}\right) &= \frac{1 - 3j}{1 + j/3} = \frac{(1 - 3j)(1 - j/3)}{1^2 + (1/3)^2} = \frac{-j(10/3)}{10/9} = -j3{,}0, \\
+  H\!\left(\frac{\pi}{2}\right) &= H_1\!\left(\frac{\pi}{2}\right) + H_2\!\left(\frac{\pi}{2}\right) = 1{,}6 - j4{,}2.
+\end{align*}
+Karena $\re > 0$ dan $\im < 0$ (kuadran IV):
+\[
+  \left|H\!\left(\frac{\pi}{2}\right)\right| = \sqrt{1{,}6^2 + (-4{,}2)^2} = \sqrt{20{,}2} \approx 4{,}4944, \qquad \angle H\!\left(\frac{\pi}{2}\right) = \arctan\!\left(\frac{-4{,}2}{1{,}6}\right) = -69{,}15^\circ \approx -1{,}2068\text{ rad}.
+\]
+Respons keluaran adalah $y(n) = 44{,}944\cos\!\left(\frac{\pi n}{2} - 1{,}2068\right) = 44{,}944\cos\!\left(\frac{\pi n}{2} - 69{,}15^\circ\right)$.
+
+\begin{auditnote}{Audit Koreksi Arsip Lama (Kompilasi hal.\ 3--4)}
+Arsip Kompilasi hal.\ 4 melewatkan tanda minus di dalam pangkat $h(n)$ dengan menuliskan $-3\left(\frac{1}{2}\right)^n$ alih-alih $-3\left(-\frac{1}{2}\right)^n$, serta salah menghitung sudut fasa pada bagian (d) sebagai $-32{,}27^\circ$ (nilai eksak adalah $-69{,}15^\circ$).
+\end{auditnote}
+
+\section{Pembahasan UAS 2021/2022}
+
+\subsection{Pembahasan Soal 1 (2021/2022)}
+
+\paragraph{(a) Pengambilan Sampel $H_p(k)$ dan 8-Point IDFT $h_p(n)$.}
+Berdasarkan grafik $H_d(\omega)$ pada $[0, 2\pi]$, pita lolos bernilai $1$ berada pada selang $[\pi/4, 3\pi/4]$ dan $[5\pi/4, 7\pi/4]$. Evaluasi pada $\omega_k = \frac{2\pi k}{8} = \frac{\pi k}{4}$ untuk $k = 0, \dots, 7$ menghasilkan $H_p(k) = \{0, 1, 1, 1, 0, 1, 1, 1\}$. Melalui definisi 8-point IDFT:
+\begin{align*}
+  h_p(n) = \frac{1}{8}\sum_{k=0}^{7} H_p(k)e^{j\frac{2\pi}{8}kn} &= \frac{1}{8}\left(e^{j\pi n/4} + e^{j\pi n/2} + e^{j3\pi n/4} + e^{j5\pi n/4} + e^{j3\pi n/2} + e^{j7\pi n/4}\right) \\
+  &= \frac{1}{4}\left(\cos\frac{\pi n}{4} + \cos\frac{\pi n}{2} + \cos\frac{3\pi n}{4}\right).
+\end{align*}
+Evaluasi langsung untuk $n = 0, \dots, 7$ memberikan:
+\begin{itemize}
+  \item $n = 0$: $h_p(0) = \frac{1}{4}(1 + 1 + 1) = \frac{3}{4}$.
+  \item $n = 1, 3, 5, 7$ (ganjil): $\cos(\pi n/2) = 0$ dan $\cos(3\pi n/4) = -\cos(\pi n/4)$, sehingga $h_p(n) = 0$.
+  \item $n = 2, 6$: $h_p(2) = h_p(6) = \frac{1}{4}(0 - 1 + 0) = -\frac{1}{4}$.
+  \item $n = 4$: $h_p(4) = \frac{1}{4}(-1 + 1 - 1) = -\frac{1}{4}$.
+\end{itemize}
+Dengan demikian, satu periode deret $h_p(n)$ adalah $h_p(n) = \left\{\frac{3}{4},\; 0,\; -\frac{1}{4},\; 0,\; -\frac{1}{4},\; 0,\; -\frac{1}{4},\; 0\right\}$.
+
+\paragraph{(b) Pergeseran Sirkular dan \textit{Windowing} 9 Sampel untuk Fasa Linear.}
+Agar filter FIR kausal $h(n)$ berpanjang $M = 9$ ($0 \le n \le 8$) memiliki simetri genap terhadap titik tengah $n = 4$ (syarat fasa linear $h(n) = h(8 - n)$), puncak utama $h_p(0) = \frac{3}{4}$ harus digeser secara sirkular ke kanan sejauh $l = 4$ sampel (setara perkalian dengan $e^{-j4\omega_k} = e^{-j\pi k}$ di domain frekuensi):
+\[
+  h(n) = h_p\modn[8]{n - 4}\cdot w(n), \qquad n = 0, 1, \dots, 8.
+\]
+Karena $h_p(n)$ periodik dengan periode $8$, indeks $n = 8$ mengambil nilai $h_p(\modn[8]{4}) = h_p(4) = -\frac{1}{4}$, sehingga diperoleh deret simetris:
+\[
+  h(n) = \left\{-\frac{1}{4},\; 0,\; -\frac{1}{4},\; 0,\; \frac{3}{4},\; 0,\; -\frac{1}{4},\; 0,\; -\frac{1}{4}\right\}, \qquad 0 \le n \le 8.
+\]
+Syarat simetri $h(0) = h(8) = -\frac{1}{4}$, $h(1) = h(7) = 0$, $h(2) = h(6) = -\frac{1}{4}$, $h(3) = h(5) = 0$ terpenuhi sempurna.
+
+\paragraph{(c) Respons Magnituda $|H(\omega)|$ dan Respons Fasa $\Theta(\omega)$.}
+Hitung DTFT dari $h(n)$ dengan memfaktorkan komponen tunda pusat $e^{-j4\omega}$:
+\begin{align*}
+  H(\omega) = \sum_{n=0}^{8} h(n)e^{-j\omega n} &= -\frac{1}{4} - \frac{1}{4}e^{-j2\omega} + \frac{3}{4}e^{-j4\omega} - \frac{1}{4}e^{-j6\omega} - \frac{1}{4}e^{-j8\omega} \\
+  &= e^{-j4\omega}\left[\frac{3}{4} - \frac{1}{4}\bigl(e^{j2\omega} + e^{-j2\omega}\bigr) - \frac{1}{4}\bigl(e^{j4\omega} + e^{-j4\omega}\bigr)\right] \\
+  &= e^{-j4\omega}\left[\frac{3}{4} - \frac{1}{2}\cos(2\omega) - \frac{1}{2}\cos(4\omega)\right] = e^{-j4\omega}A(\omega).
+\end{align*}
+Respons magnituda dan fasa (linear per segmen) filter riil tersebut adalah:
+\[
+  |H(\omega)| = \left|\frac{3}{4} - \frac{1}{2}\cos(2\omega) - \frac{1}{2}\cos(4\omega)\right|, \qquad \Theta(\omega) = \begin{cases} -4\omega, & A(\omega) \ge 0, \\ -4\omega \pm \pi, & A(\omega) < 0. \end{cases}
+\]
+
+\paragraph{(d) Evaluasi pada $\omega_k = \frac{2\pi k}{8}$ dan Sketsa Perbandingan.}
+Substitusi $\omega_k = \frac{\pi k}{4}$ ke $A(\omega_k)$ tercantum pada Tabel~\ref{tab:bs01_2021_s1} dan diilustrasikan pada Gambar~\ref{fig:bs01_2021_s1_sol}.
+\begin{table}[!ht]
+\centering
+\caption{Evaluasi $|H(\omega_k)|$ dan $\Theta(\omega_k)$ untuk UAS 2021/2022 Soal 1.}\label{tab:bs01_2021_s1}
+\small
+\begin{tabular}{@{}c c c c c c c@{}}
+\toprule
+$k$ & $\omega_k$ & $\cos(2\omega_k)$ & $\cos(4\omega_k)$ & $A(\omega_k)$ & $|H(\omega_k)|$ & $|H_d(\omega_k)|$ \\
+\midrule
+$0,\; 4$ & $0,\; \pi$ & $+1$ & $+1$ & $-0{,}25$ & $0{,}25$ & $0$ \\
+$1,\; 3,\; 5,\; 7$ & $\pi/4,\; 3\pi/4,\; 5\pi/4,\; 7\pi/4$ & $0$ & $-1$ & $+1{,}25$ & $1{,}25$ & $1$ \\
+$2,\; 6$ & $\pi/2,\; 3\pi/2$ & $-1$ & $+1$ & $+0{,}75$ & $0{,}75$ & $1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{dspfig}
+  \subcaptionbox{Koefisien $h(n)$ hasil pergeseran sirkular.\label{fig:bs01_2021_s1_hn}}[0.44\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp stem, width=0.92\linewidth, height=4.0cm, xmin=-0.5, xmax=8.5, ymin=-0.38, ymax=0.92, xtick={0,1,2,3,4,5,6,7,8}, xlabel={$n$}, ylabel={$h(n)$}]
+    \addplot[stem main] coordinates {(0,-0.25) (1,0) (2,-0.25) (3,0) (4,0.75) (5,0) (6,-0.25) (7,0) (8,-0.25)};
+  \end{axis}\end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Perbandingan $|H(\omega)|$ benar vs tanpa geser vs ideal.\label{fig:bs01_2021_s1_mag}}[0.53\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=\linewidth, height=4.0cm, xmin=0, xmax=6.2832, ymin=0, ymax=1.55, xtick={0,1.5708,3.1416,4.7124,6.2832}, xticklabels={$0$,$\pi/2$,$\pi$,$3\pi/2$,$2\pi$}, xlabel={$\omega$}, ylabel={Magnituda}, legend pos=north east]
+    \addplot[curve ideal, const plot] coordinates {(0,0) (0.7854,1) (2.3562,0) (3.9270,1) (5.4978,0) (6.2832,0)};
+    \addlegendentry{Ideal $|H_d(\omega)|$}
+    \addplot[curve main, domain=0:6.2832, samples=220] {abs(0.75 - 0.5*cos(deg(2*x)) - 0.5*cos(deg(4*x)))};
+    \addlegendentry{Benar (geser $l=4$)}
+    \addplot[DspSlate, dotted, line width=0.95pt, domain=0:6.2832, samples=200] {abs(-0.25 - 0.5*cos(deg(2*x)) + 1.5*cos(deg(4*x)))};
+    \addlegendentry{Arsip tanpa geser}
+  \end{axis}\end{tikzpicture}
+  }
+  \caption{Respons impuls 9-tap $h(n)$ dan perbandingan kurva $|H(\omega)|$ untuk UAS 2021/2022 Soal 1.}\label{fig:bs01_2021_s1_sol}
+\end{dspfig}
+
+\paragraph{(e) Langkah Mendekatkan Respons Filter Riil ke Filter Ideal.}
+Tiga langkah utama yang efektif adalah: (1) memperpanjang durasi \textit{window} $M$ (dengan $N \ge M$) agar pemotongan lebih sedikit dan lebar lobus utama mengecil ($\propto 2\pi/M$), sehingga pita transisi makin curam; (2) mengganti \textit{window} rektangular dengan \textit{window} berujung landai seperti \textit{Hanning}, \textit{Hamming}, atau \textit{Blackman} untuk menekan riak \textit{passband} dan lobus samping \textit{stopband} (fenomena Gibbs); serta (3) menyisipkan nilai sampel pita transisi optimal ($0 < T_1 < 1$) di tepi $\omega = \pi/4$ dan $3\pi/4$ atau beralih ke metode optimal \textit{equiripple} (Parks-McClellan).
+
+\begin{auditnote}{Audit Koreksi Arsip Lama (Kompilasi hal.\ 5--6, Tutorial 2023, dan Lembar 13219031)}
+Arsip Kompilasi dan Tutorial 2023 melewatkan petunjuk pergeseran sirkular sehingga memotong langsung $h_p(n)$ menjadi $\left\{\frac{3}{4}, 0, -\frac{1}{4}, 0, -\frac{1}{4}, 0, -\frac{1}{4}, 0, \frac{3}{4}\right\}$ (puncak $\frac{3}{4}$ terduplikasi di kedua ujung). Akibatnya, kurva pada Gambar~\ref{fig:bs01_2021_s1_mag} menunjukkan bahwa hasil arsip lama memuncak di $\omega = 0$ dan $\pi$ ($|H(0)| = 0{,}75$, $|H(\pi/2)| = 1{,}75$) alih-alih mengikuti profil \textit{bandpass}. Sementara itu, Lembar 13219031 sudah melakukan pergeseran sirkular $l=4$ dengan benar.
+\end{auditnote}
+
+\subsection{Pembahasan Soal 2 (2021/2022)}
+
+\paragraph{(a) dan (b) Fungsi Sistem $H(z)$ serta Plot \textit{Pole-Zero}.}
+Sistem pada Gambar~\ref{fig:bs01_2021_s2_blk} merupakan sambungan seri (kaskade) dua subsistem: $H(z) = H_1(z)H_2(z)$.
+Pada seksi kiri, keluaran penjumlah pertama adalah $W_1(z) = X(z) + z^{-1}W_1(z) \implies W_1(z) = \frac{X(z)}{1 - z^{-1}}$, kemudian penjumlah kedua menambahkan $W_1(z)$ dengan $z^{-1}W_1(z)$, sehingga:
+\[
+  H_1(z) = \frac{1 + z^{-1}}{1 - z^{-1}}.
+\]
+Pada seksi kanan, dua penunda $z^{-1}$ memberi umpan balik ke penjumlah kanan dengan pengali $+0{,}9\sqrt{2}$ dan $-0{,}81$:
+\[
+  Y(z) = Y_{\text{mid}}(z) + 0{,}9\sqrt{2}z^{-1}Y(z) - 0{,}81z^{-2}Y(z) \implies H_2(z) = \frac{1}{1 - 0{,}9\sqrt{2}z^{-1} + 0{,}81z^{-2}}.
+\]
+Fungsi sistem total (mengingat $0{,}9\sqrt{2} = 2(0{,}9)\cos(\pi/4)$ dan $0{,}81 = 0{,}9^2$) adalah:
+\[
+  H(z) = \frac{1 + z^{-1}}{(1 - z^{-1})\bigl(1 - 0{,}9\sqrt{2}z^{-1} + 0{,}81z^{-2}\bigr)} = \frac{z^2(z + 1)}{(z - 1)\bigl(z^2 - 0{,}9\sqrt{2}z + 0{,}81\bigr)}.
+\]
+Diperoleh \textit{zero} hingga di $z_1 = -1$ (dan dua \textit{zero} di $z = 0$), serta tiga \textit{pole} di $p_1 = 1$ dan $p_{2,3} = 0{,}9e^{\pm j\pi/4} \approx 0{,}6364 \pm j0{,}6364$.
+
+\paragraph{(c) Realisasi Struktur Paralel.}
+Dengan derajat pembilang $M = 1$ lebih kecil dari derajat penyebut $N = 3$, ekspansi pecahan parsial langsung menjadi satu seksi orde-1 dan satu seksi orde-2 berkoefisien riil bernilai:
+\[
+  H(z) = \frac{A}{1 - z^{-1}} + \frac{B + Cz^{-1}}{1 - 0{,}9\sqrt{2}z^{-1} + 0{,}81z^{-2}}.
+\]
+Metode \textit{cover-up} pada $z^{-1} = 1$ memberikan:
+\[
+  A = \frac{1 + 1}{1 - 0{,}9\sqrt{2} + 0{,}81} = \frac{2}{1{,}81 - 1{,}2727922} = \frac{2}{0{,}5372078} \approx 3{,}722954.
+\]
+Penyamaan pembilang $1 + z^{-1} = A\bigl(1 - 0{,}9\sqrt{2}z^{-1} + 0{,}81z^{-2}\bigr) + (B + Cz^{-1})(1 - z^{-1})$ memberikan:
+\begin{align*}
+  \text{Suku } z^0:\quad & A + B = 1 \implies B = 1 - 3{,}722954 = -2{,}722954, \\
+  \text{Suku } z^{-2}:\quad & 0{,}81A - C = 0 \implies C = 0{,}81(3{,}722954) = +3{,}015593.
+\end{align*}
+Verifikasi suku $z^{-1}$: $-0{,}9\sqrt{2}(3{,}722954) - (-2{,}722954) + 3{,}015593 = -4{,}738547 + 5{,}738547 = +1{,}000000$ (tepat). Diagram blok struktur paralel digambarkan pada Gambar~\ref{fig:bs01_2021_s2_sol}(b).
+
+\begin{dspfig}
+  \subcaptionbox{Plot \textit{pole-zero} dan ROC $|z| > 1$.\label{fig:bs01_2021_s2_pz}}[0.40\linewidth]{%
+  \begin{tikzpicture}[scale=1.18]
+    \fill[DspTeal!10] (-1.5,-1.5) rectangle (1.5,1.5);
+    \fill[white] (0,0) circle (1);
+    \dspzplane{1.4}
+    \dsppole{1}{0}
+    \dsppole{0.6364}{0.6364}
+    \dsppole{0.6364}{-0.6364}
+    \dspzero{-1}{0}
+    \dspzero{0}{0}
+    \node[font=\scriptsize, text=DspAccent, anchor=south west] at (0.64,0.65) {$0{,}9e^{j\pi/4}$};
+    \node[font=\scriptsize, text=DspAccent, anchor=north west] at (0.64,-0.65) {$0{,}9e^{-j\pi/4}$};
+    \node[font=\scriptsize, text=DspAccent, anchor=south west] at (0.98,0.08) {$p_1=1$};
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Realisasi struktur paralel berkoefisien riil.\label{fig:bs01_2021_s2_par}}[0.57\linewidth]{%
+  \begin{tikzpicture}[scale=0.88, transform shape]
+    \node[dsp term] (xin) at (0,0) {};
+    \node[left=2pt of xin, dsp lbl] {$x(n)$};
+    \node[dsp branch] (bx) at (0.9,0) {};
+
+    % Top parallel branch: 3.7230 / (1 - z^-1)
+    \node[dsp sum] (sT) at (2.3,1.55) {$+$};
+    \node[dsp branch] (bT) at (3.6,1.55) {};
+    \node[dsp delay] (dT) at (3.6,0.55) {$z^{-1}$};
+    \node[dsp gain, shape border rotate=0] (gA) at (4.9,1.55) {};
+
+    % Bottom parallel branch: (-2.7230 + 3.0156 z^-1)/(1 - 1.2728 z^-1 + 0.81 z^-2)
+    \node[dsp sum] (sB1) at (1.9,-1.2) {$+$};
+    \node[dsp branch] (bB) at (3.6,-1.2) {};
+    \node[dsp delay] (dB1) at (3.6,-2.2) {$z^{-1}$};
+    \node[dsp delay] (dB2) at (3.6,-3.55) {$z^{-1}$};
+    \node[dsp sum] (sB2) at (5.6,-1.2) {$+$};
+
+    \node[dsp sum] (sOut) at (6.9,0.15) {$+$};
+    \node[dsp term] (yout) at (8.0,0.15) {};
+    \node[right=2pt of yout, dsp lbl] {$y(n)$};
+
+    \draw[dsp line] (xin) -- (bx);
+    \draw[dsp wire] (bx) |- (sT.west);
+    \draw[dsp wire] (bx) |- (sB1.west);
+
+    % Top wiring
+    \draw[dsp wire] (sT.east) -- (gA.west);
+    \draw[dsp wire] (bT) -- (dT.north);
+    \draw[dsp wire] (dT.south) -- (3.6,-0.05) -- (2.3,-0.05) -- (sT.south);
+    \node[above=2pt of gA, dsp coeff] {$3{,}7230$};
+    \draw[dsp wire] (gA.east) -| (sOut.north);
+
+    % Bottom wiring
+    \draw[dsp wire] (sB1.east) -- node[pos=0.55, above=1pt, dsp coeff] {$-2{,}7230$} (sB2.west);
+    \draw[dsp wire] (bB) -- (dB1.north);
+    \draw[dsp wire] (dB1.south) -- (dB2.north);
+    \draw[dsp wire] (3.6,-2.88) -- node[pos=0.60, above=1pt, dsp coeff] {$0{,}9\sqrt{2}$} (1.9,-2.88) -- (sB1.south);
+    \draw[dsp wire] (dB2.south) -- (3.6,-4.28) -- node[midway, below=1pt, dsp coeff] {$-0{,}81$} (1.9,-4.28) -- (1.9,-2.88);
+    \draw[dsp wire] (3.6,-2.88) -- node[pos=0.55, above=1pt, dsp coeff] {$+3{,}0156$} (5.6,-2.88) -- (sB2.south);
+    \draw[dsp wire] (sB2.east) -| (sOut.south);
+
+    \draw[dsp wire] (sOut.east) -- (yout);
+  \end{tikzpicture}
+  }
+  \caption{Plot \textit{pole-zero} dan realisasi struktur paralel untuk UAS 2021/2022 Soal 2.}\label{fig:bs01_2021_s2_sol}
+\end{dspfig}
+
+\paragraph{(d) Analisis Stabilitas.}
+Untuk sistem kausal, ROC berada di $|z| > 1$. Karena terdapat \textit{pole} tunggal $p_1 = 1$ tepat pada lingkaran satuan ($|p_1| = 1$), lingkaran satuan tidak tercakup di dalam ROC sehingga sistem \textbf{tidak stabil BIBO} (berada pada batas stabil / \textit{marginally stable}: masukan tangga satuan atau DC akan menyebabkan keluaran tumbuh tanpa batas).
+
+\paragraph{(e) Respons terhadap Masukan $x(n) = \cos(\pi n / 2)$.}
+Meskipun sistem tidak stabil terhadap masukan DC, pada frekuensi $\omega = \frac{\pi}{2}$ ($z = j$, $z^{-1} = -j$, $z^{-2} = -1$) fungsi transfer $H(\omega)$ berharga berhingga sehingga komponen respons paksa sinusoidal dapat dievaluasi langsung:
+\[
+  H\!\left(\frac{\pi}{2}\right) = \frac{1 - j}{(1 + j)\bigl(1 - 0{,}9\sqrt{2}(-j) + 0{,}81(-1)\bigr)} = \frac{-j}{0{,}19 + j1{,}272792}.
+\]
+Dengan merasionalkan penyebut:
+\[
+  H\!\left(\frac{\pi}{2}\right) = \frac{-j(0{,}19 - j1{,}272792)}{0{,}19^2 + 1{,}272792^2} = \frac{-1{,}272792 - j0{,}19}{1{,}6561} = -0{,}7685 - j0{,}1147.
+\]
+Karena berada di kuadran III ($\re < 0, \im < 0$):
+\[
+  \left|H\!\left(\frac{\pi}{2}\right)\right| = \frac{1}{\sqrt{1{,}6561}} \approx 0{,}7771, \qquad \angle H\!\left(\frac{\pi}{2}\right) = -\pi + \arctan\!\left(\frac{0{,}1147}{0{,}7685}\right) = -171{,}51^\circ \approx -2{,}9934\text{ rad}.
+\]
+Respons sinusoidal sistem adalah $y_{\text{ss}}(n) = 0{,}7771\cos\!\left(\frac{\pi n}{2} - 2{,}9934\right) = 0{,}7771\cos\!\left(\frac{\pi n}{2} - 171{,}51^\circ\right)$.
+
+\begin{auditnote}{Audit Koreksi Arsip Lama (Lembar Mahasiswa 13219031 Nmr 2)}
+Lembar jawaban mahasiswa pada arsip lama keliru tanda pada koefisien $C$ di struktur paralel dengan menuliskan $-3{,}0156$ alih-alih $+3{,}0156$. Pemeriksaan suku $z^{-2}$ ($0{,}81A - C = 0$) memastikan tanda yang benar adalah $+3{,}0156$.
+\end{auditnote}
+
+\section{Pembahasan UAS 2022/2023}
+
+\subsection{Pembahasan Problem 1 (2022/2023)}
+
+\paragraph{(a) Fungsi Sistem $H(z)$ dan Respons Impuls $h(n)$.}
+Sistem dalam keadaan relaks ($y(-1) = y(-2) = 0$) memenuhi persamaan beda $y(n) - \frac{1}{9}y(n-2) = x(n)$. Transformasi-$z$ menghasilkan:
+\[
+  Y(z)\left(1 - \frac{1}{9}z^{-2}\right) = X(z) \implies H(z) = \frac{1}{1 - \frac{1}{9}z^{-2}} = \frac{1}{\left(1 - \frac{1}{3}z^{-1}\right)\left(1 + \frac{1}{3}z^{-1}\right)}, \qquad |z| > \frac{1}{3}.
+\]
+Ekspansi pecahan parsial menghasilkan $H(z) = \frac{A_1}{1 - \frac{1}{3}z^{-1}} + \frac{A_2}{1 + \frac{1}{3}z^{-1}}$, dengan:
+\[
+  A_1 = \frac{1}{1 + \frac{1}{3}(3)} = \frac{1}{2}, \qquad A_2 = \frac{1}{1 - \frac{1}{3}(-3)} = \frac{1}{2}.
+\]
+Inversi Transformasi-$z$ kausal untuk ROC $|z| > \frac{1}{3}$ memberikan respons impuls:
+\[
+  h(n) = \frac{1}{2}\left[\left(\frac{1}{3}\right)^n + \left(-\frac{1}{3}\right)^n\right]u(n) =
+  \begin{cases}
+    \left(\dfrac{1}{3}\right)^n, & n \ge 0 \text{ genap}, \\
+    0, & \text{lainnya}.
+  \end{cases}
+\]
+
+\paragraph{(b) Respons terhadap Masukan $x(n) = \left[\left(\frac{1}{3}\right)^n + \left(-\frac{1}{3}\right)^n\right]u(n)$.}
+Transformasi-$z$ masukan $x(n)$ untuk $|z| > \frac{1}{3}$ adalah:
+\[
+  X(z) = \frac{1}{1 - \frac{1}{3}z^{-1}} + \frac{1}{1 + \frac{1}{3}z^{-1}} = \frac{2}{1 - \frac{1}{9}z^{-2}}.
+\]
+Perkalian dalam domain-$z$ memunculkan \textit{pole} ganda orde-$2$:
+\[
+  Y(z) = H(z)X(z) = \frac{2}{\left(1 - \frac{1}{9}z^{-2}\right)^2}, \qquad |z| > \frac{1}{3}.
+\]
+Menggunakan deret binomial $\frac{1}{(1 - u)^2} = \sum_{m=0}^{\infty} (m + 1)u^m$ dengan substitusi $u = \frac{1}{9}z^{-2}$ ($|u| < 1$ pada ROC):
+\[
+  Y(z) = 2\sum_{m=0}^{\infty} (m + 1)\left(\frac{1}{9}\right)^m z^{-2m} = \sum_{m=0}^{\infty} 2(m + 1)\left(\frac{1}{3}\right)^{2m} z^{-2m}.
+\]
+Dengan $n = 2m$ ($m = n/2$ untuk $n \ge 0$ genap), koefisien $z^{-n}$ terbaca langsung sebagai $y(n) = (n + 2)\left(\frac{1}{3}\right)^n$ untuk $n \ge 0$ genap dan nol untuk $n$ ganjil, atau dalam bentuk tertutup:
+\[
+  y(n) = \frac{n + 2}{2}\left[\left(\frac{1}{3}\right)^n + \left(-\frac{1}{3}\right)^n\right]u(n).
+\]
+Verifikasi rekursif langsung: $y(0) = x(0) = 2$, $y(1) = x(1) = 0$, $y(2) = \frac{1}{9}(2) + \frac{2}{9} = \frac{4}{9}$ (rumus memberi $\frac{4}{2}(\frac{1}{9} + \frac{1}{9}) = \frac{4}{9}$, tepat).
+
+\paragraph{(c) Realisasi \textit{Direct Form II}, Kaskade, dan Paralel.}
+Ketiga struktur realisasi diturunkan dari tiga bentuk fungsi sistem setara berikut dan digambarkan pada Gambar~\ref{fig:bs01_2022_p1}:
+\[
+  H_{\text{DF-II}}(z) = \frac{1}{1 - \frac{1}{9}z^{-2}}, \qquad
+  H_{\text{Kas}}(z) = \left(\frac{1}{1 - \frac{1}{3}z^{-1}}\right)\left(\frac{1}{1 + \frac{1}{3}z^{-1}}\right), \qquad
+  H_{\text{Par}}(z) = \frac{1/2}{1 - \frac{1}{3}z^{-1}} + \frac{1/2}{1 + \frac{1}{3}z^{-1}}.
+\]
+
+\begin{dspfig}
+  \subcaptionbox{\textit{Direct Form II}.\label{fig:bs01_22p1_df2}}[0.29\linewidth]{%
+  \begin{tikzpicture}[scale=0.84, transform shape]
+    \node[dsp term] (xin) at (0,0) {};
+    \node[left=2pt of xin, dsp lbl] {$x(n)$};
+    \node[dsp sum] (s1) at (1.3,0) {$+$};
+    \node[dsp term] (yout) at (2.8,0) {};
+    \node[right=2pt of yout, dsp lbl] {$y(n)$};
+    \node[dsp delay] (d1) at (2.0,-1.0) {$z^{-1}$};
+    \node[dsp delay] (d2) at (2.0,-2.1) {$z^{-1}$};
+    \draw[dsp wire] (xin) -- (s1.west);
+    \draw[dsp wire] (s1.east) -- (yout);
+    \draw[dsp wire] (2.0,0) -- (d1.north);
+    \draw[dsp wire] (d1.south) -- (d2.north);
+    \draw[dsp wire] (d2.south) -- (2.0,-2.8) -- node[midway, below=1pt, dsp coeff] {$1/9$} (1.3,-2.8) -- (s1.south);
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Struktur Kaskade.\label{fig:bs01_22p1_kas}}[0.34\linewidth]{%
+  \begin{tikzpicture}[scale=0.76, transform shape]
+    \node[dsp term] (xin) at (0,0) {};
+    \node[left=2pt of xin, dsp lbl] {$x(n)$};
+    \node[dsp sum] (s1) at (1.2,0) {$+$};
+    \node[dsp delay] (d1) at (1.9,-1.05) {$z^{-1}$};
+    \node[dsp sum] (s2) at (3.2,0) {$+$};
+    \node[dsp delay] (d2) at (3.9,-1.05) {$z^{-1}$};
+    \node[dsp term] (yout) at (4.8,0) {};
+    \node[right=2pt of yout, dsp lbl] {$y(n)$};
+    \draw[dsp wire] (xin) -- (s1.west);
+    \draw[dsp wire] (s1.east) -- (s2.west);
+    \draw[dsp wire] (s2.east) -- (yout);
+    \draw[dsp wire] (1.9,0) -- (d1.north);
+    \draw[dsp wire] (d1.south) -- (1.9,-1.85) -- node[midway, below=1pt, dsp coeff] {$1/3$} (1.2,-1.85) -- (s1.south);
+    \draw[dsp wire] (3.9,0) -- (d2.north);
+    \draw[dsp wire] (d2.south) -- (3.9,-1.85) -- node[midway, below=1pt, dsp coeff] {$-1/3$} (3.2,-1.85) -- (s2.south);
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Struktur Paralel.\label{fig:bs01_22p1_par}}[0.34\linewidth]{%
+  \begin{tikzpicture}[scale=0.74, transform shape]
+    \node[dsp term] (xin) at (0,0) {};
+    \node[left=2pt of xin, dsp lbl] {$x(n)$};
+    \node[dsp branch] (bx) at (0.7,0) {};
+    \node[dsp sum] (sT) at (2.1,1.1) {$+$};
+    \node[dsp delay] (dT) at (2.8,0.1) {$z^{-1}$};
+    \node[dsp sum] (sB) at (2.1,-1.3) {$+$};
+    \node[dsp delay] (dB) at (2.8,-2.3) {$z^{-1}$};
+    \node[dsp sum] (sO) at (4.4,0) {$+$};
+    \node[dsp term] (yout) at (5.3,0) {};
+    \node[right=2pt of yout, dsp lbl] {$y(n)$};
+    \draw[dsp line] (xin) -- (bx);
+    \draw[dsp wire] (bx) |- node[pos=0.75, above=1pt, dsp coeff] {$1/2$} (sT.west);
+    \draw[dsp wire] (bx) |- node[pos=0.75, below=1pt, dsp coeff] {$1/2$} (sB.west);
+    \draw[dsp wire] (sT.east) -| (sO.north);
+    \draw[dsp wire] (sB.east) -| (sO.south);
+    \draw[dsp wire] (sO.east) -- (yout);
+    \draw[dsp wire] (2.8,1.1) -- (dT.north);
+    \draw[dsp wire] (dT.south) -- (2.8,-0.55) -- node[midway, below=1pt, dsp coeff] {$1/3$} (2.1,-0.55) -- (sT.south);
+    \draw[dsp wire] (2.8,-1.3) -- (dB.north);
+    \draw[dsp wire] (dB.south) -- (2.8,-2.95) -- node[midway, below=1pt, dsp coeff] {$-1/3$} (2.1,-2.95) -- (sB.south);
+  \end{tikzpicture}
+  }
+  \caption{Tiga bentuk realisasi untuk UAS 2022/2023 Problem 1.}\label{fig:bs01_2022_p1}
+\end{dspfig}
+
+\subsection{Pembahasan Problem 2 (2022/2023)}
+
+\paragraph{(a) Syarat DFT untuk Representasi Spektrum Frekuensi yang Tepat.}
+Mencuplik DTFT pada $N$ frekuensi $\omega_k = \frac{2\pi k}{N}$ ekuivalen dengan membentuk replikasi periodik di kawasan waktu $w_p(n) = \sum_{l=-\infty}^{\infty} w(n - lN)$. Agar tidak terjadi \textit{time-domain aliasing} dan deret berpanjang $M$ dapat direkonstruksi penuh tanpa kehilangan informasi dari $N$ sampel spektrumnya, panjang DFT wajib memenuhi $N \ge M$. Untuk $M = 5$, syaratnya adalah $N \ge 5$; pemilihan $N = 8$ memenuhi syarat tersebut.
+
+\paragraph{(b) Spektrum Frekuensi $W(\omega)$ dari \textit{Window} Hanning 5 Sampel.}
+Evaluasi $w(n) = \frac{1}{2}\left(1 - \cos\frac{2\pi n}{4}\right)$ untuk $n = 0, \dots, 4$ menghasilkan $w(n) = \{0,\; 0{,}5,\; 1,\; 0{,}5,\; 0\}$. DTFT dari $w(n)$ diperoleh dengan memfaktorkan $e^{-j2\omega}$:
+\[
+  W(\omega) = 0{,}5e^{-j\omega} + e^{-j2\omega} + 0{,}5e^{-j3\omega} = e^{-j2\omega}\bigl[1 + 0{,}5(e^{j\omega} + e^{-j\omega})\bigr] = e^{-j2\omega}(1 + \cos\omega).
+\]
+Karena $1 + \cos\omega \ge 0$ di seluruh $\omega \in [-\pi, \pi]$, respons magnituda adalah $|W(\omega)| = 1 + \cos\omega$ dan respons fasa linear $\angle W(\omega) = -2\omega$ (tak terdefinisi di $\omega = \pm\pi$ saat $W(\pm\pi) = 0$).
+
+\paragraph{(c) 8-Point DFT $W(k)$: Magnituda dan Fasa.}
+Substitusi $\omega_k = \frac{2\pi k}{8} = \frac{\pi k}{4}$ ke $W(k) = e^{-j\pi k/2}\bigl(1 + \cos\frac{\pi k}{4}\bigr)$ menghasilkan nilai pada Tabel~\ref{tab:bs01_2022_p2}, dengan fasa terlipat ke dalam rentang $(-\pi, \pi]$.
+
+\paragraph{(d) Desain LPF Hasil \textit{Windowing} $h(n) = h_d(n)w(n)$ dan 8-Point DFT $H(k)$.}
+Inversi DTFT dari $H_d(\omega) = e^{-j2\omega}$ pada $|\omega| \le \frac{\pi}{3}$ memberikan respons impuls ideal:
+\[
+  h_d(n) = \frac{1}{2\pi}\int_{-\pi/3}^{\pi/3} e^{-j2\omega}e^{j\omega n}\,d\omega =
+  \begin{cases}
+    \dfrac{1}{3}, & n = 2, \\[6pt]
+    \dfrac{\sin\bigl(\frac{\pi}{3}(n - 2)\bigr)}{\pi(n - 2)}, & n \neq 2.
+  \end{cases}
+\]
+Untuk $n = 0, \dots, 4$: $h_d(2) = \frac{1}{3} \approx 0{,}3333$, $h_d(1) = h_d(3) = \frac{\sin(\pi/3)}{\pi} = \frac{\sqrt{3}}{2\pi} \approx 0{,}2757$, dan $h_d(0) = h_d(4) = \frac{\sin(2\pi/3)}{2\pi} = \frac{\sqrt{3}}{4\pi} \approx 0{,}1378$. Perkalian elemen demi elemen dengan $w(n) = \{0,\; 0{,}5,\; 1,\; 0{,}5,\; 0\}$ menghasilkan:
+\[
+  h(n) = \left\{0,\; \frac{\sqrt{3}}{4\pi},\; \frac{1}{3},\; \frac{\sqrt{3}}{4\pi},\; 0\right\} \approx \{0,\; 0{,}1378,\; 0{,}3333,\; 0{,}1378,\; 0\}.
+\]
+Respons frekuensi dan 8-point DFT filter tersebut adalah:
+\[
+  H(\omega) = \frac{\sqrt{3}}{4\pi}e^{-j\omega} + \frac{1}{3}e^{-j2\omega} + \frac{\sqrt{3}}{4\pi}e^{-j3\omega} = e^{-j2\omega}\left(\frac{1}{3} + \frac{\sqrt{3}}{2\pi}\cos\omega\right).
+\]
+Karena $\frac{1}{3} \approx 0{,}3333 > \frac{\sqrt{3}}{2\pi} \approx 0{,}2757$, faktor amplitudo $\left(\frac{1}{3} + \frac{\sqrt{3}}{2\pi}\cos\omega\right) > 0$ selalu positif, sehingga $|H(k)| = \frac{1}{3} + \frac{\sqrt{3}}{2\pi}\cos\omega_k$ dan $\angle H(k) = -\frac{\pi k}{2}$ (terlipat ke $(-\pi, \pi]$), seperti dirangkum pada Tabel~\ref{tab:bs01_2022_p2} dan Gambar~\ref{fig:bs01_2022_p2}.
+
+\begin{table}[!ht]
+\centering
+\caption{Nilai eksak magnituda dan fasa $W(k)$ serta $H(k)$ untuk UAS 2022/2023 Problem 2.}\label{tab:bs01_2022_p2}
+\small
+\begin{tabular}{@{}c c c c c c c@{}}
+\toprule
+$k$ & $\omega_k$ & $|W(k)|$ & $\angle W(k)$ & $|H(k)|$ & $\angle H(k)$ & $|H_d(\omega_k)|$ \\
+\midrule
+$0$ & $0$ & $2{,}0000$ & $0^\circ$ & $0{,}6090$ & $0^\circ$ & $1{,}0000$ \\
+$1$ & $\pi/4$ & $1{,}7071$ & $-90^\circ$ & $0{,}5283$ & $-90^\circ$ & $1{,}0000$ \\
+$2$ & $\pi/2$ & $1{,}0000$ & $\pm 180^\circ$ & $0{,}3333$ & $\pm 180^\circ$ & $0{,}0000$ \\
+$3$ & $3\pi/4$ & $0{,}2929$ & $+90^\circ$ & $0{,}1384$ & $+90^\circ$ & $0{,}0000$ \\
+$4$ & $\pi$ & $0{,}0000$ & Tak terdefinisi & $0{,}0577$ & $0^\circ$ & $0{,}0000$ \\
+$5$ & $5\pi/4$ & $0{,}2929$ & $-90^\circ$ & $0{,}1384$ & $-90^\circ$ & $0{,}0000$ \\
+$6$ & $3\pi/2$ & $1{,}0000$ & $\pm 180^\circ$ & $0{,}3333$ & $\pm 180^\circ$ & $0{,}0000$ \\
+$7$ & $7\pi/4$ & $1{,}7071$ & $+90^\circ$ & $0{,}5283$ & $+90^\circ$ & $1{,}0000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{dspfig}
+  \subcaptionbox{Magnituda $|W(k)|$ dan $|H(k)|$ vs $|H_d(\omega)|$.\label{fig:bs01_22p2_mag}}[0.48\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=\linewidth, height=4.1cm, xmin=-0.2, xmax=6.5, ymin=0, ymax=2.2, xtick={0,1.5708,3.1416,4.7124,6.2832}, xticklabels={$0$,$\pi/2$,$\pi$,$3\pi/2$,$2\pi$}, xlabel={$\omega$}, ylabel={Magnituda}, legend pos=north east]
+    \addplot[DspSlate, dotted, line width=0.95pt] coordinates {(0,1)(1.0472,1)(1.0472,0)(5.2360,0)(5.2360,1)(6.2832,1)};
+    \addlegendentry{$|H_d(\omega)|$}
+    \addplot[stem acc] coordinates {(0,2.0)(0.7854,1.7071)(1.5708,1.0)(2.3562,0.2929)(3.1416,0)(3.9270,0.2929)(4.7124,1.0)(5.4978,1.7071)};
+    \addlegendentry{$|W(k)|$}
+    \addplot[stem main] coordinates {(0,0.6090)(0.7854,0.5283)(1.5708,0.3333)(2.3562,0.1384)(3.1416,0.0577)(3.9270,0.1384)(4.7124,0.3333)(5.4978,0.5283)};
+    \addlegendentry{$|H(k)|$}
+  \end{axis}\end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Fasa terlipat $\angle H(k)$ dalam derajat.\label{fig:bs01_22p2_ph}}[0.48\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp stem, width=0.90\linewidth, height=4.1cm, xmin=-0.3, xmax=7.3, ymin=-200, ymax=200, xtick={0,1,2,3,4,5,6,7}, ytick={-180,-90,0,90,180}, xlabel={$k$}, ylabel={$\angle H(k)$ ($^\circ$)}]
+    \addplot[stem main] coordinates {(0,0)(1,-90)(2,180)(3,90)(4,0)(5,-90)(6,180)(7,90)};
+  \end{axis}\end{tikzpicture}
+  }
+  \caption{Magnituda dan fasa 8-point DFT $W(k)$ serta filter LPF hasil \textit{windowing} $H(k)$ untuk UAS 2022/2023 Problem 2.}\label{fig:bs01_2022_p2}
+\end{dspfig}
+
+\paragraph{(e) Perbandingan $H(k)$ terhadap $H_d(\omega)$ serta Pengaruh Kenaikan $M$ dan $N$.}
+Karena panjang $M = 5$ sangat pendek dan kedua ujung jendela \textit{Hanning} bernilai nol ($w(0) = w(4) = 0$), filter hanya menyisakan tiga koefisien aktif sehingga lobus utamanya sangat lebar ($8\pi/5$). Akibatnya, pita transisi sangat landai, penguatan DC jatuh jauh di bawah $1$ ($0{,}6090$ alih-alih $1$), dan redaman \textit{stopband} lemah ($0{,}3333$ di $\omega = \pi/2$). Jika $M$ diperbesar, lobus utama $W(\omega)$ menyempit ($\propto 1/M$), pita transisi menjadi lebih curam, dan $|H(\omega)|$ mendekati $|H_d(\omega)|$. Sebaliknya, menaikkan $N$ saja (tanpa menambah $M$, lewat \textit{zero-padding}) hanya merapatkan titik pencuplikan $\Delta\omega = 2\pi/N$ pada selubung kurva yang sama tanpa memperbaiki kecuraman transisi.
+
+\paragraph{(f) Stabilitas Filter.}
+Karena respons impuls $h(n)$ hanya memiliki sejumlah berhingga koefisien tak nol ($0 \le n \le 4$), jumlah mutlak $\sum_{n=0}^{4} |h(n)| < \infty$ selalu terpenuhi (seluruh \textit{pole} berada di titik asal $z = 0$ di dalam lingkaran satuan) sehingga filter dijamin stabil BIBO.
+
+\begin{auditnote}{Audit Koreksi Arsip Lama (Solusi Tutorial 2023)}
+Arsip tutorial lama keliru menjawab bagian (a) dengan menyatakan syarat DFT cukup $4$ titik akibat salah menyamakan panjang \textit{window} dengan satu ditambah orde filter; syarat bebas \textit{time-domain aliasing} yang benar adalah $N \ge M = 5$. Arsip tersebut juga menjatuhkan satuan imajiner $j$ pada bagian (b) dan tidak menampilkan tabel nilai maupun sketsa fasa pada bagian (c) dan (d).
+\end{auditnote}
+
+\end{document}
