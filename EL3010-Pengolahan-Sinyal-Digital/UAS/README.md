@@ -1,4 +1,4 @@
-# EL3010 Pengolahan Sinyal Digital · Paket Persiapan UAS (ITB · Edisi v2 LaTeX Gaya Buku Proakis)
+# EL3010 Pengolahan Sinyal Digital 
 
 Paket terstruktur untuk persiapan **Ujian Akhir Semester (UAS) EL3010 Pengolahan Sinyal Digital (PSD)**, Teknik Elektro ITB. Seluruh **11 dokumen (113 halaman, 50.901 kata, 109 gambar vektor TikZ, 47 grafik vektor PGFPlots)** disusun dalam LaTeX native dengan gaya buku acuan **John G. Proakis & Dimitris G. Manolakis, *Digital Signal Processing: Principles, Algorithms, and Applications*, Ed. 4 (`[PrMa07]`)** dan **Diktat EL3010 ITB**.
 
