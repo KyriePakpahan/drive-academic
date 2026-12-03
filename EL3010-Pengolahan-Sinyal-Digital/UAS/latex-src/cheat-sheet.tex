@@ -1,0 +1,213 @@
+\documentclass[a4paper]{article}
+\usepackage{el3010-cheat}
+\usepackage{el3010-dsp}
+
+\begin{document}
+
+% ==================== HALAMAN 1 ====================
+\begin{center}
+  {\sffamily\bfseries\fontsize{12.5}{14}\selectfont\color{DspDarkTeal} CHEAT SHEET \& STRATEGI UAS TUTUP BUKU EL3010}\\[1.5pt]
+  {\sffamily\scriptsize\color{DspSlate} Peta Rumus Resmi Silabus (Bab 3--10, Proakis Ed.\ 4) $\cdot$ Halaman 1: Transformasi-$z$, ZIR/ZSR, DTFT, \& Geometri Pole-Zero}
+\end{center}
+\vspace{1pt}
+
+\begin{multicols*}{2}
+
+\begin{cheatcard}{1. Transformasi-$z$ Dua Sisi, ROC, Kausalitas, \& BIBO (Tabel 2--3)}
+$\displaystyle X(z) = \sum_{n=-\infty}^{\infty} x(n)z^{-n}$ \quad (konvergen mutlak $\sum |x(n)|r^{-n} < \infty$).
+\begin{itemize}
+  \item \textbf{Kausal \& Stabil BIBO:} Kausal $\iff$ ROC $|z| > r_{\max}$ (mencakup $\infty$); Stabil BIBO $\iff$ lingkaran satuan $|z|=1 \subset \text{ROC}$. Gabungan $\iff \max|p_k| < 1$.
+  \item \textbf{Pasangan Baku (Tabel 3):}
+  $\delta(n) \leftrightarrow 1$ (semua $z$);\quad
+  $u(n) \leftrightarrow \frac{1}{1-z^{-1}}$ ($|z|>1$);\quad
+  $a^n u(n) \leftrightarrow \frac{1}{1-az^{-1}}$ ($|z|>|a|$);\quad
+  $na^n u(n) \leftrightarrow \frac{az^{-1}}{(1-az^{-1})^2}$ ($|z|>|a|$);\quad
+  $-a^n u(-n-1) \leftrightarrow \frac{1}{1-az^{-1}}$ ($|z|<|a|$);\quad
+  $(r^n\cos\omega_0 n)u(n) \leftrightarrow \frac{1 - r\cos\omega_0\,z^{-1}}{1 - 2r\cos\omega_0\,z^{-1} + r^2 z^{-2}}$;\quad
+  $(r^n\sin\omega_0 n)u(n) \leftrightarrow \frac{r\sin\omega_0\,z^{-1}}{1 - 2r\cos\omega_0\,z^{-1} + r^2 z^{-2}}$.
+  \item \textbf{Sifat Penting (Tabel 2):} Geser $x(n-k) \leftrightarrow z^{-k}X(z)$; Skala $a^n x(n) \leftrightarrow X(a^{-1}z)$; Pembalikan $x(-n) \leftrightarrow X(z^{-1})$ (ROC $1/r_1 < |z| < 1/r_2$); Diferensiasi $nx(n) \leftrightarrow -z\frac{dX(z)}{dz}$; Konvolusi $x_1 * x_2 \leftrightarrow X_1(z)X_2(z)$; Nilai awal (kausal) $x(0) = \lim_{z\to\infty} X(z)$.
+\end{itemize}
+\end{cheatcard}
+
+\begin{cheatcard}{2. Inversi PFE ($z^{-1}$) \& Pembagian Polinomial Wajib}
+Untuk $X(z) = \frac{B(z)}{A(z)}$ dengan derajat $M$ (pembilang) dan $N$ (penyebut):
+\begin{enumerate}
+  \item \textbf{Wajib bagi polinomial jika $M \ge N$:} ubah menjadi $\sum_{r=0}^{M-N} C_r z^{-r} + \frac{B_1(z)}{A(z)}$ ($\deg B_1 < N$) sebelum PFE; suku $C_r z^{-r} \mapsto C_r\delta(n-r)$.
+  \item \textbf{Pole tunggal} $p_k$: $A_k = (1 - p_k z^{-1})\frac{B_1(z)}{A(z)}\big|_{z^{-1} = 1/p_k}$.
+  \item \textbf{Pole berulang orde-$m$:} kerjakan dalam peubah $w = z^{-1}$; untuk pole di $w = 1/p_i$, pakai $\frac{C_{is}}{(1 - p_i z^{-1})^{s+1}}$ atau samakan koefisien pembilang.
+  \item \textbf{Pasangan kompleks konjugat:} pisahkan $\frac{B_0 + B_1 z^{-1}}{1 - 2r\cos\omega_0\,z^{-1} + r^2 z^{-2}}$ lalu nyatakan pembilang sebagai $c_1(1 - r\cos\omega_0\,z^{-1}) + c_2(r\sin\omega_0\,z^{-1})$.
+\end{enumerate}
+\end{cheatcard}
+
+\begin{cheatcard}{3. Transformasi-$z$ Satu Sisi \& Pemisahan ZIR / ZSR}
+$\displaystyle X^+(z) = \sum_{n=0}^{\infty} x(n)z^{-n}$. Sifat pergeseran mundur (syarat awal $y(-k)$):
+\[
+  \ztr^+\{y(n-1)\} = z^{-1}Y^+(z) + y(-1), \qquad
+  \ztr^+\{y(n-2)\} = z^{-2}Y^+(z) + y(-1)z^{-1} + y(-2).
+\]
+Untuk $y(n) + a_1 y(n-1) + a_2 y(n-2) = b_0 x(n) + b_1 x(n-1)$ dengan masukan kausal ($x(-1)=0$):
+\[
+  Y^+(z) = \underbrace{\frac{-[a_1 y(-1) + a_2 y(-2)] - a_2 y(-1)z^{-1}}{1 + a_1 z^{-1} + a_2 z^{-2}}}_{Y_{\text{zi}}(z)} + \underbrace{\frac{B(z)}{A(z)}X^+(z)}_{Y_{\text{zs}}(z)}.
+\]
+\textbf{Wajib uji:} evaluasi $y(0) = y_{\text{zi}}(0) + y_{\text{zs}}(0)$ dan $y(1)$ memakai rekursi langsung persamaan beda.
+\end{cheatcard}
+
+\begin{cheatcard}{4. DTFT, Sifat Simetri, \& Teorema Parseval (Tabel 4--5)}
+\[
+  X(\omega) = \sum_{n=-\infty}^{\infty} x(n)e^{-j\omega n}, \qquad
+  x(n) = \frac{1}{2\pi}\int_{-\pi}^{\pi} X(\omega)e^{j\omega n}\,d\omega = \frac{1}{\pi}\int_{0}^{\pi} \operatorname{Re}\{X(\omega)e^{j\omega n}\}\,d\omega.
+\]
+\begin{itemize}
+  \item \textbf{Simetri sinyal riil (Tabel 4):} $X(-\omega) = X^*(\omega)$; $|X(-\omega)| = |X(\omega)|$ (genap); $\angle X(-\omega) = -\angle X(\omega)$ (ganjil); $x(n)$ genap $\iff X(\omega)$ riil \& genap; $x(n)$ ganjil $\iff X(\omega)$ imajiner \& ganjil.
+  \item \textbf{Sifat Penting (Tabel 5):} Geser $x(n-k) \leftrightarrow e^{-j\omega k}X(\omega)$; Modulasi $e^{j\omega_0 n}x(n) \leftrightarrow X(\omega-\omega_0)$; $x(n)\cos(\omega_0 n) \leftrightarrow \frac{1}{2}[X(\omega+\omega_0) + X(\omega-\omega_0)]$; Diferensiasi $nx(n) \leftrightarrow j\frac{dX(\omega)}{d\omega}$.
+  \item \textbf{Teorema Parseval:} $\displaystyle E_x = \sum_{n=-\infty}^{\infty} |x(n)|^2 = \frac{1}{2\pi}\int_{-\pi}^{\pi} |X(\omega)|^2\,d\omega$.
+\end{itemize}
+\end{cheatcard}
+
+\begin{cheatcard}{5. Respons Frekuensi LTI, Fasa Minimum, \& Filter Selektif}
+\begin{itemize}
+  \item \textbf{Respons tunak sinusoidal:} masukan $A\cos(\omega_0 n + \phi)$ memberi keluaran $|H(\omega_0)|A\cos(\omega_0 n + \phi + \angle H(\omega_0))$.
+  \item \textbf{Tunda fasa \& kelompok:} $\tau_p(\omega) = -\frac{\Theta(\omega)}{\omega}$, $\tau_g(\omega) = -\frac{d\Theta(\omega)}{d\omega}$. Fasa linear eksak: $\tau_p = \tau_g = \alpha$.
+  \item \textbf{Fasa minimum \& invers kausal stabil:} sistem $H(z)$ memiliki invers $H^{-1}(z)$ yang \textbf{sekaligus kausal dan stabil BIBO} $\iff$ seluruh pole dan \textbf{seluruh zero} berada ketat di dalam $|z| < 1$ (tidak boleh ada $|z_m| \ge 1$). Dekomposisi: $H(z) = H_{\min}(z)H_{\text{ap}}(z)$ dengan $|H_{\text{ap}}(\omega)| = 1$ ($\frac{z^{-1} - a^*}{1 - az^{-1}}$).
+  \item \textbf{Geometri Pole-Zero:} $|H(\omega)| = |b_0|\frac{\prod_m |e^{j\omega} - z_m|}{\prod_k |e^{j\omega} - p_k|}$. Pole dekat lingkaran di $\omega_0$ menimbulkan puncak ($BW_{3\text{dB}} \approx 2(1-r)$); zero tepat di $e^{j\omega_0}$ memberi notch nol ($|H(\omega_0)| = 0$).
+  \item \textbf{Resonator \& Notch Orde-2:}
+  Resonator: $H(z) = \frac{b_0}{1 - 2r\cos\omega_0\,z^{-1} + r^2 z^{-2}}$;
+  Notch: $H(z) = b_0\frac{1 - 2\cos\omega_0\,z^{-1} + z^{-2}}{1 - 2r\cos\omega_0\,z^{-1} + r^2 z^{-2}}$ (atau tanpa pole bila FIR).
+\end{itemize}
+\end{cheatcard}
+
+\end{multicols*}
+\clearpage
+
+% ==================== HALAMAN 2 ====================
+\begin{center}
+  {\sffamily\bfseries\fontsize{10}{12}\selectfont\color{DspDarkTeal} CHEAT SHEET EL3010 $\cdot$ Halaman 2: DFT, Konvolusi Sirkular, FFT, Struktur Filter, \& Desain FIR/IIR}
+\end{center}
+\vspace{1pt}
+
+\begin{multicols*}{2}
+
+\begin{cheatcard}{6. DFT, Sifat Sirkular, OLA/OLS, \& Analisis Frekuensi (Tabel 1--2)}
+$W_N = e^{-j\frac{2\pi}{N}}$:\quad $X(k) = \sum_{n=0}^{N-1} x(n)W_N^{kn}$,\quad $x(n) = \frac{1}{N}\sum_{k=0}^{N-1} X(k)W_N^{-kn}$.
+\begin{itemize}
+  \item \textbf{Matriks DFT:} $\mathbf{X}_N = \mathbf{W}_N \mathbf{x}_N$, $\mathbf{W}_N^{-1} = \frac{1}{N}\mathbf{W}_N^*$.
+  \item \textbf{Sifat (DFT Tabel 1--2):} Pembalikan waktu $x(( -n ))_N \leftrightarrow X((-k))_N$; Geser waktu sirkular $x((n-l))_N \leftrightarrow W_N^{kl}X(k)$; Konvolusi sirkular $x_1(n) \circn[N] x_2(n) \leftrightarrow X_1(k)X_2(k)$; Parseval: $\sum_{n=0}^{N-1} |x(n)|^2 = \frac{1}{N}\sum_{k=0}^{N-1} |X(k)|^2$.
+  \item \textbf{Bebas Aliasing:} Pemulihan sinyal durasi $L$: $N \ge L$. Konvolusi linear $L * M$: \textbf{$N \ge L + M - 1$}.
+  \item \textbf{OLA vs OLS (filter panjang $M$, DFT ukuran $N$):}
+  \textbf{OLA:} blok $L$ sampel + $M-1$ nol ($N = L+M-1$), jumlahkan $M-1$ sampel ekor dengan kepala blok berikut.
+  \textbf{OLS:} masukan sepanjang $N$ terdiri dari $M-1$ sampel akhir blok lalu + $L = N-M+1$ sampel baru; hasil IFFT buang tepat $M-1$ sampel pertama.
+  \item \textbf{Resolusi Jendela ($L$) vs Zero-Padding ($N$):} Memisahkan dua nada $|\omega_1 - \omega_2| \ge \frac{2\pi}{L}$ wajib menaikkan $L$ (zero-padding $N > L$ hanya memperhalus kisi, bukan menaikkan resolusi fisik).
+\end{itemize}
+\end{cheatcard}
+
+\begin{cheatcard}{7. FFT \textit{Radix-2} DIT/DIF \& IFFT Memakai FFT Maju}
+Perkalian kompleks langsung $N^2$, Radix-2 FFT \textbf{$\frac{N}{2}\log_2 N$}. Simetri twiddle: $W_N^{k+N/2} = -W_N^k$, $W_N^{2k} = W_{N/2}^k$.
+\begin{itemize}
+  \item \textbf{DIT:} masukan urutan \textit{bit-reversal} $\{0,4,2,6,1,5,3,7\}$ ($N=8$), pengali $W_N^r$ \textbf{sebelum} $+/-$: $(A + W_N^r B,\; A - W_N^r B)$. Keluaran urutan normal.
+  \item \textbf{DIF:} masukan urutan normal, pengali $W_N^n$ \textbf{sesudah} pengurangan: $(a+b,\; (a-b)W_N^n)$. Keluaran urutan \textit{bit-reversal}.
+  \item \textbf{IFFT via FFT maju:} $\operatorname{IDFT}\{X(k)\} = \frac{1}{N}\bigl[\operatorname{FFT}\{X^*(k)\}\bigr]^*$.
+\end{itemize}
+\end{cheatcard}
+
+\begin{cheatcard}{8. Struktur Realisasi Filter FIR \& IIR}
+Dari $H(z) = \frac{\sum_{k=0}^{M} b_k z^{-k}}{1 + \sum_{k=1}^{N} a_k z^{-k}}$:
+\begin{itemize}
+  \item \textbf{Direct Form I:} butuh $M + N$ tunda.
+  \item \textbf{Direct Form II (kanonik):} butuh $\max(M, N)$ tunda: $w(n) = x(n) - \sum a_k w(n-k)$, $y(n) = \sum b_k w(n-k)$. \textbf{Awas:} panah umpan balik DF-I/DF-II bernilai \textbf{$-a_k$}.
+  \item \textbf{Transposed DF-II:} balik semua panah DF-II, tukar penjumlah $\leftrightarrow$ cabang; jumlah tunda tetap kanonik $\max(M,N)$.
+  \item \textbf{Folded Linear-Phase FIR:} faktor $h(k)[x(n-k) \pm x(n-M+1+k)]$; pengali turun ke $\lceil M/2 \rceil$ (atau $(M-1)/2$ untuk Tipe III).
+  \item \textbf{Kaskade \& Paralel IIR:} Kaskade faktorkan $H(z) = \prod H_k(z)$ ke blok orde-1/orde-2 riil; Paralel pecah dengan PFE menjadi $C + \sum H_k(z)$ berkoefisien riil (tahan kuantisasi FWL).
+  \item \textbf{Frequency-Sampling FIR:} $H(z) = \frac{1 - z^{-M}e^{j2\pi\alpha}}{M}\sum_{k=0}^{M-1}\frac{H(k+\alpha)}{1 - e^{j2\pi(k+\alpha)/M}z^{-1}}$.
+  \item \textbf{FIR Lattice Orde-2:} $\alpha_2(1)=K_1(1+K_2),\; \alpha_2(2)=K_2 \iff K_2 = \alpha_2(2),\; K_1 = \frac{\alpha_2(1)}{1+K_2}$.
+\end{itemize}
+\end{cheatcard}
+
+\begin{cheatcard}{9. Desain Filter FIR Fasa Linear}
+\begin{itemize}
+  \item \textbf{Empat Tipe ($h(n) = \pm h(M-1-n)$):}
+  \textbf{I} ($+$ ganjil): semua filter;
+  \textbf{II} ($+$ genap): $H(\pi) = 0$ (\textbf{dilarang HPF/BSF});
+  \textbf{III} ($-$ ganjil): $H(0)=H(\pi)=0$;
+  \textbf{IV} ($-$ genap): $H(0)=0$ (HPF/Diferensiator/Hilbert).
+  \item \textbf{Ideal Tergeser ($\alpha = \frac{M-1}{2}$):} LPF $h_d(n) = \frac{\sin[\omega_c(n-\alpha)]}{\pi(n-\alpha)}$, $h_d(\alpha) = \frac{\omega_c}{\pi}$; HPF $= \delta(n-\alpha) - h_{d,\text{LPF}}$; BPF $= h_{d,\text{LPF}}(\omega_2) - h_{d,\text{LPF}}(\omega_1)$.
+  \item \textbf{\textit{Window} ($0 \le n \le M-1$):}
+  Rect ($A_s=21$ dB, $\frac{1{,}8\pi}{\Delta\omega}$);
+  Bartlett ($25$ dB, $\frac{6{,}1\pi}{\Delta\omega}$);
+  Hann ($0{,}5(1-\cos\frac{2\pi n}{M-1})$, $44$ dB, $\frac{6{,}2\pi}{\Delta\omega}$);
+  Hamming ($0{,}54-0{,}46\cos\frac{2\pi n}{M-1}$, $53$ dB, $\frac{6{,}6\pi}{\Delta\omega}$);
+  Blackman ($0{,}42-0{,}5\cos\frac{2\pi n}{M-1}+0{,}08\cos\frac{4\pi n}{M-1}$, $74$ dB, $\frac{11\pi}{\Delta\omega}$).
+  \item \textbf{Parks-McClellan:} minimax $E_{\max} = \max|W(\omega)[H_d - H_r]|$, $M \approx \frac{-10\log_{10}(\delta_p\delta_s)-13}{2{,}324\,\Delta\omega}+1$.
+\end{itemize}
+\end{cheatcard}
+
+\begin{cheatcard}{10. Desain IIR Analog-ke-Digital \& Transformasi Frekuensi}
+\begin{itemize}
+  \item \textbf{Butterworth ($\Omega_c = 1$):} $B_1=s+1$, $B_2=s^2+\sqrt{2}s+1$, $B_3=(s+1)(s^2+s+1)$; skala $s \leftarrow s/\Omega_c$; orde $N = \left\lceil\frac{\log_{10}[(10^{A_s/10}-1)/(10^{R_p/10}-1)]}{2\log_{10}(\Omega_s/\Omega_p)}\right\rceil$.
+  \item \textbf{Impulse Invariance:} $\frac{c_k}{s-p_k} \mapsto \frac{T c_k}{1 - e^{p_k T}z^{-1}}$ ($\omega = \Omega T$; LPF/BPF saja, dilarang HPF/BSF karena \textit{aliasing}).
+  \item \textbf{Bilinear Transformation:} $s = \frac{2}{T}\frac{1-z^{-1}}{1+z^{-1}}$ ($T=2 \implies \frac{1-z^{-1}}{1+z^{-1}}$); \textbf{Pre-warping:} $\Omega = \frac{2}{T}\tan(\omega/2)$ (bebas \textit{aliasing}, semua jenis filter).
+  \item \textbf{Transformasi Digital ($z^{-1} \leftarrow g(z^{-1})$, dari LPF $\theta_p$):}
+  LPF$\to$LPF ($\omega_p$): $\frac{z^{-1}-\alpha}{1-\alpha z^{-1}}$, $\alpha = \frac{\sin[(\theta_p-\omega_p)/2]}{\sin[(\theta_p+\omega_p)/2]}$;\;
+  LPF$\to$HPF ($\omega_p$): $-\frac{z^{-1}+\alpha}{1+\alpha z^{-1}}$, $\alpha = -\frac{\cos[(\theta_p+\omega_p)/2]}{\cos[(\theta_p-\omega_p)/2]}$;\;
+  \textbf{Khusus $\theta_p+\omega_p=\pi$:} $\alpha=0 \implies z^{-1}\leftarrow -z^{-1}$.
+  BPF/BSF ($[\omega_1,\omega_2]$): $\alpha = \frac{\cos[(\omega_2+\omega_1)/2]}{\cos[(\omega_2-\omega_1)/2]}$, $k_{\text{BP}} = \cot\!\left(\frac{\omega_2-\omega_1}{2}\right)\tan\!\left(\frac{\theta_p}{2}\right)$, $k_{\text{BS}} = \tan\!\left(\frac{\omega_2-\omega_1}{2}\right)\tan\!\left(\frac{\theta_p}{2}\right)$.
+\end{itemize}
+\end{cheatcard}
+
+\end{multicols*}
+\clearpage
+
+% ==================== HALAMAN 3 ====================
+\begin{center}
+  {\sffamily\bfseries\fontsize{10}{12}\selectfont\color{DspDarkTeal} CHEAT SHEET EL3010 $\cdot$ Halaman 3: Decision Tree Cepat, Trik Kalkulator, \& 10 Jebakan Klasik UAS}
+\end{center}
+\vspace{1pt}
+
+\begin{multicols*}{2}
+
+\begin{cheatcard}{11. Decision Tree Cepat Pemilihan Metode di Ruang Ujian}
+\begin{enumerate}
+  \item \textbf{Diberi Diagram Blok DF-II / DF-I / Paralel:}
+  Beri nama simpul internal ($v(n), w(n)$), tulis dua persamaan beda langsung, transformasi ke-$z$ tanpa menyilangkan tanda umpan balik ($\pm a_k$), lalu sederhanakan $H(z) = Y(z)/X(z)$.
+  \item \textbf{Diminta Kaskade vs Paralel:}
+  Kaskade $\to$ faktorkan pembilang \& penyebut menjadi seksi orde-1/orde-2 riil; Paralel $\to$ bagi polinomial dulu jika $M \ge N$, lalu PFE dalam $z^{-1}$.
+  \item \textbf{Diminta ZIR \& ZSR:}
+  Pakai transformasi-$z$ satu sisi langsung: pisahkan suku syarat awal $y(-1), y(-2)$ menjadi $Y_{\text{zi}}(z)$ dan suku $B(z)X^+(z)$ menjadi $Y_{\text{zs}}(z)$, lalu \textbf{selalu uji} $y(0)$ dan $y(1)$ via rekursi beda.
+  \item \textbf{Diminta DFT / Konvolusi / OLA:}
+  Lihat panjang deret $L_1, L_2$: jika ditanya konvolusi linear via DFT, cek $N \ge L_1 + L_2 - 1$. Jika $N = 4$ atau $8$, gunakan matriks $\mathbf{W}_4$ atau algoritma kupu-kupu DIT/DIF.
+  \item \textbf{Diminta Desain Filter FIR:}
+  Diberi spektrum ideal / $H_d(\omega_k)$ \& window $\to$ hitung $h_d(n)$ tergeser di $\alpha = (M-1)/2$, kalikan $w(n)$ (atau IDFT lalu geser sirkular sejauh $\alpha$).
+  \item \textbf{Diminta Desain IIR + Ubah Jenis Filter:}
+  \textit{Pre-warping} $\Omega_c = \tan(\omega_c/2)$ ($T=2$) $\to$ bangun $H_a(s)$ $\to$ substitusi $s = \frac{1-z^{-1}}{1+z^{-1}}$ $\to$ transformasi digital $z^{-1} \leftarrow g(z^{-1})$ $\to$ verifikasi di $\omega = 0, \omega_c, \pi$.
+\end{enumerate}
+\end{cheatcard}
+
+\begin{cheatcard}{12. Trik Kalkulator Saintifik (Mode RAD vs DEG)}
+\begin{itemize}
+  \item \textbf{Sudut fasa kuadran II \& III:} Fungsi kalkulator $\arctan(b/a)$ \textbf{selalu} hanya kembali pada $(-90^\circ, +90^\circ)$. Jika bagian riil $a < 0$, wajib tambah $+180^\circ$ (bila $b > 0$) atau kurang $180^\circ$ (bila $b < 0$). Lebih aman gunakan fitur bawaan kalkulator \texttt{Rec}$\to$\texttt{Pol} (\texttt{R->P}) atau mode \texttt{CMPLX} ($\arg(z)$).
+  \item \textbf{Evaluasi cepat $H(\omega)$:} Simpan mode kalkulator di \texttt{CMPLX} dalam \texttt{RAD}. Hitung $|H(\omega)|$ langsung lewat magnituda vektor jarak dari \textit{zero} dibagi produk jarak dari \textit{pole} pada bidang-$z$ untuk mencek grafik sketsa.
+  \item \textbf{Nilai cepat faktor twiddle 8-titik ($W_8^k = e^{-j\pi k/4}$):}
+  $W_8^0 = 1$,\quad $W_8^1 = \frac{1-j}{\sqrt{2}} \approx 0{,}7071 - j0{,}7071$,\quad $W_8^2 = -j$,\quad $W_8^3 = \frac{-1-j}{\sqrt{2}} \approx -0{,}7071 - j0{,}7071$,\quad $W_8^{k+4} = -W_8^k$.
+  \item \textbf{Matriks $\mathbf{W}_4$ hafal instan:} baris $(0,1,2,3)$ adalah $[1,1,1,1]$, $[1,-j,-1,j]$, $[1,-1,1,-1]$, $[1,j,-1,-j]$; untuk IDFT $\mathbf{W}_4^{-1}$, cukup konjugasikan ($j \leftrightarrow -j$) lalu bagi $4$.
+\end{itemize}
+\end{cheatcard}
+
+\columnbreak
+
+\begin{cheatcard}{13. Sepuluh Jebakan Klasik Paling Sering Menggugurkan Poin}
+\begin{enumerate}
+  \item \textbf{Lupa membalik tanda umpan balik DF-II:} Jika panah umpan balik berlabel $+0{,}6$ dan $-0{,}08$ masuk ke penjumlah kiri $+$, penyebut $A(z)$ bernilai $1 - 0{,}6z^{-1} + 0{,}08z^{-2}$ (berlawanan tanda).
+  \item \textbf{Lupa pembagian polinomial sebelum PFE saat $M \ge N$:} Langsung memecah $\frac{1 + 1{,}5z^{-1} + 0{,}5z^{-2}}{1 - 0{,}6z^{-1} + 0{,}08z^{-2}}$ menjadi $\frac{A_1}{1-p_1z^{-1}} + \frac{A_2}{1-p_2z^{-1}}$ menghilangkan suku impuls $\frac{0{,}5}{0{,}08}\delta(n) = 6{,}25\delta(n)$.
+  \item \textbf{Tanda ZIR terbalik saat memindahkan syarat awal:} Dalam $\ztr^+\{y(n-k)\}$, suku syarat awal berada di ruas \textbf{kiri} bertanda $+$, sehingga saat dipindah ke ruas kanan untuk membentuk $Y_{\text{zi}}(z)$, tandanya berubah; selalu uji $y_{\text{zi}}(0)$.
+  \item \textbf{Salah kuadran $\angle H(\omega)$:} Menulis $\arctan(-4{,}2/1{,}6)$ vs $\arctan(1/(-1))$ tanpa koreksi $\pm 180^\circ$ membuat pergeseran fasa sinyal sinusoidal melenceng $\pi$ radian.
+  \item \textbf{Zero di lingkaran satuan menihilkan efek pole di sudut yang sama:} Jika $H(z)$ memiliki \textit{pole} $0{,}9e^{j\pi/3}$ sekaligus \textit{zero} $e^{j\pi/3}$, grafik di $\omega = \pi/3$ adalah \textbf{lembah nol} ($|H| = 0$), BUKAN puncak resonansi.
+  \item \textbf{Mengira zero di luar lingkaran satuan mengacaukan stabilitas:} Kestabilan BIBO hanya ditentukan oleh lokasi \textbf{\textit{pole}} ($|p_k| < 1$); lokasi \textit{zero} di $|z_m| > 1$ tetap stabil, tetapi menggagalkan sifat \textbf{fasa minimum} (invers kausal $H^{-1}(z)$ menjadi tidak stabil).
+  \item \textbf{Tanda eksponen DFT/IDFT tertukar:} DFT memakai $e^{-j2\pi kn/N}$ (tanpa $\frac{1}{N}$); IDFT memakai $e^{+j2\pi kn/N}$ dan wajib dibagi $\frac{1}{N}$.
+  \item \textbf{Mengira \textit{zero-padding} menambah resolusi frekuensi:} Menambah nol memperbesar $N$ saja (interpolasi kisi); memisahkan dua sinusoida berdekatan wajib memperbesar panjang pengamatan $L \ge \frac{2\pi}{|\omega_1-\omega_2|}$.
+  \item \textbf{Menyalahgunakan Tipe II / \textit{Impulse Invariance} untuk HPF:} FIR Tipe II ($M$ genap simetris) selalu memiliki zero wajib di $z = -1$ ($H(\pi) = 0$); \textit{Impulse Invariance} mengalami \textit{aliasing} berat di frekuensi tinggi $\to$ wajib pakai Tipe I/IV dan Bilinear Transformation.
+  \item \textbf{Salah rumus $h_d(\alpha)$ di titik pusat \& lupa membagi $L$ vs $M$ pada OLA:} Gunakan dalil L'H\^opital ($\sin(\omega_c 0)/(\pi\cdot 0) = \omega_c/\pi$) pada titik simetri $n = \frac{M-1}{2}$; pada OLS buang $M-1$ sampel \textbf{awal}, bukan akhir.
+\end{enumerate}
+\end{cheatcard}
+
+\end{multicols*}
+
+\end{document}

@@ -1,0 +1,661 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3010-proakis}
+\usepackage{el3010-dsp}
+
+\begin{document}
+
+\makedspheader{BS-02}{UAS Resmi 2024/2025 \& 2025/2026}{Bank Soal 02: Naskah UAS 2024/2025 dan 2025/2026}{Bagian I: Naskah Asli Bahasa Inggris (Mode Latihan) $\cdot$ Bagian II: Pembahasan Independen Terverifikasi}
+
+\dsppartbanner{Bagian I: Naskah Soal Bersih (Mode Latihan)}{Redaksi soal dan simbol asli dipertahankan sesuai naskah ujian resmi EL3010 (UAS 2024/2025 dan UAS 2025/2026).}
+
+\section{Final Exam EL3010 Semester 1 2024/2025}
+
+\begin{examproblem}{2024/2025 $\cdot$ Problem 1}{Four-Point DFT and Circular Convolution (3 Questions: a--c)}
+Suppose we have two four-point sequences $x[n]$ and $h[n]$ as follows:
+\[
+  x(n) = \cos\!\left(\frac{\pi n}{2}\right),\quad n = 0, 1, 2, 3, \qquad\qquad
+  h(n) = 2^n,\quad n = 0, 1, 2, 3.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Calculate the four-point DFT $X(k)$.
+  \item Calculate the four-point DFT $H(k)$.
+  \item Another sequence $y(n)$ is defined as $y(n) = x(n) \circn[4] h(n)$. Calculate $y(n)$ by multiplying the DFTs of $x(n)$ and $h(n)$ and performing the four-point inverse DFT.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{2024/2025 $\cdot$ Problem 2}{First-Order Digital IIR DC Notch Filter Design (4 Questions: a--d)}
+In some digital signal processing applications, notch filters are often applied to remove DC gain typically related to measurement offset or estimation bias. You are asked to design a first order digital IIR notch filter with the following properties:
+\begin{itemize}
+  \item The filter rejects any constant signal completely.
+  \item Magnitude response of the filter is normalized, i.e.\ $\max_{\omega} |H(\omega)| = 1$, $-\pi \le \omega \le \pi$.
+  \item The filter pole is at a distance $r = 0{,}8$ from the origin of the $z$-plane.
+\end{itemize}
+Questions:
+\begin{enumerate}[label=(\alph*)]
+  \item Determine the system function of the filter.
+  \item Compute the magnitude response and phase response of the filter.
+  \item Sketch the magnitude and phase responses of the filter. Give your comment on the responses' characteristics in the passband range.
+  \item Compute the output of this system if the input is $x(n) = 2 + \cos\!\left(\frac{\pi n}{2}\right) - 3\sin(\pi n)$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{2024/2025 $\cdot$ Problem 3}{Direct Form II Realization, Cascade/Parallel, and Pole-Zero Shifting (8 Questions: a--h)}
+Consider an LTI discrete-time system shown in Fig.~3-1.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.86, transform shape]
+  \node[dsp term] (x) at (0,2.6) {$x(n)$};
+  \node[dsp sum] (s1) at (1.5,2.6) {$+$};
+  \node[dsp sum] (s2) at (1.5,1.2) {$+$};
+  \node[dsp branch] (w0) at (3.6,2.6) {};
+  \node[dsp delay] (d1) at (3.6,1.9) {$z^{-1}$};
+  \node[dsp branch] (w1) at (3.6,1.2) {};
+  \node[dsp delay] (d2) at (3.6,0.5) {$z^{-1}$};
+  \coordinate (w2) at (3.6,-0.2);
+
+  \node[dsp sum] (sR) at (6.0,2.6) {$+$};
+  \node[dsp term] (y) at (7.3,2.6) {$y(n)$};
+
+  \draw[dsp line] (x) -- (s1);
+  \draw[dsp line] (s1) -- (w0);
+  \draw[dsp line] (w0) -- node[above, font=\scriptsize] {$2$} (sR);
+  \draw[dsp line] (sR) -- (y);
+
+  \draw[dsp line] (w0) -- (d1) -- (w1);
+  \draw[dsp line] (w1) -- (d2) -- (w2);
+  \draw[dsp line] (w1) -- node[above, font=\scriptsize] {$-0{,}75$} (s2);
+  \draw[dsp line] (w2) -| node[pos=0.25, below, font=\scriptsize] {$0{,}25$} (s2);
+  \draw[dsp line] (s2) -- (s1);
+  \draw[dsp line] (w1) -| node[pos=0.25, above, font=\scriptsize] {$1{,}5$} (sR);
+\end{tikzpicture}
+\captionof{figure}{Direct Form II realization of LTI discrete-time system (UAS 2024/2025 Fig.~3-1).}
+\end{center}
+
+\textbf{Part 1. Direct Form II Realization}
+\begin{enumerate}[label=(\alph*)]
+  \item Derive the input-output relation for the system using its difference equation. Determine on which discrete-time signals $y(n)$ depends (e.g., current and past input/output values).
+  \item Determine the system function of the system.
+  \item Identify the poles and zeros of the system. Plot the pole-zero diagram, including the unit circle, and indicate the locations of poles and zeros.
+  \item Analyze whether the system is causal and stable.
+\end{enumerate}
+\textbf{Part 2. Cascade and Parallel Implementation}
+\begin{enumerate}[label=(\alph*), resume]
+  \item Implement the system into a cascade structure and draw the corresponding block diagram.
+  \item Implement the system into a parallel structure and draw the corresponding block diagram.
+\end{enumerate}
+\textbf{Part 3. Pole-Zero Shifting on Practical Implementation}
+\begin{enumerate}[label=(\alph*), resume]
+  \item Suppose the system in Part~1 is affected by external noise, causing a new system function as follows:
+  \[
+    H(z) = \frac{2 + 1{,}5z^{-1}}{1 + 0{,}95z^{-1} - 0{,}3z^{-2}}.
+  \]
+  Determine the new locations of the poles and zeros of the system and plot the pole-zero diagram.
+  \item Discuss the stability of the disturbed system. Describe its response to a unit step input and its practical implications.
+\end{enumerate}
+\end{examproblem}
+
+\section{Final Exam EL3010 Semester 1 2025/2026}
+
+\begin{examproblem}{2025/2026 $\cdot$ Problem 1}{Comprehensive Second-Order LTI System Analysis (8 Questions: a--h)}
+Consider a linear time-invariant (LTI) discrete-time system that is initially at rest and implemented using a Direct Form II realization, as illustrated in Fig.~1.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.86, transform shape]
+  \node[dsp term] (x) at (0,2.6) {$x(n)$};
+  \node[dsp sum] (s1) at (1.5,2.6) {$+$};
+  \node[dsp sum] (s2) at (1.5,1.2) {$+$};
+  \node[dsp branch] (w0) at (3.6,2.6) {};
+  \node[dsp delay] (d1) at (3.6,1.9) {$z^{-1}$};
+  \node[dsp branch] (w1) at (3.6,1.2) {};
+  \node[dsp delay] (d2) at (3.6,0.5) {$z^{-1}$};
+  \coordinate (w2) at (3.6,-0.2);
+
+  \node[dsp sum] (sR) at (6.0,2.6) {$+$};
+  \node[dsp term] (y) at (7.3,2.6) {$y(n)$};
+
+  \draw[dsp line] (x) -- (s1);
+  \draw[dsp line] (s1) -- (w0);
+  \draw[dsp line] (w0) -- node[above, font=\scriptsize] {$1{,}0$} (sR);
+  \draw[dsp line] (sR) -- (y);
+
+  \draw[dsp line] (w0) -- (d1) -- (w1);
+  \draw[dsp line] (w1) -- (d2) -- (w2);
+  \draw[dsp line] (w1) -- node[above, font=\scriptsize] {$0{,}6$} (s2);
+  \draw[dsp line] (w2) -| node[pos=0.25, below, font=\scriptsize] {$-0{,}08$} (s2);
+  \draw[dsp line] (s2) -- (s1);
+  \draw[dsp line] (w1) -| node[pos=0.25, above, font=\scriptsize] {$0{,}5$} (sR);
+\end{tikzpicture}
+\captionof{figure}{Direct Form II realization of LTI discrete-time system (UAS 2025/2026 Fig.~1).}
+\end{center}
+
+\begin{enumerate}[label=(\alph*)]
+  \item Determine the input-output relation for the system using its difference equation.
+  \item Determine the impulse response of the system.
+  \item What is the response of the system to the input signal $x(n) = 0{,}9^n u(n)$?
+  \item Determine the system function, the ROC, and discuss the stability of the system.
+  \item Determine the parallel-form and cascade-form realizations of the system.
+  \item Compute the zero-input response and zero-state response separately when the initial conditions are $y(-1) = 2$ and $y(-2) = -1$, and the input is $x(n) = \delta(n) + \delta(n - 1)$.
+  \item Determine the frequency response of the system and analyze its magnitude and phase responses.
+  \item Sketch roughly the magnitude and phase responses of the system based on the poles and zeros.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{2025/2026 $\cdot$ Problem 2}{Third-Order Pole-Zero Geometry and Minimum-Phase Analysis (4 Questions: a--d)}
+A causal LTI system has the system function:
+\[
+  H(z) = \frac{(1 - e^{j\pi/3}z^{-1})(1 - e^{-j\pi/3}z^{-1})(1 + 1{,}1765z^{-1})}{(1 - 0{,}9e^{j\pi/3}z^{-1})(1 - 0{,}9e^{-j\pi/3}z^{-1})(1 + 0{,}85z^{-1})}.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item Write the difference equation that is satisfied by the input $x[n]$ and output $y[n]$ of this system.
+  \item Plot the pole-zero diagram and indicate the ROC for the system function.
+  \item Make a carefully labeled sketch of $|H(e^{j\omega})|$. Use the pole-zero locations to explain why the frequency response looks as it does.
+  \item Explain whether the following statements are true or false about the system:
+  \begin{enumerate}[label=(\roman*)]
+    \item The system is stable.
+    \item The impulse response approaches a nonzero constant for large $n$.
+    \item Because the system function has a pole at angle $\pi/3$, the magnitude of the frequency response has a peak at approximately $\omega = \pi/3$.
+    \item The system has a causal and stable inverse.
+  \end{enumerate}
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{2025/2026 $\cdot$ Problem 3}{Echo Cancellation and Circular vs Linear Inverse Filtering (3 Questions: a--c)}
+Distortion because of delayed echo is usually modeled as an impulse response of an LTI system given by
+\[
+  h(n) = \delta(n) - a\delta(n - k_0),
+\]
+with $|a| < 1$, and $k_0$ is positive integer. To compensate this type of distortion, we may use an inverse filter, i.e.\ its dynamics is an inverse function of the distortion. To determine the impulse response $g(n)$ of the inverse filter, an engineer computes the $N$-point DFT $H(k)$, $N = 4k_0$, of $h(n)$ and then defines $g(n)$ as the inverse DFT of
+\[
+  G(k) = \frac{1}{H(k)}, \quad \text{for } k = 0, 1, \dots, N - 1.
+\]
+Let $a = \frac{1}{2}$ and $k_0 = 1$,
+\begin{enumerate}[label=(\alph*)]
+  \item Use 4-point DFT and IDFT to determine $g(n)$.
+  \item Determine the linear convolution $h(n) * g(n)$.
+  \item Comment on whether the system with impulse response $g(n)$ is the inverse of the system with impulse response $h(n)$.
+\end{enumerate}
+\end{examproblem}
+
+\clearpage
+\dsppartbanner{Bagian II: Pembahasan Lengkap, Mandiri, dan Terverifikasi}{Setiap pembahasan ditulis berdiri sendiri tanpa merujuk dokumen materi maupun soal lain, serta telah diverifikasi simbolik dan numerik.}
+
+\section{Pembahasan UAS 2024/2025}
+
+\subsection{Pembahasan Problem 1 (2024/2025)}
+
+Evaluasi deret waktu $x(n)$ dan $h(n)$ untuk $n = 0, 1, 2, 3$:
+\[
+  x(n) = \{1,\; 0,\; -1,\; 0\}, \qquad h(n) = \{1,\; 2,\; 4,\; 8\}.
+\]
+Matriks DFT 4-titik menggunakan $W_4 = e^{-j2\pi/4} = -j$ adalah $\mathbf{W}_4$ dengan entri $[\mathbf{W}_4]_{k,n} = (-j)^{kn}$:
+\[
+  \mathbf{W}_4 =
+  \begin{bmatrix}
+    1 & 1 & 1 & 1 \\
+    1 & -j & -1 & j \\
+    1 & -1 & 1 & -1 \\
+    1 & j & -1 & -j
+  \end{bmatrix}.
+\]
+
+\textbf{(a) 4-Point DFT $X(k)$:}
+\[
+  X(k) = \sum_{n=0}^{3} x(n)(-j)^{kn} = x(0) + x(2)(-1)^k = 1 - (-1)^k \implies
+  X(k) = \{0,\; 2,\; 0,\; 2\}.
+\]
+Secara eksplisit: $X(0) = 1 + 0 - 1 + 0 = 0$, $X(1) = 1 - (-1) = 2$, $X(2) = 1 - 1 = 0$, dan $X(3) = 1 - (-1) = 2$.
+
+\textbf{(b) 4-Point DFT $H(k)$:}
+\begin{align*}
+  H(0) &= 1 + 2 + 4 + 8 = 15, \\
+  H(1) &= 1 + 2(-j) + 4(-1) + 8(j) = -3 + j6, \\
+  H(2) &= 1 + 2(-1) + 4(1) + 8(-1) = -5, \\
+  H(3) &= 1 + 2(j) + 4(-1) + 8(-j) = -3 - j6.
+\end{align*}
+Jadi $H(k) = \{15,\; -3 + j6,\; -5,\; -3 - j6\}$.
+
+\textbf{(c) Konvolusi sirkular $y(n)$ via DFT/IDFT:}
+Kalikan elemen per elemen $Y(k) = X(k)H(k)$:
+\[
+  Y(0) = 0, \quad Y(1) = 2(-3 + j6) = -6 + j12, \quad Y(2) = 0, \quad Y(3) = 2(-3 - j6) = -6 - j12.
+\]
+Hitung IDFT 4-titik $y(n) = \frac{1}{4}\sum_{k=0}^{3} Y(k)(+j)^{kn}$:
+\begin{align*}
+  y(0) &= \frac{1}{4}\bigl[(-6 + j12) + (-6 - j12)\bigr] = \frac{-12}{4} = -3, \\
+  y(1) &= \frac{1}{4}\bigl[(-6 + j12)(j) + (-6 - j12)(-j)\bigr] = \frac{-12 - j6 - 12 + j6}{4} = \frac{-24}{4} = -6, \\
+  y(2) &= \frac{1}{4}\bigl[(-6 + j12)(-1) + (-6 - j12)(-1)\bigr] = \frac{12}{4} = 3, \\
+  y(3) &= \frac{1}{4}\bigl[(-6 + j12)(-j) + (-6 - j12)(j)\bigr] = \frac{12 + j6 + 12 - j6}{4} = \frac{24}{4} = 6.
+\end{align*}
+Jadi $y(n) = \{-3,\; -6,\; 3,\; 6\}$. Pemeriksaan langsung konvolusi sirkular $\sum_{m=0}^{3} x(m)h((n-m)_4)$ memberi $y(0) = h(0) - h(2) = 1 - 4 = -3$, $y(1) = h(1) - h(3) = 2 - 8 = -6$, $y(2) = h(2) - h(0) = 3$, $y(3) = h(3) - h(1) = 6$ (cocok eksak).
+
+\subsection{Pembahasan Problem 2 (2024/2025)}
+
+\textbf{(a) Fungsi sistem filter notch DC orde-1:}
+Agar menolak sinyal konstan ($\omega = 0 \implies z = 1$) secara penuh, letakkan satu \textit{zero} tepat pada $z = 1$, menghasilkan faktor pembilang $(1 - z^{-1})$. Untuk memperoleh karakteristik pita lolos datar di luar frekuensi nol, letakkan satu \textit{pole} riil pada jarak $r = 0{,}8$ tepat di belakang \textit{zero} sepanjang sumbu riil positif ($z = +0{,}8$, bukan $-0{,}8$ yang justru membuat puncak besar di $\omega = \pi$ saja dan melemahkan seluruh pita tengah):
+\[
+  H(z) = b_0 \frac{1 - z^{-1}}{1 - 0{,}8z^{-1}}.
+\]
+Evaluasi $|H(\omega)|$ pada $-\pi \le \omega \le \pi$: fungsi magnituda menaik monoton dari $0$ di $\omega = 0$ menuju nilai maksimum pada $\omega = \pm\pi$ ($z^{-1} = -1$):
+\[
+  \max_{\omega} |H(\omega)| = |H(\pi)| = |b_0| \frac{|1 - (-1)|}{|1 - 0{,}8(-1)|} = |b_0| \frac{2}{1{,}8} = 1 \implies b_0 = 0{,}9.
+\]
+Jadi fungsi sistem ternormalisasi adalah:
+\[
+  H(z) = \frac{0{,}9(1 - z^{-1})}{1 - 0{,}8z^{-1}}, \qquad \text{ROC: } |z| > 0{,}8.
+\]
+
+\textbf{(b) Respons magnituda dan fasa:}
+Substitusikan $z = e^{j\omega}$:
+\[
+  H(\omega) = 0{,}9 \frac{1 - e^{-j\omega}}{1 - 0{,}8e^{-j\omega}}
+  = 0{,}9 \frac{(1 - \cos\omega) + j\sin\omega}{(1 - 0{,}8\cos\omega) + j0{,}8\sin\omega}.
+\]
+Dengan $(1 - \cos\omega)^2 + \sin^2\omega = 2(1 - \cos\omega)$ dan $(1 - 0{,}8\cos\omega)^2 + (0{,}8\sin\omega)^2 = 1{,}64 - 1{,}6\cos\omega$:
+\[
+  |H(\omega)| = 0{,}9 \sqrt{\frac{2(1 - \cos\omega)}{1{,}64 - 1{,}6\cos\omega}}, \qquad
+  \angle H(\omega) = \operatorname{atan2}(\sin\omega,\; 1 - \cos\omega) - \operatorname{atan2}(0{,}8\sin\omega,\; 1 - 0{,}8\cos\omega).
+\]
+Pada rentang $(0, \pi]$, $\operatorname{atan2}(\sin\omega, 1 - \cos\omega) = \frac{\pi - \omega}{2}$, sehingga $\angle H(\omega) \to +90^\circ$ saat $\omega \to 0^+$ dan turun menuju $0^\circ$ di $\omega = \pi$.
+
+\textbf{(c) Sketsa respons dan analisis pita lolos:}
+Titik acuan utama: $|H(0)| = 0$, $|H(\pi/4)| = 0{,}966$, $|H(\pi/2)| = 0{,}9\sqrt{2/1{,}64} \approx 0{,}994$ ($+6{,}3^\circ$), dan $|H(\pi)| = 1{,}000$ ($0^\circ$). Seperti terlihat pada Gambar~\ref{fig:bs2_24p2}, kedekatan \textit{pole} $r = 0{,}8$ terhadap \textit{zero} di $z = 1$ memaksa magnituda naik curam langsung selepas $\omega = 0$ sehingga nyaris datar mendekati $1$ dan berfasa kecil di hampir seluruh pita lolos ($\omega \gtrsim 0{,}2\pi$).
+
+\begin{dspfig}
+  \subcaptionbox{Magnituda $|H(\omega)|$ Problem 2 (2024/2025).\label{fig:bs2_24p2_mag}}[0.48\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=0.92\linewidth, height=3.6cm, xmin=0, xmax=3.1416, ymin=0, ymax=1.1, xtick={0,0.7854,1.5708,2.3562,3.1416}, xticklabels={$0$,$\frac{\pi}{4}$,$\frac{\pi}{2}$,$\frac{3\pi}{4}$,$\pi$}, xlabel={$\omega$}, ylabel={$|H(\omega)|$}]
+    \addplot[curve main] coordinates {(0.000,0.000)(0.196,0.663)(0.393,0.873)(0.589,0.939)(0.785,0.966)(0.982,0.979)(1.178,0.986)(1.374,0.991)(1.571,0.994)(1.767,0.996)(1.963,0.997)(2.160,0.998)(2.356,0.999)(2.553,0.999)(2.749,1.000)(2.945,1.000)(3.142,1.000)};
+  \end{axis}\end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Fasa $\angle H(\omega)$ (derajat) pada $[0,\pi]$.\label{fig:bs2_24p2_phs}}[0.48\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=0.92\linewidth, height=3.6cm, xmin=0, xmax=3.1416, ymin=-5, ymax=95, xtick={0,0.7854,1.5708,2.3562,3.1416}, xticklabels={$0$,$\frac{\pi}{4}$,$\frac{\pi}{2}$,$\frac{3\pi}{4}$,$\pi$}, xlabel={$\omega$}, ylabel={$\angle H(\omega)$ ($^\circ$)}]
+    \addplot[curve ideal] coordinates {(0.000,90.0)(0.196,48.4)(0.393,29.2)(0.589,20.1)(0.785,15.0)(0.982,11.7)(1.178,9.4)(1.374,7.7)(1.571,6.3)(1.767,5.2)(1.963,4.2)(2.160,3.4)(2.356,2.6)(2.553,1.9)(2.749,1.3)(2.945,0.6)(3.142,0.0)};
+  \end{axis}\end{tikzpicture}
+  }
+  \caption{Respons magnituda dan fasa filter notch DC orde-1 untuk UAS 2024/2025 Problem 2.}\label{fig:bs2_24p2}
+\end{dspfig}
+
+\textbf{(d) Keluaran sistem untuk $x(n) = 2 + \cos(\frac{\pi n}{2}) - 3\sin(\pi n)$:}
+\begin{itemize}
+  \item Komponen DC ($\omega = 0$, amplitudo $2$): $H(0) = 0 \implies$ keluaran $= 0$.
+  \item Komponen $\omega = \pi/2$ ($z = j$, amplitudo $1$): $H(\pi/2) = 0{,}9\frac{1+j}{1+0{,}8j}$, sehingga $|H(\pi/2)| = 0{,}9\sqrt{2/1{,}64} \approx 0{,}9939$ dan $\angle H(\pi/2) = 45^\circ - \arctan(0{,}8) = 45^\circ - 38{,}66^\circ = +6{,}34^\circ$ ($+0{,}1107$~rad).
+  \item Komponen $-3\sin(\pi n)$: bernilai $0$ identik untuk setiap bilangan bulat $n$.
+\end{itemize}
+Jadi keluaran tunaknya adalah:
+\[
+  y_{\text{ss}}(n) = 0{,}9939 \cos\!\left(\frac{\pi n}{2} + 6{,}34^\circ\right).
+\]
+
+\subsection{Pembahasan Problem 3 (2024/2025)}
+
+\textbf{(a) Persamaan beda dan ketergantungan sinyal:}
+Misalkan sinyal di belakang simpul penjumlah kiri atas pada Fig.~3-1 adalah $w(n)$. Karena dua pengali umpan balik berlabel $-0{,}75$ dan $0{,}25$ masuk ke penjumlah positif, berlaku:
+\[
+  w(n) = x(n) - 0{,}75w(n - 1) + 0{,}25w(n - 2), \qquad y(n) = 2w(n) + 1{,}5w(n - 1).
+\]
+Dalam domain-$z$, $W(z) = \frac{1}{1 + 0{,}75z^{-1} - 0{,}25z^{-2}}X(z)$ dan $Y(z) = (2 + 1{,}5z^{-1})W(z)$, menghasilkan persamaan beda masukan-keluaran:
+\[
+  y(n) + 0{,}75y(n - 1) - 0{,}25y(n - 2) = 2x(n) + 1{,}5x(n - 1),
+\]
+atau $y(n) = -0{,}75y(n-1) + 0{,}25y(n-2) + 2x(n) + 1{,}5x(n-1)$. Jadi $y(n)$ bergantung pada masukan saat ini $x(n)$, masukan tunda $x(n-1)$, serta dua keluaran masa lalu $y(n-1)$ dan $y(n-2)$ (kausal).
+
+\textbf{(b) Fungsi sistem $H(z)$:}
+\[
+  H(z) = \frac{Y(z)}{X(z)} = \frac{2 + 1{,}5z^{-1}}{1 + 0{,}75z^{-1} - 0{,}25z^{-2}} = \frac{2 + 1{,}5z^{-1}}{(1 - 0{,}25z^{-1})(1 + z^{-1})}.
+\]
+
+\textbf{(c) Identifikasi pole, zero, dan diagram pole-zero:}
+Kalikan dengan $z^2/z^2$: $H(z) = \frac{z(2z + 1{,}5)}{(z - 0{,}25)(z + 1)}$.
+\begin{itemize}
+  \item \textbf{Zero:} $z_1 = -0{,}75$ dan $z_2 = 0$ (atau satu zero trivial $z = 0$).
+  \item \textbf{Pole:} $p_1 = +0{,}25$ dan $p_2 = -1$ (tepat pada lingkaran satuan).
+\end{itemize}
+Diagram \textit{pole-zero} ditunjukkan pada Gambar~\ref{fig:bs2_24p3_pz}(a).
+
+\textbf{(d) Analisis kausalitas dan stabilitas:}
+Karena $y(n)$ hanya memakai sampel masukan dan keluaran hingga indeks $n$, sistem bersifat \textbf{kausal} dengan ROC $|z| > 1$. Namun demikian, salah satu \textit{pole} berada tepat pada lingkaran satuan ($|p_2| = |-1| = 1$) sehingga lingkaran satuan tidak tercakup di dalam ROC. Respons impuls $h(n) = \frac{8}{5}(0{,}25)^n u(n) + \frac{2}{5}(-1)^n u(n)$ tidak terjumlahkan mutlak ($\sum |h(n)| = \infty$). Oleh karena itu, sistem bersifat \textbf{kausal tetapi tidak stabil BIBO} (stabil marginal; apabila dipicu sinyal osilasi $(-1)^n$, keluarannya membesar tak terbatas).
+
+\textbf{(e) Realisasi Kaskade dan (f) Realisasi Paralel:}
+\begin{itemize}
+  \item \textbf{Kaskade:} faktorkan menjadi dua subsistem orde-1 riil $H(z) = H_1(z)H_2(z)$ dengan $H_1(z) = \frac{2 + 1{,}5z^{-1}}{1 - 0{,}25z^{-1}}$ dan $H_2(z) = \frac{1}{1 + z^{-1}}$.
+  \item \textbf{Paralel:} lakukan PFE pada $H(z) = \frac{A_1}{1 - 0{,}25z^{-1}} + \frac{A_2}{1 + z^{-1}}$, dengan $A_1 = \frac{2 + 1{,}5(4)}{1 + 4} = \frac{8}{5} = 1{,}6$ dan $A_2 = \frac{2 + 1{,}5(-1)}{1 - 0{,}25(-1)} = \frac{0{,}5}{1{,}25} = \frac{2}{5} = 0{,}4$ (cek: $A_1 + A_2 = 2 = b_0$):
+  \[
+    H(z) = \frac{1{,}6}{1 - 0{,}25z^{-1}} + \frac{0{,}4}{1 + z^{-1}}.
+  \]
+\end{itemize}
+Diagram blok kedua realisasi digambarkan pada Gambar~\ref{fig:bs2_24p3_blocks}.
+
+\begin{dspfig}
+  \subcaptionbox{Peta \textit{pole-zero} nominal (kausal, tidak stabil BIBO: $p_2=-1$).\label{fig:bs2_24p3_pza}}[0.48\linewidth]{%
+  \begin{tikzpicture}[scale=1.12]
+    \fill[DspTeal!12] (-1.55,-1.55) rectangle (1.55,1.55);
+    \fill[white] (0,0) circle (1.0);
+    \dspzplane{1.45}
+    \dsppole{0.25}{0} \dsppole{-1}{0}
+    \dspzero{-0.75}{0} \dspzero{0}{0}
+    \node[font=\tiny, text=DspAccent, anchor=south, fill=white, inner sep=0.5pt] at (0.28,0.14) {$0{,}25$};
+    \node[font=\tiny, text=DspAccent, anchor=south east, fill=white, inner sep=0.5pt] at (-0.98,0.14) {$-1$};
+    \node[font=\tiny, text=DspDarkTeal, anchor=north, fill=white, inner sep=0.5pt] at (-0.72,-0.16) {$-0{,}75$};
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Peta \textit{pole-zero} terganggu derau ($p_2=-1{,}2$ di luar $|z|=1$).\label{fig:bs2_24p3_pzb}}[0.48\linewidth]{%
+  \begin{tikzpicture}[scale=1.12]
+    \fill[DspAccent!10] (-1.55,-1.55) rectangle (1.55,1.55);
+    \fill[white] (0,0) circle (1.2);
+    \draw[dashed, DspAccent] (0,0) circle (1.2);
+    \dspzplane{1.45}
+    \dsppole{0.25}{0} \dsppole{-1.2}{0}
+    \dspzero{-0.75}{0} \dspzero{0}{0}
+    \node[font=\tiny, text=DspAccent, anchor=south, fill=white, inner sep=0.5pt] at (0.28,0.14) {$0{,}25$};
+    \node[font=\tiny, text=DspAccent, anchor=south, fill=white, inner sep=0.5pt] at (-1.22,0.16) {$-1{,}2$};
+    \node[font=\tiny, text=DspDarkTeal, anchor=north, fill=white, inner sep=0.5pt] at (-0.72,-0.16) {$-0{,}75$};
+  \end{tikzpicture}
+  }
+  \caption{Pergeseran posisi \textit{pole} akibat gangguan derau pada UAS 2024/2025 Problem 3.}\label{fig:bs2_24p3_pz}
+\end{dspfig}
+
+\begin{dspfig}
+  \subcaptionbox{Struktur Kaskade: $H_1(z)=\frac{2+1{,}5z^{-1}}{1-0{,}25z^{-1}}$, $H_2(z)=\frac{1}{1+z^{-1}}$.\label{fig:bs2_24p3_cas}}[0.52\linewidth]{%
+  \begin{tikzpicture}[scale=0.68, transform shape]
+    \node[dsp term] (x) at (0,2.2) {$x(n)$};
+    \node[dsp sum] (s1L) at (1.1,2.2) {$+$};
+    \node[dsp branch] (b1) at (2.4,2.2) {};
+    \node[dsp delay] (d1) at (2.4,1.2) {$z^{-1}$};
+    \node[dsp sum] (s1R) at (3.8,2.2) {$+$};
+
+    \node[dsp sum] (s2L) at (5.1,2.2) {$+$};
+    \node[dsp branch] (b2) at (6.4,2.2) {};
+    \node[dsp delay] (d2) at (6.4,1.2) {$z^{-1}$};
+    \node[dsp term] (y) at (7.6,2.2) {$y(n)$};
+
+    \draw[dsp line] (x) -- (s1L) -- (b1) -- node[above, font=\scriptsize] {$2$} (s1R) -- (s2L) -- (b2) -- (y);
+    \draw[dsp line] (b1) -- (d1);
+    \draw[dsp line] (d1.south) |- node[pos=0.75, below, font=\scriptsize] {$0{,}25$} (s1L);
+    \draw[dsp line] (d1.south) -| node[pos=0.25, below, font=\scriptsize] {$1{,}5$} (s1R);
+    \draw[dsp line] (b2) -- (d2);
+    \draw[dsp line] (d2.south) |- node[pos=0.75, below, font=\scriptsize] {$-1$} (s2L);
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Struktur Paralel: $\frac{1{,}6}{1-0{,}25z^{-1}} + \frac{0{,}4}{1+z^{-1}}$.\label{fig:bs2_24p3_par}}[0.45\linewidth]{%
+  \begin{tikzpicture}[scale=0.68, transform shape]
+    \node[dsp term] (x) at (0,1.6) {$x(n)$};
+    \node[dsp branch] (bx) at (0.8,1.6) {};
+    \node[dsp gain] (g1) at (2.0,2.5) {$1{,}6$};
+    \node[dsp sum] (s1) at (3.2,2.5) {$+$};
+    \node[dsp branch] (b1) at (4.4,2.5) {};
+    \node[dsp delay] (d1) at (3.8,1.5) {$z^{-1}$};
+
+    \node[dsp gain] (g2) at (2.0,0.6) {$0{,}4$};
+    \node[dsp sum] (s2) at (3.2,0.6) {$+$};
+    \node[dsp branch] (b2) at (4.4,0.6) {};
+    \node[dsp delay] (d2) at (3.8,-0.35) {$z^{-1}$};
+
+    \node[dsp sum] (so) at (5.6,1.6) {$+$};
+    \node[dsp term] (y) at (6.7,1.6) {$y(n)$};
+
+    \draw[dsp line] (x) -- (bx);
+    \draw[dsp line] (bx) |- (g1) -- (s1) -- (b1) -| (so);
+    \draw[dsp line] (bx) |- (g2) -- (s2) -- (b2) -| (so);
+    \draw[dsp line] (so) -- (y);
+    \draw[dsp line] (b1) |- (d1); \draw[dsp line] (d1) -| node[pos=0.35, below, font=\scriptsize] {$0{,}25$} (s1);
+    \draw[dsp line] (b2) |- (d2); \draw[dsp line] (d2) -| node[pos=0.35, below, font=\scriptsize] {$-1$} (s2);
+  \end{tikzpicture}
+  }
+  \caption{Implementasi Kaskade dan Paralel untuk UAS 2024/2025 Problem 3.}\label{fig:bs2_24p3_blocks}
+\end{dspfig}
+
+\textbf{(g) Sistem terganggu derau:}
+Faktorkan penyebut baru $1 + 0{,}95z^{-1} - 0{,}3z^{-2} = (1 - 0{,}25z^{-1})(1 + 1{,}2z^{-1})$.
+\begin{itemize}
+  \item \textbf{Zero tetap:} $z_1 = -0{,}75$ dan $z_2 = 0$.
+  \item \textbf{Pole baru:} $p_1 = 0{,}25$ dan $p_2 = -1{,}2$ (lihat Gambar~\ref{fig:bs2_24p3_pz}(b)).
+\end{itemize}
+
+\textbf{(h) Stabilitas dan respons tangga satuan sistem terganggu:}
+Karena $|p_2| = |-1{,}2| = 1{,}2 > 1$ berada \textbf{di luar lingkaran satuan}, sistem kausal ($|z| > 1{,}2$) menjadi \textbf{tidak stabil} secara eksponensial. Apabila diberikan masukan tangga satuan $x(n) = u(n)$, komponen \textit{pole} di $-1{,}2$ membangkitkan suku transien berosilasi tanda yang tumbuh secara geometris tak terbatas:
+\[
+  y(n) \sim c_2 (-1{,}2)^n u(n) \xrightarrow{n \to \infty} \pm\infty.
+\]
+Secara praktis, pengoperasian filter dengan \textit{pole} sangat dekat lingkaran satuan ($p_2 = -1$) berisiko tinggi: gangguan kecil pada koefisien (akibat kuantisasi titik-tetap atau derau perangkat keras) langsung melontarkan \textit{pole} ke $|p| > 1$, memicu saturasi register, luapan aritmetika (\textit{overflow}), dan osilasi merusak sistem.
+
+\section{Pembahasan UAS 2025/2026}
+
+\subsection{Pembahasan Problem 1 (2025/2026)}
+
+\textbf{(a) Persamaan beda:}
+Dari diagram Direct Form II Fig.~1 dengan simpul tengah $w(n)$, cabang umpan balik berlabel $0{,}6$ dan $-0{,}08$ masuk ke penjumlah kiri atas bertanda $+$, sedangkan cabang maju berlabel $1{,}0$ dan $0{,}5$:
+\[
+  w(n) = x(n) + 0{,}6w(n-1) - 0{,}08w(n-2), \qquad y(n) = w(n) + 0{,}5w(n-1),
+\]
+sehingga persamaan beda masukan-keluaran adalah:
+\[
+  y(n) - 0{,}6y(n - 1) + 0{,}08y(n - 2) = x(n) + 0{,}5x(n - 1).
+\]
+
+\textbf{(b) Respons impuls $h(n)$:}
+Dari persamaan beda, $H(z) = \frac{1 + 0{,}5z^{-1}}{1 - 0{,}6z^{-1} + 0{,}08z^{-2}} = \frac{1 + 0{,}5z^{-1}}{(1 - 0{,}4z^{-1})(1 - 0{,}2z^{-1})}$. PFE memberi:
+\[
+  H(z) = \frac{A_1}{1 - 0{,}4z^{-1}} + \frac{A_2}{1 - 0{,}2z^{-1}}, \qquad
+  A_1 = \frac{1 + 0{,}5(2{,}5)}{1 - 0{,}2(2{,}5)} = \frac{2{,}25}{0{,}5} = 4{,}5, \quad
+  A_2 = \frac{1 + 0{,}5(5)}{1 - 0{,}4(5)} = \frac{3{,}5}{-1} = -3{,}5.
+\]
+Dengan syarat kausal ($|z| > 0{,}4$), inversi transformasi-$z$ menghasilkan:
+\[
+  h(n) = \bigl[4{,}5(0{,}4)^n - 3{,}5(0{,}2)^n\bigr]u(n).
+\]
+
+\textbf{(c) Respons terhadap $x(n) = 0{,}9^n u(n)$:}
+Dengan $X(z) = \frac{1}{1 - 0{,}9z^{-1}}$:
+\[
+  Y(z) = \frac{1 + 0{,}5z^{-1}}{(1 - 0{,}4z^{-1})(1 - 0{,}2z^{-1})(1 - 0{,}9z^{-1})}
+  = \frac{C_1}{1 - 0{,}9z^{-1}} + \frac{C_2}{1 - 0{,}4z^{-1}} + \frac{C_3}{1 - 0{,}2z^{-1}}.
+\]
+Evaluasi residu di masing-masing \textit{pole}:
+\[
+  C_1 = \frac{1 + 0{,}5(10/9)}{(1 - 4/9)(1 - 2/9)} = \frac{14/9}{35/81} = 3{,}6, \quad
+  C_2 = \frac{1 + 1{,}25}{(1 - 0{,}5)(1 - 2{,}25)} = \frac{2{,}25}{-0{,}625} = -3{,}6, \quad
+  C_3 = 1 - C_1 - C_2 = 1.
+\]
+Jadi keluaran sistem adalah $y(n) = \bigl[3{,}6(0{,}9)^n - 3{,}6(0{,}4)^n + (0{,}2)^n\bigr]u(n)$ (cek: $y(0) = 1$, $y(1) = 3{,}24 - 1{,}44 + 0{,}2 = 2{,}0$, cocok dengan $0{,}6(1) + 0{,}9 + 0{,}5(1) = 2{,}0$).
+
+\textbf{(d) Fungsi sistem, ROC, dan stabilitas:}
+\[
+  H(z) = \frac{1 + 0{,}5z^{-1}}{(1 - 0{,}4z^{-1})(1 - 0{,}2z^{-1})}, \qquad \text{ROC (kausal): } |z| > 0{,}4.
+\]
+Karena kedua \textit{pole} $p_1 = 0{,}4$ dan $p_2 = 0{,}2$ berada di dalam lingkaran satuan ($|p_k| < 1$) dan lingkaran satuan $|z| = 1$ tercakup di dalam ROC, sistem bersifat \textbf{kausal dan stabil BIBO}.
+
+\textbf{(e) Realisasi Paralel dan Kaskade:}
+Dari hasil bagian (b):
+\begin{itemize}
+  \item \textbf{Paralel:} $H(z) = \frac{4{,}5}{1 - 0{,}4z^{-1}} - \frac{3{,}5}{1 - 0{,}2z^{-1}}$.
+  \item \textbf{Kaskade:} $H(z) = \left[\frac{1 + 0{,}5z^{-1}}{1 - 0{,}4z^{-1}}\right] \left[\frac{1}{1 - 0{,}2z^{-1}}\right]$.
+\end{itemize}
+Diagram blok keduanya ditunjukkan pada Gambar~\ref{fig:bs2_25p1_blocks}.
+
+\begin{dspfig}
+  \subcaptionbox{Realisasi Paralel UAS 2025/2026 Problem 1e.\label{fig:bs2_25p1_par}}[0.47\linewidth]{%
+  \begin{tikzpicture}[scale=0.68, transform shape]
+    \node[dsp term] (x) at (0,1.6) {$x(n)$};
+    \node[dsp branch] (bx) at (0.8,1.6) {};
+    \node[dsp gain] (g1) at (2.0,2.5) {$4{,}5$};
+    \node[dsp sum] (s1) at (3.2,2.5) {$+$};
+    \node[dsp branch] (b1) at (4.4,2.5) {};
+    \node[dsp delay] (d1) at (3.8,1.5) {$z^{-1}$};
+
+    \node[dsp gain] (g2) at (2.0,0.6) {$-3{,}5$};
+    \node[dsp sum] (s2) at (3.2,0.6) {$+$};
+    \node[dsp branch] (b2) at (4.4,0.6) {};
+    \node[dsp delay] (d2) at (3.8,-0.35) {$z^{-1}$};
+
+    \node[dsp sum] (so) at (5.6,1.6) {$+$};
+    \node[dsp term] (y) at (6.7,1.6) {$y(n)$};
+
+    \draw[dsp line] (x) -- (bx);
+    \draw[dsp line] (bx) |- (g1) -- (s1) -- (b1) -| (so);
+    \draw[dsp line] (bx) |- (g2) -- (s2) -- (b2) -| (so);
+    \draw[dsp line] (so) -- (y);
+    \draw[dsp line] (b1) |- (d1); \draw[dsp line] (d1) -| node[pos=0.35, below, font=\scriptsize] {$0{,}4$} (s1);
+    \draw[dsp line] (b2) |- (d2); \draw[dsp line] (d2) -| node[pos=0.35, below, font=\scriptsize] {$0{,}2$} (s2);
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Realisasi Kaskade UAS 2025/2026 Problem 1e.\label{fig:bs2_25p1_cas}}[0.49\linewidth]{%
+  \begin{tikzpicture}[scale=0.68, transform shape]
+    \node[dsp term] (x) at (0,2.2) {$x(n)$};
+    \node[dsp sum] (s1L) at (1.1,2.2) {$+$};
+    \node[dsp branch] (b1) at (2.4,2.2) {};
+    \node[dsp delay] (d1) at (2.4,1.2) {$z^{-1}$};
+    \node[dsp sum] (s1R) at (3.8,2.2) {$+$};
+
+    \node[dsp sum] (s2L) at (5.1,2.2) {$+$};
+    \node[dsp branch] (b2) at (6.4,2.2) {};
+    \node[dsp delay] (d2) at (6.4,1.2) {$z^{-1}$};
+    \node[dsp term] (y) at (7.6,2.2) {$y(n)$};
+
+    \draw[dsp line] (x) -- (s1L) -- (b1) -- (s1R) -- (s2L) -- (b2) -- (y);
+    \draw[dsp line] (b1) -- (d1);
+    \draw[dsp line] (d1.south) |- node[pos=0.75, below, font=\scriptsize] {$0{,}4$} (s1L);
+    \draw[dsp line] (d1.south) -| node[pos=0.25, below, font=\scriptsize] {$0{,}5$} (s1R);
+    \draw[dsp line] (b2) -- (d2);
+    \draw[dsp line] (d2.south) |- node[pos=0.75, below, font=\scriptsize] {$0{,}2$} (s2L);
+  \end{tikzpicture}
+  }
+  \caption{Realisasi Paralel dan Kaskade untuk UAS 2025/2026 Problem 1.}\label{fig:bs2_25p1_blocks}
+\end{dspfig}
+
+\textbf{(f) Pemisahan ZIR dan ZSR untuk $y(-1) = 2$, $y(-2) = -1$, $x(n) = \delta(n) + \delta(n-1)$:}
+Terapkan transformasi-$z$ satu sisi $\ztr^+\{y(n-1)\} = z^{-1}Y^+(z) + y(-1)$ dan $\ztr^+\{y(n-2)\} = z^{-2}Y^+(z) + y(-1)z^{-1} + y(-2)$ pada $y(n) - 0{,}6y(n-1) + 0{,}08y(n-2) = x(n) + 0{,}5x(n-1)$ (karena $x(n)$ kausal, $x(-1) = 0$):
+\[
+  (1 - 0{,}6z^{-1} + 0{,}08z^{-2})Y^+(z) - \bigl[0{,}6(2) - 0{,}08(-1)\bigr] + 0{,}08(2)z^{-1} = (1 + 0{,}5z^{-1})(1 + z^{-1}).
+\]
+\begin{itemize}
+  \item \textbf{ZIR ($y_{\text{zi}}(n)$):}
+  $Y_{\text{zi}}(z) = \frac{1{,}28 - 0{,}16z^{-1}}{(1 - 0{,}4z^{-1})(1 - 0{,}2z^{-1})} = \frac{K_1}{1 - 0{,}4z^{-1}} + \frac{K_2}{1 - 0{,}2z^{-1}}$ dengan $K_1 = \frac{1{,}28 - 0{,}4}{0{,}5} = 1{,}76$ dan $K_2 = 1{,}28 - 1{,}76 = -0{,}48$:
+  \[
+    y_{\text{zi}}(n) = \bigl[1{,}76(0{,}4)^n - 0{,}48(0{,}2)^n\bigr]u(n).
+  \]
+  \item \textbf{ZSR ($y_{\text{zs}}(n)$):}
+  Pembilang $(1+0{,}5z^{-1})(1+z^{-1}) = 1 + 1{,}5z^{-1} + 0{,}5z^{-2}$ berderajat sama ($M = N = 2$) dengan penyebut $1 - 0{,}6z^{-1} + 0{,}08z^{-2}$. Lakukan pembagian polinomial ($0{,}5/0{,}08 = 6{,}25$):
+  \[
+    Y_{\text{zs}}(z) = 6{,}25 + \frac{-5{,}25 + 5{,}25z^{-1}}{(1 - 0{,}4z^{-1})(1 - 0{,}2z^{-1})} = 6{,}25 + \frac{15{,}75}{1 - 0{,}4z^{-1}} - \frac{21}{1 - 0{,}2z^{-1}}.
+  \]
+  Inversi menghasilkan:
+  \[
+    y_{\text{zs}}(n) = 6{,}25\delta(n) + \bigl[15{,}75(0{,}4)^n - 21(0{,}2)^n\bigr]u(n).
+  \]
+  (Verifikasi rekursif $n=0$: $y_{\text{zs}}(0) = 6{,}25 + 15{,}75 - 21 = 1$, $y_{\text{zi}}(0) = 1{,}28 \implies y(0) = 2{,}28 = 0{,}6(2) - 0{,}08(-1) + 1$; $n=1$: $y_{\text{zi}}(1) = 0{,}608$, $y_{\text{zs}}(1) = 2{,}1 \implies y(1) = 2{,}708 = 0{,}6(2{,}28) - 0{,}08(2) + 1{,}5$, cocok eksak).
+\end{itemize}
+
+\textbf{(g) Respons frekuensi $H(\omega)$ dan (h) Sketsa magnituda dan fasa:}
+\[
+  H(\omega) = \frac{1 + 0{,}5e^{-j\omega}}{1 - 0{,}6e^{-j\omega} + 0{,}08e^{-j2\omega}}.
+\]
+Magnituda puncak di $\omega = 0$ ($H(0) = \frac{1{,}5}{0{,}48} = 3{,}125$, fasa $0^\circ$) karena \textit{pole} berada di sumbu riil positif ($0{,}4$ dan $0{,}2$) sedangkan \textit{zero} berada di sumbu riil negatif ($-0{,}5$). Magnituda meluruh monoton menjadi $|H(\pi/2)| = 1{,}018$ ($\angle H(\pi/2) = -59{,}7^\circ$) lalu $H(\pi) = \frac{0{,}5}{1{,}68} \approx 0{,}298$ ($0^\circ$), mencirikan karakter \textit{Low-Pass Filter} (Gambar~\ref{fig:bs2_25p1_resp}).
+
+\begin{dspfig}
+  \subcaptionbox{Magnituda $|H(\omega)|$ Problem 1h (2025/2026).\label{fig:bs2_25p1_mag}}[0.48\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=0.92\linewidth, height=3.6cm, xmin=0, xmax=3.1416, ymin=0, ymax=3.4, xtick={0,0.7854,1.5708,2.3562,3.1416}, xticklabels={$0$,$\frac{\pi}{4}$,$\frac{\pi}{2}$,$\frac{3\pi}{4}$,$\pi$}, xlabel={$\omega$}, ylabel={$|H(\omega)|$}]
+    \addplot[curve main] coordinates {(0.000,3.125)(0.196,3.029)(0.393,2.776)(0.589,2.439)(0.785,2.085)(0.982,1.757)(1.178,1.468)(1.374,1.223)(1.571,1.018)(1.767,0.847)(1.963,0.704)(2.160,0.586)(2.356,0.488)(2.553,0.409)(2.749,0.349)(2.945,0.311)(3.142,0.298)};
+  \end{axis}\end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Fasa $\angle H(\omega)$ (derajat) pada $[0,\pi]$.\label{fig:bs2_25p1_phs}}[0.48\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=0.92\linewidth, height=3.6cm, xmin=0, xmax=3.1416, ymin=-68, ymax=6, xtick={0,0.7854,1.5708,2.3562,3.1416}, xticklabels={$0$,$\frac{\pi}{4}$,$\frac{\pi}{2}$,$\frac{3\pi}{4}$,$\pi$}, xlabel={$\omega$}, ylabel={$\angle H(\omega)$ ($^\circ$)}]
+    \addplot[curve ideal] coordinates {(0.000,0.0)(0.196,-13.8)(0.393,-26.5)(0.589,-37.1)(0.785,-45.5)(0.982,-51.8)(1.178,-56.1)(1.374,-58.7)(1.571,-59.7)(1.767,-59.2)(1.963,-57.2)(2.160,-53.7)(2.356,-48.2)(2.553,-40.3)(2.749,-29.6)(2.945,-15.9)(3.142,0.0)};
+  \end{axis}\end{tikzpicture}
+  }
+  \caption{Kurva magnituda dan fasa untuk UAS 2025/2026 Problem 1h.}\label{fig:bs2_25p1_resp}
+\end{dspfig}
+
+\subsection{Pembahasan Problem 2 (2025/2026)}
+
+\textbf{(a) Persamaan beda $x[n]$ dan $y[n]$:}
+Karena $e^{j\pi/3} + e^{-j\pi/3} = 2\cos(\pi/3) = 1$, ekspansi pembilang dan penyebut adalah:
+\begin{align*}
+  B(z) &= (1 - z^{-1} + z^{-2})(1 + 1{,}1765z^{-1}) = 1 + 0{,}1765z^{-1} - 0{,}1765z^{-2} + 1{,}1765z^{-3}, \\
+  A(z) &= (1 - 0{,}9z^{-1} + 0{,}81z^{-2})(1 + 0{,}85z^{-1}) = 1 - 0{,}05z^{-1} + 0{,}045z^{-2} + 0{,}6885z^{-3}.
+\end{align*}
+Jadi persamaan bedanya adalah:
+\[
+  y[n] - 0{,}05y[n-1] + 0{,}045y[n-2] + 0{,}6885y[n-3] = x[n] + 0{,}1765x[n-1] - 0{,}1765x[n-2] + 1{,}1765x[n-3].
+\]
+
+\textbf{(b) Diagram pole-zero dan ROC:}
+\textit{Pole:} $p_{1,2} = 0{,}9e^{\pm j\pi/3}$ dan $p_3 = -0{,}85$ (terjauh $|p|_{\max} = 0{,}9$). \textit{Zero:} $z_{1,2} = e^{\pm j\pi/3}$ (di lingkaran satuan) dan $z_3 = -1{,}1765 \approx -1/0{,}85$ (di luar lingkaran satuan). Karena kausal, $\text{ROC}: |z| > 0{,}9$ (Gambar~\ref{fig:bs2_25p2_pz}(a)).
+
+\begin{dspfig}
+  \subcaptionbox{Peta \textit{pole-zero} dan ROC $|z| > 0{,}9$.\label{fig:bs2_25p2_pza}}[0.45\linewidth]{%
+  \begin{tikzpicture}[scale=1.1]
+    \fill[DspTeal!12] (-1.5,-1.5) rectangle (1.5,1.5);
+    \fill[white] (0,0) circle (0.9);
+    \draw[dashed, DspAccent] (0,0) circle (0.9);
+    \dspzplane{1.4}
+    \dsppole{0.45}{0.779} \dsppole{0.45}{-0.779} \dsppole{-0.85}{0}
+    \dspzero{0.5}{0.866} \dspzero{0.5}{-0.866} \dspzero{-1.176}{0}
+    \node[font=\tiny, text=DspDarkTeal, anchor=south, fill=white, inner sep=0.5pt] at (-1.22,0.16) {$-1{,}18$};
+    \node[font=\tiny, text=DspAccent, anchor=west, fill=white, inner sep=0.5pt] at (0.58,0.88) {$e^{\pm j\pi/3}$};
+  \end{tikzpicture}
+  }\hfill
+  \subcaptionbox{Sketsa berlabel $|H(e^{j\omega})|$ (notch murni di $\omega=\pi/3$).\label{fig:bs2_25p2_mag}}[0.51\linewidth]{%
+  \begin{tikzpicture}\begin{axis}[dsp plot, width=0.92\linewidth, height=3.8cm, xmin=0, xmax=3.1416, ymin=0, ymax=1.55, xtick={0,1.0472,2.0944,3.1416}, xticklabels={$0$,$\frac{\pi}{3}$,$\frac{2\pi}{3}$,$\pi$}, xlabel={$\omega$}, ylabel={$|H(e^{j\omega})|$}]
+    \addplot[curve main] coordinates {(0.000,1.293)(0.196,1.291)(0.393,1.286)(0.589,1.270)(0.785,1.209)(0.920,1.050)(1.000,0.560)(1.047,0.000)(1.100,0.560)(1.220,1.080)(1.374,1.242)(1.571,1.279)(1.767,1.291)(1.963,1.296)(2.160,1.299)(2.356,1.301)(2.553,1.301)(2.749,1.302)(2.945,1.302)(3.142,1.303)};
+    \node[font=\tiny, text=DspAccent, anchor=south west] at (axis cs:1.08,0.05) {Notch $=0$};
+  \end{axis}\end{tikzpicture}
+  }
+  \caption{Diagram \textit{pole-zero} dan spektrum magnituda UAS 2025/2026 Problem 2.}\label{fig:bs2_25p2_pz}
+\end{dspfig}
+
+\textbf{(c) Sketsa $|H(e^{j\omega})|$ dan penjelasan geometris:}
+Perhatikan faktor pasangan real $(1 + 1{,}1765z^{-1})/(1 + 0{,}85z^{-1}) \approx \frac{1}{0{,}85}\frac{0{,}85 + z^{-1}}{1 + 0{,}85z^{-1}}$, yakni fungsi \textit{all-pass} berpenguatan konstan $\approx 1{,}1765$ pada seluruh frekuensi. Sementara itu, pasangan \textit{zero} pada $e^{\pm j\pi/3}$ dan \textit{pole} di belakangnya $0{,}9e^{\pm j\pi/3}$ membentuk filter notch tajam di $\omega = \pi/3$: magnituda bernilai tepat $0$ di $\omega = \pi/3$, lalu cepat pulih menuju $\approx 1{,}293$ di $\omega = 0$ dan $\approx 1{,}303$ di $\omega = \pi$ (Gambar~\ref{fig:bs2_25p2_pz}(b)).
+
+\textbf{(d) Evaluasi Benar/Salah (i--iv):}
+\begin{enumerate}[label=(\roman*)]
+  \item \textbf{TRUE (Benar):} sistem kausal ($\text{ROC}: |z| > 0{,}9$) dan seluruh \textit{pole} berada di dalam lingkaran satuan ($0{,}9 < 1$ dan $0{,}85 < 1$), sehingga stabil BIBO.
+  \item \textbf{FALSE (Salah):} karena sistem kausal stabil tanpa \textit{pole} di lingkaran satuan ($|p_k| \le 0{,}9 < 1$), respons impuls $h[n]$ meluruh secara eksponensial menuju \textbf{nol} ($\lim_{n\to\infty} h[n] = 0$), bukan konstanta tak nol.
+  \item \textbf{FALSE (Salah):} meskipun terdapat \textit{pole} di sudut $\pi/3$, terdapat \textbf{\textit{zero} pada lingkaran satuan di sudut $\pi/3$ ($|z_{1,2}| = 1$)} yang jaraknya nol ke titik evaluasi $e^{j\pi/3}$, memaksa $|H(e^{j\pi/3})| = 0$ (lembah notch tajam, bukan puncak).
+  \item \textbf{FALSE (Salah):} fungsi sistem invers $H^{-1}(z) = A(z)/B(z)$ memiliki \textit{pole} pada posisi \textit{zero} asal: $p'_{1,2} = e^{\pm j\pi/3}$ (di lingkaran satuan) dan terutama \textbf{$p'_3 = -1{,}1765$ di luar lingkaran satuan} ($|-1{,}1765| > 1$). Karena tidak berfasa minimum, tidak mungkin ada invers yang sekaligus kausal dan stabil BIBO.
+\end{enumerate}
+
+\subsection{Pembahasan Problem 3 (2025/2026)}
+
+Diberikan $h(n) = \delta(n) - \frac{1}{2}\delta(n - 1)$ dan $N = 4k_0 = 4$, sehingga vektor 4-sampelnya adalah $h(n) = \{1,\; -0{,}5,\; 0,\; 0\}$.
+
+\textbf{(a) Menghitung $g(n)$ dengan 4-point DFT dan IDFT:}
+Hitung $H(k) = \sum_{n=0}^{3} h(n)(-j)^{kn} = 1 - 0{,}5(-j)^k$:
+\[
+  H(0) = 1 - 0{,}5 = \frac{1}{2}, \quad
+  H(1) = 1 + j\frac{1}{2}, \quad
+  H(2) = 1 + 0{,}5 = \frac{3}{2}, \quad
+  H(3) = 1 - j\frac{1}{2}.
+\]
+Balikkan setiap bin untuk memperoleh $G(k) = 1/H(k)$:
+\[
+  G(0) = 2, \quad
+  G(1) = \frac{1}{1 + j0{,}5} = \frac{1 - j0{,}5}{1{,}25} = \frac{4 - j2}{5}, \quad
+  G(2) = \frac{2}{3}, \quad
+  G(3) = \frac{1}{1 - j0{,}5} = \frac{4 + j2}{5}.
+\]
+Terapkan IDFT 4-titik $g(n) = \frac{1}{4}\sum_{k=0}^{3} G(k)j^{kn}$:
+\begin{align*}
+  g(0) &= \frac{1}{4}\left(2 + \frac{4-j2}{5} + \frac{2}{3} + \frac{4+j2}{5}\right) = \frac{1}{4}\left(\frac{8}{3} + \frac{8}{5}\right) = \frac{1}{4}\cdot \frac{64}{15} = \frac{16}{15}, \\
+  g(1) &= \frac{1}{4}\left(2 - \frac{2}{3} + \frac{4-j2}{5}(j) + \frac{4+j2}{5}(-j)\right) = \frac{1}{4}\left(\frac{4}{3} + \frac{4}{5}\right) = \frac{1}{4}\cdot \frac{32}{15} = \frac{8}{15}, \\
+  g(2) &= \frac{1}{4}\left(2 + \frac{2}{3} - \frac{8}{5}\right) = \frac{1}{4}\cdot \frac{16}{15} = \frac{4}{15}, \\
+  g(3) &= \frac{1}{4}\left(2 - \frac{2}{3} - \frac{4}{5}\right) = \frac{1}{4}\cdot \frac{8}{15} = \frac{2}{15}.
+\end{align*}
+Jadi $g(n) = \left\{\frac{16}{15},\; \frac{8}{15},\; \frac{4}{15},\; \frac{2}{15}\right\}$ untuk $0 \le n \le 3$.
+
+\textbf{(b) Konvolusi linear $h(n) * g(n)$:}
+Evaluasi langsung $y_{\text{lin}}(n) = g(n) - \frac{1}{2}g(n - 1)$ untuk $0 \le n \le 4$:
+\begin{align*}
+  y_{\text{lin}}(0) &= \frac{16}{15}, \\
+  y_{\text{lin}}(1) &= \frac{8}{15} - \frac{1}{2}\cdot\frac{16}{15} = 0, \\
+  y_{\text{lin}}(2) &= \frac{4}{15} - \frac{1}{2}\cdot\frac{8}{15} = 0, \\
+  y_{\text{lin}}(3) &= \frac{2}{15} - \frac{1}{2}\cdot\frac{4}{15} = 0, \\
+  y_{\text{lin}}(4) &= 0 - \frac{1}{2}\cdot\frac{2}{15} = -\frac{1}{15}.
+\end{align*}
+Hasil konvolusi linear adalah:
+\[
+  h(n) * g(n) = \frac{16}{15}\delta(n) - \frac{1}{15}\delta(n - 4) = \left\{\frac{16}{15},\; 0,\; 0,\; 0,\; -\frac{1}{15}\right\}.
+\]
+
+\textbf{(c) Apakah $g(n)$ merupakan sistem invers sejati dari $h(n)$?}
+\textbf{Bukan.} Sistem berdurasi terhingga $g(n)$ hanya merupakan \textbf{invers sirkular 4-titik}, bukan invers linear sejati. Terlihat bahwa $(h * g)(n)$ tidak sama dengan $\delta(n)$, melainkan masih menyisakan galat pembulatan/pelipatan $-\frac{1}{15}\delta(n - 4)$ dan faktor skala $\frac{16}{15}$ akibat pelipatan siklik ($16/15 - 1/15 = 1$ hanya pada konvolusi sirkular modulo-4). Invers linear eksak dari $H(z) = 1 - \frac{1}{2}z^{-1}$ adalah sistem IIR berdurasi tak hingga $h_{\text{inv}}(n) = \left(\frac{1}{2}\right)^n u(n)$ ($H_{\text{inv}}(z) = \frac{1}{1 - 0{,}5z^{-1}}$); pencuplikan $1/H(\omega)$ pada $N = 4$ titik di domain frekuensi mengakibatkan \textit{time-domain aliasing} berbentuk replikasi periodik $\sum_{l=0}^{\infty} (0{,}5)^{n+4l} = \frac{1}{1 - 0{,}5^4}(0{,}5)^n = \frac{16}{15}(0{,}5)^n$ untuk $0 \le n \le 3$. Memperbesar $N$ akan membuat galat sisa $(0{,}5)^N$ mengecil secara eksponensial menuju nol.
+
+\end{document}

@@ -118,7 +118,7 @@ def lint_tex_file(key: str, tex_path: Path) -> list[str]:
                 if re.search(pat, line_for_indep, flags=re.IGNORECASE):
                     issues.append(f"{tex_path.name}:{idx}: [INDEPENDENSI] {msg} -> {line.strip()[:110]}")
         # Narrative exclamation check outside LaTeX syntax & math-mode factorials
-        cleaned = re.sub(r"\\!", "", line)
+        cleaned = re.sub(r"\\!", "", line_for_prose)
         cleaned = re.sub(r"\[![htbpH]+\]", "", cleaned)
         cleaned = re.sub(r"\$\([^)]*\)\$", "", cleaned)
         cleaned = re.sub(r"![0-9]+!", "", cleaned)
