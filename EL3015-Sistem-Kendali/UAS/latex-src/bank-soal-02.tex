@@ -1,0 +1,801 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3015-control}
+\usepackage{el3015-diagrams}
+\controlsetchapter{2}
+
+\begin{document}
+
+\makecontrolheader{BS-02}{Bank Soal 02 $\cdot$ UAS 2025, Kuis 3 2026 \& Studi Kasus Nise}{Bank Soal dan Pembahasan Mandiri UAS EL3015 Tahun 2025, Kuis 3 Tahun 2026, serta Studi Kasus Integratif Nise}{Sumber Naskah: Arsip Resmi ITB \code{EL3015\_UAS\_25.pdf} (20 Juni 2025), \code{Kuis\_3\_2026.pdf} (26 Maret 2026), dan Studi Kasus Desain Integratif Norman S.\ Nise Bab~11 \& Bab~13}
+
+\begin{auditnote}{Struktur Bagian I--II dan Verifikasi Kurva Eksak}
+Dokumen ini dipisah ketat menjadi \textbf{Bagian I (Naskah Soal Bersih)} untuk latihan mandiri dan \textbf{Bagian II (Pembahasan Mandiri)} yang menguraikan setiap langkah matematis dari prinsip dasar tanpa ketergantungan pada berkas lain. Seluruh kurva \textit{root locus}, Nyquist, dan Bode pada Bagian~II diekspor langsung dari skrip verifikasi Python (\code{verify\_el3015\_uas\_exams.py}) untuk memastikan ketepatan titik potong, margin kestabilan, dan respons frekuensi. Istilah asli pada naskah ujian seperti \verbatimexam{galat-tunak} dan \verbatimexam{waktu-cuplik} dipertahankan persis pada kutipan soal, sementara pembahasan menggunakan terminologi baku Teknik Elektro ITB (\textit{error steady-state} dan periode \textit{sampling}).
+\end{auditnote}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL BERSIH
+% ==============================================================================
+\controlpartbanner{BAGIAN I $\cdot$ NASKAH SOAL BERSIH (UAS 2025, KUIS 3 2026, DAN STUDI KASUS NISE)}{Kerjakan seluruh paket soal secara tuntas sebelum membuka pembahasan mandiri pada Bagian II.}
+
+% ------------------------------------------------------------------------------
+% PAKET A: UAS EL3015 2024/2025 (20 JUNI 2025)
+% ------------------------------------------------------------------------------
+\section{Paket A: UAS EL3015 Tahun 2024/2025 (20 Juni 2025)}
+
+\begin{examproblem}{UAS 2025 -- Soal 1}{Desain Pengendali dengan \textit{Root Locus} dan Plot Nyquist}
+Sebuah sistem dengan umpan balik satuan negatif (\textit{negative-unity feedback}) mempunyai fungsi alih loop terbuka (\textit{open-loop}) sebagai berikut:
+\[
+  G(s) = \frac{K(s+2)}{s(s+1)(s+4)}.
+\]
+\begin{enumerate}[label=\alph*.]
+  \item Gambarkan sketsa \textit{Root Locus} dari sistem tersebut. Tentukan dengan jelas: letak pole dan zero, titik potong dengan sumbu nyata, asimtot (jumlah, sudut, dan \textit{centroid}), titik \textit{breakaway/break-in} (jika ada), dan perilaku sistem saat $s \to \infty$.
+  \item Spesifikasi desain yang diinginkan adalah pole loop tertutup dominan harus mempunyai rasio redaman (\textit{damping ratio}) sekurang-kurangnya $0{,}5$:
+  \begin{itemize}
+    \item Dengan menggunakan sketsa \textit{Root Locus} pada butir~(a), tentukan rentang nilai penguatan $K$ yang memenuhi spesifikasi desain.
+    \item Tentukan pula perkiraan lokasi dari pole-pole loop tertutupnya.
+  \end{itemize}
+  \item Gambarkan plot Nyquist dari $G(s)$ untuk $K = 1$. Tunjukkan dengan jelas: bentuk umum plot pada bidang kompleks serta poin-poin penting seperti perilaku pada saat $\omega = 0$ dan $\omega \to \infty$.
+  \item Dengan kriteria Nyquist, tentukan rentang nilai penguatan $K$ yang membuat sistem loop tertutup stabil. Berikan alasan \verbatimexam{Anda} secara singkat dan jelas, termasuk jumlah pelingkaran terhadap titik $-1$ dan hubungannya dengan pole-pole loop terbukanya.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2025 -- Soal 2}{Desain Pengendali dengan Bode Plot}
+Berdasarkan sistem umpan balik satuan negatif dengan fungsi alih loop terbuka:
+\[
+  G(s) = \frac{K(s+2)}{s(s+1)(s+4)},
+\]
+kerjakan pertanyaan berikut:
+\begin{enumerate}[label=\alph*.]
+  \item Gambarkan sketsa asimtotik diagram Bode (magnitudo dan fasa) dari sistem loop terbuka tanpa kompensator untuk $K = 100$. Tentukan nilai \textit{gain crossover frequency}, \textit{phase crossover frequency}, \textit{phase margin}, dan \textit{gain margin}.
+  \item Simpulkan kestabilan sistem loop tertutup berdasarkan sketsa Bode plot di butir~(a).
+  \item Tentukan jenis pengendali yang diperlukan untuk menghasilkan sistem dengan spesifikasi \textit{overshoot} $5\%$ dan berikan alasannya.
+  \item Rancang pengendali yang ditentukan di butir~(c), serta lakukan analisis performa sistem berdasarkan spesifikasi yang diharapkan.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2025 -- Soal 3}{Sistem Kendali Digital}
+Diberikan sistem kendali waktu-diskrit dengan ZOH (\textit{zero-order hold}) dan \verbatimexam{waktu-cuplik} (\textit{sampling}) $T$ detik seperti pada Gambar~\ref{fig:bs2_u25_s3}, dengan:
+\[
+  G_1(s) = \frac{K}{s + 0{,}1}, \qquad G_{\text{ZOH}}(s) = \frac{1 - e^{-Ts}}{s}, \qquad G(s) = G_{\text{ZOH}}(s)\,G_1(s).
+\]
+
+\begin{controlfig}
+\begin{tikzpicture}[scale=0.92, transform shape, node distance=0.65cm]
+  \node[control label] (r) {$R(s)$};
+  \node[sumjunction, right=0.60cm of r] (sum) {};
+  \node[slate label, above left=0pt and 2pt of sum] {$+$};
+  \node[slate label, below left=1pt and 1pt of sum] {$-$};
+  \node[sampler, right=0.60cm of sum] (sw) {};
+  \node[pine label, below=1pt of sw] {$T$};
+  \node[zohblock, right=0.65cm of sw] (zoh) {$\dfrac{1 - e^{-Ts}}{s}$};
+  \node[tfblock, right=0.65cm of zoh, minimum width=1.65cm] (g1) {$G_1(s)$};
+  \node[control label, right=0.95cm of g1] (c) {$C(s)$};
+
+  \draw[sigarrow] (r) -- (sum);
+  \draw[line width=0.82pt, color=ControlInk] (sum) -- (sw.west);
+  \draw[sigarrow] (sw.east) -- node[above=2pt, font=\scriptsize] {$E^*(s)$} (zoh);
+  \draw[sigarrow] (zoh) -- (g1);
+  \draw[sigarrow] (g1) -- (c);
+  \coordinate (fb) at ($(g1.east)+(0.42,0)$);
+  \node[branchdot] at (fb) {};
+  \draw[sigarrow] (fb) -- ++(0,-0.98) -| (sum.south);
+\end{tikzpicture}
+\caption{Diagram blok sistem kendali waktu-diskrit dengan ZOH dan $G_1(s) = K/(s+0{,}1)$ untuk UAS 2025 Soal~3.}
+\label{fig:bs2_u25_s3}
+\end{controlfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item Tanpa pengetahuan nilai $K$ dan $T$, cari fungsi alih lingkar tertutup waktu-diskrit $T_{\text{DT}}(z) = C(z)/R(z)$.
+  \item Untuk sebarang nilai $K$ dan $T$ pada kasus soal ini, tunjukkan bahwa \verbatimexam{galat-tunak} (\textit{error steady state}) terhadap masukan \textit{unit ramp} (dan juga \textit{unit step}) tidak bergantung kepada \verbatimexam{waktu-cuplik} $T$.
+  \item Tanpa pengetahuan nilai $K$ dan $T$, tentukan rentang nilai \verbatimexam{waktu cuplik} $T$ sehingga fungsi alih loop tertutupnya masih stabil.
+  \item Dengan $T = 1\text{ detik}$, tentukan rentang nilai $K$ sehingga fungsi alih loop tertutupnya masih stabil.
+  \item Seandainya $G_1(s)$ dibuat dalam skema kendali waktu-kontinu dengan umpan balik satuan dan negatif, tentukan rentang nilai $K$ agar sistem loop tertutupnya masih stabil. Bandingkan jawabannya dengan jawaban butir~(d), lalu ambil suatu kesimpulan.
+\end{enumerate}
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PAKET B: KUIS 3 EL3015 2025/2026 (26 MARET 2026)
+% ------------------------------------------------------------------------------
+\section{Paket B: Kuis 3 EL3015 Tahun 2025/2026 (26 Maret 2026)}
+
+\begin{examproblem}{Kuis 3 2026 -- Soal 1}{Penentuan Batas Nilai Penguatan $K$ pada \textit{Pitch Control} UAV}
+Suatu sistem kendali \textit{pitch} pesawat tanpa awak (UAV) menggunakan skema kendali digital umpan balik negatif satuan dengan \textit{sampler} ideal berperiode $T = 0{,}2\text{ s}$, blok \textit{Zero-Order Hold} (ZOH), dan plant kontinu $G_p(s) = \dfrac{15K}{s(s+5)}$ sebagaimana ditunjukkan pada Gambar~\ref{fig:bs2_k3_blk}(a). Tentukan batas-batas nilai penguatan $K$ agar sistem loop tertutup digital tersebut stabil.
+\end{examproblem}
+
+\begin{examproblem}{Kuis 3 2026 -- Soal 2}{Penentuan Batas Nilai Periode \textit{Sampling} $T$ pada Kendali Disk Analog}
+Suatu sistem kendali posisi disk analog menggunakan skema digital umpan balik negatif satuan dengan \textit{sampler} ideal berperiode $T$, blok \textit{Zero-Order Hold} (ZOH), dan plant kontinu $G_p(s) = \dfrac{20.000}{s(s+100)}$ sebagaimana ditunjukkan pada Gambar~\ref{fig:bs2_k3_blk}(b). Tentukan batas nilai periode \textit{sampling} $T$ (dalam detik dan milidetik) agar sistem loop tertutup digital tersebut stabil.
+
+\begin{controlfig}
+\begin{tikzpicture}[scale=0.84, transform shape, node distance=0.50cm]
+  % Subdiagram (a): UAV Pitch Control
+  \node[font=\sffamily\bfseries\footnotesize, color=ControlDarkPine] at (-0.65,0.65) {(a)};
+  \node[control label] (r1) {$R(s)$};
+  \node[sumjunction, right=0.45cm of r1] (s1) {};
+  \node[slate label, above left=0pt and 1pt of s1] {$+$};
+  \node[slate label, below left=1pt and 1pt of s1] {$-$};
+  \node[sampler, right=0.45cm of s1] (sw1) {};
+  \node[pine label, below=0pt of sw1] {$T=0{,}2$};
+  \node[zohblock, right=0.45cm of sw1, minimum width=1.15cm] (z1) {ZOH};
+  \node[tfblock, right=0.45cm of z1, minimum width=1.80cm] (g1) {$\dfrac{15K}{s(s+5)}$};
+  \node[control label, right=0.72cm of g1] (c1) {$C(s)$};
+  \draw[sigarrow] (r1) -- (s1);
+  \draw[line width=0.82pt, color=ControlInk] (s1) -- (sw1.west);
+  \draw[sigarrow] (sw1.east) -- (z1);
+  \draw[sigarrow] (z1) -- (g1);
+  \draw[sigarrow] (g1) -- (c1);
+  \coordinate (fb1) at ($(g1.east)+(0.32,0)$);
+  \node[branchdot] at (fb1) {};
+  \draw[sigarrow] (fb1) -- ++(0,-0.92) -| (s1.south);
+
+  % Subdiagram (b): Analog Disk Control (stacked cleanly below (a))
+  \begin{scope}[yshift=-2.35cm]
+    \node[font=\sffamily\bfseries\footnotesize, color=ControlDarkPine] at (-0.65,0.65) {(b)};
+    \node[control label] (r2) {$R(s)$};
+    \node[sumjunction, right=0.45cm of r2] (s2) {};
+    \node[slate label, above left=0pt and 1pt of s2] {$+$};
+    \node[slate label, below left=1pt and 1pt of s2] {$-$};
+    \node[sampler, right=0.45cm of s2] (sw2) {};
+    \node[pine label, below=0pt of sw2] {$T$};
+    \node[zohblock, right=0.45cm of sw2, minimum width=1.15cm] (z2) {ZOH};
+    \node[tfblock, right=0.45cm of z2, minimum width=1.95cm] (g2) {$\dfrac{20.000}{s(s+100)}$};
+    \node[control label, right=0.72cm of g2] (c2) {$C(s)$};
+    \draw[sigarrow] (r2) -- (s2);
+    \draw[line width=0.82pt, color=ControlInk] (s2) -- (sw2.west);
+    \draw[sigarrow] (sw2.east) -- (z2);
+    \draw[sigarrow] (z2) -- (g2);
+    \draw[sigarrow] (g2) -- (c2);
+    \coordinate (fb2) at ($(g2.east)+(0.32,0)$);
+    \node[branchdot] at (fb2) {};
+    \draw[sigarrow] (fb2) -- ++(0,-0.92) -| (s2.south);
+  \end{scope}
+\end{tikzpicture}
+\caption{Diagram blok Kuis 3 EL3015 (26 Maret 2026): (a) kendali \textit{pitch} UAV dengan $T = 0{,}2\text{ s}$; (b) kendali disk analog dengan periode \textit{sampling} $T$ variabel.}
+\label{fig:bs2_k3_blk}
+\end{controlfig}
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PAKET C: DUA STUDI KASUS INTEGRATIF NISE
+% ------------------------------------------------------------------------------
+\section{Paket C: Studi Kasus Desain Integratif Nise (Bab 11 dan Bab 13)}
+
+\begin{examproblem}{Studi Kasus Nise 1 (Bab 11)}{Desain Kompensator \textit{Lag-Lead} Domain Frekuensi (Bode)}
+Suatu sistem umpan balik satuan memiliki plant loop terbuka:
+\[
+  G(s) = \frac{K}{s(s+1)(s+4)}.
+\]
+Spesifikasi desain menuntut seluruh kriteria berikut dipenuhi secara serentak:
+\begin{itemize}
+  \item Konstanta error kecepatan statis $K_v = 10\text{ s}^{-1}$ ($e_{\text{ss,ramp}} = 0{,}10$).
+  \item Margin fasa $\text{PM} \ge 50^\circ$ dan margin penguatan $\text{GM}_{\text{dB}} \ge 10\dB$.
+  \item Frekuensi \textit{gain crossover} baru tepat di sekitar $\omega_{gc,\text{baru}} \approx 1{,}5\radps$ guna menjamin kecepatan respons transien yang memadai.
+\end{itemize}
+\begin{enumerate}[label=\alph*.]
+  \item Tetapkan $K$ agar $K_v = 10\text{ s}^{-1}$, lalu buktikan bahwa sistem tak terkompensasi bersifat tidak stabil dengan menghitung $\omega_{pc}$, $\text{GM}$ (dB), $\omega_{gc}$, dan $\text{PM}$.
+  \item Rancang kompensator \textit{lag-lead} domain frekuensi $G_{\text{LL}}(s) = G_{\text{lead}}(s)\,G_{\text{lag}}(s)$ berpusat pada $\omega = 1{,}5\radps$ dengan memakai tambahan fasa \textit{lead} $\phi_{\max} = 45^\circ$ dan zero \textit{lag} satu dekade di bawah $1{,}5\radps$.
+  \item Verifikasi secara eksak $\omega_{gc,\text{akhir}}$, $\text{PM}_{\text{akhir}}$, $\omega_{pc,\text{akhir}}$, dan $\text{GM}_{\text{akhir}}$ serta bandingkan diagram Bode sebelum dan sesudah kompensasi.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Studi Kasus Nise 2 (Bab 13)}{Implementasi PID Digital Tustin/\textit{Backward Euler} dan Uji Jury Orde-3}
+Sebuah pengendali PID kontinu $G_c(s) = K_p + \dfrac{K_i}{s} + K_d s$ dengan parameter $K_p = 2{,}0$, $K_i = 4{,}0\text{ s}^{-1}$, dan $K_d = 0{,}2\text{ s}$ akan diimplementasikan secara digital pada periode \textit{sampling} $T = 0{,}1\text{ s}$ untuk mengendalikan plant $G_p(s) = \dfrac{2}{s+1}$ melalui ZOH dalam skema umpan balik satuan negatif.
+\begin{enumerate}[label=\alph*.]
+  \item Diskretisasi $G_c(s)$ menggunakan metode \textbf{Tustin} untuk suku integral dan \textbf{\textit{Backward Euler}} untuk suku derivatif guna memperoleh $D(z) = U(z)/E(z)$ dalam bentuk rasional $z^{-1}$.
+  \item Tuliskan persamaan beda (\textit{difference equation}) bentuk posisional $u[k]$ dan bentuk inkremental $\Delta u[k] = u[k] - u[k-1]$ yang siap diprogram pada mikrokontroler.
+  \item Turunkan fungsi alih pulsa plant $G(z) = (1-z^{-1})\ztrans\{G_p(s)/s\}$ untuk $T = 0{,}1\text{ s}$, susun polinomial karakteristik loop tertutup orde-3 $P(z) = 0$, dan uji kestabilan sistem secara menyeluruh menggunakan \textbf{Uji Kestabilan Jury orde-3} serta verifikasi lokasi ketiga kutub tertutupnya.
+\end{enumerate}
+\end{examproblem}
+
+\clearpage
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN MANDIRI
+% ==============================================================================
+\controlpartbanner{BAGIAN II $\cdot$ PEMBAHASAN MANDIRI}{Setiap penyelesaian berdiri sendiri dengan verifikasi matematis Python dan kurva eksak.}
+
+\section{Pembahasan Paket A: UAS EL3015 Tahun 2024/2025}
+
+% --- Pembahasan UAS 2025 Soal 1 ---
+\subsection{Pembahasan UAS 2025 -- Soal 1 (\textit{Root Locus} dan Kriteria Nyquist)}
+
+\strategypath{Susun terlebih dahulu seluruh aturan geometri \textit{root locus} ($n=3, m=1$) termasuk uji polinomial kubik $dK/ds = 0$ untuk menentukan satu titik \textit{breakaway} real di $[-1,\;0]$. Untuk batas $\zeta \ge 0{,}5$, substitusi parametrik $s = r(-\frac{1}{2} + j\frac{\sqrt{3}}{2})$ ke persamaan karakteristik memfaktorkan polinomial menjadi $(r-2)(r^2-3r+4)=0$ sehingga diperoleh batas eksak $0 < K \le 6$. Pada bagian Nyquist, uraikan $\Real\{G_0(j\omega)\}$ dan $\Imag\{G_0(j\omega)\}$ guna membuktikan bahwa kurva $K=1$ tidak pernah memotong sumbu real negatif sehingga sistem stabil mutlak untuk seluruh $K > 0$.}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Sketsa dan Parameter Lengkap \textit{Root Locus}:}
+  Fungsi alih loop terbuka $G(s) = \dfrac{K(s+2)}{s(s+1)(s+4)}$ memiliki $n = 3$ pole di $p_1 = 0$, $p_2 = -1$, $p_3 = -4$, dan $m = 1$ zero berhingga di $z_1 = -2$.
+  \begin{itemize}
+    \item \textbf{Segmen sumbu real:} titik $s=\sigma$ yang memiliki jumlah ganjil pole dan zero di sebelah kanannya terletak pada \textbf{$[-1,\;0]$} (1 pole di kanan) dan \textbf{$[-4,\;-2]$} (2 pole + 1 zero = 3 di kanan).
+    \item \textbf{Asimtot ($n - m = 2$ cabang):}
+    \[
+      \sigma_a = \frac{(0 - 1 - 4) - (-2)}{3 - 1} = \frac{-3}{2} = -1{,}5000, \qquad
+      \theta_a = \frac{(2k+1)180^\circ}{2} = +90^\circ,\; -90^\circ.
+    \]
+    \item \textbf{Titik \textit{breakaway/break-in}:} dari $K(s) = -\dfrac{s(s+1)(s+4)}{s+2} = -\dfrac{s^3 + 5s^2 + 4s}{s+2}$, syarat $\frac{dK}{ds} = 0$ menghasilkan:
+    \begin{align*}
+      (3s^2 + 10s + 4)(s + 2) - (s^3 + 5s^2 + 4s)(1) &= 0 \\*
+      \implies 2s^3 + 11s^2 + 20s + 8 &= 0.
+    \end{align*}
+    Akar-akar polinomial kubik tersebut adalah satu akar real $s_b = -0{,}5495$ dan dua akar kompleks konjugat $-2{,}4753 \pm j1{,}0737$. Karena $s_b = -0{,}5495 \in [-1,\;0]$ berada tepat di segmen sumbu real lokus, terdapat tepat \textbf{satu titik \textit{breakaway}} pada $s_b = -0{,}5495$ dengan penguatan:
+    \[
+      K_b = -\frac{(-0{,}5495)(0{,}4505)(3{,}4505)}{1{,}4505} = 0{,}5889.
+    \]
+    Tidak ada titik \textit{break-in} karena cabang dari $s=-4$ langsung bergerak ke kanan menuju zero $s=-2$ sepanjang segmen $[-4,\;-2]$.
+    \item \textbf{Perilaku saat $s \to \infty$ ($K \to \infty$):} satu cabang berakhir pada zero berhingga $s = -2$, sedangkan dua cabang lainnya bergerak vertikal menuju tak hingga mendekati garis asimtot $\Real(s) = -1{,}5$ pada sudut $\pm 90^\circ$ (tetap di LHP, tidak pernah memotong sumbu-$j\omega$). Sketsa eksak hasil komputasi Python ditunjukkan pada Gambar~\ref{fig:bs2_u25_s1_rl}.
+  \end{itemize}
+
+\begin{controlfig}
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  width=11.0cm, height=6.6cm,
+  xlabel={$\sigma = \Real(s)$},
+  ylabel={$j\omega = \Imag(s)$},
+  xmin=-4.6, xmax=0.5,
+  ymin=-4.8, ymax=4.8,
+  legend columns=3,
+  axis x line=middle, axis y line=middle,
+  xlabel style={at={(ticklabel* cs:1.01)}, anchor=west},
+  ylabel style={at={(ticklabel* cs:0.96)}, anchor=west},
+  legend style={at={(0.5,1.06)}, anchor=south, column sep=4pt, /tikz/every even column/.append style={column sep=10pt}},
+]
+  % Asymptote Re = -1.5
+  \addplot[asymptote line, forget plot] coordinates {(-1.5,-4.5) (-1.5,4.5)};
+  % Zeta = 0.5 rays (theta = 60 deg from negative real axis -> slope +/- sqrt(3))
+  \addplot[curve ref] coordinates {(-2.6,4.5033) (0,0) (-2.6,-4.5033)};
+  \addlegendentry{Batas $\zeta = 0{,}5$}
+  % Real-axis segments
+  \addplot[curve primary, line width=1.4pt] coordinates {(-1,0) (0,0)};
+  \addlegendentry{\textit{Root Locus}}
+  \addplot[curve primary, line width=1.4pt, forget plot] coordinates {(-4,0) (-2,0)};
+  % Exact complex branches
+  \addplot[curve primary, forget plot] coordinates {
+    (-0.5495,0.0000) (-0.5555,0.1757) (-0.5681,0.3097) (-0.5808,0.4021) (-0.5935,0.4777) (-0.6063,0.5435) (-0.6191,0.6028) (-0.6319,0.6574) (-0.6448,0.7084) (-0.6576,0.7565) (-0.6705,0.8023) (-0.7139,0.9434) (-0.7729,1.1158) (-0.8312,1.2745) (-0.8880,1.4252) (-0.9423,1.5709) (-0.9935,1.7133) (-1.0406,1.8529) (-1.0834,1.9900) (-1.1215,2.1243) (-1.1552,2.2556) (-1.1848,2.3836) (-1.2107,2.5081) (-1.2694,2.8531) (-1.3017,3.0981) (-1.3293,3.3568) (-1.3528,3.6291) (-1.3728,3.9155) (-1.3898,4.2166) (-1.4043,4.5332)
+  };
+  \addplot[curve primary, forget plot] coordinates {
+    (-0.5495,0.0000) (-0.5555,-0.1757) (-0.5681,-0.3097) (-0.5808,-0.4021) (-0.5935,-0.4777) (-0.6063,-0.5435) (-0.6191,-0.6028) (-0.6319,-0.6574) (-0.6448,-0.7084) (-0.6576,-0.7565) (-0.6705,-0.8023) (-0.7139,-0.9434) (-0.7729,-1.1158) (-0.8312,-1.2745) (-0.8880,-1.4252) (-0.9423,-1.5709) (-0.9935,-1.7133) (-1.0406,-1.8529) (-1.0834,-1.9900) (-1.1215,-2.1243) (-1.1552,-2.2556) (-1.1848,-2.3836) (-1.2107,-2.5081) (-1.2694,-2.8531) (-1.3017,-3.0981) (-1.3293,-3.3568) (-1.3528,-3.6291) (-1.3728,-3.9155) (-1.3898,-4.2166) (-1.4043,-4.5332)
+  };
+  % Open-loop poles & zero
+  \addplot[polemark, forget plot] coordinates {(0,0) (-1,0) (-4,0)};
+  \addplot[zeromark, forget plot] coordinates {(-2,0)};
+  % Closed-loop poles at K = 6
+  \addplot[clpolemark] coordinates {(-1,1.7321) (-1,-1.7321) (-3,0)};
+  \addlegendentry{Pole $K=6$ ($\zeta=0{,}5$)}
+  % Annotations
+  \node[slate label, fill=white, inner sep=1pt, anchor=east] at (axis cs:-1.55,3.8) {$\sigma_a=-1{,}5$};
+  \node[acc label, fill=white, inner sep=1pt, anchor=west] at (axis cs:-0.92,1.92) {$-1+j\sqrt{3}$ ($K=6$)};
+  \node[pine label, fill=white, inner sep=1pt, anchor=north] at (axis cs:-0.55,-0.95) {$s_b=-0{,}55$};
+  \draw[->, color=ControlPine, line width=0.6pt] (axis cs:-0.55,-0.92) -- (axis cs:-0.55,-0.08);
+  \node[acc label, fill=white, inner sep=1pt, anchor=south] at (axis cs:-3.0,0.65) {$p_3=-3$};
+  \draw[->, color=ControlAccent, line width=0.6pt] (axis cs:-3.0,0.62) -- (axis cs:-3.0,0.12);
+\end{axis}
+\end{tikzpicture}
+\caption{Diagram \textit{Root Locus} eksak UAS 2025 Soal~1 untuk $G(s) = \frac{K(s+2)}{s(s+1)(s+4)}$, memperlihatkan titik \textit{breakaway} $s_b = -0{,}5495$ dan perpotongan eksak sinar $\zeta = 0{,}5$ pada $K = 6$ ($s_{1,2}=-1\pm j\sqrt{3}$, $s_3=-3$).}
+\label{fig:bs2_u25_s1_rl}
+\end{controlfig}
+
+  \item \textbf{Rentang Penguatan $K$ untuk $\zeta \ge 0{,}5$ dan Lokasi Pole Loop Tertutup:}
+  Persamaan karakteristik loop tertutup adalah:
+  \[
+    s(s+1)(s+4) + K(s+2) = s^3 + 5s^2 + (4 + K)s + 2K = 0.
+  \]
+  Untuk mencari perpotongan cabang kompleks dengan sinar $\zeta = 0{,}5$ ($\theta = 60^\circ$ dari sumbu real negatif), substitusi $s = r\bigl(-\tfrac{1}{2} + j\tfrac{\sqrt{3}}{2}\bigr)$ ($r = \omega_n > 0$) memberikan $s^2 = r^2\bigl(-\tfrac{1}{2} - j\tfrac{\sqrt{3}}{2}\bigr)$ dan $s^3 = r^3$:
+  \begin{itemize}
+    \item \textbf{Bagian imajiner $= 0$:} $\bigl(-5r^2 + (4+K)r\bigr)\dfrac{\sqrt{3}}{2} = 0 \implies K = 5r - 4$.
+    \item \textbf{Bagian real $= 0$:} $r^3 - \dfrac{5}{2}r^2 - \dfrac{1}{2}(4+K)r + 2K = 0$. Substitusi $K = 5r - 4$ menghasilkan:
+    \[
+      r^3 - 5r^2 + 10r - 8 = 0 \iff (r - 2)(r^2 - 3r + 4) = 0.
+    \]
+    Karena $r^2 - 3r + 4 = 0$ berdiskriminan $-7 < 0$ (tidak memiliki akar real), terdapat tepat \textbf{satu titik potong eksak}:
+    \[
+      r = \omega_n = 2{,}0000\radps \implies K = 5(2) - 4 = 6{,}0000.
+    \]
+  \end{itemize}
+  \textbf{Rentang $K$ dan lokasi pole loop tertutup:}
+  \begin{itemize}
+    \item Untuk $0 < K \le 0{,}5889$: seluruh tiga pole bernilai real negatif (tak berosilasi, $\zeta = 1 \ge 0{,}5$) dengan dua pole pada $[-1,\;0]$ dan satu pole pada $[-4,\;-3{,}89]$.
+    \item Untuk $0{,}5889 < K \le 6$: sepasang pole kompleks bergerak dari $s_b = -0{,}5495$ hingga $s_{1,2} = -1 \pm j\sqrt{3}$ ($\zeta$ turun monoton dari $1$ menuju $0{,}5$), sementara pole real ketiga bergerak dari $-3{,}89$ menuju $s_3 = -3$.
+    \item Untuk $K > 6$: pole kompleks bergerak melewati sinar $\zeta = 0{,}5$ mendekati asimtot $\sigma_a = -1{,}5$ sehingga $\zeta < 0{,}5$ (tidak memenuhi spesifikasi).
+  \end{itemize}
+  Jadi rentang penguatan yang memenuhi $\zeta \ge 0{,}5$ adalah \textbf{$0 < K \le 6$}, dan pada batas $K = 6$ lokasi tepat ketiga pole loop tertutup ialah \textbf{$s_{1,2} = -1 \pm j\sqrt{3} \approx -1 \pm j1{,}7321$} dan \textbf{$s_3 = -3$}.
+
+  \item \textbf{Plot Nyquist $G_0(j\omega)$ untuk $K = 1$:}
+  Substitusi $s = j\omega$ ke $G_0(s) = \dfrac{s+2}{s(s^2 + 5s + 4)}$:
+  \[
+    G_0(j\omega) = \frac{2 + j\omega}{-5\omega^2 + j\omega(4 - \omega^2)}
+                 = \frac{-\omega^2 - 6}{\omega^4 + 17\omega^2 + 16} + j\,\frac{-3\omega^2 - 8}{\omega(\omega^4 + 17\omega^2 + 16)}.
+  \]
+  \begin{itemize}
+    \item \textbf{Saat $\omega \to 0^+$:} $\Real\{G_0(j\omega)\} \to -\dfrac{6}{16} = -\dfrac{3}{8} = -0{,}3750$ dan $\Imag\{G_0(j\omega)\} \approx -\dfrac{1}{2\omega} \to -\infty$ (asimtot vertikal $\Real = -0{,}375$ di kuadran~III).
+    \item \textbf{Saat $\omega > 0$ berhingga:} pembilang $\Real$ ($-\omega^2 - 6 < 0$) dan pembilang $\Imag$ ($-3\omega^2 - 8 < 0$) keduanya selalu negatif murni. Artinya seluruh cabang $\omega > 0$ berada sepenuhnya di \textbf{kuadran~III} dan \textbf{tidak pernah memotong sumbu real negatif maupun sumbu imajiner} ($\angle G_0(j\omega) \in (-180^\circ,\;-90^\circ)$ untuk seluruh $\omega > 0$).
+    \item \textbf{Saat $\omega \to \infty$:} $G_0(j\omega) \approx \dfrac{1}{(j\omega)^2} = -\dfrac{1}{\omega^2} \to 0^-$ mendekati titik asal dari kuadran~III sejajar sumbu real negatif (sudut $-180^\circ$).
+    \item \textbf{Detour di $s = 0$:} karena sistem Tipe-1, $G_0(\varepsilon e^{j\theta}) \approx \dfrac{0{,}5}{\varepsilon}e^{-j\theta}$ memetakan detour $\theta: -90^\circ \to +90^\circ$ menjadi busur setengah lingkaran besar berjari-jari $\infty$ di sebelah kanan berarah \textbf{CW $180^\circ$} (dari $+j\infty$ lewat $+\infty$ menuju $-j\infty$), seperti terlihat pada Gambar~\ref{fig:bs2_u25_s1_nyq}.
+  \end{itemize}
+
+\begin{controlfig}
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  width=11.0cm, height=6.0cm,
+  xlabel={$\Real\{G_0(j\omega)\}$},
+  ylabel={$\Imag\{G_0(j\omega)\}$},
+  xmin=-0.50, xmax=0.14,
+  ymin=-1.15, ymax=1.15,
+  legend columns=2,
+  axis x line=middle, axis y line=middle,
+  xlabel style={at={(ticklabel* cs:1.01)}, anchor=west},
+  ylabel style={at={(ticklabel* cs:0.96)}, anchor=west},
+  legend style={at={(0.5,1.06)}, anchor=south, /tikz/every even column/.append style={column sep=6pt}},
+]
+  \addplot[asymptote line, forget plot] coordinates {(-0.375,-1.08) (-0.375,1.08)};
+  \addplot[curve primary] coordinates {
+    (-0.3183,-0.9817) (-0.3067,-0.8514) (-0.2933,-0.7346) (-0.2782,-0.6302) (-0.2616,-0.5375) (-0.2436,-0.4555) (-0.2246,-0.3836) (-0.2051,-0.3212) (-0.1855,-0.2674) (-0.1662,-0.2214) (-0.1478,-0.1826) (-0.1305,-0.1500) (-0.1145,-0.1227) (-0.1000,-0.1000) (-0.0843,-0.0775) (-0.0679,-0.0561) (-0.0542,-0.0400) (-0.0428,-0.0280) (-0.0334,-0.0192) (-0.0257,-0.0129) (-0.0195,-0.0085) (-0.0146,-0.0055) (-0.0108,-0.0035) (-0.0079,-0.0022) (-0.0058,-0.0013) (-0.0042,-0.0008) (-0.0030,-0.0005) (-0.0022,-0.0003) (-0.0015,-0.0002) (-0.0011,-0.0001) (0,0)
+  };
+  \addlegendentry{Cabang $\omega > 0$ (kuadran III)}
+  \addplot[curve accent] coordinates {
+    (0,0) (-0.0011,0.0001) (-0.0015,0.0002) (-0.0022,0.0003) (-0.0030,0.0005) (-0.0042,0.0008) (-0.0058,0.0013) (-0.0079,0.0022) (-0.0108,0.0035) (-0.0146,0.0055) (-0.0195,0.0085) (-0.0257,0.0129) (-0.0334,0.0192) (-0.0428,0.0280) (-0.0542,0.0400) (-0.0679,0.0561) (-0.0843,0.0775) (-0.1000,0.1000) (-0.1145,0.1227) (-0.1305,0.1500) (-0.1478,0.1826) (-0.1662,0.2214) (-0.1855,0.2674) (-0.2051,0.3212) (-0.2246,0.3836) (-0.2436,0.4555) (-0.2616,0.5375) (-0.2782,0.6302) (-0.2933,0.7346) (-0.3067,0.8514) (-0.3183,0.9817)
+  };
+  \addlegendentry{Cabang $\omega < 0$ (kuadran II)}
+  \draw[-{Stealth[length=5.5pt]}, color=ControlPine, line width=1.05pt] (axis cs:-0.2616,-0.5375) -- (axis cs:-0.2246,-0.3836);
+  \draw[-{Stealth[length=5.5pt]}, color=ControlAccent, line width=1.05pt] (axis cs:-0.2246,0.3836) -- (axis cs:-0.2616,0.5375);
+  \node[slate label, fill=white, inner sep=1pt, anchor=west] at (axis cs:-0.365,0.95) {Asimtot $\Real=-0{,}375$};
+  \node[pine label, fill=white, inner sep=1pt, anchor=west] at (axis cs:-0.33,-0.82) {Tidak memotong sumbu real negatif};
+\end{axis}
+\end{tikzpicture}
+\caption{Diagram Nyquist eksak UAS 2025 Soal~1 untuk $G_0(j\omega) = \frac{j\omega+2}{j\omega(j\omega+1)(j\omega+4)}$ ($K=1$); busur detour CW $180^\circ$ menutup kurva di setengah bidang kanan ($\infty$).}
+\label{fig:bs2_u25_s1_nyq}
+\end{controlfig}
+
+  \item \textbf{Rentang Kestabilan $K$ Berdasarkan Kriteria Nyquist:}
+  Seluruh pole loop terbuka ($s = 0, -1, -4$) berada di LHP atau sumbu-$j\omega$ (yang dikeluarkan oleh detour ke kanan) sehingga \textbf{$P = 0$}. Karena cabang $\omega > 0$ dan $\omega < 0$ masing-masing tetap berada di kuadran~III dan kuadran~II tanpa pernah memotong sumbu real negatif, sementara busur detour menutup melalui setengah bidang kanan ($+\infty$), tidak ada titik $-1/K$ di sepanjang sumbu real negatif $(-\infty,\;0)$ yang dilingkupi oleh diagram Nyquist ($N = 0$ untuk seluruh $K > 0$). Akibatnya:
+  \[
+    Z = P - N = 0 - 0 = 0 \quad \text{untuk seluruh } K > 0.
+  \]
+  Sistem loop tertutup \textbf{stabil tanpa syarat untuk seluruh $K > 0$}.
+\end{enumerate}
+
+% --- Pembahasan UAS 2025 Soal 2 ---
+\subsection{Pembahasan UAS 2025 -- Soal 2 (Diagram Bode dan Desain Kompensator \textit{Overshoot} 5\%)}
+
+\strategypath{Ubah $G(s) = \frac{100(s+2)}{s(s+1)(s+4)}$ ke bentuk konstanta waktu Bode ($K_B = 50 = +33{,}98\dB$) agar sketsa asimtotik memberi $\omega_{gc,\text{asim}} = 10\radps$ secara tepat, lalu konfirmasi nilai eksak $\omega_{gc} = 9{,}69\radps$ dan $\text{PM} = 16{,}66^\circ$. Konversi $\%OS = 5\%$ menjadi $\zeta = 0{,}6901$ dan $\text{PM}_{\text{req}} = 64{,}63^\circ$, pilih kompensator \textit{lead} agar mempertahankan $K_v = 50\text{ s}^{-1}$ sekaligus memperlebar lebar pita $\omega_{\text{BW}}$, lalu rancang parameter $(\beta, \omega_{\max}, \omega_z, \omega_p)$ dan verifikasi kinerja akhir.}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Sketsa Asimtotik Diagram Bode ($K=100$) serta $\omega_{gc}, \omega_{pc}, \text{PM}, \text{GM}$:}
+  Faktorisasi ke bentuk konstanta waktu standar Bode menghasilkan:
+  \[
+    G(j\omega) = \frac{100\cdot 2\,(1 + j\omega/2)}{j\omega\cdot 1(1 + j\omega/1)\cdot 4(1 + j\omega/4)}
+               = \frac{50\,(1 + j\omega/2)}{j\omega\,(1 + j\omega)(1 + j\omega/4)}.
+  \]
+  Penguatan dasar Bode $K_B = 50$ ($20\log_{10}50 = +33{,}9794\dB$ pada $\omega = 1\radps$). Tabel kemiringan asimtot magnitudo:
+  \begin{center}
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Rentang Frekuensi ($\text{rad/s}$)} & \textbf{Kemiringan} & \textbf{Nilai Asimtot di Titik Sudut} \\
+    \midrule
+    $\omega < 1$ & $-20\dB/\text{dek}$ & $\omega=0{,}1$: $+53{,}98\dB$; $\omega=1$: $+33{,}98\dB$ \\
+    $1 < \omega < 2$ & $-40\dB/\text{dek}$ & $\omega=2$: $+33{,}98 - 40\log_{10}(2) = +21{,}94\dB$ \\
+    $2 < \omega < 4$ & $-20\dB/\text{dek}$ & $\omega=4$: $+21{,}94 - 20\log_{10}(2) = +15{,}92\dB$ \\
+    $\omega > 4$ & $-40\dB/\text{dek}$ & memotong $0\dB$ pada $4 \cdot 10^{15{,}92/40} = 10{,}00\radps$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  Perhitungan margin kestabilan (membandingkan hasil asimtotik dan eksak):
+  \begin{itemize}
+    \item \textbf{\textit{Gain crossover frequency} $\omega_{gc}$:} dari sketsa asimtotik $\omega_{gc,\text{asim}} = \mathbf{10{,}00\radps}$; dari evaluasi eksak $|G(j\omega_{gc})| = 1$ diperoleh $\omega_{gc,\text{eksak}} = \mathbf{9{,}6893\radps}$.
+    \item \textbf{\textit{Phase crossover frequency} $\omega_{pc}$ dan \textit{Gain Margin}:} karena $\angle G(j\omega) = -90^\circ + \arctan(\omega/2) - \arctan(\omega) - \arctan(\omega/4) > -180^\circ$ untuk seluruh $\omega > 0$ (mendekati $-180^\circ$ hanya saat $\omega \to \infty$), maka \textbf{$\omega_{pc} = \infty$} dan \textbf{$\text{GM} = \infty\dB$}.
+    \item \textbf{\textit{Phase Margin} ($\text{PM}$):} pada $\omega_{gc,\text{eksak}} = 9{,}6893\radps$,
+    \begin{align*}
+      \angle G(j9{,}6893) &= -90^\circ + 78{,}3378^\circ - 84{,}1073^\circ - 67{,}5688^\circ = -163{,}3383^\circ, \\*
+      \text{PM} &= 180^\circ - 163{,}3383^\circ = \mathbf{16{,}6617^\circ}.
+    \end{align*}
+    (Jika dihitung pada $\omega_{gc,\text{asim}} = 10\radps$, $\angle G(j10) = -163{,}80^\circ \implies \text{PM}_{\text{asim}} = 16{,}20^\circ$.)
+  \end{itemize}
+
+  \item \textbf{Kesimpulan Kestabilan Sistem Loop Tertutup ($K=100$):}
+  Karena plant loop terbuka tidak memiliki pole di RHP dan memiliki $\text{PM} = +16{,}66^\circ > 0^\circ$ serta $\text{GM} = \infty > 0\dB$, sistem loop tertutup \textbf{stabil}, tetapi sangat berosilasi (redaman efektif amat rendah, $\zeta \approx 0{,}15$, $\%OS \approx 62\%$).
+
+  \item \textbf{Pemilihan Jenis Pengendali untuk Spesifikasi \textit{Overshoot} $5\%$:}
+  Spesifikasi $\%OS = 5\%$ mensyaratkan rasio redaman dan margin fasa target:
+  \[
+    \zeta = \frac{-\ln(0{,}05)}{\sqrt{\pi^2 + \ln^2(0{,}05)}} = 0{,}6901, \qquad
+    \text{PM}_{\text{req}} = \arctan\!\left(\frac{2\zeta}{\sqrt{-2\zeta^2 + \sqrt{1 + 4\zeta^4}}}\right) = 64{,}6253^\circ.
+  \]
+  Diperlukan peningkatan margin fasa sebesar $\Delta\text{PM} = 64{,}63^\circ - 16{,}66^\circ \approx 48^\circ$. \textbf{Kompensator \textit{Lead} (pengendali maju fasa)} dipilih sebagai solusi terbaik karena:
+  \begin{enumerate}[label=\arabic*.]
+    \item Mempertahankan penguatan DC kompensator $= 1$ sehingga konstanta kecepatan tinggi $K_v = 50\text{ s}^{-1}$ ($e_{\text{ss,ramp}} = 2\%$) tidak terkorbankan.
+    \item Menyuntikkan tambahan fasa positif $\phi_{\max} \approx 58^\circ$ di sekitar frekuensi crossover baru sekaligus \textbf{memperlebar \textit{bandwidth}} ($\omega_{gc}$ naik dari $9{,}69$ ke $18{,}50\radps$, mempercepat waktu penetapan). Sebagai perbandingan, kompensator \textit{lag} memang mampu mencapai $\text{PM} \approx 66^\circ$ ($\alpha \approx 100$), tetapi memaksa $\omega_{gc}$ anjlok drastis ke $0{,}46\radps$ (memperlambat respons lebih dari $20\times$). Hubungan antara puncak resonansi $20\log M_p$ dan lebar pita $\omega_{\text{BW}}$ dirangkum pada Gambar~\ref{fig:bs2_bw_mp}.
+  \end{enumerate}
+
+\begin{controlfig}
+\includegraphics[width=0.68\linewidth]{uas_ex_bw_mp.png}
+\caption{Kurva magnitudo loop tertutup yang menghubungkan puncak resonansi $20\log M_p$ (terkait $\%OS$ dan $\text{PM}$) serta lebar pita $-3\dB$ ($\omega_{\text{BW}}$, terkait kecepatan respons). Sumber: Slide Kuliah EL3015 ITB \code{10b\_analysis\_via\_bodeplot.pdf} (hlm.~15; Nise, \textit{Control Systems Engineering}).}
+\label{fig:bs2_bw_mp}
+\end{controlfig}
+
+  \item \textbf{Perancangan Lengkap Kompensator \textit{Lead} dan Analisis Performa:}
+  Tetapkan tambahan fasa maksimum desain $\phi_{\max} = 58^\circ$ (menyediakan cadangan $+10^\circ$ terhadap pergeseran fasa plant ke arah $-180^\circ$ saat $\omega_{gc}$ bergeser ke kanan):
+  \begin{enumerate}[label=\arabic*.]
+    \item \textbf{Faktor atenuasi $\beta$:}
+    \[
+      \beta = \frac{1 - \sin 58^\circ}{1 + \sin 58^\circ} = \frac{1 - 0{,}848048}{1 + 0{,}848048} = 0{,}082223.
+    \]
+    \item \textbf{Frekuensi crossover baru $\omega_{\max} = \omega_{gc,\text{baru}}$:} dicari pada titik tempat magnitudo tak terkompensasi bernilai $10\log_{10}\beta = -10{,}8501\dB$ (yakni $|G(j\omega_{\max})| = \sqrt{\beta} = 0{,}286746$):
+    \[
+      \frac{100\sqrt{\omega_{\max}^2 + 4}}{\omega_{\max}\sqrt{\omega_{\max}^2+1}\sqrt{\omega_{\max}^2+16}} = 0{,}286746
+      \implies \omega_{\max} = 18{,}5028\radps.
+    \]
+    \item \textbf{Frekuensi sudut zero dan pole kompensator \textit{lead}:}
+    \[
+      \omega_z = \omega_{\max}\sqrt{\beta} = 5{,}3056\radps, \qquad
+      \omega_p = \frac{\omega_{\max}}{\sqrt{\beta}} = 64{,}5269\radps.
+    \]
+    Fungsi alih lengkap kompensator \textit{lead} (penguatan DC $=1$):
+    \[
+      G_{\text{lead}}(s) = \frac{1 + s/5{,}3056}{1 + s/64{,}5269} = 12{,}1620\,\frac{s + 5{,}3056}{s + 64{,}5269}.
+    \]
+    \item \textbf{Verifikasi performa akhir (Gambar~\ref{fig:bs2_u25_s2_bode}):}
+    Pada $\omega_{gc,\text{baru}} = 18{,}5028\radps$, magnitudo loop terbuka tepat $0\dB$, sedangkan fasa total ialah $\angle G(j18{,}5028) + 58^\circ = -170{,}8770^\circ + 58{,}0000^\circ = -112{,}8770^\circ$ sehingga:
+    \[
+      \text{PM}_{\text{akhir}} = 180^\circ - 112{,}8770^\circ = \mathbf{67{,}1230^\circ} > 64{,}6253^\circ, \qquad
+      \text{GM}_{\text{akhir}} = \infty\dB, \qquad K_v = 50\text{ s}^{-1}.
+    \]
+    Dengan demikian spesifikasi $\%OS \le 5\%$ tercapai sekaligus \textit{bandwidth} hampir berlipat ganda.
+  \end{enumerate}
+
+\begin{controlfig}
+\begin{tikzpicture}
+  \begin{semilogxaxis}[
+    control plot,
+    control legend top,
+    name=u25_mag,
+    width=11.5cm, height=4.2cm,
+    ylabel={Magnitudo (dB)},
+    xmin=0.1, xmax=200,
+    ymin=-58, ymax=62,
+    xticklabels={},
+    legend columns=2,
+    legend style={at={(0.5,1.04)}, anchor=south, /tikz/every even column/.append style={column sep=6pt}},
+  ]
+    \addplot[curve primary] coordinates {
+      (0.1000,53.94) (0.1259,51.92) (0.1585,49.89) (0.1996,47.84) (0.2513,45.76) (0.3163,43.64) (0.3983,41.46) (0.5014,39.20) (0.6313,36.82) (0.7948,34.32) (1.0007,31.67) (1.2599,28.88) (1.5863,26.00) (1.9971,23.03) (2.5144,20.00) (3.1657,16.88) (3.9857,13.66) (5.0180,10.31) (6.3177,6.82) (7.9541,3.20) (10.0144,-0.54) (12.6083,-4.36) (15.8740,-8.24) (19.9856,-12.17) (25.1622,-16.12) (31.6796,-20.09) (39.8852,-24.07) (50.2161,-28.06) (63.2228,-32.05) (79.5985,-36.05) (100.2158,-40.04) (126.1733,-44.04) (158.8542,-48.04) (200.0000,-52.04)
+    };
+    \addlegendentry{Tak terkompensasi ($K=100$)}
+    \addplot[curve accent] coordinates {
+      (0.1000,53.95) (0.1259,51.93) (0.1585,49.89) (0.1996,47.85) (0.2513,45.77) (0.3163,43.66) (0.3983,41.49) (0.5014,39.24) (0.6313,36.88) (0.7948,34.41) (1.0007,31.82) (1.2599,29.12) (1.5863,26.37) (1.9971,23.60) (2.5144,20.87) (3.1657,18.20) (3.9857,15.59) (5.0180,13.06) (6.3177,10.61) (7.9541,8.25) (10.0144,5.95) (12.6083,3.70) (15.8740,1.48) (19.9856,-0.75) (25.1622,-3.02) (31.6796,-5.38) (39.8852,-7.88) (50.2161,-10.54) (63.2228,-13.42) (79.5985,-16.52) (100.2158,-19.84) (126.1733,-23.34) (158.8542,-27.00) (200.0000,-30.77)
+    };
+    \addlegendentry{Terkompensasi \textit{Lead} ($\phi_{\max}=58^\circ$)}
+    \addplot[asymptote line, forget plot] coordinates {(0.1,0) (200,0)};
+    \addplot[only marks, mark=*, mark size=2pt, color=ControlPine, forget plot] coordinates {(9.6893,0)};
+    \addplot[only marks, mark=*, mark size=2pt, color=ControlAccent, forget plot] coordinates {(18.5028,0)};
+  \end{semilogxaxis}
+  \begin{semilogxaxis}[
+    control plot,
+    at={(u25_mag.below south west)}, anchor=above north west,
+    yshift=-0.16cm,
+    width=11.5cm, height=4.2cm,
+    xlabel={Frekuensi sudut $\omega$ ($\text{rad/s}$)},
+    ylabel={Fasa (derajat)},
+    xmin=0.1, xmax=200,
+    ymin=-195, ymax=-80,
+    ytick={-180,-150,-120,-90},
+  ]
+    \addplot[curve primary] coordinates {
+      (0.1000,-94.28) (0.1259,-95.38) (0.1585,-96.74) (0.1996,-98.44) (0.2513,-100.54) (0.3163,-103.09) (0.3983,-106.14) (0.5014,-109.70) (0.6313,-113.72) (0.7948,-118.04) (1.0007,-122.48) (1.2599,-126.84) (1.5863,-130.98) (1.9971,-134.98) (2.5144,-138.96) (3.1657,-143.11) (3.9857,-147.46) (5.0180,-151.90) (6.3177,-156.23) (7.9541,-160.25) (10.0144,-163.82) (12.6083,-166.88) (15.8740,-169.43) (19.9856,-171.53) (25.1622,-173.24) (31.6796,-174.61) (39.8852,-175.71) (50.2161,-176.59) (63.2228,-177.29) (79.5985,-177.84) (100.2158,-178.29) (126.1733,-178.64) (158.8542,-178.92) (200.0000,-179.14)
+    };
+    \addplot[curve accent] coordinates {
+      (0.1000,-93.29) (0.1259,-94.13) (0.1585,-95.17) (0.1996,-96.47) (0.2513,-98.05) (0.3163,-99.96) (0.3983,-102.20) (0.5014,-104.75) (0.6313,-107.49) (0.7948,-110.23) (1.0007,-112.69) (1.2599,-114.60) (1.5863,-115.75) (1.9971,-116.12) (2.5144,-115.84) (3.1657,-115.10) (3.9857,-114.08) (5.0180,-112.94) (6.3177,-111.85) (7.9541,-110.98) (10.0144,-110.55) (12.6083,-110.75) (15.8740,-111.74) (19.9856,-113.61) (25.1622,-116.45) (31.6796,-120.26) (39.8852,-125.01) (50.2161,-130.51) (63.2228,-136.50) (79.5985,-142.63) (100.2158,-148.54) (126.1733,-153.96) (158.8542,-158.72) (200.0000,-162.78)
+    };
+    \addplot[asymptote line] coordinates {(0.1,-180) (200,-180)};
+    \draw[<->, color=ControlAccent, line width=0.8pt] (axis cs:18.5028,-180) -- node[right=3pt, yshift=-9pt, acc label, fill=white, inner sep=1.2pt] {$\text{PM}=67{,}12^\circ$} (axis cs:18.5028,-112.88);
+    \draw[<->, color=ControlPine, line width=0.8pt] (axis cs:9.6893,-180) -- node[left=2pt, pine label, fill=white, inner sep=1pt] {$\text{PM}_0=16{,}66^\circ$} (axis cs:9.6893,-163.34);
+  \end{semilogxaxis}
+\end{tikzpicture}
+\caption{Diagram Bode eksak UAS 2025 Soal~2 sebelum ($\text{PM}_0=16{,}66^\circ$) dan sesudah kompensator \textit{lead} ($\text{PM}=67{,}12^\circ$, $\omega_{gc,\text{baru}}=18{,}50\radps$).}
+\label{fig:bs2_u25_s2_bode}
+\end{controlfig}
+\end{enumerate}
+
+% --- Pembahasan UAS 2025 Soal 3 ---
+\subsection{Pembahasan UAS 2025 -- Soal 3 (Kendali Digital ZOH pada Plant Orde-1)}
+
+\strategypath{Turunkan $G(z) = (1-z^{-1})\ztrans\{K/[s(s+0{,}1)]\}$ untuk mendapatkan pole tunggal loop tertutup $p = e^{-0{,}1T}(1+10K) - 10K$. Terapkan Teorema Nilai Akhir diskrit untuk membuktikan independensi error terhadap $T$, lalu selesaikan ketaksamaan kestabilan lingkaran satuan $|p| < 1$ secara lengkap (membedakan kasus $-0{,}1 < K \le 0{,}1$ yang stabil untuk seluruh $T > 0$ melawan $K > 0{,}1$ yang membatasi $T$ dari atas), dan bandingkan dengan kasus kontinu.}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Fungsi Alih Lingkar Tertutup Waktu-Diskrit $T_{\text{DT}}(z)$:}
+  Pecahan parsial $G_1(s)/s = \frac{K}{s(s + 0{,}1)} = 10K\bigl(\frac{1}{s} - \frac{1}{s + 0{,}1}\bigr)$ menghasilkan:
+  \begin{align*}
+    G(z) &= (1 - z^{-1})\,\ztrans\!\left\{\frac{G_1(s)}{s}\right\}
+          = \frac{z-1}{z}\cdot 10K\!\left(\frac{z}{z-1} - \frac{z}{z - e^{-0{,}1T}}\right) \\*
+         &= 10K\!\left(1 - \frac{z-1}{z - e^{-0{,}1T}}\right)
+          = \frac{10K\bigl(1 - e^{-0{,}1T}\bigr)}{z - e^{-0{,}1T}}.
+  \end{align*}
+  Fungsi alih lingkar tertutup umpan balik negatif satuan:
+  \[
+    T_{\text{DT}}(z) = \frac{G(z)}{1 + G(z)}
+    = \frac{10K\bigl(1 - e^{-0{,}1T}\bigr)}{z - e^{-0{,}1T} + 10K\bigl(1 - e^{-0{,}1T}\bigr)}.
+  \]
+
+  \item \textbf{Bukti Independensi Error \textit{Steady-State} terhadap $T$:}
+  Dengan Teorema Nilai Akhir diskrit $e^*_{\text{ss}} = \lim_{z\to 1}(1-z^{-1})\frac{R(z)}{1+G(z)}$:
+  \begin{itemize}
+    \item \textbf{Masukan \textit{unit ramp} ($R(z) = \frac{Tz}{(z-1)^2}$):}
+    \[
+      K_v = \frac{1}{T}\lim_{z\to 1}(z-1)G(z)
+          = \frac{1}{T}\lim_{z\to 1}\frac{(z-1)\,10K(1 - e^{-0{,}1T})}{z - e^{-0{,}1T}} = 0
+      \implies e^*_{\text{ss,ramp}} = \frac{1}{K_v} = \infty.
+    \]
+    Karena sistem bertipe-0 ($G(z)$ tidak berpole di $z=1$), $K_v = 0$ dan $e^*_{\text{ss,ramp}} = \infty$ untuk sebarang $K$ dan $T$, jelas tidak bergantung pada $T$.
+    \item \textbf{Masukan \textit{unit step} ($R(z) = \frac{z}{z-1}$, pelengkap):}
+    \[
+      K_p = \lim_{z\to 1} G(z) = \frac{10K(1 - e^{-0{,}1T})}{1 - e^{-0{,}1T}} = 10K
+      \implies e^*_{\text{ss,step}} = \frac{1}{1 + 10K} = \frac{0{,}1}{0{,}1 + K},
+    \]
+    yang juga mutlak independen dari periode \textit{sampling} $T$ (selama loop tertutup stabil).
+  \end{itemize}
+
+  \item \textbf{Rentang Nilai $T$ Stabil sebagai Fungsi $K$:}
+  Berdasarkan prinsip pemetaan kestabilan bidang-$s$ ke lingkaran satuan bidang-$z$ (Gambar~\ref{fig:bs2_sz_stab}), sistem diskrit orde-1 stabil jika dan hanya jika kutub tunggalnya $p = e^{-0{,}1T}(1 + 10K) - 10K$ memenuhi $-1 < p < 1$:
+  \begin{itemize}
+    \item \textbf{Syarat batas atas ($p < 1$):} $(1 + 10K)e^{-0{,}1T} - 10K < 1 \iff (1 + 10K)(e^{-0{,}1T} - 1) < 0$. Karena $T > 0 \implies e^{-0{,}1T} - 1 < 0$, syarat ini menuntut \textbf{$K > -0{,}1$}.
+    \item \textbf{Syarat batas bawah ($p > -1$):} $(1 + 10K)e^{-0{,}1T} > 10K - 1$:
+    \begin{itemize}
+      \item Jika \textbf{$-0{,}1 < K \le 0{,}1$}: ruas kanan $10K - 1 \le 0$ sedangkan ruas kiri selalu positif sehingga sistem \textbf{stabil untuk seluruh $T > 0$}.
+      \item Jika \textbf{$K > 0{,}1$}: kedua ruas positif sehingga $e^{-0{,}1T} > \dfrac{10K - 1}{10K + 1}$, menghasilkan batas atas periode \textit{sampling}:
+      \[
+        0 < T < 10\ln\!\left(\frac{10K + 1}{10K - 1}\right) = 10\ln\!\left(\frac{K + 0{,}1}{K - 0{,}1}\right).
+      \]
+    \end{itemize}
+  \end{itemize}
+
+\begin{controlfig}
+\includegraphics[width=0.72\linewidth]{uas_ex_sz_stability.png}
+\caption{Pemetaan wilayah kestabilan dari setengah bidang kiri (LHP) bidang-$s$ ke interior lingkaran satuan $|z| < 1$ bidang-$z$ melalui $z = e^{sT}$. Sumber: Slide Kuliah EL3015 ITB \code{13\_digitalcontrol\_2\_stability.pdf} (hlm.~4; Nise, \textit{Control Systems Engineering} Bab~13).}
+\label{fig:bs2_sz_stab}
+\end{controlfig}
+
+  \item \textbf{Rentang Nilai $K$ Stabil untuk $T = 1\text{ s}$:}
+  Untuk $T = 1\text{ s}$, $e^{-0{,}1} = 0{,}904837$ dan $1 - e^{-0{,}1} = 0{,}095163$. Dari $-1 < e^{-0{,}1} - 10K(1-e^{-0{,}1}) < 1$:
+  \[
+    -0{,}1 < K < 0{,}1\,\frac{1 + e^{-0{,}1}}{1 - e^{-0{,}1}} = 0{,}1\times\frac{1{,}904837}{0{,}095163} = 2{,}0017.
+  \]
+
+  \item \textbf{Perbandingan dengan Skema Waktu-Kontinu:}
+  Pada skema waktu-kontinu umpan balik negatif satuan, fungsi alih loop tertutupnya adalah:
+  \[
+    T_{\text{CT}}(s) = \frac{G_1(s)}{1 + G_1(s)} = \frac{K}{s + (0{,}1 + K)},
+  \]
+  dengan pole tunggal di $s = -(0{,}1 + K)$. Sistem kontinu stabil ($\Real(s) < 0$) jika dan hanya jika \textbf{$K > -0{,}1$} (tidak memiliki batas atas penguatan). \textbf{Kesimpulan:} proses \textit{sampling} dan ZOH memperkenalkan penundaan efektif $\approx T/2$ (pergeseran fasa negatif) yang menyempitkan wilayah kestabilan secara drastis: untuk $T = 1\text{ s}$, sistem digital hanya stabil pada $-0{,}1 < K < 2{,}0017$ (stabil bersyarat), dan makin besar periode \textit{sampling} $T$, makin sempit rentang penguatan $K$ yang diizinkan.
+\end{enumerate}
+
+% ==============================================================================
+% PEMBAHASAN PAKET B: KUIS 3 2026
+% ==============================================================================
+\needspace{12\baselineskip}
+\section{Pembahasan Paket B: Kuis 3 EL3015 Tahun 2025/2026}
+
+% --- Pembahasan Kuis 3 Soal 1 ---
+\subsection{Pembahasan Kuis 3 -- Soal 1 (Batas Penguatan pada \textit{Pitch Control} UAV)}
+
+\strategypath{Uraikan $15K/[s^2(s+5)]$ ke pecahan parsial untuk memperoleh $G(z)$ orde-2 dengan $a = e^{-5T} = e^{-1}$, lalu terapkan ketiga syarat perlu-cukup Uji Kestabilan Jury orde-2 pada polinomial karakteristik $P(z) = 0$.}
+
+Dengan $T = 0{,}2\text{ s}$, diperoleh $5T = 1$ dan $a = e^{-5T} = e^{-1} = 0{,}367879$. Pecahan parsial untuk $G_p(s)/s$:
+\[
+  \frac{15K}{s^2(s+5)} = 15K\!\left(\frac{1/5}{s^2} - \frac{1/25}{s} + \frac{1/25}{s+5}\right).
+\]
+Transformasi-$z$ dikalikan $(1 - z^{-1})$ memberikan:
+\[
+  G(z) = \frac{K(b_1 z + b_0)}{(z-1)(z - e^{-5T})},
+\]
+dengan koefisien pembilang:
+\begin{align*}
+  b_1 &= \frac{15}{25}\bigl(5T - 1 + e^{-5T}\bigr) = 0{,}6\,e^{-1} = 0{,}220728, \\*
+  b_0 &= \frac{15}{25}\bigl(1 - e^{-5T} - 5Te^{-5T}\bigr) = 0{,}6\bigl(1 - 2e^{-1}\bigr) = 0{,}158545.
+\end{align*}
+Polinomial karakteristik loop tertutup ($a_2 = 1 > 0$) ialah:
+\begin{align*}
+  P(z) &= (z-1)(z - 0{,}367879) + K(0{,}220728\,z + 0{,}158545) \\*
+       &= z^2 + (0{,}220728\,K - 1{,}367879)z + (0{,}367879 + 0{,}158545\,K) = 0.
+\end{align*}
+\textbf{Uji Kestabilan Jury Orde-2:}
+\begin{enumerate}[label=\arabic*.]
+  \item $P(1) = (b_1 + b_0)K = 0{,}379272\,K > 0 \implies K > 0$.
+  \item $P(-1) = 2(1 + e^{-1}) + (b_0 - b_1)K = 2{,}735759 - 0{,}062183\,K > 0 \implies K < 43{,}9953$.
+  \item $|a_0| < 1 \implies 0{,}367879 + 0{,}158545\,K < 1 \implies K < \dfrac{0{,}632121}{0{,}158545} = 3{,}9870$.
+\end{enumerate}
+Irisan ketiga syarat tersebut menghasilkan batas kestabilan:
+\[
+  0 < K < 3{,}9870.
+\]
+
+% --- Pembahasan Kuis 3 Soal 2 ---
+\subsection{Pembahasan Kuis 3 -- Soal 2 (Batas Periode \textit{Sampling} pada Kendali Disk Analog)}
+
+\strategypath{Definisikan variabel tak berdimensi $x = 100T > 0$ agar koefisien $b_1(x)$ dan $b_0(x)$ dari ZOH pada $20.000/[s(s+100)]$ tampil ringkas. Terapkan Uji Kestabilan Jury orde-2 untuk mereduksi syarat kestabilan menjadi ketaksamaan transendental sederhana $1 + 2x > e^x$, lalu pecahkan secara numerik untuk memperoleh batas $T_{\max}$.}
+
+Pecahan parsial $\dfrac{20.000}{s^2(s+100)} = \dfrac{200}{s^2} - \dfrac{2}{s} + \dfrac{2}{s+100}$. Dengan $x = 100T > 0$, fungsi alih pulsa ZOH ialah:
+\[
+  G(z) = \frac{b_1 z + b_0}{(z-1)(z - e^{-x})}, \qquad
+  b_1 = 2(x - 1 + e^{-x}), \quad b_0 = 2(1 - e^{-x} - x e^{-x}).
+\]
+Polinomial karakteristik loop tertutup adalah:
+\[
+  P(z) = z^2 + (b_1 - 1 - e^{-x})z + (e^{-x} + b_0) = 0.
+\]
+\textbf{Uji Kestabilan Jury Orde-2:}
+\begin{enumerate}[label=\arabic*.]
+  \item $P(1) = b_1 + b_0 = 2x(1 - e^{-x}) > 0$ (selalu terpenuhi untuk setiap $x > 0$).
+  \item $|a_0| < 1 \implies e^{-x} + 2(1 - e^{-x} - xe^{-x}) < 1 \iff 1 - e^{-x} - 2xe^{-x} < 0$. Mengalikan dengan $e^x > 0$ menghasilkan ketaksamaan transendental:
+  \[
+    e^x < 1 + 2x.
+  \]
+  Penyelesaian numerik $e^x = 1 + 2x$ (dengan $x > 0$) memberikan akar kritis $x_1 = 1{,}256431$ (periksa: $e^{1{,}256431} = 3{,}512862 = 1 + 2(1{,}256431)$).
+  \item $P(-1) > 0 \implies 2(1 + e^{-x}) + b_0 - b_1 > 0 \iff 3 - e^{-x} - x(1 + e^{-x}) > 0$, yang memberi akar lebih besar $x_2 = 2{,}762451$.
+\end{enumerate}
+Batas paling ketat ditentukan oleh syarat kedua ($x < 1{,}256431$) sehingga rentang periode \textit{sampling} stabil adalah:
+\[
+  0 < T < \frac{1{,}256431}{100} = 0{,}012564\text{ s} = 12{,}564\text{ ms}.
+\]
+
+% ==============================================================================
+% PEMBAHASAN PAKET C: DUA STUDI KASUS INTEGRATIF NISE
+% ==============================================================================
+\section{Pembahasan Paket C: Studi Kasus Desain Integratif Nise}
+
+% --- Studi Kasus Nise 1 ---
+\subsection{Pembahasan Studi Kasus Nise 1 (Kompensator \textit{Lag-Lead} Domain Frekuensi)}
+
+\strategypath{Tetapkan $K = 40$ dari $K_v = 10\text{ s}^{-1}$ dan buktikan ketidakstabilan awalnya ($\text{GM} = -6{,}02\dB$). Rancang bagian \textit{lead} ($\phi_{\max} = 45^\circ$) tepat berpusat pada frekuensi crossover target $\omega = 1{,}5\radps$, kemudian tentukan atenuasi $\alpha$ bagian \textit{lag} agar magnitudo gabungan plant + \textit{lead} turun tepat ke $0\dB$ pada $\omega = 1{,}5\radps$ dengan zero \textit{lag} satu dekade di bawahnya.}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Penentuan $K$ dan Analisis Ketidakstabilan Awal:}
+  Dari $K_v = \lim_{s\to 0} s\frac{K}{s(s+1)(s+4)} = \frac{K}{4} = 10 \implies K = 40$ sehingga $G(j\omega) = \frac{10}{j\omega(1+j\omega)(1+j\omega/4)}$.
+  \begin{itemize}
+    \item \textit{Phase crossover:} $\arctan(\omega_{pc}) + \arctan(\omega_{pc}/4) = 90^\circ \implies \omega_{pc}^2/4 = 1 \implies \omega_{pc} = 2{,}0000\radps$.
+    \item Magnitudo pada $\omega_{pc} = 2$: $|G(j2)| = \dfrac{40}{2\sqrt{5}\sqrt{20}} = 2{,}0000 \implies \text{GM} = 0{,}5000\;(\mathbf{-6{,}0206\dB})$.
+    \item \textit{Gain crossover:} $\omega_{gc0} = 2{,}7798\radps > \omega_{pc}$, dengan $\text{PM}_0 = 180^\circ - 90^\circ - 70{,}214^\circ - 34{,}797^\circ = \mathbf{-15{,}011^\circ}$.
+  \end{itemize}
+  Karena $\text{GM}_{\text{dB}} < 0\dB$ dan $\text{PM}_0 < 0^\circ$, sistem tak terkompensasi \textbf{tidak stabil}.
+
+  \item \textbf{Desain Kompensator \textit{Lag-Lead} pada $\omega = 1{,}5\radps$:}
+  \begin{enumerate}[label=\arabic*.]
+    \item \textbf{Tahap \textit{Lead} ($\phi_{\max} = 45^\circ$, berpusat di $\omega_{\max} = 1{,}5\radps$):}
+    \begin{align*}
+      \beta &= \frac{1 - \sin 45^\circ}{1 + \sin 45^\circ} = 0{,}171573, \qquad \sqrt{\beta} = 0{,}414214, \\*
+      \omega_{z,\text{lead}} &= 1{,}5\sqrt{\beta} = 0{,}6213\radps, \qquad
+      \omega_{p,\text{lead}} = \frac{1{,}5}{\sqrt{\beta}} = 3{,}6213\radps.
+    \end{align*}
+    \item \textbf{Tahap \textit{Lag} (menurunkan magnitudo total pada $\omega = 1{,}5\radps$ ke $0\dB$):}
+    Pada $\omega = 1{,}5\radps$, magnitudo plant adalah $|G(j1{,}5)| = \frac{40}{1{,}5\sqrt{3{,}25}\sqrt{18{,}25}} = 3{,}4625$, sedangkan tahap \textit{lead} menaikkan magnitudo sebesar $1/\sqrt{\beta} = 2{,}4142$. Total magnitudo yang harus diredam oleh tahap \textit{lag} adalah:
+    \[
+      \alpha = 3{,}4625 \times 2{,}4142 = 8{,}3593 \quad (+18{,}4434\dB).
+    \]
+    Letakkan zero \textit{lag} satu dekade di bawah $1{,}5\radps$:
+    \[
+      \omega_{z,\text{lag}} = 0{,}1500\radps, \qquad
+      \omega_{p,\text{lag}} = \frac{\omega_{z,\text{lag}}}{\alpha} = \frac{0{,}1500}{8{,}3593} = 0{,}01794\radps.
+    \]
+    \item \textbf{Fungsi alih lengkap kompensator \textit{lag-lead} (penguatan DC $=1$):}
+    \[
+      G_{\text{LL}}(s) = \left(\frac{1 + s/0{,}6213}{1 + s/3{,}6213}\right)\left(\frac{1 + s/0{,}1500}{1 + s/0{,}01794}\right).
+    \]
+  \end{enumerate}
+
+  \item \textbf{Verifikasi Eksak dan Perbandingan Diagram Bode:}
+  Hasil evaluasi eksak pada sistem terkompensasi $G_{\text{LL}}(s)G(s)$ (Gambar~\ref{fig:bs2_nise1_bode}):
+  \begin{align*}
+    \omega_{gc,\text{akhir}} &= 1{,}5066\radps, & \text{PM}_{\text{akhir}} &= \mathbf{52{,}9320^\circ} \ge 50^\circ, \\*
+    \omega_{pc,\text{akhir}} &= 4{,}0316\radps, & \text{GM}_{\text{akhir}} &= \mathbf{+13{,}1166\dB} \ge 10\dB,
+  \end{align*}
+  dengan $K_v = 10\text{ s}^{-1}$ tetap terjaga 100\%. Seluruh spesifikasi desain terpenuhi secara serentak.
+
+\begin{controlfig}
+\begin{tikzpicture}
+  \begin{semilogxaxis}[
+    control plot,
+    control legend top,
+    name=nise1_mag,
+    width=11.5cm, height=4.1cm,
+    ylabel={Magnitudo (dB)},
+    xmin=0.05, xmax=50,
+    ymin=-78, ymax=52,
+    xticklabels={},
+    legend columns=2,
+    legend style={at={(0.5,1.04)}, anchor=south, /tikz/every even column/.append style={column sep=6pt}},
+  ]
+    \addplot[curve primary] coordinates {
+      (0.0500,46.01) (0.0616,44.18) (0.0760,42.36) (0.0937,40.53) (0.1155,38.69) (0.1424,36.84) (0.1756,34.97) (0.2164,33.08) (0.2668,31.16) (0.3290,29.18) (0.4056,27.13) (0.5000,24.98) (0.6164,22.70) (0.7600,20.25) (0.9369,17.60) (1.1551,14.72) (1.4240,11.60) (1.7556,8.24) (2.1644,4.63) (2.6683,0.78) (3.2897,-3.31) (4.0557,-7.65) (5.0000,-12.22) (6.1642,-16.99) (7.5996,-21.94) (9.3691,-27.04) (11.5506,-32.24) (14.2402,-37.52) (17.5560,-42.86) (21.6438,-48.23) (26.6835,-53.64) (32.8967,-59.06) (40.5565,-64.49) (50.0000,-69.93)
+    };
+    \addlegendentry{Tak terkompensasi ($K=40$, tak stabil)}
+    \addplot[curve accent] coordinates {
+      (0.0500,37.07) (0.0616,33.83) (0.0760,30.64) (0.0937,27.54) (0.1155,24.57) (0.1424,21.78) (0.1756,19.19) (0.2164,16.79) (0.2668,14.60) (0.3290,12.58) (0.4056,10.73) (0.5000,9.00) (0.6164,7.36) (0.7600,5.76) (0.9369,4.13) (1.1551,2.42) (1.4240,0.54) (1.7556,-1.56) (2.1644,-3.93) (2.6683,-6.64) (3.2897,-9.73) (4.0557,-13.22) (5.0000,-17.11) (6.1642,-21.36) (7.5996,-25.93) (9.3691,-30.75) (11.5506,-35.77) (14.2402,-40.92) (17.5560,-46.17) (21.6438,-51.48) (26.6835,-56.85) (32.8967,-62.24) (40.5565,-67.65) (50.0000,-73.08)
+    };
+    \addlegendentry{Terkompensasi \textit{Lag-Lead} ($\text{PM}=52{,}93^\circ$)}
+    \addplot[asymptote line, forget plot] coordinates {(0.05,0) (50,0)};
+    \addplot[only marks, mark=*, mark size=2pt, color=ControlAccent, forget plot] coordinates {(1.5066,0)};
+  \end{semilogxaxis}
+  \begin{semilogxaxis}[
+    control plot,
+    at={(nise1_mag.below south west)}, anchor=above north west,
+    yshift=-0.16cm,
+    width=11.5cm, height=4.1cm,
+    xlabel={Frekuensi sudut $\omega$ ($\text{rad/s}$)},
+    ylabel={Fasa (derajat)},
+    xmin=0.05, xmax=50,
+    ymin=-275, ymax=-75,
+    ytick={-270,-225,-180,-135,-90},
+  ]
+    \addplot[curve primary] coordinates {
+      (0.0500,-93.58) (0.0616,-94.41) (0.0760,-95.43) (0.0937,-96.69) (0.1155,-98.24) (0.1424,-100.14) (0.1756,-102.47) (0.2164,-105.31) (0.2668,-108.76) (0.3290,-112.91) (0.4056,-117.87) (0.5000,-123.69) (0.6164,-130.41) (0.7600,-137.99) (0.9369,-146.32) (1.1551,-155.22) (1.4240,-164.52) (1.7556,-174.03) (2.1644,-183.62) (2.6683,-193.16) (3.2897,-202.53) (4.0557,-211.54) (5.0000,-220.03) (6.1642,-227.81) (7.5996,-234.74) (9.3691,-240.79) (11.5506,-245.95) (14.2402,-250.29) (17.5560,-253.90) (21.6438,-256.88) (26.6835,-259.33) (32.8967,-261.33) (40.5565,-262.95) (50.0000,-264.28)
+    };
+    \addplot[curve accent] coordinates {
+      (0.0500,-141.59) (0.0616,-141.15) (0.0760,-139.51) (0.0937,-136.77) (0.1155,-133.11) (0.1424,-128.79) (0.1756,-124.14) (0.2164,-119.51) (0.2668,-115.22) (0.3290,-111.59) (0.4056,-108.88) (0.5000,-107.37) (0.6164,-107.31) (0.7600,-108.92) (0.9369,-112.37) (1.1551,-117.70) (1.4240,-124.85) (1.7556,-133.68) (2.1644,-143.99) (2.6683,-155.49) (3.2897,-167.77) (4.0557,-180.36) (5.0000,-192.71) (6.1642,-204.36) (7.5996,-214.93) (9.3691,-224.26) (11.5506,-232.28) (14.2402,-239.05) (17.5560,-244.71) (21.6438,-249.38) (26.6835,-253.22) (32.8967,-256.36) (40.5565,-258.92) (50.0000,-261.00)
+    };
+    \addplot[asymptote line] coordinates {(0.05,-180) (50,-180)};
+    \draw[<->, color=ControlAccent, line width=0.8pt] (axis cs:1.5066,-180) -- node[right=3pt, yshift=-7pt, acc label, fill=white, inner sep=1pt] {$\text{PM}=52{,}93^\circ$} (axis cs:1.5066,-127.07);
+  \end{semilogxaxis}
+\end{tikzpicture}
+\caption{Diagram Bode eksak Studi Kasus Nise~1 (kompensator \textit{lag-lead}): mengubah sistem tak stabil ($\text{GM}=-6{,}02\dB$) menjadi stabil dengan $\text{PM}=52{,}93^\circ$ dan $\text{GM}=+13{,}12\dB$ pada $K_v = 10\text{ s}^{-1}$.}
+\label{fig:bs2_nise1_bode}
+\end{controlfig}
+\end{enumerate}
+
+% --- Studi Kasus Nise 2 ---
+\subsection{Pembahasan Studi Kasus Nise 2 (PID Digital Tustin/\textit{Backward Euler} dan Jury Orde-3)}
+
+\strategypath{Diskretisasi suku I memakai integrasi trapesoidal (Tustin) dan suku D memakai \textit{Backward Euler} untuk menghindari dering pole $z=-1$, lalu satukan penyebut $(1-z^{-1})$ guna mengekstrak persamaan beda posisional dan inkremental. Kombinasikan $D(z)$ dengan model ZOH plant $G(z)$ untuk membentuk polinomial karakteristik kubik dan terapkan seluruh keempat syarat Uji Kestabilan Jury orde-3.}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Fungsi Alih PID Digital $D(z)$ ($K_p=2{,}0$, $K_i=4{,}0$, $K_d=0{,}2$, $T=0{,}1\text{ s}$):}
+  Dengan substitusi Tustin $\frac{1}{s} \approx \frac{T}{2}\frac{1+z^{-1}}{1-z^{-1}}$ dan \textit{Backward Euler} $s \approx \frac{1-z^{-1}}{T}$:
+  \begin{align*}
+    D(z) &= K_p + \frac{K_i T}{2}\frac{1 + z^{-1}}{1 - z^{-1}} + \frac{K_d}{T}(1 - z^{-1}) \\*
+         &= \frac{K_p(1 - z^{-1}) + \frac{K_i T}{2}(1 + z^{-1}) + \frac{K_d}{T}(1 - 2z^{-1} + z^{-2})}{1 - z^{-1}}
+          = \frac{b_0 + b_1 z^{-1} + b_2 z^{-2}}{1 - z^{-1}}.
+  \end{align*}
+  Substitusi parameter numerik ($K_i T/2 = 0{,}20$, $K_d/T = 2{,}00$):
+  \begin{align*}
+    b_0 &= 2{,}0 + 0{,}20 + 2{,}00 = 4{,}20, \\*
+    b_1 &= -2{,}0 + 0{,}20 - 4{,}00 = -5{,}80, \\*
+    b_2 &= +2{,}00,
+  \end{align*}
+  sehingga:
+  \[
+    D(z) = \frac{4{,}20 - 5{,}80\,z^{-1} + 2{,}00\,z^{-2}}{1 - z^{-1}}
+         = \frac{4{,}20\,z^2 - 5{,}80\,z + 2{,}00}{z(z - 1)}.
+  \]
+
+  \item \textbf{Persamaan Beda Posisional dan Inkremental:}
+  Dari $(1 - z^{-1})U(z) = (4{,}20 - 5{,}80\,z^{-1} + 2{,}00\,z^{-2})E(z)$:
+  \begin{align*}
+    \text{Posisional:}\quad u[k] &= u[k-1] + 4{,}20\,e[k] - 5{,}80\,e[k-1] + 2{,}00\,e[k-2], \\*
+    \text{Inkremental:}\quad \Delta u[k] &= u[k] - u[k-1] = 4{,}20\,e[k] - 5{,}80\,e[k-1] + 2{,}00\,e[k-2].
+  \end{align*}
+
+  \item \textbf{Polinomial Karakteristik Orde-3 dan Uji Kestabilan Jury:}
+  Fungsi alih pulsa ZOH + plant $G_p(s) = \dfrac{2}{s+1}$ pada $T = 0{,}1\text{ s}$ ($a = e^{-0{,}1} = 0{,}904837$, $g_0 = 2(1-a) = 0{,}190325$) ialah:
+  \[
+    G(z) = \frac{2(1 - e^{-0{,}1})}{z - e^{-0{,}1}} = \frac{0{,}190325}{z - 0{,}904837}.
+  \]
+  Persamaan karakteristik loop tertutup $1 + D(z)G(z) = 0$ menghasilkan polinomial orde-3:
+  \begin{align*}
+    P(z) &= z(z - 1)(z - a) + g_0(4{,}20\,z^2 - 5{,}80\,z + 2{,}00) \\*
+         &= z^3 + (0{,}799366 - 1{,}904837)z^2 + (0{,}904837 - 1{,}103886)z + 0{,}380650 \\*
+         &= z^3 - 1{,}105472\,z^2 - 0{,}199049\,z + 0{,}380650 = 0.
+  \end{align*}
+  \textbf{Uji Kestabilan Jury Orde-3 ($a_3 = 1 > 0$, $a_2 = -1{,}105472$, $a_1 = -0{,}199049$, $a_0 = 0{,}380650$):}
+  \begin{enumerate}[label=\arabic*.]
+    \item $P(1) = 1 - 1{,}105472 - 0{,}199049 + 0{,}380650 = +0{,}076130 > 0$ \quad (\textbf{terpenuhi}).
+    \item $(-1)^3 P(-1) > 0 \iff P(-1) = -1 - 1{,}105472 + 0{,}199049 + 0{,}380650 = -1{,}525773 < 0$ \quad (\textbf{terpenuhi}).
+    \item $|a_0| = 0{,}380650 < a_3 = 1$ \quad (\textbf{terpenuhi}).
+    \item Syarat baris-$b$ ($|b_0| > |b_2|$):
+    \begin{align*}
+      b_0 &= a_0^2 - a_3^2 = (0{,}380650)^2 - 1^2 = -0{,}855105 \implies |b_0| = 0{,}855105, \\*
+      b_2 &= a_0 a_2 - a_3 a_1 = (0{,}380650)(-1{,}105472) - (1)(-0{,}199049) = -0{,}221750 \implies |b_2| = 0{,}221750.
+    \end{align*}
+    Karena $|b_0| = 0{,}855105 > |b_2| = 0{,}221750$, syarat keempat \textbf{terpenuhi}.
+  \end{enumerate}
+  \textbf{Verifikasi Eksak Lokasi Kutub Tertutup:} Akar-akar $P(z) = 0$ adalah $z_1 = -0{,}544420$ ($|z_1| = 0{,}5444$) dan $z_{2,3} = 0{,}824946 \pm j0{,}136564$ ($|z_{2,3}| = 0{,}836173 < 1$). Seluruh kutub berada aman di dalam lingkaran satuan $|z| < 1$ sehingga sistem kendali PID digital \textbf{stabil}.
+\end{enumerate}
+
+\end{document}

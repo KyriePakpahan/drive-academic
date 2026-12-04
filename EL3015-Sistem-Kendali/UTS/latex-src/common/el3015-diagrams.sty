@@ -1,0 +1,134 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{el3015-diagrams}[2026/12/05 v1.0 EL3015 Control Block Diagram, SFG, CircuiTikZ, & PGFPlots Macros]
+
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric, patterns, angles, quotes, decorations.markings}
+\RequirePackage[american, cute inductors]{circuitikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ------------------------------------------------------------------------------
+% 1. Global CircuiTikZ Proportions (uniform scale, matching NewTX 10.5pt text)
+% ------------------------------------------------------------------------------
+\ctikzset{
+  bipoles/length=1.12cm,
+  bipoles/thickness=1.25,
+  resistors/scale=0.82,
+  capacitors/scale=0.80,
+  inductors/scale=0.85,
+  sources/scale=0.82,
+  grounds/scale=0.85,
+  grounds/thickness=1.2,
+  amplifiers/scale=0.85,
+  current/distance=0.62,
+  voltage/distance from node=0.20,
+  line width=0.60pt
+}
+
+% ------------------------------------------------------------------------------
+% 2. SISO Block Diagram, Signal Flow Graph, & Digital Sampler Styles
+% ------------------------------------------------------------------------------
+\tikzset{
+  >=Stealth,
+  control label/.style={font=\small, text=ControlInk},
+  pine label/.style={font=\footnotesize, text=ControlPine},
+  acc label/.style={font=\footnotesize, text=ControlAccent},
+  slate label/.style={font=\scriptsize, text=ControlSlate},
+  % SISO transfer function & compensator blocks
+  tfblock/.style={rectangle, draw=ControlDarkPine, fill=ControlTint, line width=0.85pt,
+                  minimum width=1.65cm, minimum height=0.86cm, inner sep=4.5pt,
+                  font=\small, text=ControlInk, align=center},
+  tfblock accent/.style={rectangle, draw=ControlAccent, fill=white, line width=0.92pt,
+                         minimum width=1.65cm, minimum height=0.86cm, inner sep=4.5pt,
+                         font=\small, text=ControlInk, align=center},
+  zohblock/.style={rectangle, draw=ControlAccent, fill=ControlSubtle, line width=0.88pt,
+                   minimum width=1.90cm, minimum height=0.88cm, inner sep=4.5pt,
+                   font=\small, text=ControlInk, align=center},
+  % Summing junction & branch takeoff dot
+  sumjunction/.style={circle, draw=ControlDarkPine, fill=white, line width=0.88pt,
+                      minimum size=0.48cm, inner sep=0pt, font=\footnotesize\bfseries,
+                      text=ControlDarkPine},
+  branchdot/.style={circle, fill=ControlDarkPine, inner sep=1.35pt},
+  term dot/.style={circle, draw=ControlInk, fill=white, inner sep=1.25pt, line width=0.6pt},
+  % Ideal periodic sampler (switch T) node container
+  sampler/.style={rectangle, draw=none, fill=none, minimum width=0.82cm, minimum height=0.58cm,
+                  inner sep=0pt,
+                  append after command={
+                    \pgfextra{
+                      \draw[line width=0.85pt, color=ControlDarkPine]
+                        (\tikzlastnode.west) -- ++(0.14,0) coordinate (samp@in)
+                        (\tikzlastnode.east) -- ++(-0.14,0) coordinate (samp@out);
+                      \fill[ControlDarkPine] (samp@in) circle (1.25pt) (samp@out) circle (1.25pt);
+                      \draw[line width=0.95pt, color=ControlAccent]
+                        (samp@in) -- ($(samp@out)+(0,0.22)$);
+                      \draw[-{Stealth[length=3.4pt,width=2.5pt]}, line width=0.65pt, color=ControlPine]
+                        ($(samp@in)+(0.26,0.28)$) arc[start angle=65, end angle=5, radius=0.28];
+                    }
+                  }},
+  % Signal & feedback arrows
+  sigarrow/.style={-{Stealth[length=4.8pt,width=3.4pt]}, line width=0.82pt, color=ControlInk},
+  sigarrow pine/.style={-{Stealth[length=4.8pt,width=3.4pt]}, line width=0.86pt, color=ControlPine},
+  sigarrow accent/.style={-{Stealth[length=4.8pt,width=3.4pt]}, line width=0.88pt, color=ControlAccent},
+  sigarrow dashed/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.78pt, color=ControlSlate, dashed},
+  % Signal Flow Graph (Mason's Gain Formula) styles
+  sfgnode/.style={circle, draw=ControlDarkPine, fill=white, line width=0.85pt,
+                  minimum size=0.22cm, inner sep=0pt},
+  sfgbranch/.style={line width=0.82pt, color=ControlPine,
+                    postaction={decorate},
+                    decoration={markings, mark=at position 0.54 with {\arrow{Stealth[length=4.8pt,width=3.4pt]}}}},
+  sfgfeedback/.style={line width=0.82pt, color=ControlAccent,
+                      postaction={decorate},
+                      decoration={markings, mark=at position 0.54 with {\arrow{Stealth[length=4.8pt,width=3.4pt]}}}},
+  % Flowchart / algorithm styles
+  fc start/.style={rectangle, rounded corners=8pt, draw=ControlDarkPine, fill=ControlPine,
+                   text=white, font=\sffamily\bfseries\footnotesize, minimum width=2.5cm,
+                   minimum height=0.66cm, inner sep=4pt, align=center},
+  fc process/.style={rectangle, draw=ControlPine, fill=ControlSubtle, line width=0.75pt,
+                     text=ControlInk, font=\sffamily\footnotesize, minimum width=2.8cm,
+                     minimum height=0.70cm, inner sep=4pt, align=center},
+  fc decision/.style={diamond, aspect=2.2, draw=ControlAccent, fill=white, line width=0.85pt,
+                      text=ControlInk, font=\sffamily\footnotesize, inner sep=2pt, align=center},
+  fc arrow/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.72pt, color=ControlInk}
+}
+
+% ------------------------------------------------------------------------------
+% 3. Reusable Control Diagram Macros
+% ------------------------------------------------------------------------------
+% Draw an ideal sampler with sampling period label below (e.g., \drawsampler{S1}{3}{0}{$T$})
+\newcommand{\drawsampler}[4]{%
+  \node[sampler] (#1) at (#2,#3) {};
+  \node[pine label, below=1pt] at (#1.south) {#4};
+}
+
+% ------------------------------------------------------------------------------
+% 4. Global PGFPlots EL3015 Style (Step Response, Root Locus, Bode, Nyquist)
+% ------------------------------------------------------------------------------
+\pgfplotsset{
+  control plot/.style={
+    tick label style={font=\footnotesize, color=ControlInk},
+    label style={font=\small, color=ControlInk},
+    legend style={font=\footnotesize, draw=ControlRule, fill=white, fill opacity=0.94, text opacity=1},
+    title style={font=\sffamily\bfseries\small, text=ControlDarkPine},
+    axis line style={line width=0.65pt, color=ControlInk},
+    grid=major,
+    major grid style={dotted, color=ControlRule, line width=0.50pt},
+    every axis plot/.append style={line width=1.15pt}
+  },
+  control legend top/.style={
+    legend style={at={(0.5,1.04)}, anchor=south, draw=ControlRule, fill=white, font=\footnotesize}
+  },
+  curve primary/.style={color=ControlPine, line width=1.20pt},
+  curve accent/.style={color=ControlAccent, dashed, line width=1.15pt},
+  curve dark/.style={color=ControlDarkPine, dashdotted, line width=1.10pt},
+  curve ref/.style={color=ControlSlate, dotted, line width=0.95pt},
+  asymptote line/.style={color=ControlSlate, densely dashed, line width=0.75pt},
+  % s-plane & z-plane pole (x) and zero (o) markers
+  polemark/.style={only marks, mark=x, mark size=3.5pt, line width=1.15pt, color=ControlDarkPine},
+  polemark accent/.style={only marks, mark=x, mark size=3.5pt, line width=1.15pt, color=ControlAccent},
+  zeromark/.style={only marks, mark=o, mark size=3.1pt, line width=1.10pt, color=ControlAccent, fill=white},
+  zeromark pine/.style={only marks, mark=o, mark size=3.1pt, line width=1.10pt, color=ControlPine, fill=white},
+  clpolemark/.style={only marks, mark=square*, mark size=2.3pt, color=ControlAccent}
+}
+
+\endinput

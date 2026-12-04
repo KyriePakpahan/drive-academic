@@ -1,0 +1,449 @@
+\documentclass[a4paper,8.5pt]{article}
+\usepackage{el3015-summary}
+\setlength{\headheight}{17pt}
+\usepackage[hidelinks]{hyperref}
+\usepackage{el3015-diagrams}
+
+\renewcommand{\sumdoccode}{SUM-UAS}
+\renewcommand{\sumshorttitle}{Ringkasan Lengkap \& Strategi UAS EL3015}
+
+\begin{document}
+
+\twocolumn[%
+  \noindent{\color{ControlDarkPine}\rule{\textwidth}{1.6pt}}\par\vspace{3pt}%
+  \noindent{\sffamily\bfseries\fontsize{12.2}{15}\selectfont\color{ControlDarkPine}RINGKASAN LENGKAP \& \textit{CHEAT SHEET} STRATEGI UAS EL3015}\hfill
+  {\sffamily\bfseries\footnotesize\color{ControlAccent}SISTEM KENDALI ITB}\par\vspace{2pt}%
+  \noindent{\sffamily\scriptsize\color{ControlSlate}Cakupan Penuh UAS (Pekan 9--15, Nise Bab 9--13): Desain Kompensator \textit{Root Locus} (PI/PD/PID/Lead/Lag/Lag-Lead), Diagram Bode Asimtotik \& Puncak Resonansi, Kriteria Kestabilan Nyquist ($Z=P-N$) \& Kontur Detour, Desain Kompensator Domain Frekuensi, Sistem Kendali Digital (ZOH, Transformasi-$z$, $T_{\text{DT}}(z)$), Uji Kestabilan Jury \& Bilinear Bidang-$w$, \textit{Steady-State Error} Diskrit ($K_p,K_v,K_a$), PID Digital Tustin/Euler, serta 10 Jebakan Klasik UAS EL3015.}\par\vspace{3pt}%
+  \noindent{\color{ControlPine}\rule{\textwidth}{0.7pt}}\par\vspace{6pt}%
+]
+
+% ==============================================================================
+% CARD 1: GEOMETRI BIDANG-S & DESAIN KOMPENSATOR ROOT LOCUS
+% ==============================================================================
+\begin{summarycard}{1. Fondasi Geometri Bidang-$s$ dan Kompensator \textit{Root Locus}}
+\textbf{Pemetaan Spesifikasi Transien ke Kutub Dominan $s_d = -\sigma_d + j\omega_d$:}
+\begin{gather*}
+  \zeta = \frac{-\ln(\%OS/100)}{\sqrt{\pi^2 + \ln^2(\%OS/100)}},\qquad
+  T_s\,(2\%) = \frac{4}{\zeta\omega_n} = \frac{4}{\sigma_d}, \\*
+  T_p = \frac{\pi}{\omega_d},\quad
+  \sigma_d = \zeta\omega_n,\quad \omega_d = \omega_n\sqrt{1-\zeta^2},\quad \theta = \arccos(\zeta).
+\end{gather*}
+\textbf{Syarat Sudut dan Magnitudo pada $s_d$ ($1 + K G_c(s)G(s)H(s) = 0$):} \uasfocus
+\begin{gather*}
+  \sum \angle(s_d - z_i) - \sum \angle(s_d - p_j) = (2k+1)\,180^\circ, \\*
+  K = \frac{\prod_j |s_d - p_j|}{\prod_i |s_d - z_i|}.
+\end{gather*}
+\textbf{Matriks Pemilihan Kompensator \textit{Root Locus} (Kaskade $G_c(s)$):}
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.6pt}\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{2.35cm}X@{}}
+\toprule
+\textbf{Tipe} & \textbf{Fungsi Alih $G_c(s)$} & \textbf{Fungsi Fisis \& Aturan Penempatan} \\
+\midrule
+PI & $K_1\dfrac{s+z_c}{s}$ & Menaikkan tipe sistem ($e_{\text{ss}}\to 0$). Taruh $z_c$ amat dekat asal ($z_c \approx 0{,}01\text{--}0{,}1$) agar sudut kontribusi $\approx 0^\circ$ sehingga respons transien tidak rusak. \\
+Lag & $K_1\dfrac{s+z_c}{s+p_c}$, $p_c < z_c$ & Memperbaiki $e_{\text{ss}}$ sebesar faktor $z_c/p_c \approx K_{p,\text{baru}}/K_{p,\text{lama}}$ tanpa menggeser kutub dominan; pilih $p_c, z_c \ll |s_d|$ agar $\angle G_c(s_d) \approx -2^\circ\text{ s.d. }-5^\circ$. \\
+PD & $K_1(s+z_c)$ & Mempercepat transien ($T_s, T_p$ turun) dengan menambah sudut positif $\theta_c = 180^\circ - \angle G(s_d)$: $z_c = \sigma_d + \omega_d/\tan\theta_c$. Rentan \textit{noise} frekuensi tinggi. \\
+Lead & $K_1\dfrac{s+z_c}{s+p_c}$, $z_c < p_c$ & Memperbaiki transien sekaligus meredam \textit{noise} frekuensi tinggi dibanding PD. Pilih salah satu $z_c$ atau $p_c$, lalu atur sisanya agar $\angle(s_d+z_c) - \angle(s_d+p_c) = \phi_{\text{kurang}}$. \\
+PID & $K_1\dfrac{(s+z_1)(s+z_2)}{s}$ & Desain dua tahap: (1) rancang PD ($z_1$) untuk memenuhi target $s_d$ (transien); (2) tambahkan PI ($z_2$ dekat asal) untuk menghapus $e_{\text{ss}}$ lalu sesuaikan ulang $K$. \\
+Lag-Lead & $K_1\dfrac{s+z_1}{s+p_1}\dfrac{s+z_2}{s+p_2}$ & Desain dua tahap: (1) bagian \textit{lead} ($z_1 < p_1$) menggeser lokus ke $s_d$; (2) bagian \textit{lag} ($p_2 < z_2 \ll |s_d|$) menaikkan $K_p$ atau $K_v$ sesuai rasio $z_2/p_2$. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Prosedur Ringkas Desain \textit{Lead} \textit{Root Locus}:}
+\begin{enumerate}
+  \item Evaluasi defisit sudut $\phi_d = 180^\circ - \angle G(s_d)H(s_d)$ (modulo $360^\circ$, ambil $\phi_d \in (0^\circ, 180^\circ)$).
+  \item Pilih $z_c$ (sering dipakai untuk meniadakan pole plant yang lambat, atau tepat di bawah $s_d$ di $-\sigma_d$ sehingga $\angle(s_d+z_c)=90^\circ$).
+  \item Hitung sudut kutub kompensator $\theta_{p_c} = \angle(s_d+z_c) - \phi_d$ sehingga $p_c = \sigma_d + \omega_d/\tan\theta_{p_c}$.
+  \item Hitung penguatan $K$ dari syarat magnitudo pada $s_d$, lalu verifikasi letak pole tersisa (dominansi $\ge 5\sigma_d$ atau efek zero dekat $s_d$ yang menaikkan $\%OS$).
+\end{enumerate}
+\textbf{Aturan Cepat Sketsa \textit{Root Locus} ($n$ pole, $m$ zero, $1+KG(s)H(s)=0$):}
+\begin{itemize}
+  \item \textbf{Segmen sumbu real:} titik $s=\sigma$ berada di lokus jika jumlah pole dan zero di sebelah kanannya \textbf{ganjil}.
+  \item \textbf{Asimtot ($n-m$ buah):} pusat $\sigma_a = \frac{\sum p_i - \sum z_j}{n-m}$, sudut $\theta_a = \frac{(2k+1)180^\circ}{n-m}$.
+  \item \textbf{Titik \textit{breakaway/break-in}:} akar persamaan $\frac{dK}{ds} = 0$ (atau $\sum \frac{1}{\sigma-p_i} = \sum \frac{1}{\sigma-z_j}$) yang berada tepat di segmen sumbu real lokus.
+  \item \textbf{Potong sumbu-$j\omega$:} cari lewat Tabel Routh-Hurwitz baris $s^1 = 0$ dan polinomial bantu $P(s)=0$, atau langsung substitusi $s=j\omega$ ke $1+KG(j\omega)H(j\omega)=0$ lalu pisahkan bagian real dan imajiner.
+  \item \textbf{Sudut berangkat/datang:} $\theta_{\text{dep}} = 180^\circ + \sum\angle(p_k-z_j) - \sum_{i\neq k}\angle(p_k-p_i)$.
+\end{itemize}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 2: DIAGRAM BODE ASIMTOTIK & PUNCAK RESONANSI
+% ==============================================================================
+\begin{summarycard}{2. Diagram Bode Asimtotik, Faktor Dasar, dan Puncak Resonansi}
+\textbf{Bentuk Standar Bode (Konstanta Waktu):} Ubah $G(j\omega)$ agar setiap faktor berujung $+1$ pada $\omega \to 0$:
+\[
+  G(j\omega) = \frac{K_B\,(1 + j\omega/\omega_{z1})\cdots}{(j\omega)^N (1 + j\omega/\omega_{p1})\cdots \bigl[1 - (\tfrac{\omega}{\omega_n})^2 + j2\zeta\tfrac{\omega}{\omega_n}\bigr]}.
+\]
+Perhatikan $K_B$ adalah \textbf{penguatan DC tipe-0} ($K_p$) atau konstanta kecepatan $K_v$ (bukan semata koefisien $K$ pada bentuk pole-zero). Selalu faktorisasi $\frac{s+a}{s+b} = \frac{a}{b}\frac{1+s/a}{1+s/b}$ sebelum menghitung $20\log_{10}|K_B|$. \uasfocus
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.4pt}\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{2.35cm}X@{}}
+\toprule
+\textbf{Faktor} & \textbf{Magnitudo (dB)} & \textbf{Fasa Asimtotik (derajat)} \\
+\midrule
+Konstanta $K_B > 0$ & Garis datar $20\log_{10} K_B$ & Datar $0^\circ$ (bila $K_B < 0$: $-180^\circ$). \\
+Integrator $(j\omega)^{-N}$ & Kemiringan $-20N\dB/\text{dek}$; lewat $0\dB$ di $\omega=1$ & Datar $-90N^\circ$ di seluruh $\omega$. \\
+Pole real $(1+j\frac{\omega}{a})^{-1}$ & $0\dB$ ($\omega<a$); $-20\dB/\text{dek}$ ($\omega>a$); koreksi $-3\dB$ di $\omega=a$ & $0^\circ$ ($\omega \le 0{,}1a$); turun $-45^\circ/\text{dek}$ pada $[0{,}1a, 10a]$; $-45^\circ$ di $a$; $-90^\circ$ ($\omega \ge 10a$). \\
+Zero real $(1+j\frac{\omega}{a})$ & $0\dB$ ($\omega<a$); $+20\dB/\text{dek}$ ($\omega>a$); koreksi $+3\dB$ di $\omega=a$ & $0^\circ$ ($\omega \le 0{,}1a$); naik $+45^\circ/\text{dek}$ pada $[0{,}1a, 10a]$; $+45^\circ$ di $a$; $+90^\circ$ ($\omega \ge 10a$). \\
+Pole kuadratik $\bigl[1-(\frac{\omega}{\omega_n})^2+j2\zeta\frac{\omega}{\omega_n}\bigr]^{-1}$ & $0\dB$ ($\omega<\omega_n$); $-40\dB/\text{dek}$ ($\omega>\omega_n$); koreksi di $\omega_n$ ialah $-20\log_{10}(2\zeta)$ & $0^\circ$ ($\omega \le 0{,}1\omega_n$); turun $-90^\circ/\text{dek}$ pada $[0{,}1\omega_n, 10\omega_n]$; $-90^\circ$ di $\omega_n$; $-180^\circ$ ($\omega \ge 10\omega_n$). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Hubungan Domain Frekuensi Tertutup ($T(j\omega)$) vs Domain Waktu Orde-2:}
+\begin{gather*}
+  M_p = \frac{1}{2\zeta\sqrt{1-\zeta^2}}\quad (\zeta \le 0{,}707),\qquad
+  \omega_p = \omega_n\sqrt{1 - 2\zeta^2}, \\*
+  \omega_{\text{BW}} = \omega_n\sqrt{(1-2\zeta^2) + \sqrt{4\zeta^4 - 4\zeta^2 + 2}}, \\*
+  \text{PM} = \arctan\!\left(\frac{2\zeta}{\sqrt{-2\zeta^2 + \sqrt{1+4\zeta^4}}}\right) \approx 100\zeta^\circ\quad (\zeta \le 0{,}65).
+\end{gather*}
+\textbf{Nilai Aproksimasi Cepat Bode:} $20\log_{10}(2) \approx 6{,}02\dB$, $20\log_{10}(\sqrt{2}) \approx 3{,}01\dB$, $20\log_{10}(5) \approx 13{,}98\dB$, $20\log_{10}(10) = 20\dB$, dan koreksi fasa tepat di $0{,}1a$ dan $10a$ sebesar $\pm 5{,}71^\circ$.
+\end{summarycard}
+
+% ==============================================================================
+% CARD 3: KRITERIA KESTABILAN NYQUIST & MARGIN KESTABILAN
+% ==============================================================================
+\begin{summarycard}{3. Kriteria Kestabilan Nyquist ($Z = P - N$) dan Margin Kestabilan}
+\textbf{Prinsip Argumen Cauchy (Kontur Nyquist $\Gamma_s$ searah jarum jam melingkupi RHP):} \uasfocus
+\[
+  Z = P - N,
+\]
+dengan definisi baku Nise (harus dicek konvensi tanda $N$ pada soal):
+\begin{itemize}
+  \item $P$: jumlah pole \textbf{loop terbuka} $G(s)H(s)$ di RHP ($\Real(s) > 0$).
+  \item $Z$: jumlah pole \textbf{loop tertutup} $1+G(s)H(s)=0$ di RHP (syarat stabil: \textbf{$Z = 0$}, yakni $N = P$).
+  \item $N$: jumlah lingkupan (\textit{encirclement}) kurva $G(s)H(s)$ terhadap titik kritis $(-1 + j0)$ berarah \textbf{berlawanan jarum jam (CCW)} bernilai positif, dan \textbf{searah jarum jam (CW)} bernilai negatif. \textit{Catatan konvensi alternatif:} sebagian buku/solusi mendefinisikan $N_{\text{CW}}$ positif untuk arah CW sehingga rumusnya ditulis $Z = P + N_{\text{CW}}$. Keduanya identik secara fisis: tiap 1 putaran CW menambah $+1$ pada $Z$, dan tiap 1 putaran CCW mengurangi $-1$ pada $Z$.
+\end{itemize}
+\textbf{Pemetaan Detour Pole pada Sumbu-$j\omega$ (khususnya pole asal $s=0$):}
+Lintasan kontur Nyquist memutar ke kanan di sekitar $s=0$ dengan $s = \varepsilon e^{j\theta}$ ($\varepsilon \to 0^+$, $\theta$ naik dari $-90^\circ \to 0^\circ \to +90^\circ$, CCW sebesar $+180^\circ$). Untuk sistem Tipe-$k$ ($G(s) \approx K_k / s^k$ saat $s\to 0$):
+\begin{gather*}
+  G(\varepsilon e^{j\theta}) \approx \frac{K_k}{\varepsilon^k}\,e^{-jk\theta} \\*
+  (\text{busur berjari-jari }\infty\text{ berputar \textbf{CW} sebesar }k\cdot 180^\circ).
+\end{gather*}
+\begin{itemize}
+  \item \textbf{Tipe-1 ($k=1$):} $\theta: -90^\circ \to +90^\circ$ dipetakan menjadi sudut $+90^\circ \to 0^\circ \to -90^\circ$ (setengah lingkaran besar di kanan, arah CW $180^\circ$).
+  \item \textbf{Tipe-2 ($k=2$):} sudut berubah $+180^\circ \to 0^\circ \to -180^\circ$ (lingkaran penuh besar CW $360^\circ$).
+\end{itemize}
+\textbf{Menentukan Rentang $K$ Stabil dari Diagram Nyquist $G_0(j\omega)$ ($G = K G_0$):}
+Cukup petakan titik kritis pada bidang $G_0(j\omega)$ menjadi $\bigl(-\frac{1}{K} + j0\bigr)$. Cari seluruh titik potong $G_0(j\omega)$ dengan sumbu real negatif ($\Imag\{G_0(j\omega)\} = 0$, $\Real\{G_0(j\omega)\} = -x_i < 0$), lalu hitung jumlah lingkupan $N$ di setiap interval lokasi $-1/K$.
+
+\begin{controlfig}
+\begin{tikzpicture}[scale=0.86, transform shape]
+  % Left: s-plane Nyquist contour with origin detour
+  \draw[-{Stealth[length=4pt]}, line width=0.65pt, color=ControlSlate] (-0.6,0) -- (2.1,0) node[right, font=\scriptsize] {$\sigma$};
+  \draw[-{Stealth[length=4pt]}, line width=0.65pt, color=ControlSlate] (0,-1.45) -- (0,1.5) node[above, font=\scriptsize] {$j\omega$};
+  % Contour path
+  \draw[line width=1.1pt, color=ControlPine, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{Stealth[length=4.5pt]}}}]
+    (0,0.32) -- (0,1.25);
+  \draw[line width=1.1pt, color=ControlPine, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{Stealth[length=4.5pt]}}}]
+    (0,1.25) arc[start angle=90, end angle=-90, radius=1.25];
+  \draw[line width=1.1pt, color=ControlPine, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{Stealth[length=4.5pt]}}}]
+    (0,-1.25) -- (0,-0.32);
+  \draw[line width=1.1pt, color=ControlAccent, postaction={decorate}, decoration={markings, mark=at position 0.55 with {\arrow{Stealth[length=4pt]}}}]
+    (0,-0.32) arc[start angle=-90, end angle=90, radius=0.32];
+  \node[font=\scriptsize, color=ControlDarkPine] at (0,0) {$\times$};
+  \node[font=\scriptsize, color=ControlAccent, right=1pt] at (0.31,0.18) {$\varepsilon e^{j\theta}$};
+  \node[font=\scriptsize, color=ControlPine, right=1pt] at (1.15,0.95) {$R\!\to\!\infty$};
+  \node[font=\scriptsize\sffamily\bfseries, color=ControlDarkPine] at (0.65,-1.62) {Kontur $\Gamma_s$ (Bidang-$s$)};
+
+  % Arrow between planes
+  \draw[-{Stealth[length=5pt]}, line width=0.9pt, color=ControlDarkPine] (2.45,0.0) -- node[above, font=\scriptsize] {$G(s)$} (3.35,0.0);
+
+  % Right: G(s)-plane mapping for Type-1
+  \begin{scope}[xshift=5.3cm]
+    \draw[-{Stealth[length=4pt]}, line width=0.65pt, color=ControlSlate] (-1.55,0) -- (1.8,0) node[right, font=\scriptsize] {$\Real$};
+    \draw[-{Stealth[length=4pt]}, line width=0.65pt, color=ControlSlate] (0,-1.45) -- (0,1.5) node[above, font=\scriptsize] {$\Imag$};
+    \draw[line width=1.1pt, color=ControlAccent, dashed, postaction={decorate}, decoration={markings, mark=at position 0.5 with {\arrow{Stealth[length=4.5pt]}}}]
+      (-0.15,1.22) arc[start angle=97, end angle=-97, radius=1.23];
+    \draw[line width=1.1pt, color=ControlPine, postaction={decorate}, decoration={markings, mark=at position 0.52 with {\arrow{Stealth[length=4.5pt]}}}]
+      (-0.15,-1.22) .. controls (-0.35,-0.55) and (-0.75,-0.25) .. (-0.42,0) .. controls (-0.20,0.08) and (-0.06,0.03) .. (0,0);
+    \draw[line width=0.95pt, color=ControlPine, densely dotted]
+      (-0.15,1.22) .. controls (-0.35,0.55) and (-0.75,0.25) .. (-0.42,0) .. controls (-0.20,-0.08) and (-0.06,-0.03) .. (0,0);
+    \fill[ControlAccent] (-1.0,0) circle (1.6pt);
+    \node[font=\scriptsize, color=ControlAccent, below=2pt] at (-1.0,0) {$-1$};
+    \node[font=\scriptsize, color=ControlAccent, right=1pt] at (1.12,0.82) {CW $180^\circ$};
+    \node[font=\scriptsize\sffamily\bfseries, color=ControlDarkPine] at (0.1,-1.62) {Peta Nyquist Tipe-1};
+  \end{scope}
+\end{tikzpicture}
+\caption{Pemetaan kontur Nyquist dengan detour setengah lingkaran kecil $\varepsilon e^{j\theta}$ di $s=0$ menjadi busur CW $180^\circ$ berjari-jari tak hingga.}
+\end{controlfig}
+
+\textbf{Definisi Eksak Margin Kestabilan (dari Diagram Bode / Nyquist):}
+\begin{itemize}
+  \item \textbf{Frekuensi \textit{gain crossover} $\omega_{gc}$:} $|G(j\omega_{gc})| = 1$ ($0\dB$).
+  \item \textbf{Frekuensi \textit{phase crossover} $\omega_{pc}$:} $\angle G(j\omega_{pc}) = -180^\circ$.
+  \item \textbf{\textit{Gain Margin} (GM):} $\text{GM} = 1/|G(j\omega_{pc})|$, atau dalam dB (minimum-fasa stabil):
+  \[
+    \text{GM}_{\text{dB}} = -20\log_{10}|G(j\omega_{pc})| > 0\dB.
+  \]
+  \item \textbf{\textit{Phase Margin} (PM):} (minimum-fasa stabil):
+  \[
+    \text{PM} = 180^\circ + \angle G(j\omega_{gc}) > 0^\circ.
+  \]
+  \item \textbf{Korelasi kestabilan:} Untuk sistem loop terbuka stabil dan minimum-fasa, sistem loop tertutup stabil jika dan hanya jika $\text{GM}_{\text{dB}} > 0\dB$ dan $\text{PM} > 0^\circ$ (ekuivalen dengan $\omega_{gc} < \omega_{pc}$).
+\end{itemize}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 4: DESAIN KOMPENSATOR DOMAIN FREKUENSI (BODE)
+% ==============================================================================
+\begin{summarycard}{4. Desain Kompensator Domain Frekuensi (Lag, Lead, Lag-Lead)}
+\textbf{A. Penyetelan Penguatan $K$ Saja (Bode):}
+Jika spesifikasi hanya $\%OS$ (atau $\text{PM}_{\text{req}}$) tanpa batas $e_{\text{ss}}$ atau $\omega_{\text{BW}}$: cari $\omega_{gc,\text{baru}}$ saat $\angle G_0(j\omega) = -180^\circ + \text{PM}_{\text{req}}$, lalu set $K = 1/|G_0(j\omega_{gc,\text{baru}})|$ (menggeser kurva magnitudo secara vertikal tanpa mengubah fasa).
+
+\textbf{B. Kompensator \textit{Lag} Bode ($G_{\text{lag}}(s) = \frac{1 + sT}{1 + \alpha sT}$, $\alpha > 1$):} \uasfocus{}
+Digunakan saat fasa pada frekuensi rendah sudah mencukupi, tetapi penguatan $K$ yang diperlukan untuk $e_{\text{ss}}$ membuat $\omega_{gc}$ terlalu tinggi sehingga $\text{PM}$ kurang/negatif. Prinsipnya: \textit{meredam magnitudo di frekuensi tinggi sebesar $-20\log_{10}\alpha$ sambil mempertahankan penguatan DC $=1$}.
+\begin{enumerate}
+  \item Tetapkan penguatan $K$ untuk memenuhi spesifikasi $e_{\text{ss}}$ ($K_p, K_v,$ atau $K_a$).
+  \item Gambar Bode $KG(j\omega)$ dan tentukan $\text{PM}_{\text{req}}$ dari $\%OS$, lalu tambahkan margin keamanan $5^\circ\text{--}12^\circ$ (mengompensasi pergeseran fasa negatif kecil dari \textit{lag}).
+  \item Cari frekuensi $\omega'_{gc}$ saat $\angle KG(j\omega'_{gc}) = -180^\circ + \text{PM}_{\text{req}} + (5^\circ\text{--}12^\circ)$.
+  \item Baca magnitudo $M_{\text{dB}} = 20\log_{10}|KG(j\omega'_{gc})| > 0$. Tetapkan atenuasi kompensator $20\log_{10}\alpha = M_{\text{dB}} \Rightarrow \alpha = 10^{M_{\text{dB}}/20}$.
+  \item Taruh zero satu dekade di bawah $\omega'_{gc}$: $\omega_z = \frac{1}{T} = \frac{\omega'_{gc}}{10}$, dan pole pada $\omega_p = \frac{1}{\alpha T} = \frac{\omega_z}{\alpha}$. Maka $G_{\text{lag}}(s) = \frac{1 + s/\omega_z}{1 + s/\omega_p} = \frac{1}{\alpha}\frac{s+\omega_z}{s+\omega_p}$.
+  \item \textbf{Dampak:} $\omega_{gc}$ turun (sistem lebih lambat), $e_{\text{ss}}$ terjaga, $\text{PM}$ naik.
+\end{enumerate}
+
+\textbf{C. Kompensator \textit{Lead} Bode ($G_{\text{lead}}(s) = \frac{1}{\beta}\frac{1 + sT}{1 + \beta sT}$ atau $K_c\frac{s+z_c}{s+p_c}$, $\beta = \frac{z_c}{p_c} < 1$):} \uasfocus{}
+Digunakan saat \textbf{kecepatan respons ($\omega_{\text{BW}}$ / $T_s$)} harus dijaga/dinaikkan sekaligus memperbaiki $\text{PM}$ dan $e_{\text{ss}}$. Prinsipnya: \textit{menyuntikkan tambahan fasa positif maksimum $\phi_{\max}$ tepat di frekuensi crossover baru $\omega_{\max}$}.
+\begin{gather*}
+  \sin\phi_{\max} = \frac{1-\beta}{1+\beta} \iff \beta = \frac{1-\sin\phi_{\max}}{1+\sin\phi_{\max}}, \\*
+  \omega_{\max} = \frac{1}{T\sqrt{\beta}} = \sqrt{\omega_z\,\omega_p}, \\*
+  \bigl|G_{\text{lead}}(j\omega_{\max})\bigr|_{\text{dB}} = 20\log_{10}\!\left(\frac{1}{\sqrt{\beta}}\right) = -10\log_{10}\beta.
+\end{gather*}
+\begin{enumerate}
+  \item Tetapkan $K$ dari spesifikasi $e_{\text{ss}}$, lalu evaluasi $\text{PM}_{\text{awal}}$ sistem tak terkompensasi $KG(j\omega)$.
+  \item Hitung kebutuhan tambahan fasa $\phi_{\max} = \text{PM}_{\text{req}} - \text{PM}_{\text{awal}} + (5^\circ\text{--}12^\circ)$ (faktor koreksi karena $\omega_{gc}$ akan bergeser ke kanan tempat fasa plant lebih negatif). Jika $\phi_{\max} > 65^\circ$, gunakan dua tahap \textit{lead} kaskade.
+  \item Hitung $\beta = (1-\sin\phi_{\max})/(1+\sin\phi_{\max})$.
+  \item Cari frekuensi baru $\omega_{\max} = \omega_{gc,\text{baru}}$ saat magnitudo tak terkompensasi bernilai:
+  \[
+    20\log_{10}\bigl|KG(j\omega_{\max})\bigr| = -20\log_{10}\!\left(\frac{1}{\sqrt{\beta}}\right) = 10\log_{10}\beta < 0\dB.
+  \]
+  \item Tentukan frekuensi sudut zero dan pole: $\omega_z = \frac{1}{T} = \omega_{\max}\sqrt{\beta}$ dan $\omega_p = \frac{1}{\beta T} = \frac{\omega_{\max}}{\sqrt{\beta}}$.
+  \item Tulis bentuk lengkap dengan penguatan DC $=1$ agar $e_{\text{ss}}$ tidak berubah:
+  \[
+    G_{\text{lead}}(s) = \frac{1 + s/\omega_z}{1 + s/\omega_p} = \frac{1}{\beta}\cdot\frac{s + \omega_z}{s + \omega_p}.
+  \]
+  \item Verifikasi eksak $\angle[KG(j\omega_{\max})G_{\text{lead}}(j\omega_{\max})] + 180^\circ \ge \text{PM}_{\text{req}}$.
+\end{enumerate}
+
+\textbf{D. Kompensator \textit{Lag-Lead} Bode ($G_{\text{LL}}(s) = \frac{1+sT_1}{1+\gamma sT_1}\cdot\frac{1+sT_2}{1+(sT_2/\gamma)}$, $\gamma > 1$):}
+Digunakan bila spesifikasi menuntut \textbf{ketiga-tiganya sekaligus}: $e_{\text{ss}}$ kecil, $\%OS$ kecil ($\text{PM}$ tinggi), \textbf{dan} kecepatan tinggi ($\omega_{\text{BW}}$ atau $T_s$ tertentu):
+\begin{enumerate}
+  \item Tetapkan $K$ untuk memenuhi $e_{\text{ss}}$, dan tetapkan $\omega_{\text{BW}}$ target untuk menentukan frekuensi crossover baru $\omega_{gc,\text{baru}}$ (biasanya $\omega_{gc,\text{baru}} \approx (0{,}6\text{--}0{,}8)\omega_{\text{BW}}$).
+  \item Rancang bagian \textit{lag} terlebih dahulu agar kurva magnitudo turun atau rancang bagian \textit{lead} pada $\omega_{gc,\text{baru}}$: (a) letakkan zero \textit{lag} satu dekade di bawah $\omega_{gc,\text{baru}}$ ($\omega_{z,\text{lag}} = 0{,}1\omega_{gc,\text{baru}}$); (b) hitung kebutuhan fasa \textit{lead} $\phi_{\max}$ agar fasa total pada $\omega_{gc,\text{baru}}$ mencapai $-180^\circ + \text{PM}_{\text{req}} + 5^\circ$ (memperhitungkan $-5{,}7^\circ$ dari \textit{lag}), lalu peroleh $\gamma = (1+\sin\phi_{\max})/(1-\sin\phi_{\max})$ (atau $\beta_{\text{lead}}$ independen dari $\alpha_{\text{lag}}$); (c) hitung pole \textit{lag} $\omega_{p,\text{lag}}$ agar total magnitudo di $\omega_{gc,\text{baru}}$ tepat $0\dB$.
+\end{enumerate}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 5: SISTEM KENDALI DIGITAL, ZOH, & TRANSFORMASI-Z
+% ==============================================================================
+\begin{summarycard}{5. Kendali Digital: \textit{Sampling}, ZOH, Transformasi-$z$, dan $T_{\text{DT}}(z)$}
+\textbf{Definisi Transformasi-$z$ Satu Sisi dan Pemetaan Bidang-$s \leftrightarrow$ Bidang-$z$:}
+\[
+  F(z) = \ztrans\{f(kT)\} = \sum_{k=0}^{\infty} f(kT)\,z^{-k},\qquad z = e^{sT} = e^{\sigma T}\angle(\omega T).
+\]
+\begin{itemize}
+  \item \textbf{Teorema Nyquist-Shannon:} frekuensi \textit{sampling} $\omega_s = \frac{2\pi}{T} > 2\omega_{\max}$ (praktik kendali: $\omega_s \approx 10\omega_{\text{BW}}$ hingga $20\omega_{\text{BW}}$).
+  \item \textbf{Wilayah kestabilan:} LHP bidang-$s$ ($\sigma < 0$) $\longmapsto$ \textbf{bagian dalam lingkaran satuan} $|z| < 1$; sumbu-$j\omega$ ($\sigma = 0$) $\longmapsto$ keliling $|z| = 1$; RHP ($\sigma > 0$) $\longmapsto$ luar $|z| > 1$.
+  \item \textbf{Teorema Nilai Akhir (FVT):} jika semua pole $(1-z^{-1})F(z)$ berada di dalam $|z| < 1$, maka $\lim_{k\to\infty} f(kT) = \lim_{z\to 1}(1-z^{-1})F(z)$.
+  \item \textbf{Teorema Nilai Awal (IVT):} $f(0) = \lim_{z\to\infty} F(z)$.
+\end{itemize}
+
+\begin{controltable}
+\caption{Tabel Pasangan Transformasi Laplace dan Transformasi-$z$ (Periode \textit{Sampling} $T$).}
+\scriptsize\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\linewidth}{@{}l>{\centering\arraybackslash}p{1.65cm}>{\centering\arraybackslash}p{1.75cm}X@{}}
+\toprule
+\textbf{Sinyal $f(t)$} & \textbf{$F(s)$} & \textbf{$f(kT)$} & \textbf{$F(z)$} \\
+\midrule
+Impuls $\delta(t)$ & $1$ & $\delta[k]$ & $1$ \\
+Undak $u(t)$ & $\dfrac{1}{s}$ & $1$ & $\dfrac{z}{z-1}$ \\
+Ramp $t\,u(t)$ & $\dfrac{1}{s^2}$ & $kT$ & $\dfrac{Tz}{(z-1)^2}$ \\
+Parabola $\frac{1}{2}t^2 u(t)$ & $\dfrac{1}{s^3}$ & $\frac{1}{2}(kT)^2$ & $\dfrac{T^2 z(z+1)}{2(z-1)^3}$ \\
+Eksponensial $e^{-at}$ & $\dfrac{1}{s+a}$ & $e^{-akT}$ & $\dfrac{z}{z - e^{-aT}}$ \\
+$t\,e^{-at}$ & $\dfrac{1}{(s+a)^2}$ & $kTe^{-akT}$ & $\dfrac{Tz\,e^{-aT}}{(z - e^{-aT})^2}$ \\
+$1 - e^{-at}$ & $\dfrac{a}{s(s+a)}$ & $1 - e^{-akT}$ & $\dfrac{(1-e^{-aT})z}{(z-1)(z-e^{-aT})}$ \\
+$\sin(\omega t)$ & $\dfrac{\omega}{s^2+\omega^2}$ & $\sin(\omega kT)$ & $\dfrac{z\sin(\omega T)}{z^2 - 2z\cos(\omega T) + 1}$ \\
+$\cos(\omega t)$ & $\dfrac{s}{s^2+\omega^2}$ & $\cos(\omega kT)$ & $\dfrac{z\bigl(z-\cos(\omega T)\bigr)}{z^2 - 2z\cos(\omega T) + 1}$ \\
+$e^{-at}\sin(\omega t)$ & $\dfrac{\omega}{(s+a)^2+\omega^2}$ & $e^{-akT}\sin(\omega kT)$ & $\dfrac{z\,e^{-aT}\sin(\omega T)}{z^2 - 2ze^{-aT}\cos(\omega T) + e^{-2aT}}$ \\
+\bottomrule
+\end{tabularx}
+\end{controltable}
+
+\textbf{Fungsi Alih Pulsa Plant + \textit{Zero-Order Hold} (ZOH):} \uasfocus{}
+Karena $G_{\text{ZOH}}(s) = \frac{1 - e^{-sT}}{s}$ dan $\ztrans\{e^{-sT}X(s)\} = z^{-1}X(z)$, maka:
+\begin{align*}
+  G(z) &= \ztrans\!\left\{\frac{1 - e^{-sT}}{s}\,G_p(s)\right\} \\*
+       &= (1 - z^{-1})\,\ztrans\!\left\{\frac{G_p(s)}{s}\right\}
+       = \frac{z-1}{z}\,\ztrans\!\left\{\frac{G_p(s)}{s}\right\}.
+\end{align*}
+\textbf{Hati-hati Kaskade \textit{Sampler} (Blok Bersambung vs Dipisah \textit{Sampler}):}
+\begin{itemize}
+  \item \textbf{Tanpa \textit{sampler} di antara $G_1(s)$ dan $G_2(s)$:} $\ztrans\{G_1(s)G_2(s)\} = \overline{G_1 G_2}(z) \neq G_1(z)G_2(z)$.
+  \item \textbf{Ada \textit{sampler} sinkron di antara $G_1(s)$ dan $G_2(s)$:} $Y(z) = G_1(z)\,G_2(z)\,R(z)$.
+\end{itemize}
+\begin{controlfig}
+\begin{tikzpicture}[scale=0.82, transform shape, node distance=0.55cm]
+  \node[control label] (r) {$R(s)$};
+  \node[sumjunction, right=0.55cm of r] (sum) {};
+  \node[slate label, above left=0pt and 2pt of sum] {$+$};
+  \node[slate label, below left=1pt and 1pt of sum] {$-$};
+  \node[sampler, right=0.55cm of sum] (sw) {};
+  \node[pine label, below=0pt of sw] {$T$};
+  \node[zohblock, right=0.55cm of sw, minimum width=1.45cm, minimum height=0.72cm] (zoh) {$\dfrac{1-e^{-sT}}{s}$};
+  \node[tfblock, right=0.55cm of zoh, minimum width=1.25cm, minimum height=0.72cm] (gp) {$G_p(s)$};
+  \node[control label, right=0.75cm of gp] (c) {$C(s)$};
+
+  \draw[sigarrow] (r) -- (sum);
+  \draw[line width=0.82pt, color=ControlInk] (sum) -- node[above=2pt, font=\scriptsize] {$E(s)$} (sw.west);
+  \draw[sigarrow] (sw.east) -- node[above=2pt, font=\scriptsize] {$E^*(s)$} (zoh);
+  \draw[sigarrow] (zoh) -- (gp);
+  \draw[sigarrow] (gp) -- (c);
+  \coordinate (fb) at ($(gp.east)+(0.32,0)$);
+  \node[branchdot] at (fb) {};
+  \draw[sigarrow] (fb) -- ++(0,-0.92) -| (sum.south);
+\end{tikzpicture}
+\caption{Topologi standar loop tertutup digital dengan \textit{sampler} error dan ZOH: $T(z) = C(z)/R(z) = G(z)/[1+G(z)]$ dengan $G(z)=(1-z^{-1})\ztrans\{G_p(s)/s\}$.}
+\end{controlfig}
+\textbf{Rumus Loop Tertutup Digital Berdasarkan Letak \textit{Sampler}:}
+\begin{itemize}
+  \item \textbf{Umpan balik satuan ($H=1$, \textit{sampler} pada error):} $T(z) = \dfrac{C(z)}{R(z)} = \dfrac{G(z)}{1 + G(z)}$.
+  \item \textbf{Kompensator digital $D(z)$ + ZOH + plant $G_p(s)$:} $T(z) = \dfrac{D(z)G(z)}{1 + D(z)G(z)}$.
+  \item \textbf{Sensor $H(s)$ di loop balik tanpa \textit{sampler} sebelum $H(s)$:} $C(z) = \dfrac{G(z)R(z)}{1 + \overline{GH}(z)}$, dengan $\overline{GH}(z) = \ztrans\{G_{\text{ZOH}}(s)G_p(s)H(s)\}$.
+\end{itemize}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 6: KESTABILAN DISKRIT (JURY & BILINEAR W-PLANE) & ERROR STEADY-STATE
+% ==============================================================================
+\begin{summarycard}{6. Kestabilan Diskrit (Jury \& Bidang-$w$), Geometri Bidang-$z$, dan $e_{\text{ss}}$}
+\textbf{A. Uji Kestabilan Jury untuk $P(z) = a_n z^n + a_{n-1}z^{n-1} + \dots + a_0$ ($a_n > 0$):} \uasfocus{}
+Syarat perlu \textbf{dan} cukup agar seluruh akar berada di dalam $|z| < 1$:
+\begin{enumerate}
+  \item $P(1) > 0$.
+  \item $(-1)^n P(-1) > 0$ (untuk $n$ genap: $P(-1)>0$; untuk $n$ ganjil: $P(-1)<0$).
+  \item $|a_0| < a_n$.
+  \item \textbf{Untuk $n = 2$ ($a_2 z^2 + a_1 z + a_0 = 0$, $a_2 > 0$):} tiga syarat di atas sudah \textbf{perlu dan cukup} tanpa perlu menyusun baris lanjut:
+  \[
+    a_2 + a_1 + a_0 > 0,\qquad a_2 - a_1 + a_0 > 0,\qquad |a_0| < a_2.
+  \]
+  \item \textbf{Untuk $n = 3$ ($a_3 z^3 + a_2 z^2 + a_1 z + a_0 = 0$, $a_3 > 0$):} tambahkan satu syarat baris-$b$: $|b_0| > |b_2|$, dengan $b_0 = a_0^2 - a_3^2$ dan $b_2 = a_0 a_2 - a_3 a_1$.
+  \item \textbf{Untuk $n \ge 4$:} susun Tabel Jury ($2n-3$ baris) dengan determinan $2\times 2$: $b_k = \det\begin{bsmallmatrix} a_0 & a_{n-k} \\ a_n & a_k \end{bsmallmatrix}$, $c_k = \det\begin{bsmallmatrix} b_0 & b_{n-1-k} \\ b_{n-1} & b_k \end{bsmallmatrix}$, dan syarat $|b_0| > |b_{n-1}|$, $|c_0| > |c_{n-2}|$, dst.
+\end{enumerate}
+
+\textbf{B. Transformasi Bilinear ke Bidang-$w$ + Routh-Hurwitz:} \uasfocus{}
+Substitusi $z = \dfrac{1+w}{1-w}$ memetakan interior $|z| < 1$ tepat ke LHP $\Real(w) < 0$:
+\begin{itemize}
+  \item Kalikan $P\!\left(\frac{1+w}{1-w}\right) = 0$ dengan $(1-w)^n$ menjadi polinomial $Q(w) = 0$.
+  \item Terapkan Tabel Routh-Hurwitz standar pada $Q(w)$ (semua elemen kolom pertama bertanda sama $\iff$ stabil). Sangat berguna untuk menemukan batas $K$ dan $T$ secara simultan serta menentukan jumlah akar tak stabil.
+\end{itemize}
+
+\textbf{C. Pemetaan Kinerja Transien di Bidang-$z$ ($z = r e^{j\theta}$):}
+Untuk kutub dominan $s_d = -\zeta\omega_n + j\omega_d$:
+\begin{gather*}
+  r = |z| = e^{-\zeta\omega_n T} = e^{-4T/T_s},\qquad
+  \theta = \omega_d T = \omega_n T\sqrt{1-\zeta^2}\;\text{(rad)}, \\*
+  \zeta = \frac{-\ln r}{\sqrt{(\ln r)^2 + \theta^2}},\qquad
+  \omega_n = \frac{1}{T}\sqrt{(\ln r)^2 + \theta^2}.
+\end{gather*}
+\begin{itemize}
+  \item Garis $T_s$ konstan ($\sigma = -\text{konst}$) $\longmapsto$ lingkaran konsentris berjari-jari $r = e^{-\sigma T}$.
+  \item Garis $\omega_d$ konstan $\longmapsto$ sinar radial bersudut $\theta = \omega_d T$.
+  \item Garis $\zeta$ konstan $\longmapsto$ spiral logaritmik $r = e^{-\theta\zeta/\sqrt{1-\zeta^2}}$ dari $z=1$ menuju asal.
+\end{itemize}
+
+\textbf{D. \textit{Steady-State Error} Digital (Umpan Balik Satuan, $E(z) = \frac{R(z)}{1+G(z)}$):} \uasfocus{}
+Dengan FVT $e^*(\infty) = \lim_{z\to 1}(1-z^{-1})E(z)$ dan Tipe Sistem $N$ = jumlah pole $G(z)$ pada $z = 1$:
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.8pt}\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}lccc@{}}
+\toprule
+\textbf{Masukan} & \textbf{Konstanta Error Diskrit} & \textbf{Rumus $e^*(\infty)$} & \textbf{Nol Bila} \\
+\midrule
+Undak $u(t)$ & $K_p = \lim\limits_{z\to 1} G(z)$ & $\dfrac{1}{1+K_p}$ & Tipe $\ge 1$ \\
+Ramp $t\,u(t)$ & $K_v = \dfrac{1}{T}\lim\limits_{z\to 1}(z-1)G(z)$ & $\dfrac{1}{K_v}$ & Tipe $\ge 2$ \\
+Parabola $\frac{1}{2}t^2 u(t)$ & $K_a = \dfrac{1}{T^2}\lim\limits_{z\to 1}(z-1)^2 G(z)$ & $\dfrac{1}{K_a}$ & Tipe $\ge 3$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Fakta Kunci Ujian (Bukti $e_{\text{ss}}$ Ramp Independen dari $T$):}
+Untuk plant Tipe-1 $G_p(s) = \frac{K}{s(s+a)}$ (atau integrator + plant tipe-0), pada $z\to 1$ berlaku $G(z) = (1-z^{-1})\ztrans\{G_p(s)/s\} \sim \frac{K_v T}{z-1}$ sehingga faktor $T$ saling meniadakan dalam $K_v = \frac{1}{T}\lim_{z\to 1}(z-1)G(z) = \lim_{s\to 0} s G_p(s)$. Akibatnya, selama loop tertutup digital tetap stabil, nilai $e_{\text{ss}}$ \textbf{identik} dengan sistem kontinu dan \textbf{tidak bergantung pada periode \textit{sampling} $T$} (tetapi $T$ yang terlalu besar merusak margin fasa dan dapat menyebabkan ketidakstabilan).
+\end{summarycard}
+
+% ==============================================================================
+% CARD 7: PID DIGITAL & PERSAMAAN BEDA (DIFFERENCE EQUATIONS)
+% ==============================================================================
+\begin{summarycard}{7. Implementasi Kompensator \& PID Digital (Persamaan Beda)}
+\textbf{Tiga Metode Diskretisasi Pengendali Kontinu $G_c(s) \to D(z)$:} \uasfocus
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.5pt}\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\linewidth}{@{}l>{\centering\arraybackslash}p{2.35cm}X@{}}
+\toprule
+\textbf{Metode} & \textbf{Substitusi $s \to z$} & \textbf{Karakteristik Kestabilan \& Distorsi} \\
+\midrule
+\textit{Forward Euler} & $s \approx \dfrac{z-1}{T}$ & Sederhana, tetapi LHP bisa meluber keluar $|z|<1$ (berisiko tak stabil bila $T$ besar). \\
+\textit{Backward Euler} & $s \approx \dfrac{z-1}{Tz}$ & Selalu memetakan LHP ke lingkaran kecil dalam $|z|<1$ (selalu stabil), fasa agak tertinggal. \\
+\textit{Tustin} (Bilinear) & $s \approx \dfrac{2}{T}\dfrac{z-1}{z+1}$ & Memetakan LHP persis ke $|z|<1$; akurat di frekuensi rendah; \textit{frequency warping} $\omega_a = \frac{2}{T}\tan(\frac{\omega_d T}{2})$ (\textit{pre-warping}: ganti $\frac{2}{T} \to \frac{\omega_0}{\tan(\omega_0 T/2)}$). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{PID Digital Posisional via Tustin ($G_c(s) = K_p + \frac{K_i}{s} + K_d s$):}
+Dengan $s = \frac{2}{T}\frac{1-z^{-1}}{1+z^{-1}}$ (atau derivatif \textit{Backward Euler} agar bebas osilasi dering pole $z=-1$):
+\begin{itemize}
+  \item \textbf{Bentuk Tustin penuh (dengan filter derivatif $N$ atau \textit{Backward Euler} di D):}
+  \[
+    D_{\text{Tustin+BE}}(z) = K_p + \frac{K_i T}{2}\frac{1+z^{-1}}{1-z^{-1}} + \frac{K_d}{T}(1 - z^{-1}).
+  \]
+  \item \textbf{Bentuk Tustin murni untuk kompensator orde-1 $G_c(s) = K_c\frac{s+z_c}{s+p_c}$:}
+  \begin{gather*}
+    D(z) = \frac{U(z)}{E(z)} = \frac{b_0 + b_1 z^{-1}}{1 + a_1 z^{-1}}, \\*
+    u[k] = -a_1 u[k-1] + b_0 e[k] + b_1 e[k-1],
+  \end{gather*}
+  dengan $b_0 = K_c\frac{2 + z_c T}{2 + p_c T}$, $b_1 = K_c\frac{z_c T - 2}{2 + p_c T}$, dan $a_1 = \frac{p_c T - 2}{2 + p_c T}$.
+  \item \textbf{Bentuk Inkremental (Kecepatan) PID (\textit{Backward Euler} pada I dan D):}
+  \[
+    \Delta u[k] = u[k] - u[k-1] = q_0 e[k] + q_1 e[k-1] + q_2 e[k-2],
+  \]
+  dengan $q_0 = K_p + K_i T + \frac{K_d}{T}$, $q_1 = -K_p - \frac{2K_d}{T}$, dan $q_2 = \frac{K_d}{T}$. Sangat disukai di mikrokontroler karena mencegah \textit{integrator windup} dan memudahkan transisi \textit{bumpless}.
+\end{itemize}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 8: 10 JEBAKAN KLASIK UAS EL3015
+% ==============================================================================
+\begin{summarycard}{8. Sepuluh Jebakan Klasik UAS EL3015 dan Cara Menghindarinya}
+\begin{enumerate}
+  \item \textbf{Lupa mengonversi $G(s)$ ke bentuk konstanta waktu sebelum menggambar Bode:} Untuk $G(s) = \frac{100(s+2)}{s(s+1)(s+4)}$, penguatan Bode adalah $K_B = \frac{100 \times 2}{1 \times 4} = 50$ ($+33{,}98\dB$), \textbf{bukan} $100$ ($+40\dB$). Kesalahan ini menggeser seluruh kurva magnitudo sebesar $6\dB$ dan mengacaukan $\omega_{gc}$ serta $\text{PM}$.
+  \item \textbf{Menganggap semua akar $dK/ds = 0$ adalah titik \textit{breakaway/break-in}:} Persamaan $\frac{dK}{ds}=0$ hanya syarat perlu. Akar real hanya sah jika terletak pada segmen sumbu real \textit{root locus} (jumlah pole+zero di kanannya ganjil), serta wajib diuji apakah menghasilkan $K > 0$.
+  \item \textbf{Salah arah putaran detour Nyquist di $s=0$:} Detour di bidang-$s$ memutar ke kanan (CCW $+180^\circ$ dari $-90^\circ$ ke $+90^\circ$) agar pole $s=0$ tetap di luar RHP. Pada $G(s)$ Tipe-$k$, busur tak hingga berputar \textbf{CW sebesar $k \times 180^\circ$}. Membalik arah membalik tanda $N$ dan merusak seluruh analisis $Z = P - N$.
+  \item \textbf{Bingung konvensi tanda $N$ dalam Kriteria Nyquist:} Selalu tuliskan eksplisit definisi $N$ yang dipakai di lembar jawaban (misalnya: $N$ positif untuk CCW $\Rightarrow Z = P - N$, atau $N_{\text{CW}}$ positif untuk CW $\Rightarrow Z = P + N_{\text{CW}}$). Cek konsistensi dengan kondisi $K \to 0^+$ (ketika $Z$ harus sama dengan $P$).
+  \item \textbf{Lupa faktor $1/\beta$ (atau $K_c$ penguatan DC) pada kompensator \textit{Lead} Bode:} Kompensator pasif $\frac{s+z_c}{s+p_c}$ memiliki penguatan DC sebesar $\beta = z_c/p_c < 1$, yang akan menurunkan $K_p$ atau $K_v$ dan merusak $e_{\text{ss}}$. Wajib dikalikan $1/\beta$ sehingga bentuknya $\frac{1+s/\omega_z}{1+s/\omega_p}$ dengan penguatan DC $=1$.
+  \item \textbf{Memilih $\omega_{\max}$ di $0\dB$ alih-alih di $-10\log_{10}(1/\beta) = +10\log_{10}\beta < 0\dB$:} Kompensator \textit{lead} menyumbang kenaikan magnitudo $+10\log_{10}(1/\beta)\dB$ tepat di $\omega_{\max}$. Jika $\omega_{\max}$ ditaruh di $\omega_{gc,\text{lama}}$ ($0\dB$), frekuensi crossover akan bergeser lebih ke kanan melewati $\omega_{\max}$ sehingga $\text{PM}$ meleset.
+  \item \textbf{Salah mengalikan ZOH sebagai $G_{\text{ZOH}}(z)G_p(z)$:} ZOH dan plant $G_p(s)$ tidak dipisah \textit{sampler} sehingga $G(z) = (1-z^{-1})\ztrans\{G_p(s)/s\}$, \textbf{bukan} $\ztrans\{G_{\text{ZOH}}(s)\}\cdot\ztrans\{G_p(s)\}$.
+  \item \textbf{Lupa menormalisasi koefisien derajat tertinggi $a_n > 0$ pada Uji Jury:} Seluruh ketaksamaan Jury ($P(1)>0$, $(-1)^n P(-1)>0$, $|a_0|<a_n$) menuntut $a_n > 0$. Selain itu, untuk orde $n=3$ jangan berhenti pada 3 syarat pertama karena syarat baris-$b$ ($|b_0| > |b_2|$) menentukan batas kestabilan kritis.
+  \item \textbf{Salah memakai $K_v = \lim_{z\to 1}(z-1)G(z)$ tanpa membagi $T$:} Pada sistem diskrit dengan masukan ramp $r(kT) = kT$, transformasinya ialah $R(z) = \frac{Tz}{(z-1)^2}$ sehingga konstanta kecepatan wajib mengandung $1/T$: $K_v = \frac{1}{T}\lim_{z\to 1}(z-1)G(z)$. Hilangnya faktor $1/T$ menggagalkan bukti independensi $e_{\text{ss}}$ terhadap $T$.
+  \item \textbf{Tidak menguji validitas pole dominan setelah desain kompensator:} Menambahkan zero kompensator dekat kutub dominan $s_d$ (pada PD, Lead, atau PID) memperbesar $\%OS$ nyata melampaui rumus orde-2 murni. Selalu periksa letak pole tersisa ($|\sigma_{\text{lain}}| \ge 5\sigma_d$) dan jarak zero terhadap $s_d$, serta nyatakan catatan verifikasi respons undak.
+\end{enumerate}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 9: POHON KEPUTUSAN CEPAT UAS EL3015 (150 MENIT)
+% ==============================================================================
+\begin{summarycard}{9. Pohon Keputusan Strategi Pengerjaan Soal UAS (150 Menit)}
+\begin{enumerate}
+  \item \textbf{Soal \textit{Root Locus} + Nyquist (40--45 menit):}
+  (a) Tentukan pole/zero, segmen sumbu real, asimtot $(\sigma_a, \theta_a)$, uji $dK/ds = 0$ pada segmen lokus, potong sumbu-$j\omega$ via Routh;
+  (b) Untuk batas $\zeta \ge \zeta_0$, substitusi $s = -\zeta_0\omega_n + j\omega_n\sqrt{1-\zeta_0^2}$ atau garis $s = r e^{j(\pi-\arccos\zeta_0)}$ ke persamaan karakteristik dan pecahkan bagian real \& imajiner secara simultan untuk $(\omega_n, K)$;
+  (c) Untuk Nyquist: evaluasi $G(j\omega)$ saat $\omega \to 0^+$ (hitung asimtot real jika Tipe-1), $\omega \to \infty$, titik potong sumbu real/imajiner, gambar detour busur tak hingga, lalu terapkan $Z = P - N = 0$ pada interval $-1/K$.
+  \item \textbf{Soal Bode + Desain Kompensator (40--45 menit):}
+  (a) Ubah ke bentuk konstanta waktu, daftar frekuensi sudut urut naik, buat tabel kemiringan magnitudo dan fasa, gambar asimtotik + koreksi $\pm 3\dB$ di frekuensi sudut;
+  (b) Hitung $\omega_{gc}, \omega_{pc}, \text{PM}, \text{GM}$ secara analitis (konfirmasi atas sketsa);
+  (c) Pilih jenis kompensator dengan alasan fisis: \textit{Lag} bila ingin mempertahankan $e_{\text{ss}}$ dengan mengorbankan kecepatan; \textit{Lead} bila kecepatan ($\omega_{\text{BW}}/T_s$) harus dijaga/ditingkatkan; \textit{Lag-Lead} bila ketiganya ketat. Tulis $G_c(s)$ lengkap beserta verifikasi $\text{PM}$ akhir.
+  \item \textbf{Soal Kendali Digital (40--45 menit):}
+  (a) Hitung $G(z) = (1-z^{-1})\ztrans\{G_p(s)/s\}$ via pecahan parsial Laplace, lalu susun $T_{\text{DT}}(z) = G(z)/[1+G(z)]$ (periksa letak \textit{sampler} pada diagram blok);
+  (b) Untuk $e_{\text{ss}}$, pakai FVT $e^*(\infty) = \lim_{z\to 1}(1-z^{-1})\frac{R(z)}{1+G(z)}$ (cek kestabilan terlebih dahulu);
+  (c) Untuk rentang stabil $(T, K)$, gunakan Jury (cepat untuk orde 2--3) atau Bilinear $z=(1+w)/(1-w)$ + Routh;
+  (d) Bandingkan dengan sistem kontinu $T_{\text{CT}}(s) = G_p(s)/[1+G_p(s)]$: ZOH menyumbang penundaan fasa efektif $\approx -\omega T/2$ sehingga sistem kontinu yang stabil untuk semua $K>0$ menjadi hanya stabil bersyarat ($0 < K < K_{\max}(T)$) pada ranah digital.
+\end{enumerate}
+\end{summarycard}
+
+\end{document}

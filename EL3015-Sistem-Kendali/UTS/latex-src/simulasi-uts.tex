@@ -1,0 +1,664 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage{el3015-control}
+\usepackage{el3015-diagrams}
+
+\controlsetchapter{3}
+
+\begin{document}
+
+\makecontrolheader
+  {SIMULASI UTS}
+  {Prediksi UTS EL3015 2026/2027 (110 Menit)}
+  {Simulasi Prediksi Ujian Tengah Semester EL3015 Sistem Kendali}
+  {Mode Ujian Tutup Buku $\cdot$ Durasi 110 Menit $\cdot$ 4 Soal Integratif $\cdot$ Total 100 Poin $\cdot$ Bagian I (Naskah Ujian) dan Bagian II (Pembahasan Mandiri \& Rubrik Penilaian)}
+
+\begin{controltable}
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}clcc@{}}
+\toprule
+\textbf{Nomor} & \textbf{Cakupan Topik Integratif} & \textbf{Bobot} & \textbf{Alokasi Waktu} \\
+\midrule
+Soal 1 & Pengendali Op-Amp PI Aktif, Servomotor DC Beroda Gigi, dan \textit{State-Space} & 25 Poin & 28 Menit \\
+Soal 2 & \textit{Signal Flow Graph} (Mason), Routh-Hurwitz, dan \textit{Steady-State Error} \textit{Non-Unity} & 25 Poin & 27 Menit \\
+Soal 3 & Penalaan PID Ziegler-Nichols Metode 2 dan Analisis Respons Orde-2 & 25 Poin & 27 Menit \\
+Soal 4 & Sketsa \textit{Root Locus} Pole Kompleks, Sudut Keberangkatan, dan Uji Pole Dominan & 25 Poin & 28 Menit \\
+\midrule
+\multicolumn{2}{r}{\textbf{Total Keseluruhan}} & \textbf{100 Poin} & \textbf{110 Menit} \\
+\bottomrule
+\end{tabularx}
+\caption{Peta bobot penilaian dan alokasi waktu pengerjaan Simulasi Prediksi UTS EL3015.}
+\end{controltable}
+
+% ==============================================================================
+% BAGIAN I: NASKAH UJIAN BERSIH
+% ==============================================================================
+\controlpartbanner{BAGIAN I $\cdot$ NASKAH UJIAN TUTUP BUKU (110 MENIT)}{Kerjakan keempat soal integratif berikut dengan kalkulator ilmiah tanpa membuka catatan. Tuliskan seluruh penurunan simbolik, satuan fisis, tabel Routh-Hurwitz, dan langkah verifikasi secara lengkap sebelum memeriksa Bagian II.}
+
+\section{Naskah Soal Simulasi UTS EL3015}
+
+\begin{examproblem}{Soal 1}{Pengendali Op-Amp PI Aktif, Servomotor DC Beroda Gigi, dan \textit{State-Space} $\cdot$ 25 Poin}
+Sebuah sistem kendali posisi antena berbasis servomotor DC kendali jangkar digerakkan oleh pengendali analog aktif dua tingkat seperti pada Gambar~\ref{fig:sim-s1-circuit}.
+\begin{itemize}
+  \item \textbf{Tingkat Pengendali Op-Amp Ideal:} Tingkat 1 berupa konfigurasi \textit{inverting} PI dengan $R_1 = 10\text{ k}\Omega$, $R_2 = 20\text{ k}\Omega$, dan $C_2 = 25\ \mu\text{F}$ (terpasang seri dengan $R_2$ pada cabang umpan balik). Tingkat 2 berupa penguat pembalik (\textit{unity-gain inverter}) dengan $R_3 = R_4 = 10\text{ k}\Omega$ sekaligus berfungsi mengisolasi pembebanan sehingga tegangan keluarannya $e_a(t)$ langsung menggerakkan jangkar motor.
+  \item \textbf{Servomotor DC \& Roda Gigi Ideal:} Resistansi jangkar $R_a = 4\ \Omega$, induktansi jangkar diabaikan ($L_a \approx 0$), konstanta torka $K_t = 0{,}8\text{ N}\cdot\text{m/A}$, konstanta GGL balik $K_b = 0{,}8\text{ V}\cdot\text{s/rad}$, inersia rotor $J_m = 0{,}02\text{ kg}\cdot\text{m}^2$, dan redaman viskos rotor $D_m = 0{,}02\text{ N}\cdot\text{m}\cdot\text{s/rad}$. Poros motor memiliki roda gigi $N_1 = 20$ yang berpasangan dengan roda gigi beban $N_2 = 40$ berinersia $J_L = 0{,}12\text{ kg}\cdot\text{m}^2$ dan redaman beban $D_L = 0{,}08\text{ N}\cdot\text{m}\cdot\text{s/rad}$.
+\end{itemize}
+\begin{controlfig}
+  \begin{tikzpicture}[scale=0.82, transform shape]
+    % Stage 1: Inverting PI
+    \draw (0,0) node[left, font=\small] {$E(s)$} to[R, l_=\footnotesize $R_1$, o-*] (2.1,0) coordinate (n1);
+    \node[op amp, anchor=-, scale=0.82] (op1) at (3.3,0) {};
+    \draw (n1) -- (op1.-);
+    \draw (op1.+) -- ++(-0.35,0) -- ++(0,-0.45) node[ground] {};
+    \draw (n1) -- ++(0,1.35) to[R, l=\footnotesize $R_2$] ++(1.5,0) to[C, l=\footnotesize $C_2$] ++(1.3,0) -| (op1.out);
+    \draw (op1.out) to[short, *-] ++(0.35,0) coordinate (v1) node[above=2pt, font=\scriptsize, text=ControlSlate] {$V_1(s)$};
+
+    % Stage 2: Unity-gain inverter (aligned horizontally to op1.out)
+    \draw (v1) to[R, l_=\footnotesize $R_3$, -*] ++(2.1,0) coordinate (n2);
+    \node[op amp, anchor=-, scale=0.82] (op2) at (8.2,0 |- v1) {};
+    \draw (n2) -- (op2.-);
+    \draw (op2.+) -- ++(-0.35,0) -- ++(0,-0.45) node[ground] {};
+    \draw (n2) -- ++(0,1.35) to[R, l=\footnotesize $R_4$] ++(2.3,0) -| (op2.out);
+    \draw (op2.out) to[short, *-o] ++(0.85,0) node[right, font=\small] {$E_a(s)$};
+
+    % Stage labels cleanly below ground symbols
+    \node[pine label, below=2pt] at (3.3,-1.95) {Tingkat 1: PI \textit{Inverting}};
+    \node[pine label, below=2pt] at (8.2,-1.95) {Tingkat 2: \textit{Unity Inverter}};
+  \end{tikzpicture}
+  \caption{Rangkaian pengendali Op-Amp PI aktif dua tingkat untuk menggerakkan jangkar servomotor DC pada Soal 1.}
+  \label{fig:sim-s1-circuit}
+\end{controlfig}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{[7 Poin]} Turunkan fungsi alih pengendali $G_c(s) = E_a(s)/E(s)$ secara lengkap dari Tingkat 1 dan Tingkat 2, lalu nyatakan nilai $K_p$ dan $K_i$ pada bentuk paralel $G_c(s) = K_p + K_i/s$.
+  \item \textbf{[9 Poin]} Refleksikan inersia dan redaman beban ke poros motor, lalu turunkan fungsi alih \textit{open-loop} beban terhadap tegangan jangkar, $G_p(s) = \Theta_L(s)/E_a(s)$.
+  \item \textbf{[9 Poin]} Nyatakan \textit{plant} $G_p(s)$ dalam representasi \textit{state-space} fisis dengan vektor keadaan $\mathbf{x} = [\theta_L,\ \dot{\theta}_L]^T$, buktikan kembali $\mathbf{C}(s\mathbf{I}-\mathbf{A})^{-1}\mathbf{B} = G_p(s)$, lalu tentukan fungsi alih lup tertutup $T(s) = \Theta_L(s)/\Theta_r(s)$ pada umpan balik negatif satuan ($H(s)=1$) beserta uji kestabilan Routh-Hurwitz.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2}{\textit{Signal Flow Graph} (Mason), Kestabilan Routh-Hurwitz, dan \textit{Steady-State Error} $\cdot$ 25 Poin}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{[10 Poin -- Rumus Penguatan Mason]} Perhatikan \textit{Signal Flow Graph} (SFG) multiloop pada Gambar~\ref{fig:sim-s2a-sfg}. Daftar seluruh lintasan maju $P_k$, seluruh loop $L_i$, seluruh pasangan loop tak bersentuhan, determinan $\Delta$, dan kofaktor $\Delta_k$ secara sistematis, lalu turunkan fungsi alih simbolik $T(s) = C(s)/R(s)$. Selanjutnya, evaluasi fungsi alih numerik $T(s)$ untuk $G_1 = \frac{2}{s}$, $G_2 = \frac{1}{s+1}$, $G_3 = \frac{3}{s+2}$, $G_4 = \frac{1}{s+2}$, $H_1 = 1$, $H_2 = 2$, dan $H_3 = 1$.
+  \begin{controlfig}
+    \begin{tikzpicture}[scale=0.86, transform shape]
+      \node[sfgnode, label=below:{\scriptsize $R$}] (R) at (0,0) {};
+      \node[sfgnode, label=below:{\scriptsize $x_1$}] (x1) at (1.8,0) {};
+      \node[sfgnode, label=below:{\scriptsize $x_2$}] (x2) at (4.0,0) {};
+      \node[sfgnode, label=below:{\scriptsize $x_3$}] (x3) at (6.2,0) {};
+      \node[sfgnode, label=below:{\scriptsize $x_4$}] (x4) at (8.4,0) {};
+      \node[sfgnode, label=below:{\scriptsize $C$}] (C) at (10.2,0) {};
+
+      \draw[sfgbranch] (R) -- node[above=2pt, font=\scriptsize] {$1$} (x1);
+      \draw[sfgbranch] (x1) -- node[above=2pt, font=\scriptsize] {$G_1$} (x2);
+      \draw[sfgbranch] (x2) -- node[above=2pt, font=\scriptsize] {$G_2$} (x3);
+      \draw[sfgbranch] (x3) -- node[above=2pt, font=\scriptsize] {$G_3$} (x4);
+      \draw[sfgbranch] (x4) -- node[above=2pt, font=\scriptsize] {$1$} (C);
+
+      % Feedforward path G4 from x1 to C
+      \draw[sfgbranch] (x1) to[bend left=28] node[above=2pt, font=\scriptsize] {$G_4$} (C);
+
+      % Feedback loops below
+      \draw[sfgfeedback] (x2) to[bend left=42] node[below=2pt, font=\scriptsize, text=ControlAccent] {$-H_1$} (x1);
+      \draw[sfgfeedback] (x3) to[bend left=42] node[below=2pt, font=\scriptsize, text=ControlAccent] {$-H_2$} (x2);
+      \draw[sfgfeedback] (x4) to[bend left=42] node[below=2pt, font=\scriptsize, text=ControlAccent] {$-H_3$} (x3);
+    \end{tikzpicture}
+    \caption{\textit{Signal Flow Graph} (SFG) multiloop dengan lintasan \textit{feedforward} $G_4$ pada Soal 2(a).}
+    \label{fig:sim-s2a-sfg}
+  \end{controlfig}
+
+  \item \textbf{[15 Poin -- \textit{Non-Unity Feedback} dan Gangguan]} Suatu sistem kendali berumpan balik \textit{non-unity} dengan sinyal gangguan $D(s)$ ditunjukkan pada Gambar~\ref{fig:sim-s2b-blk}, dengan $G_1(s) = \frac{K}{s}$ ($K > 0$), $G_2(s) = \frac{5}{s+5}$, dan dinamika sensor $H(s) = \frac{2}{s+2}$.
+  \begin{controlfig}
+    \begin{tikzpicture}[scale=0.84, transform shape]
+      \node[sumjunction] (s1) at (1.5,0) {};
+      \node[tfblock, minimum width=1.45cm] (G1) at (3.6,0) {$G_1(s) = \dfrac{K}{s}$};
+      \node[sumjunction] (s2) at (5.6,0) {};
+      \node[tfblock, minimum width=1.65cm] (G2) at (7.8,0) {$G_2(s) = \dfrac{5}{s+5}$};
+      \node[branchdot] (bp) at (9.6,0) {};
+      \node[tfblock, minimum width=1.8cm] (H) at (5.6,-1.65) {$H(s) = \dfrac{2}{s+2}$};
+
+      \draw[sigarrow] (0,0) node[left, font=\small] {$R(s)$} -- (s1.west) node[above left=1pt and 2pt, font=\scriptsize] {$+$};
+      \draw[sigarrow] (s1.east) -- (G1.west);
+      \draw[sigarrow] (G1.east) -- (s2.west) node[above left=1pt and 2pt, font=\scriptsize] {$+$};
+      \draw[sigarrow] (5.6,1.25) node[above, font=\small] {$D(s)$} -- (s2.north) node[above right=1pt and 2pt, font=\scriptsize] {$+$};
+      \draw[sigarrow] (s2.east) -- (G2.west);
+      \draw[sigarrow] (G2.east) -- (10.7,0) node[right, font=\small] {$C(s)$};
+      \draw[sigarrow] (bp) |- (H.east);
+      \draw[sigarrow] (H.west) -| (s1.south) node[below right=2pt and 2pt, font=\scriptsize] {$-$};
+    \end{tikzpicture}
+    \caption{Diagram blok sistem umpan balik \textit{non-unity} dengan sinyal gangguan $D(s)$ pada Soal 2(b).}
+    \label{fig:sim-s2b-blk}
+  \end{controlfig}
+  \begin{enumerate}[label=\roman*.]
+    \item Tentukan rentang penguatan $K > 0$ agar sistem lup tertutup stabil BIBO menggunakan Tabel Routh-Hurwitz.
+    \item Konversikan sistem menjadi bentuk \textit{unity feedback} ekuivalen $G_e(s)$ (saat $D(s)=0$), lalu hitung ekspresi \textit{steady-state tracking error} $e(\infty) = \lim_{t\to\infty}[r(t)-c(t)]$ dalam fungsi $K$ untuk masukan \textit{unit step} $r(t)=u(t)$ dan \textit{unit ramp} $r(t)=t\,u(t)$. Evaluasi hasilnya pada $K=1$ dan $K=2$, serta jelaskan mengapa penggunaan $K_v = \lim_{s\to 0} sG(s)H(s)$ secara langsung menghasilkan jawaban salah.
+    \item Saat $R(s)=0$, tentukan \textit{steady-state error} akibat gangguan \textit{unit step} $D(s) = 1/s$ untuk nilai $K$ stabil.
+  \end{enumerate}
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 3}{Penalaan PID Ziegler-Nichols Metode 2 dan Respons Orde-2 $\cdot$ 25 Poin}
+Sebuah \textit{plant} aktuator elektrohidraulik memiliki fungsi alih \textit{open-loop}
+\[
+  G_p(s) = \frac{4}{s(s+2)(s+8)}
+\]
+dan ditempatkan dalam konfigurasi umpan balik negatif satuan ($H(s)=1$) dengan pengendali seri $G_c(s)$.
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{[8 Poin]} Setel pengendali sebagai proporsional murni $G_c(s) = K_p$. Gunakan Tabel Routh-Hurwitz untuk menentukan penguatan kritis $K_{\text{cr}}$, frekuensi osilasi kritis $\omega_{\text{cr}}$ ($\text{rad/s}$), dan periode kritis $P_{\text{cr}}$ ($\text{s}$).
+  \item \textbf{[9 Poin]} Hitung parameter pengendali PID berdasarkan aturan Ziegler-Nichols Metode 2 dalam bentuk standar ($K_p, T_i, T_d$) maupun paralel ($K_p, K_i, K_d$), tuliskan fungsi alih $G_c(s)$ dalam bentuk pole-zero, lalu verifikasi kestabilan lup tertutup sistem ber-PID tersebut dengan Tabel Routh-Hurwitz.
+  \item \textbf{[8 Poin]} Apabila pole cepat $s = -8$ diabaikan untuk pendekatan orde-2 ($G_{\text{red}}(s) = \frac{0{,}5}{s(s+2)}$) dengan pengendali proporsional $G_c(s) = K_1$, tentukan nilai $K_1$ agar rasio redaman $\zeta = 0{,}5$, lalu hitung $\omega_n$, $\omega_d$, waktu puncak $T_p$, persen \textit{overshoot} $\%OS$, dan waktu menetap $T_s(2\%)$. Berikan pula evaluasi fisis singkat mengapa hasil penalaan awal PID Ziegler-Nichols cenderung menghasilkan $\%OS$ lebih tinggi dari $25\%$ dan langkah penalaan lanjutan yang diperlukan.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 4}{Sketsa Lengkap \textit{Root Locus}, Sudut Keberangkatan, dan Validitas Orde-2 $\cdot$ 25 Poin}
+Suatu sistem kendali berumpan balik negatif satuan memiliki fungsi alih lingkar terbuka:
+\[
+  G(s)H(s) = \frac{K}{s(s^2 + 6s + 13)}, \qquad K > 0.
+\]
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{[9 Poin]} Tentukan lokasi pole dan zero \textit{open-loop}, segmen \textit{Root Locus} pada sumbu real, pusat asimtot (\textit{centroid}) $\sigma_a$, sudut asimtot $\theta_a$, serta periksa secara aljabar keberadaan titik \textit{breakaway/break-in} pada sumbu real.
+  \item \textbf{[8 Poin]} Tentukan titik perpotongan sumbu-$j\omega$ beserta penguatan kritis $K_{\text{cr}}$ melalui Tabel Routh-Hurwitz, dan hitung sudut keberangkatan (\textit{angle of departure}) $\theta_d$ dari pole kompleks di kuadran II ($s = -3 + j2$).
+  \item \textbf{[8 Poin]} Tentukan nilai penguatan $K$ eksak agar pasangan pole lup tertutup dominan memiliki rasio redaman $\zeta = 0{,}5$, hitung koordinat pole dominan $s_{1,2}$ dan pole real ketiga $p_3$ pada nilai $K$ tersebut, lalu evaluasi apakah pendekatan pole dominan orde-2 valid secara kuantitatif ($|p_3|/\sigma_d$ terhadap syarat $\ge 5$). Gambarkan sketsa lengkap \textit{Root Locus} beserta seluruh besaran pentingnya.
+\end{enumerate}
+\end{examproblem}
+
+\clearpage
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN MANDIRI & RUBRIK 100 POIN
+% ==============================================================================
+\controlpartbanner{BAGIAN II $\cdot$ PEMBAHASAN MANDIRI \& RUBRIK 100 POIN}{Setiap penyelesaian berdiri sendiri tanpa merujuk dokumen eksternal, memuat kotak strategi, penurunan aljabar tanpa loncatan dengan seluruh suku antara terverifikasi, grafik akurat, dan pembobotan nilai.}
+
+\section{Pembahasan Mandiri dan Rubrik Penilaian}
+
+% ------------------------------------------------------------------------------
+\subsection{Pembahasan Soal 1 (25 Poin)}
+
+\strategypath{(1) Evaluasi masing-masing tingkat Op-Amp ideal menggunakan $V_o/V_i = -Z_2/Z_1$ lalu kalikan karena Tingkat 2 mengisolasi pembebanan; (2) refleksikan inersia $J_L$ dan redaman $D_L$ ke poros motor dengan faktor $(N_1/N_2)^2$, susun hukum Newton-Kirchhoff motor DC ($L_a \approx 0$), lalu kalikan $N_1/N_2$ untuk $\Theta_L$; (3) susun matriks $(\mathbf{A},\mathbf{B},\mathbf{C})$ dari persamaan diferensial orde-2, verifikasi $\mathbf{C}(s\mathbf{I}-\mathbf{A})^{-1}\mathbf{B}$, dan uji polinomial karakteristik lup tertutup via Routh-Hurwitz.}
+
+\textbf{(a) Fungsi Alih Pengendali Op-Amp PI Dua Tingkat [7 Poin]}
+
+Pada Tingkat 1 (konfigurasi \textit{inverting} dengan $Z_1(s) = R_1$ dan $Z_2(s) = R_2 + \frac{1}{C_2 s}$), impedansi masukan dan umpan balik menghasilkan:
+\begin{align*}
+  \frac{V_1(s)}{E(s)} &= -\frac{Z_2(s)}{Z_1(s)} = -\frac{R_2 + \frac{1}{C_2 s}}{R_1} = -\left(\frac{R_2}{R_1} + \frac{1}{R_1 C_2 s}\right).
+\end{align*}
+Substitusikan $R_1 = 10\text{ k}\Omega = 10^4\ \Omega$, $R_2 = 20\text{ k}\Omega = 2 \times 10^4\ \Omega$, dan $C_2 = 25\ \mu\text{F} = 2{,}5 \times 10^{-5}\text{ F}$:
+\begin{align*}
+  \frac{R_2}{R_1} &= \frac{2 \times 10^4}{10^4} = 2, \qquad
+  R_1 C_2 = (10^4)(2{,}5 \times 10^{-5}) = 0{,}25\text{ s} \implies \frac{1}{R_1 C_2} = 4\text{ s}^{-1}, \\*
+  \frac{V_1(s)}{E(s)} &= -\left(2 + \frac{4}{s}\right) = -\frac{2(s+2)}{s}.
+\end{align*}
+Karena Op-Amp ideal memiliki impedansi keluaran nol, Tingkat 2 tidak membebani Tingkat 1 dan memiliki penguatan $\frac{E_a(s)}{V_1(s)} = -\frac{R_4}{R_3} = -\frac{10\text{ k}\Omega}{10\text{ k}\Omega} = -1$. Dengan demikian, fungsi alih total pengendali adalah:
+\[
+  G_c(s) = \frac{E_a(s)}{E(s)} = \left(-\frac{2(s+2)}{s}\right)(-1) = 2 + \frac{4}{s} = \frac{2(s+2)}{s},
+\]
+sehingga diperoleh parameter paralel \textbf{$K_p = 2$} dan \textbf{$K_i = 4\text{ s}^{-1}$}.
+
+\textbf{(b) Fungsi Alih Servomotor DC Beroda Gigi [9 Poin]}
+
+Rasio gigi dari poros motor ke poros beban adalah $n = \frac{N_1}{N_2} = \frac{20}{40} = \frac{1}{2}$ sehingga $\theta_L = \frac{1}{2}\theta_m$ dan faktor refleksi kuadratnya $\left(\frac{N_1}{N_2}\right)^2 = \frac{1}{4}$. Inersia dan redaman ekuivalen di poros motor bernilai:
+\begin{align*}
+  J_{\text{eq}} &= J_m + J_L\left(\frac{N_1}{N_2}\right)^2 = 0{,}02 + 0{,}12\left(\frac{1}{4}\right) = 0{,}02 + 0{,}03 = 0{,}05\text{ kg}\cdot\text{m}^2, \\*
+  D_{\text{eq}} &= D_m + D_L\left(\frac{N_1}{N_2}\right)^2 = 0{,}02 + 0{,}08\left(\frac{1}{4}\right) = 0{,}02 + 0{,}02 = 0{,}04\text{ N}\cdot\text{m}\cdot\text{s/rad}.
+\end{align*}
+Dengan induktansi jangkar diabaikan ($L_a \approx 0$), persamaan rangkaian jangkar dalam domain-$s$ adalah $E_a(s) = R_a I_a(s) + K_b s\Theta_m(s)$ sehingga $I_a(s) = \frac{E_a(s) - K_b s\Theta_m(s)}{R_a}$. Substitusi ke persamaan torka mekanik $\left(J_{\text{eq}} s^2 + D_{\text{eq}} s\right)\Theta_m(s) = K_t I_a(s)$ menghasilkan:
+\begin{align*}
+  \left(J_{\text{eq}} s^2 + D_{\text{eq}} s\right)\Theta_m(s) &= \frac{K_t}{R_a}\left[E_a(s) - K_b s\Theta_m(s)\right] \\*
+  \left[J_{\text{eq}} s^2 + \left(D_{\text{eq}} + \frac{K_t K_b}{R_a}\right)s\right]\Theta_m(s) &= \frac{K_t}{R_a}E_a(s).
+\end{align*}
+Hitung redaman efektif gabungan $D_{\text{eff}}$ dan koefisien masukan:
+\begin{align*}
+  D_{\text{eff}} &= D_{\text{eq}} + \frac{K_t K_b}{R_a} = 0{,}04 + \frac{(0{,}8)(0{,}8)}{4} = 0{,}04 + 0{,}16 = 0{,}20\text{ N}\cdot\text{m}\cdot\text{s/rad}, \\*
+  \frac{D_{\text{eff}}}{J_{\text{eq}}} &= \frac{0{,}20}{0{,}05} = 4\text{ s}^{-1}, \qquad
+  \frac{K_t}{R_a J_{\text{eq}}} = \frac{0{,}8}{(4)(0{,}05)} = \frac{0{,}8}{0{,}20} = 4\text{ rad}/(\text{V}\cdot\text{s}^2).
+\end{align*}
+Oleh karena itu, fungsi alih poros motor adalah $\frac{\Theta_m(s)}{E_a(s)} = \frac{4}{s(s+4)}$, dan karena $\Theta_L(s) = \frac{1}{2}\Theta_m(s)$:
+\[
+  G_p(s) = \frac{\Theta_L(s)}{E_a(s)} = \frac{1}{2}\cdot\frac{4}{s(s+4)} = \frac{2}{s(s+4)}.
+\]
+
+\textbf{(c) Representasi \textit{State-Space}, Verifikasi Konversi, dan Kestabilan Lup Tertutup [9 Poin]}
+
+Dari $G_p(s) = \frac{\Theta_L(s)}{E_a(s)} = \frac{2}{s^2 + 4s}$, persamaan diferensial fisis beban adalah $\ddot{\theta}_L + 4\dot{\theta}_L = 2 e_a(t)$. Tetapkan variabel keadaan $x_1 = \theta_L$ dan $x_2 = \dot{\theta}_L$ dengan masukan $u = e_a$ dan keluaran $y = \theta_L$:
+\[
+  \begin{bmatrix} \dot{x}_1 \\ \dot{x}_2 \end{bmatrix}
+  = \underbrace{\begin{bmatrix} 0 & 1 \\ 0 & -4 \end{bmatrix}}_{\mathbf{A}}
+    \begin{bmatrix} x_1 \\ x_2 \end{bmatrix}
+  + \underbrace{\begin{bmatrix} 0 \\ 2 \end{bmatrix}}_{\mathbf{B}} u,
+  \qquad
+  y = \underbrace{\begin{bmatrix} 1 & 0 \end{bmatrix}}_{\mathbf{C}}
+      \begin{bmatrix} x_1 \\ x_2 \end{bmatrix} + 0\cdot u.
+\]
+Verifikasi kembali ke fungsi alih melalui $\mathbf{C}(s\mathbf{I}-\mathbf{A})^{-1}\mathbf{B}$:
+\begin{align*}
+  s\mathbf{I} - \mathbf{A} &= \begin{bmatrix} s & -1 \\ 0 & s+4 \end{bmatrix}, \qquad
+  \det(s\mathbf{I} - \mathbf{A}) = s(s+4) = s^2 + 4s, \\*
+  (s\mathbf{I}-\mathbf{A})^{-1} &= \frac{1}{s(s+4)}\begin{bmatrix} s+4 & 1 \\ 0 & s \end{bmatrix}, \\*
+  \mathbf{C}(s\mathbf{I}-\mathbf{A})^{-1}\mathbf{B} &= \frac{1}{s(s+4)}\begin{bmatrix} 1 & 0 \end{bmatrix}\begin{bmatrix} s+4 & 1 \\ 0 & s \end{bmatrix}\begin{bmatrix} 0 \\ 2 \end{bmatrix} = \frac{2}{s(s+4)} = G_p(s).
+\end{align*}
+Dengan pengendali PI seri $G_c(s) = \frac{2(s+2)}{s}$, fungsi alih lingkar terbuka adalah $G_{\text{OL}}(s) = G_c(s)G_p(s) = \frac{4(s+2)}{s^2(s+4)}$. Pada umpan balik negatif satuan, fungsi alih lup tertutup menjadi:
+\[
+  T(s) = \frac{G_{\text{OL}}(s)}{1 + G_{\text{OL}}(s)} = \frac{4(s+2)}{s^2(s+4) + 4(s+2)} = \frac{4(s+2)}{s^3 + 4s^2 + 4s + 8}.
+\]
+Uji kestabilan polinomial karakteristik $s^3 + 4s^2 + 4s + 8 = 0$ memakai Tabel Routh-Hurwitz:
+\begin{center}
+\small
+\begin{tabular}{c|cc}
+\toprule
+$s^3$ & $1$ & $4$ \\
+$s^2$ & $4$ & $8$ \\
+$s^1$ & $\frac{(4)(4) - (1)(8)}{4} = 2$ & $0$ \\
+$s^0$ & $8$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Seluruh elemen kolom pertama ($1,\ 4,\ 2,\ 8$) bertanda positif tanpa perubahan tanda sehingga sistem lup tertutup \textbf{stabil BIBO} (pole eksak: $s_1 = -3{,}5098$ dan $s_{2,3} = -0{,}2451 \pm j1{,}4897$).
+
+\textit{Rubrik Soal 1 (25 Poin):} (a) $V_1/E$ benar (4), $E_a/V_1=-1$ \& $K_p,K_i$ benar (3); (b) $J_{\text{eq}}, D_{\text{eq}}$ dengan $(N_1/N_2)^2$ (3), $D_{\text{eff}}$ (3), $G_p(s)=\frac{2}{s(s+4)}$ (3); (c) matriks $(\mathbf{A},\mathbf{B},\mathbf{C})$ (3), bukti invers (3), $T(s)$ \& Routh-Hurwitz (3).
+
+% ------------------------------------------------------------------------------
+\subsection{Pembahasan Soal 2 (25 Poin)}
+
+\strategypath{Bagian (a): tuliskan himpunan simpul setiap lintasan maju dan setiap loop untuk menghindari terlewatnya pasangan tak bersentuhan pada $\Delta$ dan $\Delta_k$. Bagian (b): bentuk persamaan karakteristik $1+G_1G_2H=0$ untuk Routh-Hurwitz, gunakan transformasi $G_e = \frac{G}{1+G(H-1)}$ (atau $E=R[1-T]$) untuk \textit{tracking error} \textit{non-unity}, dan terapkan superposisi $R=0$ untuk gangguan $D(s)$.}
+
+\textbf{(a) Fungsi Alih \textit{Signal Flow Graph} dengan Rumus Mason [10 Poin]}
+
+Identifikasi seluruh lintasan maju dan himpunan simpulnya:
+\begin{itemize}
+  \item $P_1 = G_1 G_2 G_3$ melalui simpul $\{R, x_1, x_2, x_3, x_4, C\}$.
+  \item $P_2 = G_4$ melalui simpul $\{R, x_1, C\}$.
+\end{itemize}
+Identifikasi seluruh loop tertutup beserta himpunan simpulnya:
+\begin{itemize}
+  \item $L_1 = -G_1 H_1$ pada $\{x_1, x_2\}$; \quad $L_2 = -G_2 H_2$ pada $\{x_2, x_3\}$; \quad $L_3 = -G_3 H_3$ pada $\{x_3, x_4\}$.
+\end{itemize}
+Perhatikan bahwa karena cabang \textit{feedforward} $G_4$ masuk di simpul $C$ (setelah $x_4$), tidak terbentuk loop global melalui $G_4$. Cek pasangan loop tak bersentuhan: $\{x_1,x_2\}\cap\{x_3,x_4\} = \emptyset$ sehingga hanya ada satu pasangan tak bersentuhan, yaitu $L_1 L_3 = G_1 G_3 H_1 H_3$ (tidak ada trio tak bersentuhan). Determinan graf:
+\[
+  \Delta = 1 - (L_1 + L_2 + L_3) + L_1 L_3 = 1 + G_1 H_1 + G_2 H_2 + G_3 H_3 + G_1 G_3 H_1 H_3.
+\]
+Kofaktor lintasan:
+\begin{itemize}
+  \item $P_1$ menyentuh seluruh simpul $x_1\dots x_4$ sehingga menyentuh semua loop $\implies \Delta_1 = 1$.
+  \item $P_2$ hanya melalui $\{R, x_1, C\}$ sehingga menyentuh $L_1$ (di $x_1$), tetapi \textbf{tidak menyentuh} $L_2$ maupun $L_3$. Karena $L_2$ dan $L_3$ saling bersentuhan di $x_3$, maka $\Delta_2 = 1 - L_2 - L_3 = 1 + G_2 H_2 + G_3 H_3$.
+\end{itemize}
+Maka fungsi alih simbolik menurut Rumus Mason adalah:
+\[
+  T(s) = \frac{P_1\Delta_1 + P_2\Delta_2}{\Delta} = \frac{G_1 G_2 G_3 + G_4(1 + G_2 H_2 + G_3 H_3)}{1 + G_1 H_1 + G_2 H_2 + G_3 H_3 + G_1 G_3 H_1 H_3}.
+\]
+Substitusi numerik ($G_1 = \frac{2}{s}$, $G_2 = \frac{1}{s+1}$, $G_3 = \frac{3}{s+2}$, $G_4 = \frac{1}{s+2}$, $H_1=1$, $H_2=2$, $H_3=1$):
+\begin{align*}
+  \text{Pembilang} &= \frac{6}{s(s+1)(s+2)} + \frac{1}{s+2}\left(1 + \frac{2}{s+1} + \frac{3}{s+2}\right) \\*
+  &= \frac{6(s+2) + s[(s+1)(s+2) + 2(s+2) + 3(s+1)]}{s(s+1)(s+2)^2} \\*
+  &= \frac{6s + 12 + s(s^2 + 3s + 2 + 2s + 4 + 3s + 3)}{s(s+1)(s+2)^2} = \frac{s^3 + 8s^2 + 15s + 12}{s(s+1)(s+2)^2}, \\*
+  \text{Penyebut} &= 1 + \frac{2}{s} + \frac{2}{s+1} + \frac{3}{s+2} + \frac{6}{s(s+2)} \\*
+  &= \frac{s(s+1)(s+2) + 2(s+1)(s+2) + 2s(s+2) + 3s(s+1) + 6(s+1)}{s(s+1)(s+2)} \\*
+  &= \frac{(s^3+3s^2+2s) + (2s^2+6s+4) + (2s^2+4s) + (3s^2+3s) + (6s+6)}{s(s+1)(s+2)} \\*
+  &= \frac{s^3 + 10s^2 + 21s + 10}{s(s+1)(s+2)}.
+\end{align*}
+Membagi pembilang dengan penyebut menghasilkan:
+\[
+  T(s) = \frac{s^3 + 8s^2 + 15s + 12}{(s+2)(s^3 + 10s^2 + 21s + 10)} = \frac{s^3 + 8s^2 + 15s + 12}{s^4 + 12s^3 + 41s^2 + 52s + 20}.
+\]
+
+\textbf{(b) Kestabilan Routh-Hurwitz, \textit{Steady-State Error} \textit{Non-Unity}, dan Gangguan [15 Poin]}
+
+\textbf{i.\ Rentang Kestabilan $K$:} Fungsi alih maju $G(s) = G_1(s)G_2(s) = \frac{5K}{s(s+5)}$ dan sensor $H(s) = \frac{2}{s+2}$. Persamaan karakteristik $1 + G(s)H(s) = 0$:
+\[
+  1 + \frac{10K}{s(s+5)(s+2)} = 0 \implies s(s^2 + 7s + 10) + 10K = s^3 + 7s^2 + 10s + 10K = 0.
+\]
+Susun Tabel Routh-Hurwitz:
+\begin{center}
+\small
+\begin{tabular}{c|cc}
+\toprule
+$s^3$ & $1$ & $10$ \\
+$s^2$ & $7$ & $10K$ \\
+$s^1$ & $\frac{70 - 10K}{7}$ & $0$ \\
+$s^0$ & $10K$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Syarat seluruh elemen kolom pertama positif adalah $10K > 0 \implies K > 0$ dan $\frac{70 - 10K}{7} > 0 \implies K < 7$. Jadi rentang stabil BIBO adalah \textbf{$0 < K < 7$}.
+
+\textbf{ii.\ \textit{Unity Feedback} Ekuivalen dan \textit{Tracking Error}:} Konversikan ke $G_e(s) = \frac{G(s)}{1 + G(s)[H(s)-1]}$ dengan $H(s) - 1 = \frac{2}{s+2} - 1 = \frac{-s}{s+2}$:
+\begin{align*}
+  G(s)[H(s)-1] &= \frac{5K}{s(s+5)}\cdot\frac{-s}{s+2} = \frac{-5K}{(s+5)(s+2)}, \\*
+  G_e(s) &= \frac{\frac{5K}{s(s+5)}}{1 - \frac{5K}{(s+5)(s+2)}} = \frac{5K(s+2)}{s\left[(s+5)(s+2) - 5K\right]} = \frac{5K(s+2)}{s(s^2 + 7s + 10 - 5K)}.
+\end{align*}
+Verifikasi silang langsung lewat $T(s) = \frac{G}{1+GH} = \frac{5K(s+2)}{s^3+7s^2+10s+10K}$ memberikan $1 - T(s) = \frac{s(s^2+7s+10-5K)}{s^3+7s^2+10s+10K}$ yang identik dengan $\frac{1}{1+G_e(s)}$. Untuk rentang stabil $0 < K < 7$, seluruh pole berada di LHP sehingga FVT berlaku:
+\begin{itemize}
+  \item \textbf{Masukan \textit{unit step} ($R(s)=1/s$):} karena $G_e(s)$ memiliki pole $s$ di titik asal (minimal Tipe 1), $K_{p,e} = \lim_{s\to 0} G_e(s) = \infty \implies$ \textbf{$e_{\text{step}}(\infty) = 0$} untuk semua $0 < K < 7$.
+  \item \textbf{Masukan \textit{unit ramp} ($R(s)=1/s^2$):}
+  \[
+    K_{v,e} = \lim_{s\to 0} sG_e(s) = \frac{10K}{10 - 5K} = \frac{2K}{2 - K}
+    \implies e_{\text{ramp}}(\infty) = \frac{1}{K_{v,e}} = \frac{2 - K}{2K}.
+  \]
+  Evaluasi: pada \textbf{$K = 1$}, diperoleh $e_{\text{ramp}}(\infty) = \frac{2-1}{2(1)} = \mathbf{0{,}5}$. Pada \textbf{$K = 2$}, suku $(10-5K)$ lenyap sehingga $G_e(s) = \frac{10(s+2)}{s^2(s+7)}$ berubah menjadi sistem ekuivalen \textbf{Tipe 2} dan \textbf{$e_{\text{ramp}}(\infty) = 0$} (pada $2 < K < 7$, $e_{\text{ramp}}(\infty) < 0$ karena keluaran sedikit mendahului referensi).
+  \item \textbf{Analisis kesalahan metode naif:} menghitung $K_{v,\text{salah}} = \lim_{s\to 0} sG(s)H(s) = \lim_{s\to 0} \frac{10K}{(s+5)(s+2)} = K$ menghasilkan $e_{\text{salah}} = 1/K$ ($1{,}0$ di $K=1$ dan $0{,}5$ di $K=2$), yang \textbf{keliru} karena $G(s)H(s)$ hanya merepresentasikan \textit{actuating error} $E_a(s) = R(s) - H(s)C(s)$, bukan \textit{tracking error} fisis $E(s) = R(s) - C(s)$ ketika $H(s) \ne 1$.
+\end{itemize}
+
+\textbf{iii.\ Penolakan Gangguan \textit{Unit Step}:} Saat $R(s)=0$, fungsi alih dari gangguan $D(s)$ ke keluaran $C(s)$ adalah:
+\[
+  T_D(s) = \left.\frac{C(s)}{D(s)}\right|_{R=0} = \frac{G_2(s)}{1 + G_1(s)G_2(s)H(s)} = \frac{\frac{5}{s+5}}{1 + \frac{10K}{s(s+5)(s+2)}} = \frac{5s(s+2)}{s^3 + 7s^2 + 10s + 10K}.
+\]
+Dengan $D(s) = 1/s$ dan $0 < K < 7$ (stabil), FVT memberikan:
+\[
+  e_D(\infty) = -c_D(\infty) = -\lim_{s\to 0} s\,T_D(s)\frac{1}{s} = -\lim_{s\to 0} \frac{5s(s+2)}{s^3 + 7s^2 + 10s + 10K} = \mathbf{0}.
+\]
+Keberadaan integrator $1/s$ pada blok $G_1(s)$ sebelum titik masuk gangguan menolkan efek gangguan \textit{step} konstan secara sempurna pada keadaan mantap.
+
+\textit{Rubrik Soal 2 (25 Poin):} (a) daftar $P_k, L_i, L_1L_3$ (3), $\Delta$ \& $\Delta_1,\Delta_2$ benar (4), evaluasi numerik $T(s)$ (3); (b.i) Routh \& $0<K<7$ (4); (b.ii) $G_e(s)$ benar (4), $e_{\text{step}}, e_{\text{ramp}}$ di $K=1,2$ \& penjelasan jebakan $H\ne 1$ (4); (b.iii) $T_D(s)$ \& $e_D(\infty)=0$ (3).
+
+% ------------------------------------------------------------------------------
+\subsection{Pembahasan Soal 3 (25 Poin)}
+
+\strategypath{(a) Susun Routh-Hurwitz orde-3 untuk $1+K_p G_p(s)=0$, cari $K_{\text{cr}}$ yang membuat baris $s^1$ nol, lalu selesaikan polinomial bantu kuadratik untuk $\omega_{\text{cr}}$ dan $P_{\text{cr}}=2\pi/\omega_{\text{cr}}$. (b) Substitusi ke tabel Ziegler-Nichols Metode 2 ($0{,}6 K_{\text{cr}}, 0{,}5 P_{\text{cr}}, 0{,}125 P_{\text{cr}}$), ubah ke paralel $K_i=K_p/T_i, K_d=K_p T_d$, dan uji Routh orde-4. (c) Cocokkan $T_{\text{red}}(s)$ dengan bentuk orde-2 standar $\omega_n^2/(s^2+2\zeta\omega_n s+\omega_n^2)$.}
+
+\textbf{(a) Parameter Kritis Osilasi ($K_{\text{cr}}, \omega_{\text{cr}}, P_{\text{cr}}$) [8 Poin]}
+
+Dengan $G_c(s) = K_p$ dan $G_p(s) = \frac{4}{s(s+2)(s+8)}$, persamaan karakteristik lup tertutup adalah:
+\[
+  s(s+2)(s+8) + 4K_p = s^3 + 10s^2 + 16s + 4K_p = 0.
+\]
+Susun Tabel Routh-Hurwitz:
+\begin{center}
+\small
+\begin{tabular}{c|cc}
+\toprule
+$s^3$ & $1$ & $16$ \\
+$s^2$ & $10$ & $4K_p$ \\
+$s^1$ & $\frac{160 - 4K_p}{10} = 16 - 0{,}4K_p$ & $0$ \\
+$s^0$ & $4K_p$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Batas osilasi konstan terjadi saat baris $s^1$ bernilai nol:
+\[
+  16 - 0{,}4 K_{\text{cr}} = 0 \implies \mathbf{K_{\text{cr}} = 40}.
+\]
+Substitusikan $K_{\text{cr}} = 40$ ke baris $s^2$ untuk membentuk polinomial bantu genap $P(s)$:
+\[
+  P(s) = 10s^2 + 4(40) = 10s^2 + 160 = 0 \implies s^2 = -16 \implies s = \pm j4.
+\]
+Jadi diperoleh \textbf{$\omega_{\text{cr}} = 4\radps$} dan periode kritis \textbf{$P_{\text{cr}} = \frac{2\pi}{\omega_{\text{cr}}} = \frac{2\pi}{4} = \frac{\pi}{2} \approx 1{,}5708\text{ s}$}.
+
+\textbf{(b) Penalaan PID Ziegler-Nichols Metode 2 dan Verifikasi Kestabilan [9 Poin]}
+
+Berdasarkan tabel Ziegler-Nichols Metode 2 untuk pengendali PID:
+\begin{align*}
+  K_p &= 0{,}6\,K_{\text{cr}} = 0{,}6(40) = \mathbf{24{,}0000}, \\*
+  T_i &= 0{,}5\,P_{\text{cr}} = 0{,}5(1{,}5708) = \frac{\pi}{4} \approx \mathbf{0{,}7854\text{ s}}, \\*
+  T_d &= 0{,}125\,P_{\text{cr}} = 0{,}125(1{,}5708) = \frac{\pi}{16} \approx \mathbf{0{,}1963\text{ s}}.
+\end{align*}
+Konversi ke bentuk paralel $G_c(s) = K_p + \frac{K_i}{s} + K_d s$:
+\begin{align*}
+  K_i &= \frac{K_p}{T_i} = \frac{24}{\pi/4} = \frac{96}{\pi} \approx \mathbf{30{,}5577\text{ s}^{-1}}, \\*
+  K_d &= K_p T_d = 24\left(\frac{\pi}{16}\right) = \frac{3\pi}{2} \approx \mathbf{4{,}7124\text{ s}}.
+\end{align*}
+Bentuk pole-zero pengendali PID ZN-2 memperlihatkan zero ganda di $s = -4/P_{\text{cr}} = -8/\pi \approx -2{,}5465$:
+\[
+  G_c(s) = K_d \frac{s^2 + \frac{K_p}{K_d}s + \frac{K_i}{K_d}}{s} = 4{,}7124\,\frac{(s + 2{,}5465)^2}{s}.
+\]
+Persamaan karakteristik lup tertutup $1 + G_c(s)G_p(s) = 0$ menjadi polinomial orde-4:
+\begin{align*}
+  s^2(s+2)(s+8) + 4(K_d s^2 + K_p s + K_i) &= 0 \\*
+  s^4 + 10s^3 + (16 + 4K_d)s^2 + 4K_p s + 4K_i &= 0 \\*
+  s^4 + 10s^3 + 34{,}8496s^2 + 96{,}0000s + 122{,}2310 &= 0.
+\end{align*}
+Uji kestabilan melalui Tabel Routh-Hurwitz (dengan suku antara terverifikasi):
+\begin{center}
+\small
+\begin{tabular}{c|ccc}
+\toprule
+$s^4$ & $1{,}0000$ & $34{,}8496$ & $122{,}2310$ \\
+$s^3$ & $10{,}0000$ & $96{,}0000$ & $0$ \\
+$s^2$ & $\frac{(10)(34{,}8496) - (1)(96)}{10} = 25{,}2496$ & $122{,}2310$ & $0$ \\
+$s^1$ & $\frac{(25{,}2496)(96) - (10)(122{,}2310)}{25{,}2496} = 47{,}5908$ & $0$ & $0$ \\
+$s^0$ & $122{,}2310$ & $0$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Seluruh elemen kolom pertama ($1{,}0000;\ 10{,}0000;\ 25{,}2496;\ 47{,}5908;\ 122{,}2310$) bernilai positif tanpa perubahan tanda sehingga lup tertutup PID \textbf{stabil BIBO} (pole eksak: $s_{1,2} = -0{,}7129 \pm j2{,}8998$, $s_3 = -2{,}1257$, $s_4 = -6{,}4485$).
+
+\textbf{(c) Desain Orde-2 Tereduksi dan Evaluasi \textit{Overshoot} ZN-2 [8 Poin]}
+
+Dengan $G_{\text{red}}(s) = \frac{0{,}5}{s(s+2)}$ dan pengendali $K_1$, fungsi alih lup tertutup tereduksi adalah:
+\[
+  T_{\text{red}}(s) = \frac{0{,}5 K_1}{s^2 + 2s + 0{,}5 K_1} \equiv \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}.
+\]
+Cocokkan koefisien $s^1$ untuk target $\zeta = 0{,}5$:
+\begin{align*}
+  2\zeta\omega_n &= 2 \implies 2(0{,}5)\omega_n = 2 \implies \mathbf{\omega_n = 2{,}0000\radps}, \\*
+  0{,}5 K_1 &= \omega_n^2 = 4 \implies \mathbf{K_1 = 8{,}0000}.
+\end{align*}
+Spesifikasi respons transien model orde-2 tereduksi:
+\begin{align*}
+  \omega_d &= \omega_n\sqrt{1 - \zeta^2} = 2\sqrt{1 - 0{,}25} = \sqrt{3} \approx \mathbf{1{,}7321\radps}, \\*
+  T_p &= \frac{\pi}{\omega_d} = \frac{\pi}{1{,}7321} \approx \mathbf{1{,}8138\text{ s}}, \\*
+  \%OS &= 100\,\exp\!\left(-\frac{0{,}5\pi}{\sqrt{0{,}75}}\right) = 100\,e^{-\pi/\sqrt{3}} \approx \mathbf{16{,}30\%}, \\*
+  T_s(2\%) &\approx \frac{4}{\zeta\omega_n} = \frac{4}{(0{,}5)(2)} = \mathbf{4{,}0000\text{ s}}.
+\end{align*}
+\textbf{Evaluasi fisis PID Ziegler-Nichols:} aturan ZN-2 dirancang untuk menghasilkan rasio peluruhan $1/4$ (setara redaman rendah $\zeta \approx 0{,}21\text{--}0{,}25$) sekaligus menempatkan \textbf{zero ganda} di $s = -2{,}5465$ yang cukup dekat dengan pole dominan $s_{1,2} = -0{,}7129 \pm j2{,}8998$. Efek turunan dari zero ganda tersebut mendorong $\%OS$ respons \textit{unit step} penuh hingga $61{,}18\%$ ($T_p = 0{,}937\text{ s}$, $T_s = 5{,}547\text{ s}$), jauh melampaui target $25\%$ (Gambar~\ref{fig:sim-s3-step}). Penalaan lanjutan (\textit{fine-tuning}) dilakukan dengan menurunkan $K_p$ dan $K_i$ (misalnya $K_p = 12, K_i = 10, K_d = 4$) sehingga $\%OS$ turun drastis menjadi $34{,}04\%$ dengan $T_s = 4{,}554\text{ s}$ tanpa mengorbankan \textit{steady-state error} nol.
+
+\begin{controlfig}
+  \begin{tikzpicture}
+    \begin{axis}[
+      control plot,
+      control legend top,
+      legend columns=3,
+      legend style={column sep=4pt, /tikz/every even column/.append style={column sep=10pt}},
+      width=0.88\linewidth,
+      height=5.7cm,
+      xlabel={Waktu $t$ ($\text{s}$)},
+      ylabel={Keluaran $c(t)$},
+      xmin=0, xmax=6.0,
+      ymin=0, ymax=1.85,
+      ytick={0,0.4,0.8,1.0,1.2,1.6}
+    ]
+      \addplot[curve primary] coordinates {
+        (0.00,0.0000) (0.10,0.0803) (0.20,0.2744) (0.30,0.5273) (0.40,0.7979) (0.50,1.0553)
+        (0.60,1.2766) (0.70,1.4468) (0.80,1.5578) (0.90,1.6081) (1.00,1.6012) (1.10,1.5455)
+        (1.20,1.4519) (1.30,1.3333) (1.40,1.2027) (1.50,1.0726) (1.60,0.9537) (1.70,0.8543)
+        (1.80,0.7800) (1.90,0.7337) (2.00,0.7154) (2.10,0.7230) (2.20,0.7524) (2.30,0.7983)
+        (2.40,0.8547) (2.50,0.9156) (2.60,0.9753) (2.70,1.0291) (2.80,1.0734) (2.90,1.1057)
+        (3.00,1.1250) (3.10,1.1314) (3.20,1.1261) (3.30,1.1111) (3.40,1.0890) (3.50,1.0624)
+        (3.60,1.0342) (3.70,1.0070) (3.80,0.9828) (3.90,0.9632) (4.00,0.9492) (4.10,0.9413)
+        (4.20,0.9393) (4.30,0.9426) (4.40,0.9502) (4.50,0.9608) (4.60,0.9733) (4.70,0.9863)
+        (4.80,0.9988) (4.90,1.0096) (5.00,1.0183) (5.10,1.0242) (5.20,1.0274) (5.30,1.0279)
+        (5.40,1.0261) (5.50,1.0223) (5.60,1.0172) (5.70,1.0113) (5.80,1.0053) (5.90,0.9997)
+        (6.00,0.9948)
+      };
+      \addlegendentry{PID ZN-2 ($\%OS=61{,}2\%$)}
+
+      \addplot[curve accent] coordinates {
+        (0.00,0.0000) (0.10,0.0638) (0.20,0.2057) (0.30,0.3773) (0.40,0.5520) (0.50,0.7160)
+        (0.60,0.8623) (0.70,0.9879) (0.80,1.0922) (0.90,1.1758) (1.00,1.2400) (1.10,1.2867)
+        (1.20,1.3177) (1.30,1.3349) (1.40,1.3404) (1.50,1.3361) (1.60,1.3238) (1.70,1.3051)
+        (1.80,1.2816) (1.90,1.2548) (2.00,1.2258) (2.10,1.1958) (2.20,1.1656) (2.30,1.1362)
+        (2.40,1.1080) (2.50,1.0816) (2.60,1.0574) (2.70,1.0356) (2.80,1.0164) (2.90,0.9998)
+        (3.00,0.9858) (3.10,0.9744) (3.20,0.9654) (3.30,0.9587) (3.40,0.9540) (3.50,0.9513)
+        (3.60,0.9501) (3.70,0.9503) (3.80,0.9517) (3.90,0.9541) (4.00,0.9572) (4.10,0.9608)
+        (4.20,0.9649) (4.30,0.9691) (4.40,0.9734) (4.50,0.9777) (4.60,0.9819) (4.70,0.9858)
+        (4.80,0.9894) (4.90,0.9928) (5.00,0.9957) (5.10,0.9984) (5.20,1.0006) (5.30,1.0025)
+        (5.40,1.0040) (5.50,1.0051) (5.60,1.0060) (5.70,1.0066) (5.80,1.0069) (5.90,1.0070)
+        (6.00,1.0069)
+      };
+      \addlegendentry{PID \textit{Tuned} ($\%OS=34{,}0\%$)}
+
+      \addplot[curve dark] coordinates {
+        (0.00,0.0000) (0.10,0.0052) (0.20,0.0336) (0.30,0.0920) (0.40,0.1789) (0.50,0.2891)
+        (0.60,0.4156) (0.70,0.5515) (0.80,0.6898) (0.90,0.8245) (1.00,0.9501) (1.10,1.0624)
+        (1.20,1.1582) (1.30,1.2354) (1.40,1.2930) (1.50,1.3310) (1.60,1.3500) (1.70,1.3517)
+        (1.80,1.3380) (1.90,1.3115) (2.00,1.2749) (2.10,1.2309) (2.20,1.1825) (2.30,1.1321)
+        (2.40,1.0823) (2.50,1.0350) (2.60,0.9921) (2.70,0.9547) (2.80,0.9239) (2.90,0.9002)
+        (3.00,0.8837) (3.10,0.8742) (3.20,0.8712) (3.30,0.8742) (3.40,0.8822) (3.50,0.8943)
+        (3.60,0.9095) (3.70,0.9266) (3.80,0.9449) (3.90,0.9632) (4.00,0.9809) (4.10,0.9972)
+        (4.20,1.0116) (4.30,1.0238) (4.40,1.0334) (4.50,1.0405) (4.60,1.0449) (4.70,1.0468)
+        (4.80,1.0465) (4.90,1.0443) (5.00,1.0404) (5.10,1.0352) (5.20,1.0292) (5.30,1.0226)
+        (5.40,1.0159) (5.50,1.0094) (5.60,1.0032) (5.70,0.9977) (5.80,0.9929) (5.90,0.9890)
+        (6.00,0.9861)
+      };
+      \addlegendentry{P ($K_p=10,\ \%OS=35{,}3\%$)}
+
+      \addplot[curve ref, domain=0:6.0, samples=2] {1.0};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Perbandingan respons \textit{unit step} eksak pada Soal 3: PID Ziegler-Nichols Metode 2 ($K_p=24, K_i=30{,}56, K_d=4{,}71$), PID hasil \textit{fine-tuning} ($K_p=12, K_i=10, K_d=4$), dan pengendali proporsional ($K_p=10$).}
+  \label{fig:sim-s3-step}
+\end{controlfig}
+
+\textit{Rubrik Soal 3 (25 Poin):} (a) Routh orde-3 (3), $K_{\text{cr}}=40$ (2), $\omega_{\text{cr}}=4$ \& $P_{\text{cr}}=\pi/2$ (3); (b) $K_p,T_i,T_d$ (3), $K_i,K_d$ \& pole-zero (3), Routh orde-4 stabil (3); (c) $K_1=8$ \& $\omega_n, \omega_d, T_p, \%OS, T_s$ (5), analisis fisis ZN-2 (3).
+
+% ------------------------------------------------------------------------------
+\subsection{Pembahasan Soal 4 (25 Poin)}
+
+\strategypath{Ikuti prosedur \textit{Root Locus} secara berurutan: (1) identifikasi pole $0, -3\pm j2$, segmen real, asimtot, dan diskriminan $dK/ds=0$; (2) cari $K_{\text{cr}}, \omega_{\text{cr}}$ lewat Routh-Hurwitz dan sudut keberangkatan dari $-3+j2$ memakai $\theta_d = 180^\circ - \sum\theta_p + \sum\theta_z$; (3) substitusikan sinar $\zeta=0{,}5$ ($s=-\sigma+j\sqrt{3}\sigma$) ke $s^3+6s^2+13s+K=0$ untuk memperoleh solusi analitik eksak $\sigma_d$, $K$, pole ketiga $p_3$ via Vieta, dan rasio $|p_3|/\sigma_d$.}
+
+\textbf{(a) Pole-Zero, Segmen Sumbu Real, Asimtot, dan Uji \textit{Breakaway} [9 Poin]}
+\begin{itemize}
+  \item \textbf{Pole \& Zero \textit{open-loop}:} $n = 3$ pole di $p_1 = 0$ dan $p_{2,3} = -3 \pm j2$ (akar dari $s^2+6s+13=0$); $m = 0$ zero berhingga. Jumlah cabang $= 3$, seluruhnya menuju $\infty$ sepanjang $n-m = 3$ asimtot.
+  \item \textbf{Segmen sumbu real:} hanya satu pole real di $s = 0$ (pasangan kompleks berjumlah genap) sehingga seluruh interval \textbf{$(-\infty,\ 0]$} memiliki $1$ pole real di sebelah kanannya dan termasuk \textit{Root Locus}.
+  \item \textbf{Asimtot:}
+  \begin{align*}
+    \sigma_a &= \frac{0 + (-3+j2) + (-3-j2) - 0}{3 - 0} = \frac{-6}{3} = \mathbf{-2{,}0000}, \\*
+    \theta_a &= \frac{(2k+1)180^\circ}{3} = \mathbf{60^\circ,\ 180^\circ,\ 300^\circ}\quad (k=0,1,2).
+  \end{align*}
+  \item \textbf{Uji \textit{breakaway/break-in}:} dari $K = -(s^3 + 6s^2 + 13s)$, turunan pertamanya adalah:
+  \[
+    \frac{dK}{ds} = -(3s^2 + 12s + 13) = 0 \implies \Delta = 12^2 - 4(3)(13) = 144 - 156 = -12 < 0.
+  \]
+  Karena tidak ada akar real, \textbf{tidak terdapat titik \textit{breakaway} maupun \textit{break-in}} pada sumbu real (cabang dari $s=0$ bergerak lurus ke $-\infty$, sedangkan cabang dari $-3\pm j2$ tetap berada di luar sumbu real).
+\end{itemize}
+
+\textbf{(b) Perpotongan Sumbu-$j\omega$ dan Sudut Keberangkatan [8 Poin]}
+
+Persamaan karakteristik $s^3 + 6s^2 + 13s + K = 0$ menghasilkan Tabel Routh-Hurwitz:
+\begin{center}
+\small
+\begin{tabular}{c|cc}
+\toprule
+$s^3$ & $1$ & $13$ \\
+$s^2$ & $6$ & $K$ \\
+$s^1$ & $\frac{78 - K}{6}$ & $0$ \\
+$s^0$ & $K$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Baris $s^1$ menjadi nol pada \textbf{$K_{\text{cr}} = 78$}. Polinomial bantu dari baris $s^2$:
+\[
+  P(s) = 6s^2 + 78 = 0 \implies s^2 = -13 \implies \mathbf{s = \pm j\sqrt{13} \approx \pm j3{,}6056\radps}.
+\]
+\textbf{Sudut keberangkatan dari $p_2 = -3 + j2$:} hitung sudut vektor dari masing-masing pole lain menuju $p_2$:
+\begin{align*}
+  \theta_{p_1 \to p_2} &= \angle(p_2 - p_1) = \angle(-3 + j2) = 180^\circ - \arctan\!\left(\frac{2}{3}\right) = 180^\circ - 33{,}69^\circ = 146{,}31^\circ, \\*
+  \theta_{p_3 \to p_2} &= \angle(p_2 - p_3) = \angle(0 + j4) = 90{,}00^\circ.
+\end{align*}
+Dengan $m = 0$ (tanpa zero):
+\[
+  \theta_{d,p_2} = 180^\circ - (146{,}31^\circ + 90{,}00^\circ) = \mathbf{-56{,}31^\circ}\ (\text{ekuivalen } 303{,}69^\circ).
+\]
+Artinya cabang atas meninggalkan $p_2 = -3+j2$ ke arah kanan-bawah (mendekati $(-2, +1)$ pada $K=10$), lalu melengkung ke kanan-atas menuju asimtot $60^\circ$ dan memotong sumbu-$j\omega$ di $+j3{,}6056$.
+
+\textbf{(c) Desain $\zeta = 0{,}5$, Pole Ketiga, Validitas Orde-2, dan Sketsa Lengkap [8 Poin]}
+
+Garis rasio redaman konstan $\zeta = 0{,}5$ membentuk sudut $\theta = \arccos(0{,}5) = 60^\circ$ terhadap sumbu real negatif sehingga titik di kuadran II berparametrisasi $s = -\sigma + j\sqrt{3}\,\sigma = 2\sigma e^{j120^\circ}$ ($\sigma > 0$). Hitung pangkatnya:
+\[
+  s^2 = 4\sigma^2 e^{j240^\circ} = \sigma^2(-2 - j2\sqrt{3}), \qquad
+  s^3 = 8\sigma^3 e^{j360^\circ} = 8\sigma^3.
+\]
+Substitusikan ke $s^3 + 6s^2 + 13s + K = 0$ dan pisahkan bagian real serta imajiner:
+\begin{align*}
+  \text{Imajiner:} &\quad 6(-2\sqrt{3}\,\sigma^2) + 13(\sqrt{3}\,\sigma) = 0 \implies \sqrt{3}\,\sigma(-12\sigma + 13) = 0 \implies \mathbf{\sigma_d = \frac{13}{12} \approx 1{,}0833}, \\*
+  \text{Real:} &\quad 8\sigma_d^3 - 12\sigma_d^2 - 13\sigma_d + K = 0 \implies K = 13\left(\frac{13}{12}\right) + 12\left(\frac{13}{12}\right)^2 - 8\left(\frac{13}{12}\right)^3 \\*
+  &\quad\phantom{8\sigma_d^3 - 12\sigma_d^2 - 13\sigma_d + K = 0 \implies K} = \frac{169}{12} + \frac{169}{12} - \frac{2197}{216} = \frac{6084 - 2197}{216} = \frac{3887}{216} \approx \mathbf{17{,}9954}.
+\end{align*}
+Koordinat pole kompleks dominan: $\omega_d = \sqrt{3}\,\sigma_d = \frac{13\sqrt{3}}{12} \approx 1{,}8764\radps$ dan $\omega_n = 2\sigma_d = \frac{13}{6} \approx 2{,}1667\radps$ sehingga \textbf{$s_{1,2} = -1{,}0833 \pm j1{,}8764$}. Menggunakan relasi Vieta untuk jumlah ketiga akar polinomial $s^3+6s^2+13s+K=0$:
+\[
+  p_3 + s_1 + s_2 = -6 \implies p_3 - 2\left(\frac{13}{12}\right) = -6 \implies \mathbf{p_3 = -\frac{23}{6} \approx -3{,}8333}.
+\]
+\textbf{Evaluasi validitas pendekatan orde-2:} rasio jarak pole ketiga terhadap bagian real pole dominan adalah:
+\[
+  \frac{|p_3|}{\sigma_d} = \frac{23/6}{13/12} = \frac{46}{13} \approx \mathbf{3{,}54} < 5.
+\]
+Karena rasio $3{,}54$ belum memenuhi kriteria praktis $|p_3|/\sigma_d \ge 5$, pendekatan orde-2 murni \textbf{kurang akurat}: keberadaan pole real $p_3 = -3{,}8333$ memberi tambahan redaman sehingga respons \textit{unit step} eksak orde-3 memiliki $\%OS = 13{,}27\%$ (lebih kecil daripada prediksi orde-2 sebesar $16{,}30\%$) serta waktu puncak lebih lambat ($T_p = 1{,}995\text{ s}$ vs prediksi orde-2 $1{,}674\text{ s}$). Sketsa akurat \textit{Root Locus} disajikan pada Gambar~\ref{fig:sim-s4-rl}.
+
+\begin{controlfig}
+  \begin{tikzpicture}
+    \begin{axis}[
+      control plot,
+      control legend top,
+      legend columns=3,
+      legend style={column sep=4pt, /tikz/every even column/.append style={column sep=10pt}},
+      width=0.90\linewidth,
+      height=7.4cm,
+      xlabel={Sumbu Real $\sigma$},
+      ylabel={Sumbu Imajiner $j\omega$},
+      xmin=-6.2, xmax=2.2,
+      ymin=-4.6, ymax=4.6,
+      axis equal image
+    ]
+      % Axes lines
+      \addplot[ControlSlate, line width=0.5pt, forget plot] coordinates {(-6.2,0) (2.2,0)};
+      \addplot[ControlSlate, line width=0.5pt, forget plot] coordinates {(0,-4.6) (0,4.6)};
+
+      % Real axis branch (-inf, 0]
+      \addplot[curve primary, line width=1.45pt] coordinates {(-6.2,0) (0,0)};
+      \addlegendentry{\textit{Root Locus} ($K>0$)}
+
+      % Upper & lower complex branches (exact Python-computed)
+      \addplot[curve primary, line width=1.45pt, forget plot] coordinates {
+        (-3.000,2.000) (-2.964,1.946) (-2.925,1.889) (-2.883,1.827) (-2.837,1.761) (-2.786,1.689)
+        (-2.728,1.610) (-2.661,1.521) (-2.581,1.418) (-2.476,1.297) (-2.322,1.145) (-2.000,1.000)
+        (-1.788,1.065) (-1.659,1.162) (-1.569,1.248) (-1.500,1.323) (-1.443,1.390) (-1.393,1.451)
+        (-1.350,1.506) (-1.311,1.558) (-1.275,1.605) (-1.242,1.650) (-1.211,1.693) (-1.183,1.733)
+        (-1.083,1.877) (-0.928,2.109) (-0.806,2.297) (-0.704,2.457) (-0.615,2.598) (-0.537,2.725)
+        (-0.465,2.840) (-0.399,2.947) (-0.339,3.046) (-0.282,3.139) (-0.229,3.227) (-0.178,3.310)
+        (-0.131,3.389) (-0.085,3.464) (-0.042,3.536) (0.000,3.606) (0.040,3.672) (0.094,3.762)
+        (0.145,3.847) (0.193,3.928) (0.240,4.007) (0.285,4.082)
+      };
+      \addplot[curve primary, line width=1.45pt, forget plot] coordinates {
+        (-3.000,-2.000) (-2.964,-1.946) (-2.925,-1.889) (-2.883,-1.827) (-2.837,-1.761) (-2.786,-1.689)
+        (-2.728,-1.610) (-2.661,-1.521) (-2.581,-1.418) (-2.476,-1.297) (-2.322,-1.145) (-2.000,-1.000)
+        (-1.788,-1.065) (-1.659,-1.162) (-1.569,-1.248) (-1.500,-1.323) (-1.443,-1.390) (-1.393,-1.451)
+        (-1.350,-1.506) (-1.311,-1.558) (-1.275,-1.605) (-1.242,-1.650) (-1.211,-1.693) (-1.183,-1.733)
+        (-1.083,-1.877) (-0.928,-2.109) (-0.806,-2.297) (-0.704,-2.457) (-0.615,-2.598) (-0.537,-2.725)
+        (-0.465,-2.840) (-0.399,-2.947) (-0.339,-3.046) (-0.282,-3.139) (-0.229,-3.227) (-0.178,-3.310)
+        (-0.131,-3.389) (-0.085,-3.464) (-0.042,-3.536) (0.000,-3.606) (0.040,-3.672) (0.094,-3.762)
+        (0.145,-3.847) (0.193,-3.928) (0.240,-4.007) (0.285,-4.082)
+      };
+
+      % Asymptotes from (-2,0) at 60 deg and 300 deg
+      \addplot[asymptote line] coordinates {(-2.0,0.0) (0.5,4.330)};
+      \addlegendentry{Asimtot ($\sigma_a=-2,\ \pm 60^\circ$)}
+      \addplot[asymptote line, forget plot] coordinates {(-2.0,0.0) (0.5,-4.330)};
+
+      % Constant zeta=0.5 ray (angle 120 deg)
+      \addplot[curve accent, line width=0.9pt] coordinates {(0,0) (-2.4,4.157)};
+      \addlegendentry{Sinar $\zeta=0{,}5$ ($60^\circ$)}
+      \addplot[curve accent, line width=0.9pt, forget plot] coordinates {(0,0) (-2.4,-4.157)};
+
+      % Open-loop poles
+      \addplot[polemark] coordinates {(0,0) (-3,2) (-3,-2)};
+      \addlegendentry{Pole \textit{open-loop}}
+
+      % Closed-loop poles at K = 17.9954 (zeta=0.5)
+      \addplot[clpolemark] coordinates {(-1.083,1.876) (-1.083,-1.876) (-3.833,0)};
+      \addlegendentry{Pole tertutup ($K=18{,}00$)}
+
+      % jw crossings
+      \addplot[only marks, mark=diamond*, mark size=2.6pt, color=ControlDarkPine] coordinates {(0,3.606) (0,-3.606)};
+      \addlegendentry{Potong $j\omega$ ($K_{\text{cr}}=78$)}
+
+      % Clean annotations with white fill
+      \node[font=\scriptsize, text=ControlDarkPine, fill=white, inner sep=1pt, align=right, anchor=east] at (axis cs:-3.25,2.35) {$-3+j2$\\$\theta_d=-56{,}3^\circ$};
+      \node[font=\scriptsize, text=ControlAccent, fill=white, inner sep=1pt, anchor=west] at (axis cs:-0.88,1.72) {$s_1$};
+      \node[font=\scriptsize, text=ControlAccent, fill=white, inner sep=1pt, anchor=south] at (axis cs:-4.15,0.20) {$p_3=-3{,}83$};
+      \node[font=\scriptsize, text=ControlDarkPine, fill=white, inner sep=1pt, anchor=west] at (axis cs:0.18,3.45) {$+j3{,}61$};
+      \node[font=\scriptsize, text=ControlSlate, fill=white, inner sep=1pt, anchor=north] at (axis cs:-2.0,-0.20) {$\sigma_a=-2$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Sketsa eksak \textit{Root Locus} untuk $G(s)H(s) = \frac{K}{s(s^2+6s+13)}$ pada Soal 4 beserta asimtot, sudut keberangkatan, perpotongan sumbu-$j\omega$, dan lokasi pole tertutup pada $\zeta = 0{,}5$.}
+  \label{fig:sim-s4-rl}
+\end{controlfig}
+
+\textit{Rubrik Soal 4 (25 Poin):} (a) pole/zero \& segmen real (3), $\sigma_a=-2, \theta_a$ (3), bukti $\Delta<0$ tanpa \textit{breakaway} (3); (b) Routh \& $K_{\text{cr}}=78, \omega_{\text{cr}}=\sqrt{13}$ (4), $\theta_d=-56{,}31^\circ$ (4); (c) $\sigma_d=13/12, K=18{,}00$ (3), $p_3=-23/6$ \& uji validitas $3{,}54<5$ (3), sketsa akurat (2).
+
+\end{document}

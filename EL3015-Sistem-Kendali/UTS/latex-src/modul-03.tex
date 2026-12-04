@@ -1,0 +1,582 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3015-control}
+\usepackage{el3015-diagrams}
+\controlsetchapter{3}
+
+\begin{document}
+
+\makecontrolheader{MOD-03}{Bab 3 $\cdot$ Analisis Respons Waktu}{Analisis Respons Waktu Sistem Orde Satu dan Orde Dua}{Referensi Utama: Norman S.\ Nise (\textit{Control Systems Engineering}, Bab 4), Katsuhiko Ogata (\textit{Modern Control Engineering}, Bab 5), serta Silabus SIX 53272 dan Slide Kuliah EL3015 Sistem Kendali ITB.}
+
+% ==============================================================================
+% SEKSI 3.1: POLE, ZERO, RESPONS ALAMI VS PAKSA, DAN SISTEM ORDE SATU
+% ==============================================================================
+\section{Pole, Zero, dan Respons Waktu Sistem Orde Satu}
+
+Setelah fungsi alih lup tertutup $T(s) = C(s)/R(s)$ suatu sistem kendali diperoleh, tahap analisis berikutnya adalah mengevaluasi bagaimana keluaran $c(t)$ berevolusi terhadap waktu ketika diberi sinyal uji baku, terutama masukan tangga satuan (\textit{unit step}, $R(s) = 1/s$). Karakteristik dinamik keluaran ditentukan sepenuhnya oleh lokasi \textbf{pole} (akar penyebut $T(s)$) dan \textbf{zero} (akar pembilang $T(s)$) pada bidang kompleks-$s$:
+\begin{itemize}
+  \item \textbf{Pole} $p_i$ menentukan \emph{bentuk fungsi eksponensial alami} ($e^{p_i t}$) pada respons transien sistem. Pole real negatif menghasilkan peluruhan monoton, sedangkan pasangan pole konjugat kompleks $-\sigma \pm j\omega_d$ menghasilkan osilasi teredam $e^{-\sigma t}\sin(\omega_d t + \phi)$.
+  \item \textbf{Zero} $z_j$ tidak mengubah jenis eksponensial respons alami, tetapi mengubah \emph{bobot residu} (amplitudo relatif) setiap modus eksponensial pada pecahan parsial sehingga sangat memengaruhi kecepatan naik dan lonjakan (\textit{overshoot}).
+\end{itemize}
+Secara umum, keluaran total $c(t) = c_{\text{paksa}}(t) + c_{\text{alami}}(t)$ merupakan superposisi \textbf{respons paksa} (\textit{forced response}, berasal dari pole sinyal masukan $R(s)$) dan \textbf{respons alami} (\textit{natural response}, berasal dari pole fungsi alih $T(s)$). Pada sistem stabil, respons alami meluruh menuju nol saat $t \to \infty$ dan menyisakan respons \textit{steady-state}.
+
+\subsection{Respons Tangga dan Spesifikasi Sistem Orde Satu}
+
+Bentuk standar fungsi alih sistem orde satu tanpa zero dengan penguatan statis (\textit{DC gain}) $K_{\text{dc}}$ adalah:
+\begin{equation}
+  T(s) = \frac{K_{\text{dc}}\,a}{s + a} = \frac{K_{\text{dc}}}{\tau s + 1},
+  \label{eq:first_order_tf}
+\end{equation}
+dengan $s = -a$ adalah lokasi pole tunggal ($\text{s}^{-1}$) dan $\tau = 1/a$ adalah \textbf{konstanta waktu} (\textit{time constant}, $\text{s}$). Untuk masukan tangga satuan $R(s) = 1/s$, ekspansi pecahan parsial menghasilkan:
+\begin{equation}
+  C(s) = \frac{K_{\text{dc}}\,a}{s(s + a)} = K_{\text{dc}}\left(\frac{1}{s} - \frac{1}{s + a}\right)
+  \implies c(t) = K_{\text{dc}}\bigl(1 - e^{-at}\bigr) = K_{\text{dc}}\bigl(1 - e^{-t/\tau}\bigr), \quad t \ge 0.
+  \label{eq:first_order_step}
+\end{equation}
+Tiga metrik kinerja utama sistem orde satu diturunkan secara eksak dari Persamaan~\eqref{eq:first_order_step}:
+\begin{enumerate}
+  \item \textbf{Konstanta waktu} $\tau = 1/a$: pada $t = \tau$, keluaran mencapai $1 - e^{-1} = 63{,}21\%$ dari nilai akhir $K_{\text{dc}}$. Kemiringan awal pada $t = 0^+$ adalah $\dot{c}(0^+) = K_{\text{dc}}/\tau$ sehingga garis singgung awal tepat memotong garis nilai akhir $K_{\text{dc}}$ pada $t = \tau$.
+  \item \textbf{Waktu naik} (\textit{rise time}) $T_r$: selang waktu keluaran bergerak dari $10\%$ ke $90\%$ nilai akhir:
+  \begin{align}
+    1 - e^{-t_{0{,}1}/\tau} = 0{,}1 &\implies t_{0{,}1} = \tau\ln(10/9), \qquad
+    1 - e^{-t_{0{,}9}/\tau} = 0{,}9 \implies t_{0{,}9} = \tau\ln(10), \nonumber\\*
+    T_r &= t_{0{,}9} - t_{0{,}1} = \tau\ln(9) \approx 2{,}1972\,\tau \approx 2{,}2\,\tau.
+    \label{eq:first_order_tr}
+  \end{align}
+  \item \textbf{Waktu penetapan} (\textit{settling time}) $T_s$: waktu hingga keluaran masuk dan bertahan di dalam pita toleransi $\pm 2\%$ (atau $\pm 5\%$) dari nilai akhir:
+  \begin{align}
+    T_s(2\%) &: \quad e^{-T_s/\tau} = 0{,}02 \implies T_s(2\%) = \tau\ln(50) \approx 3{,}9120\,\tau \approx 4\,\tau, \label{eq:first_order_ts2} \\
+    T_s(5\%) &: \quad e^{-T_s/\tau} = 0{,}05 \implies T_s(5\%) = \tau\ln(20) \approx 2{,}9957\,\tau \approx 3\,\tau. \label{eq:first_order_ts5}
+  \end{align}
+\end{enumerate}
+
+\begin{controlexample}{3.1}{Evaluasi Metrik Respons Tangga Sistem Orde Satu}
+Suatu subsistem termal memiliki fungsi alih $G(s) = \dfrac{50}{s + 5}$. Untuk masukan tangga satuan $R(s) = 1/s$, tentukan: (a) ekspresi domain waktu $c(t)$ dan nilai akhir $c(\infty)$, (b) konstanta waktu $\tau$ serta laju kenaikan awal $\dot{c}(0^+)$, dan (c) waktu naik $T_r$ serta waktu penetapan $T_s(2\%)$ dan $T_s(5\%)$.
+
+\controlsolution
+\textbf{(a) Nilai akhir dan ekspresi $c(t)$.}
+Tuliskan $G(s)$ dalam bentuk standar Persamaan~\eqref{eq:first_order_tf}:
+\begin{equation*}
+  G(s) = \frac{50}{s + 5} = \frac{10(5)}{s + 5} = \frac{10}{0{,}2s + 1},
+\end{equation*}
+sehingga $K_{\text{dc}} = 10{,}0$, $a = 5\text{ s}^{-1}$, dan $\tau = 1/5 = 0{,}2000\text{ s}$. Respons tangga satuan adalah:
+\begin{equation*}
+  c(t) = 10\bigl(1 - e^{-5t}\bigr), \qquad c(\infty) = K_{\text{dc}} = 10{,}0.
+\end{equation*}
+
+\textbf{(b) Konstanta waktu dan kemiringan awal.}
+Pada $t = \tau = 0{,}2000\text{ s}$, keluaran bernilai $c(0{,}2) = 10(1 - e^{-1}) = 6{,}3212$. Turunan pada $t = 0^+$ adalah $\dot{c}(0^+) = 50 e^{-5(0)} = 50{,}0\text{ satuan/s}$ (sesuai dengan $K_{\text{dc}}/\tau = 10/0{,}2 = 50{,}0$).
+
+\textbf{(c) Waktu naik dan waktu penetapan.}
+Menggunakan rumus eksak Persamaan~\eqref{eq:first_order_tr}--\eqref{eq:first_order_ts5}:
+\begin{align*}
+  T_r &= 0{,}2\ln(9) = 0{,}4394\text{ s} \quad (\text{pendekatan } 2{,}2\tau = 0{,}4400\text{ s}), \\*
+  T_s(2\%) &= 0{,}2\ln(50) = 0{,}7824\text{ s} \quad (\text{pendekatan } 4\tau = 0{,}8000\text{ s}), \\*
+  T_s(5\%) &= 0{,}2\ln(20) = 0{,}5991\text{ s} \quad (\text{pendekatan } 3\tau = 0{,}6000\text{ s}).
+\end{align*}
+Profil eksak $c(t)$ beserta anotasi $\tau$, $T_r$, dan $T_s(2\%)$ diperlihatkan pada Gambar~\ref{fig:m03_first_order}.
+\end{controlexample}
+
+\begin{controlfig}
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  legend columns=2,
+  width=0.82\linewidth,
+  height=5.3cm,
+  xlabel={Waktu $t$ ($\text{s}$)},
+  ylabel={Keluaran $c(t)$},
+  xmin=0, xmax=1.20,
+  ymin=0, ymax=11.6,
+  xtick={0,0.2,0.4,0.6,0.8,1.0,1.2},
+  ytick={0,2,4,6,8,10}
+]
+  \addplot[curve primary, smooth] coordinates {
+    (0.000,0.0000) (0.020,0.9516) (0.040,1.8127) (0.060,2.5918) (0.080,3.2968) (0.100,3.9347) (0.120,4.5119) (0.140,5.0341) (0.160,5.5067) (0.180,5.9343) (0.200,6.3212) (0.220,6.6713) (0.240,6.9881) (0.260,7.2747) (0.280,7.5340) (0.300,7.7687) (0.320,7.9810) (0.340,8.1732) (0.360,8.3470) (0.380,8.5043) (0.400,8.6466) (0.420,8.7754) (0.440,8.8920) (0.460,8.9974) (0.480,9.0928) (0.500,9.1792) (0.520,9.2573) (0.540,9.3279) (0.560,9.3919) (0.580,9.4498) (0.600,9.5021) (0.620,9.5495) (0.640,9.5924) (0.660,9.6312) (0.680,9.6663) (0.700,9.6980) (0.720,9.7268) (0.740,9.7528) (0.760,9.7763) (0.780,9.7976) (0.800,9.8168) (0.820,9.8343) (0.840,9.8500) (0.860,9.8643) (0.880,9.8772) (0.900,9.8889) (0.920,9.8995) (0.940,9.9090) (0.960,9.9177) (0.980,9.9255) (1.000,9.9326) (1.020,9.9390) (1.040,9.9448) (1.060,9.9501) (1.080,9.9548) (1.100,9.9591) (1.120,9.9630) (1.140,9.9665) (1.160,9.9697) (1.180,9.9726) (1.200,9.9752)
+  };
+  \addlegendentry{Respons tangga $c(t) = 10(1 - e^{-5t})$}
+
+  \addplot[curve accent] coordinates {(0.00,0.00) (0.20,10.00)};
+  \addlegendentry{Garis singgung awal ($\dot{c}(0^+) = 50$)}
+
+  \draw[dotted, color=ControlSlate, line width=0.95pt] (axis cs:0,10.0) -- (axis cs:1.20,10.0);
+  \draw[dotted, color=ControlDarkPine, line width=0.75pt] (axis cs:0.20,0) -- (axis cs:0.20,10.0);
+  \draw[dotted, color=ControlAccent, line width=0.75pt] (axis cs:0.7824,0) -- (axis cs:0.7824,9.80);
+  \addplot[only marks, mark=*, mark size=2.1pt, color=ControlDarkPine] coordinates {(0.20,6.3212) (0.7824,9.80)};
+  \node[pine label, fill=white, inner sep=1pt, anchor=west] at (axis cs:0.22,5.8) {$\tau = 0{,}2\text{ s}$ ($63{,}2\%$)};
+  \node[acc label, fill=white, inner sep=1pt, anchor=north] at (axis cs:0.7824,8.9) {$T_s(2\%) = 0{,}782\text{ s}$};
+\end{axis}
+\end{tikzpicture}
+\caption{Respons tangga satuan sistem orde satu $G(s) = 50/(s+5)$ pada Contoh 3.1 yang memperlihatkan kemiringan awal, konstanta waktu $\tau$, dan waktu penetapan $T_s(2\%)$.}
+\label{fig:m03_first_order}
+\end{controlfig}
+
+% ==============================================================================
+% SEKSI 3.2: SISTEM ORDE DUA STANDAR DAN KLASIFIKASI REDAMAN
+% ==============================================================================
+\section{Sistem Orde Dua Standar dan Klasifikasi Redaman}
+
+Banyak sistem kendali mekanik, elektrik, dan servomotor tereduksi memiliki dua pole dominan tanpa zero terhingga. Bentuk kanonik baku sistem orde dua dengan \textit{DC gain} satuan adalah:
+\begin{equation}
+  T(s) = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2},
+  \label{eq:second_order_std}
+\end{equation}
+dengan $\omega_n > 0$ adalah \textbf{frekuensi alami tak teredam} (\textit{undamped natural frequency}, $\text{rad/s}$) yang menyatakan kecepatan osilasi bila seluruh disipasi energi ditiadakan, dan $\zeta \ge 0$ adalah \textbf{rasio redaman} (\textit{damping ratio}, tanpa satuan) yang menyatakan perbandingan redaman aktual terhadap redaman kritis. Akar persamaan karakteristik $s^2 + 2\zeta\omega_n s + \omega_n^2 = 0$ adalah:
+\begin{equation}
+  s_{1,2} = -\zeta\omega_n \pm \omega_n\sqrt{\zeta^2 - 1}.
+  \label{eq:second_order_poles}
+\end{equation}
+
+Nilai $\zeta$ membagi perilaku respons tangga satuan ($R(s) = 1/s$) ke dalam empat rezim fisis yang berbeda jelas (Gambar~\ref{fig:m03_second_order_family}):
+\begin{enumerate}
+  \item \textbf{Tak teredam (\textit{undamped}, $\zeta = 0$)}:
+  Kedua pole terletak di sumbu imajiner murni $s_{1,2} = \pm j\omega_n$. Ekspansi $C(s) = \frac{1}{s} - \frac{s}{s^2 + \omega_n^2}$ memberikan osilasi sinusoidal terus-menerus tanpa redaman:
+  \begin{equation}
+    c(t) = 1 - \cos(\omega_n t).
+    \label{eq:resp_undamped}
+  \end{equation}
+  \item \textbf{Teredam kurang (\textit{underdamped}, $0 < \zeta < 1$)}:
+  Kedua pole berupa pasangan konjugat kompleks di belahan kiri bidang-$s$:
+  \begin{equation}
+    s_{1,2} = -\sigma_d \pm j\omega_d, \qquad
+    \sigma_d = \zeta\omega_n, \qquad
+    \omega_d = \omega_n\sqrt{1 - \zeta^2},
+    \label{eq:underdamped_poles}
+  \end{equation}
+  dengan $\sigma_d$ adalah laju peluruhan eksponensial ($\text{s}^{-1}$) dan $\omega_d$ adalah \textbf{frekuensi osilasi teredam} ($\text{rad/s}$). Dengan melengkapkan kuadrat $s^2 + 2\zeta\omega_n s + \omega_n^2 = (s + \zeta\omega_n)^2 + \omega_d^2$:
+  \begin{align}
+    C(s) &= \frac{1}{s} - \frac{s + 2\zeta\omega_n}{(s + \zeta\omega_n)^2 + \omega_d^2}
+          = \frac{1}{s} - \frac{s + \zeta\omega_n}{(s + \zeta\omega_n)^2 + \omega_d^2}
+            - \frac{\zeta}{\sqrt{1 - \zeta^2}}\cdot\frac{\omega_d}{(s + \zeta\omega_n)^2 + \omega_d^2}, \nonumber\\*
+    c(t) &= 1 - e^{-\zeta\omega_n t}\left(\cos\omega_d t + \frac{\zeta}{\sqrt{1 - \zeta^2}}\sin\omega_d t\right)
+          = 1 - \frac{e^{-\zeta\omega_n t}}{\sqrt{1 - \zeta^2}}\sin(\omega_d t + \phi),
+    \label{eq:resp_underdamped}
+  \end{align}
+  dengan sudut fasa $\phi = \arccos(\zeta) = \arctan\!\left(\frac{\sqrt{1 - \zeta^2}}{\zeta}\right)$ ($\text{rad}$).
+  \item \textbf{Teredam kritis (\textit{critically damped}, $\zeta = 1$)}:
+  Kedua pole berimpit pada sumbu real negatif $s_{1,2} = -\omega_n$. Ekspansi $C(s) = \frac{1}{s} - \frac{1}{s+\omega_n} - \frac{\omega_n}{(s+\omega_n)^2}$ menghasilkan respons tercepat yang bebas \textit{overshoot}:
+  \begin{equation}
+    c(t) = 1 - e^{-\omega_n t}(1 + \omega_n t).
+    \label{eq:resp_critical}
+  \end{equation}
+  \item \textbf{Teredam lebih (\textit{overdamped}, $\zeta > 1$)}:
+  Kedua pole real negatif berbeda $s_{1,2} = -\zeta\omega_n \pm \omega_n\sqrt{\zeta^2 - 1}$; respons berupa kombinasi dua peluruhan eksponensial lamban tanpa osilasi.
+\end{enumerate}
+
+\begin{controlfig}
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  legend columns=3,
+  width=0.86\linewidth,
+  height=5.9cm,
+  xlabel={Waktu ternormalisasi $\omega_n t$ ($\text{rad}$)},
+  ylabel={Respons tangga ternormalisasi $c(t)$},
+  xmin=0, xmax=12.0,
+  ymin=0, ymax=2.28,
+  xtick={0,2,4,6,8,10,12},
+  ytick={0,0.5,1.0,1.5,2.0}
+]
+  \addplot[color=ControlSlate, dotted, line width=1.0pt, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.0199) (0.40,0.0789) (0.60,0.1747) (0.80,0.3033) (1.00,0.4597) (1.20,0.6376) (1.40,0.8300) (1.60,1.0292) (1.80,1.2272) (2.00,1.4161) (2.20,1.5885) (2.40,1.7374) (2.60,1.8569) (2.80,1.9422) (3.00,1.9900) (3.20,1.9983) (3.40,1.9668) (3.60,1.8968) (3.80,1.7910) (4.00,1.6536) (4.20,1.4903) (4.40,1.3073) (4.60,1.1122) (4.80,0.9125) (5.00,0.7163) (5.20,0.5315) (5.40,0.3653) (5.60,0.2244) (5.80,0.1145) (6.00,0.0398) (6.20,0.0035) (6.40,0.0068) (6.60,0.0498) (6.80,0.1306) (7.00,0.2461) (7.20,0.3916) (7.40,0.5615) (7.60,0.7487) (7.80,0.9460) (8.00,1.1455) (8.20,1.3392) (8.40,1.5193) (8.60,1.6787) (8.80,1.8111) (9.00,1.9111) (9.20,1.9748) (9.40,1.9997) (9.60,1.9847) (9.80,1.9304) (10.00,1.8391) (10.20,1.7143) (10.40,1.5610) (10.60,1.3853) (10.80,1.1943) (11.00,0.9956) (11.20,0.7970) (11.40,0.6065) (11.60,0.4317) (11.80,0.2796) (12.00,0.1561)
+  };
+  \addlegendentry{$\zeta = 0$ (\textit{undamped})}
+
+  \addplot[curve accent, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.0194) (0.40,0.0749) (0.60,0.1616) (0.80,0.2737) (1.00,0.4050) (1.20,0.5491) (1.40,0.6993) (1.60,0.8495) (1.80,0.9939) (2.00,1.1275) (2.20,1.2459) (2.40,1.3458) (2.60,1.4247) (2.80,1.4813) (3.00,1.5151) (3.20,1.5266) (3.40,1.5170) (3.60,1.4884) (3.80,1.4432) (4.00,1.3845) (4.20,1.3156) (4.40,1.2400) (4.60,1.1609) (4.80,1.0817) (5.00,1.0055) (5.20,0.9350) (5.40,0.8724) (5.60,0.8194) (5.80,0.7775) (6.00,0.7473) (6.20,0.7291) (6.40,0.7227) (6.60,0.7274) (6.80,0.7422) (7.00,0.7657) (7.20,0.7964) (7.40,0.8326) (7.60,0.8723) (7.80,0.9139) (8.00,0.9556) (8.20,0.9958) (8.40,1.0331) (8.60,1.0662) (8.80,1.0943) (9.00,1.1166) (9.20,1.1327) (9.40,1.1425) (9.60,1.1460) (9.80,1.1437) (10.00,1.1361) (10.20,1.1238) (10.40,1.1078) (10.60,1.0888) (10.80,1.0679) (11.00,1.0460) (11.20,1.0241) (11.40,1.0028) (11.60,0.9832) (11.80,0.9656) (12.00,0.9508)
+  };
+  \addlegendentry{$\zeta = 0{,}2$ (\textit{underdamped})}
+
+  \addplot[curve primary, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.0187) (0.40,0.0694) (0.60,0.1446) (0.80,0.2370) (1.00,0.3403) (1.20,0.4487) (1.40,0.5573) (1.60,0.6623) (1.80,0.7604) (2.00,0.8494) (2.20,0.9277) (2.40,0.9945) (2.60,1.0493) (2.80,1.0924) (3.00,1.1244) (3.20,1.1460) (3.40,1.1585) (3.60,1.1630) (3.80,1.1607) (4.00,1.1531) (4.20,1.1413) (4.40,1.1266) (4.60,1.1099) (4.80,1.0923) (5.00,1.0746) (5.20,1.0574) (5.40,1.0412) (5.60,1.0265) (5.80,1.0134) (6.00,1.0023) (6.20,0.9931) (6.40,0.9858) (6.60,0.9803) (6.80,0.9766) (7.00,0.9744) (7.20,0.9735) (7.40,0.9737) (7.60,0.9748) (7.80,0.9767) (8.00,0.9790) (8.20,0.9817) (8.40,0.9845) (8.60,0.9874) (8.80,0.9903) (9.00,0.9929) (9.20,0.9954) (9.40,0.9975) (9.60,0.9994) (9.80,1.0009) (10.00,1.0022) (10.20,1.0031) (10.40,1.0037) (10.60,1.0041) (10.80,1.0043) (11.00,1.0043) (11.20,1.0041) (11.40,1.0039) (11.60,1.0035) (11.80,1.0030) (12.00,1.0026)
+  };
+  \addlegendentry{$\zeta = 0{,}5$ (\textit{underdamped})}
+
+  \addplot[curve dark, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.0175) (0.40,0.0616) (0.60,0.1219) (0.80,0.1912) (1.00,0.2642) (1.20,0.3374) (1.40,0.4082) (1.60,0.4751) (1.80,0.5372) (2.00,0.5940) (2.20,0.6454) (2.40,0.6916) (2.60,0.7326) (2.80,0.7689) (3.00,0.8009) (3.20,0.8288) (3.40,0.8532) (3.60,0.8743) (3.80,0.8926) (4.00,0.9084) (4.20,0.9220) (4.40,0.9337) (4.60,0.9437) (4.80,0.9523) (5.00,0.9596) (5.20,0.9658) (5.40,0.9711) (5.60,0.9756) (5.80,0.9794) (6.00,0.9826) (6.20,0.9854) (6.40,0.9877) (6.60,0.9897) (6.80,0.9913) (7.00,0.9927) (7.20,0.9939) (7.40,0.9949) (7.60,0.9957) (7.80,0.9964) (8.00,0.9970) (8.20,0.9975) (8.40,0.9979) (8.60,0.9982) (8.80,0.9985) (9.00,0.9988) (9.20,0.9990) (9.40,0.9991) (9.60,0.9993) (9.80,0.9994) (10.00,0.9995) (10.20,0.9996) (10.40,0.9997) (10.60,0.9997) (10.80,0.9998) (11.00,0.9998) (11.20,0.9998) (11.40,0.9999) (11.60,0.9999) (11.80,0.9999) (12.00,0.9999)
+  };
+  \addlegendentry{$\zeta = 1{,}0$ (\textit{critically damped})}
+
+  \addplot[color=ControlSlate, line width=1.05pt, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.0155) (0.40,0.0495) (0.60,0.0909) (0.80,0.1344) (1.00,0.1777) (1.20,0.2198) (1.40,0.2601) (1.60,0.2985) (1.80,0.3350) (2.00,0.3696) (2.20,0.4025) (2.40,0.4337) (2.60,0.4632) (2.80,0.4912) (3.00,0.5178) (3.20,0.5429) (3.40,0.5668) (3.60,0.5894) (3.80,0.6108) (4.00,0.6311) (4.20,0.6504) (4.40,0.6686) (4.60,0.6859) (4.80,0.7023) (5.00,0.7178) (5.20,0.7326) (5.40,0.7465) (5.60,0.7597) (5.80,0.7723) (6.00,0.7842) (6.20,0.7954) (6.40,0.8061) (6.60,0.8162) (6.80,0.8258) (7.00,0.8349) (7.20,0.8435) (7.40,0.8517) (7.60,0.8594) (7.80,0.8667) (8.00,0.8737) (8.20,0.8803) (8.40,0.8865) (8.60,0.8925) (8.80,0.8981) (9.00,0.9034) (9.20,0.9084) (9.40,0.9132) (9.60,0.9177) (9.80,0.9220) (10.00,0.9261) (10.20,0.9300) (10.40,0.9336) (10.60,0.9371) (10.80,0.9404) (11.00,0.9435) (11.20,0.9464) (11.40,0.9492) (11.60,0.9519) (11.80,0.9544) (12.00,0.9568)
+  };
+  \addlegendentry{$\zeta = 2{,}0$ (\textit{overdamped})}
+
+  \draw[dotted, color=ControlSlate, line width=0.95pt] (axis cs:0,1.0) -- (axis cs:12.0,1.0);
+\end{axis}
+\end{tikzpicture}
+\caption{Keluarga kurva eksak respons tangga satuan sistem orde dua standar $T(s) = \omega_n^2/(s^2 + 2\zeta\omega_n s + \omega_n^2)$ terhadap waktu ternormalisasi $\omega_n t$ untuk lima nilai rasio redaman $\zeta$.}
+\label{fig:m03_second_order_family}
+\end{controlfig}
+
+% ==============================================================================
+% SEKSI 3.3: SPESIFIKASI TRANSIEN UNDERDAMPED DAN GEOMETRI BIDANG-S
+% ==============================================================================
+\section{Spesifikasi Transien \textit{Underdamped} dan Geometri Bidang-\texorpdfstring{$s$}{s}}
+
+Pada sebagian besar perancangan kendali praktis, rasio redaman dipilih pada rentang \textit{underdamped} ($0{,}4 \le \zeta \le 0{,}8$) agar respons cepat tanpa lonjakan berlebihan. Penurunan analitis empat spesifikasi utama dari Persamaan~\eqref{eq:resp_underdamped} berlangsung sebagai berikut.
+
+\subsection{Penurunan Kalkulus \texorpdfstring{$T_p$, $\%OS$, dan $T_s$}{Tp, \%OS, dan Ts}}
+
+\textbf{1. Waktu puncak (\textit{peak time}) $T_p$.}
+Titik stasioner $c(t)$ terjadi saat turunan pertamanya bernilai nol ($\frac{dc}{dt} = 0$). Diferensiasi Persamaan~\eqref{eq:resp_underdamped} menggunakan $\cos\phi = \zeta$ dan $\sin\phi = \sqrt{1 - \zeta^2}$ menghasilkan:
+\begin{align}
+  \frac{dc(t)}{dt}
+  &= \frac{e^{-\zeta\omega_n t}}{\sqrt{1 - \zeta^2}}
+     \Bigl[\zeta\omega_n\sin(\omega_d t + \phi) - \omega_d\cos(\omega_d t + \phi)\Bigr] \nonumber\\*
+  &= \frac{\omega_n e^{-\zeta\omega_n t}}{\sqrt{1 - \zeta^2}}
+     \Bigl[\cos\phi\sin(\omega_d t + \phi) - \sin\phi\cos(\omega_d t + \phi)\Bigr]
+   = \frac{\omega_n e^{-\zeta\omega_n t}}{\sqrt{1 - \zeta^2}}\sin(\omega_d t) = 0.
+  \label{eq:dc_dt_derivation}
+\end{align}
+Akar positif pertama $\sin(\omega_d t) = 0$ terjadi pada $\omega_d t = \pi$, yang merupakan puncak maksimum pertama:
+\begin{equation}
+  T_p = \frac{\pi}{\omega_d} = \frac{\pi}{\omega_n\sqrt{1 - \zeta^2}}.
+  \label{eq:tp_formula}
+\end{equation}
+
+\textbf{2. Persentase lonjakan (\textit{percent overshoot}) $\%OS$.}
+Substitusi $t = T_p = \pi/\omega_d$ ke Persamaan~\eqref{eq:resp_underdamped} dengan $\sin(\pi + \phi) = -\sin\phi = -\sqrt{1 - \zeta^2}$ memberikan nilai puncak $c_{\max} = 1 + e^{-\zeta\pi/\sqrt{1-\zeta^2}}$. Maka:
+\begin{equation}
+  \%OS = \frac{c_{\max} - c_{\text{akhir}}}{c_{\text{akhir}}} \times 100\%
+       = 100\exp\!\left(-\frac{\zeta\pi}{\sqrt{1 - \zeta^2}}\right).
+  \label{eq:os_formula}
+\end{equation}
+Kebalikannya, untuk spesifikasi target $\%OS$ tertentu, rasio redaman $\zeta$ yang dibutuhkan diturunkan dengan mengambil logaritma natural kedua ruas lalu mengkuadratkannya:
+\begin{equation}
+  \zeta = \frac{-\ln(\%OS / 100)}{\sqrt{\pi^2 + \ln^2(\%OS / 100)}}.
+  \label{eq:zeta_from_os}
+\end{equation}
+Persamaan~\eqref{eq:os_formula} menegaskan bahwa pada sistem orde dua standar tanpa zero, $\%OS$ hanya bergantung pada $\zeta$ semata (tidak bergantung pada $\omega_n$), sebagaimana terplot pada Gambar~\ref{fig:m03_os_and_splane}(a).
+
+\textbf{3. Waktu penetapan (\textit{settling time}) $T_s$.}
+Selubung peluruhan eksponensial Persamaan~\eqref{eq:resp_underdamped} adalah $\frac{e^{-\zeta\omega_n t}}{\sqrt{1-\zeta^2}}$. Dengan menetapkan amplitudo selubung sama dengan $0{,}02$ (kriteria $2\%$) dan menggunakan pendekatan praktis pembilang $-\ln(0{,}02\sqrt{1-\zeta^2}) \approx 4$ untuk $0{,}1 \le \zeta \le 0{,}8$ (serta $\approx 3$ untuk kriteria $5\%$):
+\begin{equation}
+  T_s(2\%) \approx \frac{4}{\zeta\omega_n} = \frac{4}{\sigma_d}, \qquad
+  T_s(5\%) \approx \frac{3}{\zeta\omega_n} = \frac{3}{\sigma_d}.
+  \label{eq:ts_second_order}
+\end{equation}
+
+\textbf{4. Waktu naik (\textit{rise time}) $T_r$ sistem orde dua.}
+Berbeda dengan $T_p$, $\%OS$, dan $T_s$, tidak terdapat rumus tertutup sederhana untuk waktu naik $10\%$--$90\%$ pada sistem orde dua \textit{underdamped}; nilainya ditentukan secara numerik melalui kurva dan tabel waktu naik ternormalisasi $\omega_n T_r$ terhadap $\zeta$ (Gambar~\ref{fig:m03_norm_tr_ref}), yang menunjukkan bahwa $T_r$ berbanding terbalik dengan $\omega_n$ untuk nilai $\zeta$ tetap.
+
+\begin{controlfig}
+\includegraphics[width=0.74\linewidth]{uts_m03_normalized_tr.png}
+\caption{Kurva dan tabel baku waktu naik ternormalisasi ($\omega_n T_r$) terhadap rasio redaman $\zeta$ pada sistem orde dua \textit{underdamped}. Sumber: Norman S.\ Nise, \textit{Control Systems Engineering}, 7th Ed., Fig.~4.16, hlm.~177.}
+\label{fig:m03_norm_tr_ref}
+\end{controlfig}
+
+\subsection{Pemetaan Geometri Bidang-\texorpdfstring{$s$}{s}}
+
+Hubungan antara lokasi pole $s_{1,2} = -\sigma_d \pm j\omega_d$ dan kinerja waktu memiliki interpretasi geometris yang sangat kuat pada bidang-$s$ (Gambar~\ref{fig:m03_os_and_splane}(b)):
+\begin{itemize}
+  \item \textbf{Jarak radial dari titik asal} sama dengan $\omega_n = \sqrt{\sigma_d^2 + \omega_d^2}$.
+  \item \textbf{Garis vertikal} ($\sigma_d = \zeta\omega_n$ konstan) adalah tempat kedudukan $T_s$ konstan; makin ke kiri pole ditempatkan, makin singkat $T_s$.
+  \item \textbf{Garis horizontal} ($\omega_d$ konstan) adalah tempat kedudukan $T_p$ konstan; makin jauh dari sumbu real, makin singkat $T_p$.
+  \item \textbf{Sinar radial dari titik asal} bersudut $\theta = \arccos(\zeta)$ terhadap sumbu real negatif adalah tempat kedudukan $\zeta$ dan $\%OS$ konstan; makin kecil sudut $\theta$, makin kecil $\%OS$.
+\end{itemize}
+Dampak langsung pergerakan sepasang pole sepanjang ketiga lintasan geometris tersebut terhadap bentuk gelombang $c(t)$ ditunjukkan secara visual pada Gambar~\ref{fig:m03_pole_motion_ref}.
+
+\begin{controlfig}
+\includegraphics[width=0.72\linewidth]{uts_m03_pole_motion_step.png}
+\caption{Evolusi respons tangga sistem orde dua saat pole bergerak sepanjang (a) garis bagian real konstan ($\sigma_d$ tetap, selubung $T_s$ tetap), (b) garis bagian imajiner konstan ($\omega_d$ dan $T_p$ tetap), dan (c) sinar sudut konstan ($\zeta$ dan $\%OS$ tetap). Sumber: Norman S.\ Nise, \textit{Control Systems Engineering}, 7th Ed., Fig.~4.19(a)--(c), hlm.~179.}
+\label{fig:m03_pole_motion_ref}
+\end{controlfig}
+
+\begin{controlfig}
+\subcaptionbox{Kurva eksak $\%OS$ terhadap rasio redaman $\zeta$ pada sistem orde dua standar.\label{fig:m03_os_curve}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  width=\linewidth,
+  height=5.0cm,
+  xlabel={Rasio redaman $\zeta$},
+  ylabel={Persentase \textit{overshoot} $\%OS$ (\%)},
+  xmin=0, xmax=1.0,
+  ymin=0, ymax=112,
+  xtick={0,0.2,0.4,0.6,0.8,1.0},
+  ytick={0,20,40,60,80,100}
+]
+  \addplot[curve primary, smooth] coordinates {
+    (0.020,93.909) (0.040,88.182) (0.060,82.792) (0.080,77.714) (0.100,72.925) (0.120,68.404) (0.140,64.134) (0.160,60.097) (0.180,56.277) (0.200,52.662) (0.220,49.238) (0.240,45.993) (0.260,42.917) (0.280,40.000) (0.300,37.233) (0.320,34.607) (0.340,32.116) (0.360,29.753) (0.380,27.510) (0.400,25.383) (0.420,23.365) (0.440,21.453) (0.460,19.641) (0.480,17.926) (0.500,16.303) (0.520,14.770) (0.540,13.324) (0.560,11.961) (0.580,10.680) (0.600,9.478) (0.620,8.353) (0.640,7.304) (0.660,6.330) (0.680,5.428) (0.700,4.599) (0.720,3.841) (0.740,3.154) (0.760,2.538) (0.780,1.992) (0.800,1.516) (0.820,1.110) (0.840,0.772) (0.860,0.502) (0.880,0.297) (0.900,0.152) (0.920,0.063) (0.940,0.017) (0.960,0.002) (0.980,0.000)
+  };
+  \addplot[only marks, mark=*, mark size=2.1pt, color=ControlAccent] coordinates {(0.5,16.303) (0.5912,10.0) (0.7071,4.321)};
+  \draw[color=ControlSlate, line width=0.55pt] (axis cs:0.5,16.303) -- (axis cs:0.55,33);
+  \node[acc label, fill=white, inner sep=1pt, anchor=west] at (axis cs:0.55,34) {$(0{,}5;\ 16{,}3\%)$};
+  \draw[color=ControlSlate, line width=0.55pt] (axis cs:0.5912,10.0) -- (axis cs:0.66,18);
+  \node[pine label, fill=white, inner sep=1pt, anchor=west] at (axis cs:0.66,19) {$(0{,}591;\ 10\%)$};
+\end{axis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Geometri bidang-$s$: garis $T_s$ konstan, $T_p$ konstan, dan sinar $\zeta$ konstan.\label{fig:m03_splane_geom}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.85, transform shape]
+  % Axes
+  \draw[sigarrow] (-4.4,0) -- (0.9,0) node[right=1pt, control label] {$\sigma$};
+  \draw[sigarrow] (0,-2.35) -- (0,2.60) node[above=1pt, control label] {$j\omega$};
+
+  % Shaded admissible region (sigma > 2.2, theta < 48 deg)
+  \fill[ControlTint, opacity=0.75] (-2.2,2.45) -- (-4.2,2.45) -- (-4.2,-2.25) -- (-2.2,-2.25) -- cycle;
+
+  % Constant Ts vertical line
+  \draw[dashed, color=ControlPine, line width=0.85pt] (-2.2,-2.2) -- (-2.2,2.40);
+  \node[pine label, fill=white, inner sep=1pt, anchor=south] at (-2.2,2.42) {$T_s = 4/\sigma_d$};
+
+  % Constant Tp horizontal line
+  \draw[dashed, color=ControlAccent, line width=0.85pt] (-4.1,1.65) -- (0,1.65);
+  \node[acc label, fill=white, inner sep=1pt, right=2pt] at (0,1.65) {$j\omega_d$};
+  \node[acc label, fill=white, inner sep=1pt, anchor=south west] at (-4.1,1.68) {$T_p = \pi/\omega_d$};
+
+  % Radial vector wn and angle theta
+  \draw[line width=0.95pt, color=ControlDarkPine] (0,0) -- (-2.2,1.65);
+  \draw[dotted, color=ControlSlate, line width=0.8pt] (0,0) -- (-2.2,-1.65);
+  \node[control label, fill=white, inner sep=1pt] at (-1.15,1.02) {$\omega_n$};
+
+  % Arc for angle theta
+  \draw[color=ControlAccent, line width=0.8pt] (-1.05,0) arc (180:143.1:1.05);
+  \node[acc label] at (-1.28,0.38) {$\theta$};
+  \node[slate label, fill=white, inner sep=1pt, anchor=north west] at (-4.15,-0.55) {$\cos\theta = \zeta$};
+
+  % Poles x
+  \node[color=ControlDarkPine, font=\bfseries] at (-2.2,1.65) {$\times$};
+  \node[color=ControlDarkPine, font=\bfseries] at (-2.2,-1.65) {$\times$};
+  \node[pine label, fill=white, inner sep=1pt, below right=2pt] at (-2.2,0) {$-\sigma_d$};
+\end{tikzpicture}%
+}
+\caption{Pemetaan spesifikasi transien sistem orde dua: (a) ketergantungan eksak $\%OS(\zeta)$ dan (b) geometri lokasi pole konjugat kompleks $s_{1,2} = -\sigma_d \pm j\omega_d$ pada bidang-$s$.}
+\label{fig:m03_os_and_splane}
+\end{controlfig}
+
+\begin{controlexample}{3.2}{Analisis dan Perancangan Balik Sistem Orde Dua Standar}
+\textbf{(a)} Diketahui fungsi alih lup tertutup $T(s) = \dfrac{100}{s^2 + 12s + 100}$. Tentukan $\omega_n$, $\zeta$, $\sigma_d$, $\omega_d$, sudut radial $\theta$, $T_p$, $\%OS$, $T_s(2\%)$, dan $T_s(5\%)$.
+\textbf{(b)} Suatu sistem umpan balik satuan memiliki fungsi alih lup terbuka $G(s) = \dfrac{K}{s(s + a)}$. Rancang nilai $K$ dan $a$ agar respons tangga lup tertutup memenuhi $\%OS = 10\%$ dan $T_s(2\%) = 0{,}50\text{ s}$, lalu hitung waktu puncak $T_p$ yang dihasilkan.
+
+\controlsolution
+\textbf{(a) Analisis sistem $T(s) = \frac{100}{s^2 + 12s + 100}$.}
+Mencocokkan dengan bentuk standar Persamaan~\eqref{eq:second_order_std}:
+\begin{align*}
+  \omega_n^2 &= 100 \implies \omega_n = 10{,}00\radps, \\*
+  2\zeta\omega_n &= 12 \implies \zeta = \frac{12}{2(10)} = 0{,}6000 \quad (\text{\textit{underdamped}}).
+\end{align*}
+Koordinat pole dominan dan metrik transien dihitung langsung:
+\begin{align*}
+  \sigma_d &= \zeta\omega_n = (0{,}60)(10{,}00) = 6{,}00\text{ s}^{-1}, \\*
+  \omega_d &= \omega_n\sqrt{1 - \zeta^2} = 10\sqrt{1 - 0{,}36} = 8{,}00\radps, \\*
+  \theta   &= \arccos(0{,}60) = 53{,}13^\circ, \\*
+  T_p      &= \frac{\pi}{\omega_d} = \frac{\pi}{8{,}00} = 0{,}3927\text{ s}, \\*
+  \%OS     &= 100\exp\!\left(-\frac{0{,}60\pi}{0{,}80}\right) = 100 e^{-0{,}75\pi} = 9{,}4780\%, \\*
+  T_s(2\%) &= \frac{4}{\sigma_d} = \frac{4}{6{,}00} = 0{,}6667\text{ s}, \qquad
+  T_s(5\%)  = \frac{3}{\sigma_d} = \frac{3}{6{,}00} = 0{,}5000\text{ s}.
+\end{align*}
+
+\textbf{(b) Perancangan balik parameter $K$ dan $a$.}
+Fungsi alih lup tertutup untuk $G(s) = \frac{K}{s(s+a)}$ dengan $H(s) = 1$ adalah:
+\begin{equation*}
+  T(s) = \frac{G(s)}{1 + G(s)} = \frac{K}{s^2 + as + K} \implies a = 2\zeta\omega_n = 2\sigma_d, \quad K = \omega_n^2.
+\end{equation*}
+Dari spesifikasi $\%OS = 10\%$ (Persamaan~\eqref{eq:zeta_from_os}) dan $T_s(2\%) = 0{,}50\text{ s}$ (Persamaan~\eqref{eq:ts_second_order}):
+\begin{align*}
+  \zeta &= \frac{-\ln(0{,}10)}{\sqrt{\pi^2 + \ln^2(0{,}10)}}
+         = \frac{2{,}3026}{\sqrt{9{,}8696 + 5{,}3019}}
+         = \frac{2{,}3026}{3{,}8951} = 0{,}5912, \\*
+  \sigma_d &= \frac{4}{T_s(2\%)} = \frac{4}{0{,}50} = 8{,}00\text{ s}^{-1}, \\*
+  \omega_n &= \frac{\sigma_d}{\zeta} = \frac{8{,}00}{0{,}5912} = 13{,}5328\radps.
+\end{align*}
+Parameter rancangan diperoleh secara langsung:
+\begin{align*}
+  a &= 2\sigma_d = 2(8{,}00) = 16{,}00\text{ s}^{-1}, \\*
+  K &= \omega_n^2 = (13{,}5328)^2 = 183{,}1375\text{ s}^{-2}, \\*
+  \omega_d &= \omega_n\sqrt{1 - \zeta^2} = 10{,}9150\radps \implies T_p = \frac{\pi}{10{,}9150} = 0{,}2878\text{ s}.
+\end{align*}
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 3.4: EFEK POLE KETIGA, ZERO TAMBAHAN, DAN KRITERIA POLE DOMINAN
+% ==============================================================================
+\section{Efek Pole Ketiga, Zero Tambahan, dan Kriteria Pole Dominan}
+
+Sistem kendali nyata sering memiliki orde lebih tinggi dari dua ($n \ge 3$) atau mengandung zero pada pembilangnya. Sebelum memakai rumus orde dua standar (Persamaan~\eqref{eq:tp_formula}--\eqref{eq:ts_second_order}), validitas pendekatan pole dominan harus diuji secara kuantitatif.
+
+\subsection{Efek Penambahan Pole Ketiga dan Kriteria Kuantitatif \texorpdfstring{$5\times$}{5x}}
+
+Tinjau sistem orde tiga dengan pasangan pole kompleks dominan di $-\sigma_d \pm j\omega_d$ dan satu pole real tambahan di $s = -p_3$ ($p_3 > 0$), dinormalisasi agar \textit{DC gain} tetap satu:
+\begin{equation}
+  T_3(s) = \frac{\omega_n^2\,p_3}{(s^2 + 2\zeta\omega_n s + \omega_n^2)(s + p_3)}.
+  \label{eq:third_order_tf}
+\end{equation}
+Pecahan parsial respons tangga satuan $C_3(s) = T_3(s)/s$ menghasilkan suku eksponensial tambahan $A_3 e^{-p_3 t}$ dengan residu:
+\begin{equation}
+  A_3 = \left.(s + p_3)\frac{T_3(s)}{s}\right|_{s = -p_3}
+      = \frac{-\omega_n^2}{p_3^2 - 2\zeta\omega_n p_3 + \omega_n^2}.
+  \label{eq:third_pole_residue}
+\end{equation}
+Semakin jauh pole ketiga $p_3$ ke kiri dibandingkan bagian real pole dominan $\sigma_d = \zeta\omega_n$, semakin kecil residu $|A_3|$ sekaligus semakin cepat modus $e^{-p_3 t}$ meluruh. Secara fisis, pole ketiga yang dekat bertindak seperti filter lolos-rendah tambahan yang \textbf{memperlambat \textit{rise time} dan memperkecil \textit{overshoot}}.
+
+\textbf{Kriteria Kuantitatif Validitas Pendekatan Pole Dominan Orde Dua (Aturan $5\times$):}
+Pendekatan sistem orde tinggi oleh sepasang pole dominan orde dua dinyatakan \textbf{valid secara rekayasa} apabila seluruh pole nondominan $p_k$ (dan tidak ada zero dekat yang mengganggu) memenuhi:
+\begin{equation}
+  \left|\Real(p_k)\right| \ge 5\,\left|\Real(s_d)\right| = 5\,\zeta\omega_n.
+  \label{eq:dominant_5x}
+\end{equation}
+Pada batas $p_3 = 5\sigma_d$, saat $t = 1/\sigma_d$, modus pole ketiga telah meluruh hingga $e^{-5} = 0{,}67\%$ dari amplitudo awalnya sehingga simpangan metrik $\%OS$ dan $T_s$ terhadap rumus orde dua standar umumnya berada di bawah $10\%$.
+
+\subsection{Efek Penambahan Zero LHP dan Zero RHP (\textit{Nonminimum Phase})}
+
+Sekarang tinjau penambahan satu zero real di $s = -z$ pada sistem orde dua standar $T_0(s)$ dengan \textit{DC gain} tetap satu:
+\begin{equation}
+  T_z(s) = \frac{(\omega_n^2/z)(s + z)}{s^2 + 2\zeta\omega_n s + \omega_n^2}
+         = T_0(s) + \frac{1}{z}\,s\,T_0(s).
+  \label{eq:zero_decomp}
+\end{equation}
+Dalam domain waktu, untuk respons tangga satuan dengan $c_0(0) = 0$, berlaku relasi superposisi langsung:
+\begin{equation}
+  c_z(t) = c_0(t) + \frac{1}{z}\frac{dc_0(t)}{dt}.
+  \label{eq:zero_time_effect}
+\end{equation}
+Persamaan~\eqref{eq:zero_time_effect} menjelaskan dua fenomena fisis penting secara instan:
+\begin{itemize}
+  \item \textbf{Zero di belahan kiri (LHP, $z > 0$)}: suku turunan $+\frac{1}{z}\dot{c}_0(t)$ bernilai positif pada fase naik awal sehingga \textbf{mempercepat \textit{rise time} ($T_r$ lebih kecil)} sekaligus \textbf{memperbesar lonjakan ($\%OS$ meningkat drastis)} semakin kecil nilai $z$ (semakin dekat ke sumbu imajiner). Efek zero LHP baru dapat diabaikan bila $z \gg \zeta\omega_n$.
+  \item \textbf{Zero di belahan kanan (RHP, $z < 0$, sistem \textit{nonminimum phase})}: suku $+\frac{1}{z}\dot{c}_0(t)$ justru bernilai negatif pada fase awal sehingga keluaran mula-mula bergerak \emph{berlawanan arah} menuju nilai negatif (\textbf{\textit{initial undershoot}}) sebelum berbalik menuju nilai akhir positif.
+\end{itemize}
+
+\begin{controlexample}{3.3}{Uji Kuantitatif Efek Pole Ketiga dan Zero Tambahan}
+Sistem orde dua dasar $T_0(s) = \dfrac{100}{s^2 + 10s + 100}$ memiliki $\omega_n = 10\radps$, $\zeta = 0{,}50$, $\sigma_d = 5\text{ s}^{-1}$, $T_r = 0{,}1637\text{ s}$, $T_p = 0{,}3628\text{ s}$, $\%OS = 16{,}30\%$, dan $T_s(2\%) = 0{,}8077\text{ s}$ (rumus pendekatan $4/\sigma_d = 0{,}8000\text{ s}$). Bandingkan respons tangga eksak apabila:
+(a) ditambahkan pole ketiga pada $p_3 = 10$ ($2\sigma_d$), $p_3 = 25$ ($5\sigma_d$), dan $p_3 = 50$ ($10\sigma_d$); serta
+(b) ditambahkan zero real di $s = -5$ (LHP dekat), $s = -15$ (LHP sedang), dan $s = +15$ (RHP \textit{nonminimum phase}), seluruhnya dinormalisasi ke \textit{DC gain} $= 1$.
+
+\controlsolution
+Hasil simulasi numerik eksak dirangkum pada Tabel~\ref{tab:m03_pole_zero_comp} dan tervisualisasi pada Gambar~\ref{fig:m03_pole_zero_plots}.
+
+\begin{controltable}
+\caption{Perbandingan kuantitatif respons tangga eksak sistem orde dua dasar ($\omega_n = 10$, $\zeta = 0{,}50$, $\sigma_d = 5$) terhadap penambahan pole ketiga dan zero tambahan.}
+\label{tab:m03_pole_zero_comp}
+\small
+\begin{tabularx}{\linewidth}{@{}X c c c c c@{}}
+\toprule
+\textbf{Konfigurasi Sistem} & \textbf{$T_r$ (s)} & \textbf{$T_p$ (s)} & \textbf{$\%OS$ (\%)} & \textbf{$T_s(2\%)$ (s)} & \textbf{$y_{\min}$} \\
+\midrule
+Dasar Orde-2 ($\sigma_d = 5$) & $0{,}1637$ & $0{,}3628$ & $16{,}30$ & $0{,}8077$ & $0{,}0000$ \\
+\midrule
+$+$ Pole $p_3 = 10$ ($2\sigma_d$, gagal $5\times$) & $0{,}2290$ & $0{,}4922$ & $8{,}15$ & $0{,}6638$ & $0{,}0000$ \\
+$+$ Pole $p_3 = 25$ ($5\sigma_d$, batas $5\times$) & $0{,}1800$ & $0{,}4100$ & $14{,}77$ & $0{,}8385$ & $0{,}0000$ \\
+$+$ Pole $p_3 = 50$ ($10\sigma_d$, sangat valid) & $0{,}1684$ & $0{,}3847$ & $15{,}94$ & $0{,}8262$ & $0{,}0000$ \\
+\midrule
+$+$ Zero LHP di $s = -5$ & $0{,}0479$ & $0{,}1814$ & $69{,}94$ & $0{,}7384$ & $0{,}0000$ \\
+$+$ Zero LHP di $s = -15$ & $0{,}1223$ & $0{,}2803$ & $21{,}71$ & $0{,}7606$ & $0{,}0000$ \\
+$+$ Zero RHP di $s = +15$ & $0{,}1403$ & $0{,}4099$ & $18{,}71$ & $0{,}8735$ & $-0{,}1476$ \\
+\bottomrule
+\end{tabularx}
+\end{controltable}
+
+Dua kesimpulan kuantitatif utama muncul jelas dari Tabel~\ref{tab:m03_pole_zero_comp}:
+\begin{enumerate}
+  \item Pada $p_3 = 10$ ($2\sigma_d$), $\%OS$ anjlok setengahnya dari $16{,}30\%$ menjadi $8{,}15\%$ sehingga pendekatan orde dua gagal total. Begitu syarat $5\times$ terpenuhi ($p_3 = 25$), $\%OS = 14{,}77\%$ sudah mendekati $16{,}30\%$, dan pada $p_3 = 50$ ($10\sigma_d$) perbedaannya tinggal $0{,}36$ poin persen.
+  \item Penambahan zero LHP di $s = -5$ (sejajar bagian real pole dominan) memangkas $T_r$ lebih dari $3\times$ lipat, tetapi meledakkan $\%OS$ dari $16{,}30\%$ menjadi $69{,}94\%$. Sementara itu, zero RHP di $s = +15$ memunculkan \textit{undershoot} awal sebesar $-14{,}76\%$ sebelum naik menuju $1{,}0$.
+\end{enumerate}
+\end{controlexample}
+
+\begin{controlfig}
+\subcaptionbox{Efek pole ketiga $p_3 = 2\sigma_d, 5\sigma_d, 10\sigma_d$ dibandingkan sistem orde-2 dasar.\label{fig:m03_3rd_pole}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  legend columns=2,
+  width=0.95\linewidth,
+  height=5.3cm,
+  xlabel={Waktu $t$ ($\text{s}$)},
+  ylabel={Keluaran $c(t)$},
+  xmin=0, xmax=1.2,
+  ymin=0, ymax=1.35,
+  xtick={0,0.3,0.6,0.9,1.2},
+  ytick={0,0.5,1.0,1.2}
+]
+  \addplot[curve primary, smooth] coordinates {
+    (0.000,0.0000) (0.040,0.0694) (0.080,0.2370) (0.120,0.4487) (0.160,0.6623) (0.200,0.8494) (0.240,0.9945) (0.280,1.0924) (0.320,1.1460) (0.360,1.1630) (0.400,1.1531) (0.440,1.1266) (0.480,1.0923) (0.520,1.0574) (0.560,1.0265) (0.600,1.0023) (0.640,0.9858) (0.680,0.9766) (0.720,0.9735) (0.760,0.9748) (0.800,0.9790) (0.840,0.9845) (0.880,0.9903) (0.920,0.9954) (0.960,0.9994) (1.000,1.0022) (1.080,1.0043) (1.160,1.0035) (1.200,1.0026)
+  };
+  \addlegendentry{Dasar orde-2}
+
+  \addplot[curve accent, smooth] coordinates {
+    (0.000,0.0000) (0.040,0.0087) (0.080,0.0563) (0.120,0.1525) (0.160,0.2881) (0.200,0.4454) (0.240,0.6054) (0.280,0.7521) (0.320,0.8749) (0.360,0.9681) (0.400,1.0312) (0.440,1.0671) (0.480,1.0808) (0.520,1.0784) (0.560,1.0659) (0.600,1.0484) (0.640,1.0301) (0.680,1.0137) (0.720,1.0008) (0.760,0.9919) (0.800,0.9869) (0.840,0.9853) (0.880,0.9861) (0.920,0.9884) (0.960,0.9914) (1.000,0.9946) (1.080,0.9996) (1.160,1.0020) (1.200,1.0024)
+  };
+  \addlegendentry{$p_3 = 10$ ($2\sigma_d$)}
+
+  \addplot[curve dark, smooth] coordinates {
+    (0.000,0.0000) (0.040,0.0189) (0.080,0.1090) (0.120,0.2668) (0.160,0.4611) (0.200,0.6590) (0.240,0.8351) (0.280,0.9743) (0.320,1.0708) (0.360,1.1262) (0.400,1.1469) (0.440,1.1417) (0.480,1.1197) (0.520,1.0894) (0.560,1.0575) (0.600,1.0286) (0.640,1.0055) (0.680,0.9893) (0.720,0.9798) (0.760,0.9761) (0.800,0.9767) (0.840,0.9802) (0.880,0.9851) (0.920,0.9903) (0.960,0.9950) (1.000,0.9989) (1.080,1.0032) (1.160,1.0038) (1.200,1.0033)
+  };
+  \addlegendentry{$p_3 = 25$ ($5\sigma_d$)}
+
+  \addplot[color=ControlSlate, dotted, line width=1.05pt, smooth] coordinates {
+    (0.000,0.0000) (0.040,0.0309) (0.080,0.1548) (0.120,0.3448) (0.160,0.5569) (0.200,0.7568) (0.240,0.9224) (0.280,1.0435) (0.320,1.1190) (0.360,1.1541) (0.400,1.1576) (0.440,1.1395) (0.480,1.1091) (0.520,1.0746) (0.560,1.0418) (0.600,1.0143) (0.640,0.9940) (0.680,0.9812) (0.720,0.9751) (0.760,0.9742) (0.800,0.9770) (0.840,0.9818) (0.880,0.9874) (0.920,0.9928) (0.960,0.9974) (1.000,1.0008) (1.080,1.0040) (1.160,1.0038) (1.200,1.0030)
+  };
+  \addlegendentry{$p_3 = 50$ ($10\sigma_d$)}
+
+  \draw[dotted, color=ControlSlate, line width=0.95pt] (axis cs:0,1.0) -- (axis cs:1.2,1.0);
+\end{axis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Efek penambahan zero LHP ($s=-5, -15$) dan zero RHP ($s=+15$).\label{fig:m03_zero_effect}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  legend columns=2,
+  width=0.95\linewidth,
+  height=5.3cm,
+  xlabel={Waktu $t$ ($\text{s}$)},
+  ylabel={Keluaran $c(t)$},
+  xmin=0, xmax=1.2,
+  ymin=-0.32, ymax=1.96,
+  xtick={0,0.3,0.6,0.9,1.2},
+  ytick={-0.2,0,0.5,1.0,1.5,1.8}
+]
+  \addplot[curve primary, smooth] coordinates {
+    (0.000,0.0000) (0.040,0.0694) (0.080,0.2370) (0.120,0.4487) (0.160,0.6623) (0.200,0.8494) (0.240,0.9945) (0.280,1.0924) (0.320,1.1460) (0.360,1.1630) (0.400,1.1531) (0.440,1.1266) (0.480,1.0923) (0.520,1.0574) (0.560,1.0265) (0.600,1.0023) (0.640,0.9858) (0.680,0.9766) (0.720,0.9735) (0.760,0.9748) (0.800,0.9790) (0.840,0.9845) (0.880,0.9903) (0.920,0.9954) (0.960,0.9994) (1.000,1.0022) (1.080,1.0043) (1.160,1.0035) (1.200,1.0026)
+  };
+  \addlegendentry{Dasar orde-2}
+
+  \addplot[curve accent, smooth] coordinates {
+    (0.000,0.0000) (0.020,0.3788) (0.040,0.7114) (0.060,0.9941) (0.080,1.2258) (0.100,1.4073) (0.120,1.5412) (0.140,1.6313) (0.160,1.6822) (0.180,1.6993) (0.200,1.6880) (0.240,1.6023) (0.280,1.4665) (0.320,1.3148) (0.360,1.1721) (0.400,1.0541) (0.440,0.9679) (0.480,0.9143) (0.520,0.8896) (0.560,0.8873) (0.600,0.9005) (0.640,0.9223) (0.680,0.9470) (0.720,0.9704) (0.760,0.9900) (0.800,1.0044) (0.880,1.0179) (0.960,1.0164) (1.040,1.0089) (1.120,1.0018) (1.200,0.9979)
+  };
+  \addlegendentry{Zero $s = -5$}
+
+  \addplot[curve dark, smooth] coordinates {
+    (0.000,0.0000) (0.040,0.2834) (0.080,0.5666) (0.120,0.8129) (0.160,1.0023) (0.200,1.1289) (0.240,1.1971) (0.280,1.2171) (0.320,1.2023) (0.360,1.1660) (0.400,1.1201) (0.440,1.0737) (0.480,1.0330) (0.520,1.0014) (0.560,0.9801) (0.600,0.9684) (0.640,0.9646) (0.680,0.9667) (0.720,0.9725) (0.760,0.9799) (0.800,0.9875) (0.880,0.9995) (0.960,1.0051) (1.040,1.0055) (1.120,1.0034) (1.200,1.0010)
+  };
+  \addlegendentry{Zero $s = -15$}
+
+  \addplot[color=ControlSlate, line width=1.05pt, smooth] coordinates {
+    (0.000,0.0000) (0.020,-0.1014) (0.040,-0.1446) (0.060,-0.1386) (0.080,-0.0925) (0.100,-0.0154) (0.120,0.0845) (0.160,0.3223) (0.200,0.5699) (0.240,0.7918) (0.280,0.9677) (0.320,1.0898) (0.360,1.1599) (0.400,1.1861) (0.440,1.1795) (0.480,1.1517) (0.520,1.1133) (0.560,1.0728) (0.600,1.0362) (0.640,1.0070) (0.680,0.9865) (0.720,0.9745) (0.760,0.9698) (0.800,0.9705) (0.880,0.9811) (0.960,0.9937) (1.040,1.0020) (1.120,1.0049) (1.200,1.0042)
+  };
+  \addlegendentry{Zero $s = +15$ (RHP)}
+
+  \draw[dotted, color=ControlSlate, line width=0.95pt] (axis cs:0,1.0) -- (axis cs:1.2,1.0);
+  \draw[dotted, color=ControlSlate, line width=0.6pt] (axis cs:0,0) -- (axis cs:1.2,0);
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Simulasi eksak respons tangga pada Contoh 3.3 yang menunjukkan (a) efek redaman dan pelambatan akibat pole ketiga serta validitas aturan $5\times$, dan (b) kenaikan \textit{overshoot} akibat zero LHP serta \textit{initial undershoot} akibat zero RHP.}
+\label{fig:m03_pole_zero_plots}
+\end{controlfig}
+
+% ==============================================================================
+% LATIHAN TERSTRUKTUR BAB 3
+% ==============================================================================
+\section{Latihan Terstruktur}
+
+\begin{controlexercise}{3.1}
+Sebuah sistem kendali posisi memiliki fungsi alih lup tertutup $T(s) = \dfrac{36}{s^2 + 4{,}8s + 36}$. Tentukan $\omega_n$, $\zeta$, frekuensi teredam $\omega_d$, waktu puncak $T_p$, persentase \textit{overshoot} $\%OS$, dan waktu penetapan $T_s(2\%)$.
+\controlanswer{$\omega_n = 6{,}0\radps$; $\zeta = 0{,}40$; $\omega_d = 5{,}4991\radps$; $T_p = 0{,}5713\text{ s}$; $\%OS = 25{,}38\%$; $T_s(2\%) = 1{,}6667\text{ s}$.}
+\end{controlexercise}
+
+\begin{controlexercise}{3.2}
+Sebuah sistem orde dua standar disyaratkan memiliki $\%OS = 5\%$ dan waktu puncak $T_p = 0{,}40\text{ s}$. Tentukan rasio redaman $\zeta$, frekuensi teredam $\omega_d$, frekuensi alami $\omega_n$, lokasi kedua pole lup tertutup $s_{1,2}$, serta waktu penetapan $T_s(2\%)$ yang dihasilkan.
+\controlanswer{$\zeta = 0{,}6901$; $\omega_d = 7{,}8540\radps$; $\omega_n = 10{,}8524\radps$; $s_{1,2} = -7{,}4893 \pm j7{,}8540\radps$; $T_s(2\%) = 0{,}5341\text{ s}$.}
+\end{controlexercise}
+
+\begin{controlexercise}{3.3}
+Suatu sistem lup tertutup orde tiga memiliki fungsi alih $T(s) = \dfrac{450}{(s + 9)(s^2 + 4s + 50)}$. Apakah pendekatan pole dominan orde dua dapat diterapkan secara valid pada sistem ini? Jelaskan secara kuantitatif berdasarkan kriteria $5\times$.
+\controlanswer{Pole kompleks dominan di $s_{1,2} = -2 \pm j\sqrt{46}$ ($\sigma_d = 2\text{ s}^{-1}$) dan pole ketiga di $p_3 = 9\text{ s}^{-1}$. Karena $p_3/\sigma_d = 4{,}5 < 5$, kriteria dominansi $5\times$ belum terpenuhi sehingga pole ketiga mulai memengaruhi respons transien secara terukur.}
+\end{controlexercise}
+
+\end{document}

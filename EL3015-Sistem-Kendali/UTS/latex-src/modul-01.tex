@@ -1,0 +1,698 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3015-control}
+\usepackage{el3015-diagrams}
+\controlsetchapter{1}
+
+\begin{document}
+
+\makecontrolheader{MOD-01}{Bab 1 $\cdot$ Konsep Umpan Balik dan Pemodelan Fisik}{Konsep Umpan Balik dan Pemodelan Sistem Fisik SISO}{Referensi Utama: Norman S.\ Nise (\textit{Control Systems Engineering}, Bab 1--2), Katsuhiko Ogata (\textit{Modern Control Engineering}), serta Silabus SIX 53272 dan Slide Kuliah EL3015 Sistem Kendali ITB.}
+
+% ==============================================================================
+% SEKSI 1.1: KONSEP UMPAN BALIK DAN LINEARISASI SISTEM NONLINEAR
+% ==============================================================================
+\section{Konsep Umpan Balik dan Linearisasi Sistem Nonlinear}
+
+Rekayasa kendali bertujuan memaksa variabel keluaran suatu sistem fisik mengikuti nilai acuan (\textit{reference}) secara akurat, cepat, dan tahan terhadap gangguan eksternal maupun ketidakpastian parameter. Contoh nyata dijumpai mulai dari pengatur kecepatan jelajah kendaraan (\textit{cruise control}), pemosisian sudut azimut antena radar, pengendalian tinggi permukaan cairan pada reaktor kimia, hingga penggerak lengan robot industri. Sebelum pengendali dapat dirancang secara matematis, arsitektur lintasan sinyal harus dipahami dan hukum fisika yang mengatur dinamika \textit{plant} harus diterjemahkan menjadi model fungsi alih (\textit{transfer function}) linear yang invarian terhadap waktu (\textit{Linear Time-Invariant}, LTI).
+
+\subsection{Arsitektur Sistem \textit{Open-Loop} dan \textit{Closed-Loop}}
+
+Berdasarkan keberadaan lintasan pengukuran balik dari keluaran menuju masukan, sistem kendali masukan-tunggal keluaran-tunggal (\textit{Single-Input Single-Output}, SISO) dibagi menjadi dua arsitektur fundamental, yakni sistem \textbf{lup terbuka} (\textit{open-loop}) dan sistem \textbf{lup tertutup} (\textit{closed-loop}), sebagaimana ditunjukkan pada Gambar~\ref{fig:ol_vs_cl}.
+
+Pada sistem \textbf{lup terbuka}, sinyal acuan $r(t)$ langsung diolah oleh pengendali (\textit{controller}) dan aktuator untuk menggerakkan proses fisik (\textit{plant}) tanpa pernah mengukur keluaran aktual $c(t)$. Arsitektur ini sederhana, murah, dan secara intrinsik tidak dapat menimbulkan ketidakstabilan akibat umpan balik. Kelemahan utamanya bersifat fatal pada operasi presisi: setiap gangguan eksternal $d(t)$ (misalnya hembusan angin pada piringan antena atau kemiringan jalan pada kendaraan) ataupun pergeseran parameter \textit{plant} (misalnya keausan komponen dan perubahan suhu) langsung muncul sebagai deviasi keluaran yang tidak terkoreksi.
+
+Sebaliknya, sistem \textbf{lup tertutup} menambahkan elemen sensor/transduser $H(s)$ untuk mengukur keluaran aktual $c(t)$ dan mengirimkannya kembali ke titik penjumlah (\textit{summing junction}) atau komparator. Selisih antara sinyal masukan referensi dan sinyal umpan balik membentuk sinyal penggerak error $e(t)$, yang kemudian diproses oleh pengendali $G_c(s)$ untuk menghasilkan aksi koreksi kontinu melalui aktuator dan \textit{plant} $G_p(s)$. Mekanisme umpan balik negatif ini memberikan empat keunggulan utama: (i) menekan dampak gangguan eksternal $d(t)$, (ii) mengurangi sensitivitas keluaran terhadap variasi parameter internal \textit{plant}, (iii) mempercepat respons transien serta memperlebar pita frekuensi kerja (\textit{bandwidth}), dan (iv) mampu menstabilkan \textit{plant} yang awalnya tidak stabil secara lup terbuka. Harga yang harus dibayar mencakup penambahan biaya sensor, kompleksitas rancangan, penurunan penguatan maju total, serta potensi ketidakstabilan jika penguatan lup dipilih terlalu tinggi. Ilustrasi implementasi fisik nyata sistem kendali umpan balik posisi azimut antena radar beserta tata letak mekanik dan skematiknya ditunjukkan pada Gambar~\ref{fig:m01_antenna_ref}.
+
+\begin{controlfig}
+\includegraphics[width=0.58\linewidth]{uts_m01_antenna_azimuth.png}
+\caption{Studi kasus fisik sistem kendali posisi azimut antena: (a) konsep sistem, (b) tata letak fisik motor, roda gigi, dan potensiometer, serta (c) skematik elektromekanik lengkap. Sumber: Norman S.\ Nise, \textit{Control Systems Engineering}, 7th Ed., Fig.~1.8(a)--(c), hlm.~12.}
+\label{fig:m01_antenna_ref}
+\end{controlfig}
+
+\begin{controlfig}
+\subcaptionbox{Sistem lup terbuka (\textit{open-loop}): tidak terdapat jalur pengukuran balik dari keluaran.\label{fig:ol_arch}}[\linewidth]{%
+\begin{tikzpicture}[node distance=1.35cm]
+  \node[control label] (R) {$R(s)$};
+  \node[tfblock, right=0.85cm of R] (Gc) {Pengendali\\$G_c(s)$};
+  \node[tfblock, right=1.0cm of Gc] (Act) {Aktuator\\$G_a(s)$};
+  \node[sumjunction, right=0.85cm of Act] (Sd) {};
+  \node[tfblock accent, right=0.85cm of Sd] (Gp) {\textit{Plant}\\$G_p(s)$};
+  \node[control label, right=0.95cm of Gp] (C) {$C(s)$};
+  \node[acc label, above=0.65cm of Sd] (D) {Gangguan $D(s)$};
+
+  \draw[sigarrow] (R) -- (Gc);
+  \draw[sigarrow] (Gc) -- node[above=2pt, slate label] {$U(s)$} (Act);
+  \draw[sigarrow] (Act) -- node[pos=0.82, above=2pt, font=\scriptsize] {$+$} (Sd);
+  \draw[sigarrow accent] (D) -- node[pos=0.78, right=2pt, font=\scriptsize, color=ControlAccent] {$+$} (Sd);
+  \draw[sigarrow] (Sd) -- (Gp);
+  \draw[sigarrow] (Gp) -- (C);
+\end{tikzpicture}%
+}
+\vspace{8pt}
+\subcaptionbox{Sistem lup tertutup (\textit{closed-loop}) berumpan balik negatif: error $E(s)$ memicu aksi koreksi otomatis.\label{fig:cl_arch}}[\linewidth]{%
+\begin{tikzpicture}[node distance=1.2cm]
+  \node[control label] (R) {$R(s)$};
+  \node[sumjunction, right=0.75cm of R] (S1) {};
+  \node[tfblock, right=1.0cm of S1] (Gc) {Pengendali\\$G_c(s)$};
+  \node[tfblock, right=0.85cm of Gc] (Act) {Aktuator\\$G_a(s)$};
+  \node[sumjunction, right=0.75cm of Act] (Sd) {};
+  \node[tfblock accent, right=0.75cm of Sd] (Gp) {\textit{Plant}\\$G_p(s)$};
+  \node[branchdot, right=0.65cm of Gp] (B1) {};
+  \node[control label, right=0.75cm of B1] (C) {$C(s)$};
+  \node[acc label, above=0.60cm of Sd] (D) {Gangguan $D(s)$};
+  \node[tfblock, below=1.05cm of Act] (H) {Sensor / Transduser $H(s)$};
+
+  \draw[sigarrow] (R) -- node[pos=0.80, above=2pt, font=\scriptsize] {$+$} (S1);
+  \draw[sigarrow] (S1) -- node[above=2pt, pine label] {$E(s)$} (Gc);
+  \draw[sigarrow] (Gc) -- node[above=2pt, slate label] {$U(s)$} (Act);
+  \draw[sigarrow] (Act) -- node[pos=0.80, above=2pt, font=\scriptsize] {$+$} (Sd);
+  \draw[sigarrow accent] (D) -- node[pos=0.78, right=2pt, font=\scriptsize, color=ControlAccent] {$+$} (Sd);
+  \draw[sigarrow] (Sd) -- (Gp);
+  \draw[sigarrow] (Gp) -- (C);
+  \draw[sigarrow pine] (B1) |- (H.east);
+  \draw[sigarrow pine] (H.west) -| node[pos=0.88, left=2pt, font=\scriptsize, color=ControlPine] {$-$} node[pos=0.25, below=2pt, pine label] {$B(s)$} (S1.south);
+\end{tikzpicture}%
+}
+\caption{Perbandingan arsitektur (a) sistem kendali lup terbuka (\textit{open-loop}) dan (b) sistem kendali lup tertutup (\textit{closed-loop}) SISO dengan masukan referensi $R(s)$, gangguan $D(s)$, serta sensor $H(s)$.}
+\label{fig:ol_vs_cl}
+\end{controlfig}
+
+\subsection{Transformasi Laplace, Fungsi Alih, dan Linearisasi Deret Taylor}
+
+Analisis kendali klasik bekerja pada domain frekuensi kompleks $s = \sigma + j\omega$ melalui Transformasi Laplace satu sisi:
+\begin{equation}
+  F(s) = \laplace\{f(t)\} = \int_{0^-}^{\infty} f(t)\,e^{-st}\,dt,
+  \label{eq:laplace_def}
+\end{equation}
+dengan $f(t)$ adalah sinyal domain waktu yang bernilai nol untuk $t < 0$, $s$ adalah variabel kompleks ($\text{s}^{-1}$), dan $F(s)$ adalah representasi domain-$s$ dari $f(t)$. Dengan asumsi seluruh kondisi awal bernilai nol, sifat diferensiasi $\laplace\{d^n f/dt^n\} = s^n F(s)$ dan integrasi $\laplace\{\int_0^t f(\tau)\,d\tau\} = F(s)/s$ mengubah persamaan diferensial linear berkoefisien konstan menjadi persamaan aljabar polinomial. \textbf{Fungsi alih} (\textit{transfer function}) didefinisikan sebagai rasio Transformasi Laplace keluaran $C(s)$ terhadap masukan $R(s)$ pada kondisi awal nol:
+\begin{equation}
+  G(s) = \left.\frac{C(s)}{R(s)}\right|_{\text{kondisi awal } = 0}
+       = \frac{b_m s^m + b_{m-1} s^{m-1} + \cdots + b_1 s + b_0}{a_n s^n + a_{n-1} s^{n-1} + \cdots + a_1 s + a_0},
+  \label{eq:tf_general}
+\end{equation}
+dengan $a_i, b_j \in \mathbb{R}$ adalah koefisien konstan sistem fisik, $n$ adalah orde sistem, dan sistem kausal fisis selalu memenuhi $n \ge m$ (\textit{proper}).
+
+Sistem fisik nyata hampir selalu mengandung karakteristik nonlinear, seperti saturasi aktuator, gaya gesek kering, torsi gravitasi $\sin\theta$, atau aliran fluida turbulen $\sqrt{h}$. Agar teknik fungsi alih dapat diterapkan, persamaan nonlinear didekati secara lokal di sekitar suatu \textbf{titik operasi ekuilibrium} $(x_0, u_0)$ menggunakan ekspansi \textbf{Deret Taylor}. Untuk fungsi satu variabel $y = f(x)$ yang terdiferensiasi di sekitar $x_0$:
+\begin{equation}
+  y = f(x) = f(x_0) + \left.\frac{df}{dx}\right|_{x=x_0}(x - x_0)
+    + \frac{1}{2!}\left.\frac{d^2 f}{dx^2}\right|_{x=x_0}(x - x_0)^2 + \cdots.
+  \label{eq:taylor_1d}
+\end{equation}
+Untuk simpangan kecil $\Delta x = x - x_0$ di sekitar titik ekuilibrium, suku orde tinggi $(\Delta x)^2, (\Delta x)^3, \ldots$ dapat diabaikan sehingga diperoleh model linear deviasi:
+\begin{equation}
+  \Delta y = y - y_0 \approx m\,\Delta x, \qquad m = \left.\frac{df}{dx}\right|_{x=x_0},
+  \label{eq:taylor_lin}
+\end{equation}
+dengan $y_0 = f(x_0)$ adalah nilai keluaran kesetimbangan, $\Delta y$ adalah deviasi keluaran, $\Delta x$ adalah deviasi variabel keadaan, dan $m$ adalah kemiringan garis singgung pada titik kerja $x_0$. Untuk fungsi dua variabel $z = f(x, u)$ di sekitar $(x_0, u_0)$, linearisasi mengambil bentuk turunan parsial:
+\begin{equation}
+  \Delta z \approx \left.\frac{\partial f}{\partial x}\right|_{(x_0, u_0)} \Delta x
+                 + \left.\frac{\partial f}{\partial u}\right|_{(x_0, u_0)} \Delta u.
+  \label{eq:taylor_2d}
+\end{equation}
+
+\begin{controlexample}{1.1}{Linearisasi Model Tangki Cairan Nonlinear di Sekitar Titik Ekuilibrium}
+Suatu tangki penyimpan cairan berpenampang konstan $A = 2{,}0\text{ m}^2$ menerima debit masukan $q_{\text{in}}(t)$ ($\text{m}^3/\text{s}$) dan mengalirkan fluida keluar melalui katup dasar secara gravitasi menurut hukum Torricelli $q_{\text{out}}(t) = c\sqrt{h(t)}$, dengan $c = 0{,}4\text{ m}^{5/2}/\text{s}$ dan $h(t)$ adalah tinggi permukaan cairan ($\text{m}$). Persamaan kesetimbangan volume adalah $A\frac{dh}{dt} + c\sqrt{h} = q_{\text{in}}$.
+(a) Tentukan debit kesetimbangan $q_0$ agar tinggi cairan bertahan di titik operasi $h_0 = 1{,}0\text{ m}$.
+(b) Turunkan fungsi alih linear $G(s) = \Delta H(s)/\Delta Q_{\text{in}}(s)$ di sekitar $h_0 = 1{,}0\text{ m}$.
+(c) Evaluasi error aproksimasi linear debit keluar pada $h = 1{,}10\text{ m}$, $h = 0{,}90\text{ m}$, dan $h = 1{,}25\text{ m}$.
+
+\controlsolution
+\textbf{(a) Titik ekuilibrium.}
+Pada kondisi kesetimbangan statis, laju perubahan tinggi cairan bernilai nol ($\frac{dh}{dt} = 0$) sehingga debit masukan ekuilibrium sama dengan debit keluar pada $h_0 = 1{,}0\text{ m}$:
+\begin{equation*}
+  q_0 = c\sqrt{h_0} = 0{,}4\sqrt{1{,}0} = 0{,}4000\text{ m}^3/\text{s}.
+\end{equation*}
+
+\textbf{(b) Linearisasi Deret Taylor dan fungsi alih deviasi.}
+Definisikan variabel deviasi $\Delta h(t) = h(t) - h_0$ dan $\Delta q_{\text{in}}(t) = q_{\text{in}}(t) - q_0$. Kemiringan garis singgung fungsi nonlinear $f(h) = c\sqrt{h}$ di $h_0 = 1{,}0\text{ m}$ dihitung sebagai:
+\begin{equation*}
+  m = \left.\frac{d}{dh}\left(c h^{1/2}\right)\right|_{h=h_0}
+    = \frac{c}{2\sqrt{h_0}} = \frac{0{,}4}{2\sqrt{1{,}0}} = 0{,}2000\text{ m}^2/\text{s}.
+\end{equation*}
+Substitusi aproksimasi $q_{\text{out}} \approx q_0 + m\,\Delta h$ serta $\frac{dh}{dt} = \frac{d(\Delta h)}{dt}$ ke persamaan kesetimbangan volume memberikan:
+\begin{align*}
+  A\frac{d(\Delta h)}{dt} + q_0 + m\,\Delta h &= q_0 + \Delta q_{\text{in}}(t) \\*
+  2{,}0\frac{d(\Delta h)}{dt} + 0{,}2\,\Delta h &= \Delta q_{\text{in}}(t).
+\end{align*}
+Transformasi Laplace dengan kondisi awal deviasi nol ($\Delta h(0) = 0$) menghasilkan:
+\begin{align*}
+  (2{,}0s + 0{,}2)\,\Delta H(s) &= \Delta Q_{\text{in}}(s) \\*
+  G(s) = \frac{\Delta H(s)}{\Delta Q_{\text{in}}(s)}
+       &= \frac{1}{2{,}0s + 0{,}2} = \frac{5{,}0}{10{,}0s + 1}.
+\end{align*}
+Model linear di sekitar $h_0 = 1{,}0\text{ m}$ berupa sistem orde satu dengan penguatan statis (\textit{DC gain}) $K_{\text{dc}} = 5{,}0\text{ s/m}^2$ dan konstanta waktu $\tau = 10{,}0\text{ s}$.
+
+\textbf{(c) Evaluasi akurasi aproksimasi linear.}
+Model linear memprediksi $q_{\text{lin}}(h) = 0{,}4 + 0{,}2(h - 1{,}0)$, sedangkan nilai eksak adalah $q_{\text{eksak}}(h) = 0{,}4\sqrt{h}$:
+\begin{itemize}
+  \item Pada $h = 1{,}10\text{ m}$ ($\Delta h = +0{,}10\text{ m}$): $q_{\text{eksak}} = 0{,}4195\text{ m}^3/\text{s}$, $q_{\text{lin}} = 0{,}4200\text{ m}^3/\text{s}$, error relatif $= 0{,}1136\%$.
+  \item Pada $h = 0{,}90\text{ m}$ ($\Delta h = -0{,}10\text{ m}$): $q_{\text{eksak}} = 0{,}3795\text{ m}^3/\text{s}$, $q_{\text{lin}} = 0{,}3800\text{ m}^3/\text{s}$, error relatif $= 0{,}1388\%$.
+  \item Pada $h = 1{,}25\text{ m}$ ($\Delta h = +0{,}25\text{ m}$): $q_{\text{eksak}} = 0{,}4472\text{ m}^3/\text{s}$, $q_{\text{lin}} = 0{,}4500\text{ m}^3/\text{s}$, error relatif $= 0{,}6231\%$.
+\end{itemize}
+Selama simpangan tinggi berada dalam rentang $\pm 25\%$ dari $h_0$, error model linear tetap di bawah $0{,}7\%$, sebagaimana tervisualisasi pada Gambar~\ref{fig:m01_linearization}.
+\end{controlexample}
+
+\begin{controlfig}
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  legend columns=3,
+  legend style={column sep=6pt},
+  width=0.82\linewidth,
+  height=5.6cm,
+  xlabel={Tinggi cairan $h$ ($\text{m}$)},
+  ylabel={Debit keluar $q_{\text{out}}$ ($\text{m}^3/\text{s}$)},
+  xmin=0, xmax=2.0,
+  ymin=0, ymax=0.69,
+  xtick={0,0.25,0.5,0.75,1.0,1.25,1.5,1.75,2.0},
+  ytick={0,0.1,0.2,0.3,0.4,0.5,0.6}
+]
+  \addplot[curve primary, smooth] coordinates {
+    (0.00,0.0000) (0.05,0.0894) (0.10,0.1265) (0.15,0.1549) (0.20,0.1789) (0.25,0.2000) (0.30,0.2191) (0.35,0.2366) (0.40,0.2530) (0.45,0.2683) (0.50,0.2828) (0.55,0.2966) (0.60,0.3098) (0.65,0.3225) (0.70,0.3347) (0.75,0.3464) (0.80,0.3578) (0.85,0.3688) (0.90,0.3795) (0.95,0.3899) (1.00,0.4000) (1.05,0.4099) (1.10,0.4195) (1.15,0.4290) (1.20,0.4382) (1.25,0.4472) (1.30,0.4561) (1.35,0.4648) (1.40,0.4733) (1.45,0.4817) (1.50,0.4899) (1.55,0.4980) (1.60,0.5060) (1.65,0.5138) (1.70,0.5215) (1.75,0.5292) (1.80,0.5367) (1.85,0.5441) (1.90,0.5514) (1.95,0.5586) (2.00,0.5657)
+  };
+  \addlegendentry{Kurva eksak $0{,}4\sqrt{h}$}
+
+  \addplot[curve accent] coordinates {
+    (0.00,0.2000) (0.25,0.2500) (0.50,0.3000) (0.75,0.3500) (1.00,0.4000) (1.25,0.4500) (1.50,0.5000) (1.75,0.5500) (2.00,0.6000)
+  };
+  \addlegendentry{Garis singgung linear ($h_0 = 1{,}0\text{ m}$)}
+
+  \addplot[only marks, mark=*, mark size=2.4pt, color=ControlDarkPine] coordinates {(1.0,0.4)};
+  \addlegendentry{Titik ekuilibrium $(1{,}0;\ 0{,}4)$}
+
+  \draw[dotted, color=ControlSlate, line width=0.7pt] (axis cs:1.0,0) -- (axis cs:1.0,0.4) -- (axis cs:0,0.4);
+  \node[slate label, fill=white, inner sep=1.2pt, anchor=north west] at (axis cs:1.04,0.36) {Daerah validitas lokal};
+\end{axis}
+\end{tikzpicture}
+\caption{Perbandingan karakteristik debit keluar nonlinear $q_{\text{out}}(h) = 0{,}4\sqrt{h}$ dengan aproksimasi linear Deret Taylor di sekitar titik operasi $h_0 = 1{,}0\text{ m}$.}
+\label{fig:m01_linearization}
+\end{controlfig}
+
+% ==============================================================================
+% SEKSI 1.2: PEMODELAN JARINGAN ELEKTRIK RLC DAN PENGENDALI OP-AMP AKTIF
+% ==============================================================================
+\section{Pemodelan Jaringan Elektrik RLC dan Pengendali Op-Amp Aktif}
+
+Jaringan elektrik pasif (resistor, induktor, kapasitor) dan rangkaian penguat operasional (Op-Amp) aktif banyak digunakan baik sebagai subsistem daya/sensor maupun sebagai realisasi analog pengendali P, PI, PD, dan PID. Pemodelan pada domain-$s$ memanfaatkan konsep \textbf{impedansi transformasi} $Z(s) = V(s)/I(s)$ dan \textbf{admitansi transformasi} $Y(s) = 1/Z(s)$ untuk menyusun persamaan Hukum Tegangan Kirchhoff (KVL) dan Hukum Arus Kirchhoff (KCL) secara langsung tanpa perlu menurunkan persamaan integrodiferensial domain waktu terlebih dahulu.
+
+\begin{controltable}
+\caption{Relasi tegangan-arus domain waktu serta impedansi dan admitansi domain-$s$ elemen elektrik pasif (kondisi awal nol).}
+\label{tab:rlc_impedances}
+\small
+\begin{tabularx}{\linewidth}{@{}p{2.4cm} c c c X@{}}
+\toprule
+\textbf{Komponen} & \textbf{Relasi Domain Waktu} & \textbf{Impedansi $Z(s)$} & \textbf{Admitansi $Y(s)$} & \textbf{Makna Fisis Energi} \\
+\midrule
+Resistor ($R$, $\Omega$) & $v(t) = R\,i(t)$ & $R$ & $\dfrac{1}{R}$ & Mendisipasi energi listrik menjadi panas ($P = i^2 R$). \\
+\addlinespace[3pt]
+Induktor ($L$, $\text{H}$) & $v(t) = L\dfrac{di(t)}{dt}$ & $sL$ & $\dfrac{1}{sL}$ & Menyimpan energi medan magnet ($\tfrac{1}{2}L i^2$); menahan perubahan arus mendadak. \\
+\addlinespace[3pt]
+Kapasitor ($C$, $\text{F}$) & $v(t) = \dfrac{1}{C}\displaystyle\int_0^t i(\tau)\,d\tau$ & $\dfrac{1}{sC}$ & $sC$ & Menyimpan energi medan listrik ($\tfrac{1}{2}C v^2$); menahan perubahan tegangan mendadak. \\
+\bottomrule
+\end{tabularx}
+\end{controltable}
+
+\begin{controlexample}{1.2}{Penurunan Fungsi Alih Jaringan RLC Dua-Mesh dengan Metode Impedansi}
+Tinjau jaringan listrik dua-mesh pada Gambar~\ref{fig:rlc_2mesh} dengan $R_1 = 2\ \Omega$, $L = 1\text{ H}$, $R_2 = 4\ \Omega$, dan $C = 0{,}25\text{ F}$. Tegangan masukan adalah $v_i(t)$ dan keluaran diambil pada terminal resistor beban $R_2$, yaitu $v_o(t)$. Tentukan: (a) fungsi alih $G(s) = V_o(s)/V_i(s)$, (b) nilai \textit{DC gain} $G(0)$, serta (c) lokasi pole sistem.
+
+\begin{controlfig}
+\begin{circuitikz}[scale=0.92, transform shape]
+  \draw (0,0) to[V, v=$V_i(s)$, invert] (0,2.6)
+        to[R, l=$R_1$] (2.4,2.6)
+        to[L, l=$sL$] (4.8,2.6) coordinate (N1)
+        to[C, l=$\dfrac{1}{sC}$] (4.8,0) -- (0,0);
+  \draw (N1) -- (7.4,2.6)
+        to[R, l_=$R_2$, v^=$V_o(s)$] (7.4,0) -- (4.8,0);
+  \draw[->, color=ControlPine, line width=0.8pt] (1.8,1.3) ++(135:0.45) arc (135:-135:0.45);
+  \node[pine label] at (1.8,1.3) {$I_1(s)$};
+  \draw[->, color=ControlAccent, line width=0.8pt] (6.1,1.3) ++(135:0.45) arc (135:-135:0.45);
+  \node[acc label] at (6.1,1.3) {$I_2(s)$};
+  \node[branchdot] at (N1) {};
+  \node[branchdot] at (4.8,0) {};
+\end{circuitikz}
+\caption{Rangkaian RLC dua-mesh domain-$s$ dengan arus mesh $I_1(s)$ dan $I_2(s)$ serta tegangan keluaran $V_o(s)$ pada $R_2$.}
+\label{fig:rlc_2mesh}
+\end{controlfig}
+
+\controlsolution
+\textbf{(a) Persamaan matriks mesh dan aturan Cramer.}
+Impedansi masing-masing elemen pada domain-$s$ adalah $Z_{R1} = 2\ \Omega$, $Z_L = s\ \Omega$, $Z_{R2} = 4\ \Omega$, dan $Z_C = \frac{1}{0{,}25s} = \frac{4}{s}\ \Omega$. Penerapan KVL searah jarum jam pada Mesh 1 dan Mesh 2 menghasilkan sistem persamaan linear:
+\begin{align*}
+  \left(R_1 + sL + \frac{1}{sC}\right) I_1(s) - \frac{1}{sC} I_2(s) &= V_i(s), \\*
+  -\frac{1}{sC} I_1(s) + \left(R_2 + \frac{1}{sC}\right) I_2(s) &= 0.
+\end{align*}
+Substitusi nilai numerik memberikan bentuk matriks impedansi:
+\begin{equation*}
+  \begin{bmatrix}
+    2 + s + \dfrac{4}{s} & -\dfrac{4}{s} \\[6pt]
+    -\dfrac{4}{s} & 4 + \dfrac{4}{s}
+  \end{bmatrix}
+  \begin{bmatrix} I_1(s) \\[6pt] I_2(s) \end{bmatrix}
+  = \begin{bmatrix} V_i(s) \\[6pt] 0 \end{bmatrix}.
+\end{equation*}
+Determinan matriks impedansi $\Delta(s)$ dihitung secara eksplisit:
+\begin{align*}
+  \Delta(s) &= \left(s + 2 + \frac{4}{s}\right)\left(4 + \frac{4}{s}\right) - \left(-\frac{4}{s}\right)^2 \\*
+            &= 4s + 8 + \frac{16}{s} + 4 + \frac{8}{s} + \frac{16}{s^2} - \frac{16}{s^2} \\*
+            &= 4s + 12 + \frac{24}{s} = \frac{4(s^2 + 3s + 6)}{s}.
+\end{align*}
+Dengan aturan Cramer, arus Mesh 2 adalah:
+\begin{equation*}
+  I_2(s) = \frac{\det\begin{bmatrix} s + 2 + \frac{4}{s} & V_i(s) \\ -\frac{4}{s} & 0 \end{bmatrix}}{\Delta(s)}
+         = \frac{\frac{4}{s} V_i(s)}{\frac{4(s^2 + 3s + 6)}{s}}
+         = \frac{V_i(s)}{s^2 + 3s + 6}.
+\end{equation*}
+Karena tegangan keluaran memenuhi $V_o(s) = R_2 I_2(s) = 4 I_2(s)$, diperoleh fungsi alih:
+\begin{equation*}
+  G(s) = \frac{V_o(s)}{V_i(s)} = \frac{4}{s^2 + 3s + 6}.
+\end{equation*}
+
+\textbf{(b) \textit{DC gain} dan (c) lokasi pole.}
+Pada keadaan \textit{steady-state} DC ($s = 0$), induktor bersifat hubung singkat dan kapasitor bersifat rangkaian terbuka sehingga $V_o/V_i = R_2/(R_1 + R_2) = 4/6 = 2/3 \approx 0{,}6667$; nilai ini tepat sama dengan $G(0) = 4/6 = 2/3$. Akar polinomial penyebut $s^2 + 3s + 6 = 0$ memberikan sepasang pole konjugat kompleks di belahan kiri bidang-$s$:
+\begin{equation*}
+  s_{1,2} = \frac{-3 \pm \sqrt{3^2 - 4(1)(6)}}{2} = -1{,}5000 \pm j\frac{\sqrt{15}}{2} = -1{,}5000 \pm j1{,}9365\radps,
+\end{equation*}
+dengan frekuensi alami $\omega_n = \sqrt{6} \approx 2{,}4495\radps$ dan rasio redaman $\zeta = 3/(2\sqrt{6}) \approx 0{,}6124$.
+\end{controlexample}
+
+\subsection{Pengendali Op-Amp Aktif (\textit{Inverting} dan \textit{Non-Inverting})}
+
+Penguat operasional (Op-Amp) ideal dicirikan oleh tiga sifat pokok: (i) penguatan lup terbuka tak terhingga ($A_{\text{OL}} \to \infty$), (ii) impedansi masukan tak terhingga sehingga arus yang memasuki terminal pembalik ($-$) dan tak pembalik ($+$) bernilai nol ($i_- = i_+ = 0$), serta (iii) pada konfigurasi umpan balik negatif stabil terjadi \textbf{hubung singkat virtual} (\textit{virtual short}) dengan $v_- = v_+$.
+
+Pada konfigurasi \textbf{\textit{inverting}} (Gambar~\ref{fig:opamp_inv}), terminal ($+$) ditanahkan ($v_+ = 0$) sehingga $v_- = 0$ (\textit{virtual ground}). KCL pada simpul masukan pembalik memberikan $\frac{V_i(s) - 0}{Z_1(s)} + \frac{V_o(s) - 0}{Z_2(s)} = 0$ sehingga:
+\begin{equation}
+  G_{\text{inv}}(s) = \frac{V_o(s)}{V_i(s)} = -\frac{Z_2(s)}{Z_1(s)}.
+  \label{eq:opamp_inv}
+\end{equation}
+Sebaliknya, pada konfigurasi \textbf{\textit{non-inverting}} (Gambar~\ref{fig:opamp_noninv}), masukan $V_i(s)$ diberikan pada terminal ($+$) sehingga $v_- = V_i(s)$. Pembagi tegangan pada cabang umpan balik memberikan $V_i(s) = \frac{Z_1(s)}{Z_1(s) + Z_2(s)} V_o(s)$ sehingga:
+\begin{equation}
+  G_{\text{noninv}}(s) = \frac{V_o(s)}{V_i(s)} = 1 + \frac{Z_2(s)}{Z_1(s)}.
+  \label{eq:opamp_noninv}
+\end{equation}
+Karena impedansi masukan Op-Amp tak terhingga, beberapa blok Op-Amp dapat dihubungkan secara kaskade tanpa saling membebani (\textit{loading effect}). Pemilihan kombinasi $R$ dan $C$ pada $Z_1(s)$ dan $Z_2(s)$ mewujudkan pengendali P, PI, PD, dan PID aktif sebagaimana dirangkum pada Tabel~\ref{tab:opamp_pid}.
+
+\begin{controlfig}
+\subcaptionbox{Konfigurasi \textit{inverting}: $G(s) = -Z_2(s)/Z_1(s)$.\label{fig:opamp_inv}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \node[op amp] (op) at (3.2,0) {};
+  \draw (0,0 |- op.-) node[term dot]{} node[left=2pt, control label] {$V_i(s)$}
+        to[generic, l=$Z_1(s)$] (op.-);
+  \draw (op.+) -- ++(0,-0.75) node[ground]{};
+  \draw (op.-) node[branchdot]{} -- ++(0,1.20) coordinate (f1)
+        to[generic, l=$Z_2(s)$] (op.out |- f1) -- (op.out) node[branchdot]{};
+  \draw (op.out) -- ++(0.9,0) node[term dot]{} node[right=2pt, control label] {$V_o(s)$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Konfigurasi \textit{non-inverting}: $G(s) = 1 + Z_2(s)/Z_1(s)$.\label{fig:opamp_noninv}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \node[op amp, noinv input up] (op) at (3.2,0) {};
+  \draw (0.5,0 |- op.+) node[term dot]{} node[left=2pt, control label] {$V_i(s)$} -- (op.+);
+  \draw (op.-) node[branchdot]{} -- ++(-0.5,0) to[generic, l_=$Z_1(s)$] ++(0,-1.55) node[ground]{};
+  \draw (op.-) -- ++(0,-1.15) coordinate (f1)
+        to[generic, l_=$Z_2(s)$] (op.out |- f1) -- (op.out) node[branchdot]{};
+  \draw (op.out) -- ++(0.9,0) node[term dot]{} node[right=2pt, control label] {$V_o(s)$};
+\end{circuitikz}%
+}
+\caption{Dua topologi dasar pengendali Op-Amp aktif ideal dengan impedansi umum $Z_1(s)$ dan $Z_2(s)$.}
+\label{fig:opamp_topologies}
+\end{controlfig}
+
+\begin{controltable}
+\caption{Realisasi pengendali P, PI, PD, dan PID aktif menggunakan topologi Op-Amp \textit{inverting} ($G(s) = -Z_2(s)/Z_1(s)$).}
+\label{tab:opamp_pid}
+\small
+\begin{tabularx}{\linewidth}{@{}p{1.6cm} p{2.7cm} p{2.7cm} X@{}}
+\toprule
+\textbf{Tipe} & \textbf{Impedansi $Z_1(s)$} & \textbf{Impedansi $Z_2(s)$} & \textbf{Fungsi Alih $G(s) = -Z_2(s)/Z_1(s)$} \\
+\midrule
+P & $R_1$ & $R_2$ & $-\dfrac{R_2}{R_1}$ \\
+\addlinespace[4pt]
+PI & $R_1$ & $R_2 + \dfrac{1}{sC_2}$ (seri) & $-\left(\dfrac{R_2}{R_1} + \dfrac{1}{R_1 C_2 s}\right)$ \\
+\addlinespace[4pt]
+PD & $\dfrac{R_1}{1 + R_1 C_1 s}$ (paralel) & $R_2$ & $-\left(\dfrac{R_2}{R_1} + R_2 C_1 s\right)$ \\
+\addlinespace[4pt]
+PID & $\dfrac{R_1}{1 + R_1 C_1 s}$ (paralel) & $R_2 + \dfrac{1}{sC_2}$ (seri) & $-\left[\left(\dfrac{R_2}{R_1} + \dfrac{C_1}{C_2}\right) + \dfrac{1}{R_1 C_2 s} + R_2 C_1 s\right]$ \\
+\bottomrule
+\end{tabularx}
+\end{controltable}
+
+\begin{controlexample}{1.3}{Analisis Rangkaian Pengendali PID Op-Amp Aktif}
+Sebuah pengendali PID aktif \textit{inverting} memakai cabang masukan berupa paralel $R_1 = 100\text{ k}\Omega$ dengan $C_1 = 10\ \mu\text{F}$ serta cabang umpan balik berupa seri $R_2 = 200\text{ k}\Omega$ dengan $C_2 = 2{,}5\ \mu\text{F}$. Turunkan fungsi alih $G_c(s) = V_o(s)/V_i(s)$ langkah demi langkah dan identifikasi besar penguatan proporsional $K_p$, integral $K_i$, dan derivatif $K_d$ (beserta satuan SI).
+
+\controlsolution
+Impedansi paralel pada cabang masukan $Z_1(s)$ adalah:
+\begin{equation*}
+  Z_1(s) = R_1 \parallel \frac{1}{sC_1}
+         = \frac{R_1 \cdot \frac{1}{sC_1}}{R_1 + \frac{1}{sC_1}}
+         = \frac{R_1}{1 + R_1 C_1 s}.
+\end{equation*}
+Impedansi seri pada cabang umpan balik $Z_2(s)$ adalah:
+\begin{equation*}
+  Z_2(s) = R_2 + \frac{1}{sC_2} = \frac{1 + R_2 C_2 s}{sC_2}.
+\end{equation*}
+Substitusi $Z_1(s)$ dan $Z_2(s)$ ke Persamaan~\eqref{eq:opamp_inv} menghasilkan:
+\begin{align*}
+  G_c(s) &= -\frac{Z_2(s)}{Z_1(s)}
+          = -\frac{(1 + R_2 C_2 s)(1 + R_1 C_1 s)}{R_1 C_2 s} \\*
+         &= -\frac{1 + (R_1 C_1 + R_2 C_2)s + R_1 R_2 C_1 C_2 s^2}{R_1 C_2 s} \\*
+         &= -\left[\left(\frac{R_2}{R_1} + \frac{C_1}{C_2}\right) + \frac{1}{R_1 C_2 s} + R_2 C_1 s\right].
+\end{align*}
+Evaluasi masing-masing parameter numerik (dengan $1\text{ k}\Omega = 10^3\ \Omega$ dan $1\ \mu\text{F} = 10^{-6}\text{ F}$):
+\begin{align*}
+  K_p &= \frac{R_2}{R_1} + \frac{C_1}{C_2} = \frac{200\times 10^3}{100\times 10^3} + \frac{10\times 10^{-6}}{2{,}5\times 10^{-6}} = 2{,}0 + 4{,}0 = 6{,}0000\ (\text{tanpa satuan}), \\*
+  K_i &= \frac{1}{R_1 C_2} = \frac{1}{(100\times 10^3)(2{,}5\times 10^{-6})} = \frac{1}{0{,}25} = 4{,}0000\text{ s}^{-1}, \\*
+  K_d &= R_2 C_1 = (200\times 10^3)(10\times 10^{-6}) = 2{,}0000\text{ s}.
+\end{align*}
+Dengan demikian, fungsi alih pengendali adalah $G_c(s) = -\left(6 + \frac{4}{s} + 2s\right)$ (tanda negatif umumnya dikompensasi oleh tahap \textit{inverting buffer} berpenguatan $-1$ di keluaran).
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 1.3: PEMODELAN SISTEM MEKANIK TRANSLASI, ROTASI, DAN RODA GIGI
+% ==============================================================================
+\section{Pemodelan Sistem Mekanik Translasi, Rotasi, dan Roda Gigi}
+
+Dinamika mekanik memegang peran sentral dalam aktuator, suspensi kendaraan, lengan manipulator, dan pengarah antena. Analogi langsung terhadap jaringan elektrik memungkinkan konsep \textbf{impedansi mekanik} diterapkan secara sistematis: setiap massa (atau inersia) berperan seperti simpul yang memenuhi Hukum II Newton (jumlah gaya/torsi yang bekerja sama dengan nol dalam bentuk d'Alembert).
+
+\subsection{Sistem Mekanik Translasi Multi-Derajat Kebebasan}
+
+Tiga elemen mekanik translasi pasif beserta impedansi mekanik $Z_M(s) = F(s)/X(s)$ (kondisi awal nol) adalah:
+\begin{itemize}
+  \item \textbf{Massa} $M$ ($\text{kg}$): $f(t) = M\frac{d^2 x}{dt^2} \implies Z_M(s) = Ms^2$ ($\text{N/m}$).
+  \item \textbf{Peredam kental} (\textit{viscous damper}) $f_v$ ($\text{N}\cdot\text{s/m}$): $f(t) = f_v\frac{dx}{dt} \implies Z_M(s) = f_v s$ ($\text{N/m}$).
+  \item \textbf{Pegas linear} $K$ ($\text{N/m}$): $f(t) = K x(t) \implies Z_M(s) = K$ ($\text{N/m}$).
+\end{itemize}
+Untuk sistem berderajat kebebasan banyak ($x_1, x_2, \ldots, x_n$), aturan inspeksi cepat dapat digunakan: pada persamaan gerak untuk massa ke-$i$, koefisien $X_i(s)$ adalah jumlah seluruh impedansi yang terhubung langsung ke $M_i$ (bertanda positif), sedangkan koefisien $X_j(s)$ ($j \neq i$) adalah negatif dari jumlah impedansi yang menghubungkan $M_i$ dan $M_j$ secara langsung; ruas kanan berisi jumlah gaya eksternal searah $x_i$.
+
+\begin{controlexample}{1.4}{Fungsi Alih Sistem Mekanik Translasi Dua-Massa}
+Tinjau sistem mekanik translasi dua-massa pada Gambar~\ref{fig:mech_2dof} dengan $M_1 = 2\text{ kg}$, $M_2 = 1\text{ kg}$, $K_1 = 4\text{ N/m}$, $K_2 = 6\text{ N/m}$, $f_{v1} = 2\text{ N}\cdot\text{s/m}$, dan $f_{v2} = 3\text{ N}\cdot\text{s/m}$. Gaya eksternal $f(t)$ bekerja pada massa $M_1$. Turunkan fungsi alih $G(s) = X_2(s)/F(s)$ serta evaluasi \textit{DC gain} dan lokasi seluruh pole sistem.
+
+\begin{controlfig}
+\begin{tikzpicture}[scale=0.90, transform shape]
+  % Fixed left wall
+  \fill[pattern=north east lines, pattern color=ControlSlate] (-0.25,-0.2) rectangle (0,2.3);
+  \draw[line width=1pt, color=ControlInk] (0,-0.2) -- (0,2.3);
+  % Ground track
+  \draw[line width=0.8pt, color=ControlSlate] (0,-0.2) -- (9.6,-0.2);
+
+  % Mass 1 & Mass 2
+  \node[draw=ControlDarkPine, fill=ControlTint, line width=0.9pt, minimum width=1.6cm, minimum height=1.5cm, font=\small\bfseries] (M1) at (3.2,0.85) {$M_1$};
+  \node[draw=ControlDarkPine, fill=ControlTint, line width=0.9pt, minimum width=1.6cm, minimum height=1.5cm, font=\small\bfseries] (M2) at (7.4,0.85) {$M_2$};
+  % Wheels
+  \draw[fill=white] (2.7,-0.04) circle (0.14) (3.7,-0.04) circle (0.14);
+  \draw[fill=white] (6.9,-0.04) circle (0.14) (7.9,-0.04) circle (0.14);
+
+  % Spring K1 (top left)
+  \draw[line width=0.8pt, color=ControlInk] (0,1.30) -- (0.55,1.30) -- (0.70,1.50) -- (0.95,1.10) -- (1.20,1.50) -- (1.45,1.10) -- (1.70,1.50) -- (1.85,1.30) -- (2.4,1.30);
+  \node[above=2pt, control label] at (1.2,1.52) {$K_1$};
+  % Damper fv1 (bottom left)
+  \draw[line width=0.8pt, color=ControlInk] (0,0.60) -- (0.95,0.60) (0.95,0.44) -- (0.95,0.76);
+  \draw[line width=0.8pt, color=ControlInk] (1.35,0.38) -- (0.80,0.38) -- (0.80,0.82) -- (1.35,0.82);
+  \draw[line width=0.8pt, color=ControlInk] (1.35,0.60) -- (2.4,0.60);
+  \node[control label] at (1.15,0.12) {$f_{v1}$};
+
+  % Spring K2 (top middle)
+  \draw[line width=0.8pt, color=ControlInk] (4.0,1.35) -- (4.55,1.35) -- (4.70,1.53) -- (4.95,1.17) -- (5.20,1.53) -- (5.45,1.17) -- (5.70,1.53) -- (5.85,1.35) -- (6.6,1.35);
+  \node[above=2pt, control label] at (5.3,1.53) {$K_2$};
+  % Damper fv2 (bottom middle)
+  \draw[line width=0.8pt, color=ControlInk] (4.0,0.60) -- (5.10,0.60) (5.10,0.44) -- (5.10,0.76);
+  \draw[line width=0.8pt, color=ControlInk] (5.50,0.38) -- (4.95,0.38) -- (4.95,0.82) -- (5.50,0.82);
+  \draw[line width=0.8pt, color=ControlInk] (5.50,0.60) -- (6.6,0.60);
+  \node[control label] at (5.30,0.12) {$f_{v2}$};
+
+  % Displacements & Input Force
+  \draw[sigarrow pine] (3.2,2.10) -- (4.25,2.10) node[right=2pt, pine label] {$x_1(t)$};
+  \draw[dashed, color=ControlSlate] (3.2,1.62) -- (3.2,2.22);
+  \draw[sigarrow pine] (7.4,2.10) -- (8.45,2.10) node[right=2pt, pine label] {$x_2(t)$};
+  \draw[dashed, color=ControlSlate] (7.4,1.62) -- (7.4,2.22);
+  \draw[sigarrow accent, line width=1.05pt] (3.2,2.60) -- (4.45,2.60) node[right=2pt, acc label] {$f(t)$};
+  \draw[line width=0.7pt, color=ControlAccent] (3.2,1.62) -- (3.2,2.60);
+\end{tikzpicture}
+\caption{Sistem mekanik translasi dua-derajat kebebasan ($M_1, M_2$) dengan elemen pegas ($K_1, K_2$), peredam kental ($f_{v1}, f_{v2}$), dan gaya masukan $f(t)$ pada massa $M_1$.}
+\label{fig:mech_2dof}
+\end{controlfig}
+
+\controlsolution
+Dengan menerapkan Hukum II Newton pada masing-masing massa dan mentransformasikannya ke domain-$s$ (kondisi awal nol):
+\begin{align*}
+  \bigl[M_1 s^2 + (f_{v1} + f_{v2})s + (K_1 + K_2)\bigr] X_1(s) - (f_{v2} s + K_2) X_2(s) &= F(s), \\*
+  -(f_{v2} s + K_2) X_1(s) + (M_2 s^2 + f_{v2} s + K_2) X_2(s) &= 0.
+\end{align*}
+Substitusi parameter numerik ($M_1 = 2$, $f_{v1} + f_{v2} = 5$, $K_1 + K_2 = 10$, $M_2 = 1$, $f_{v2} = 3$, $K_2 = 6$) memberikan sistem matriks:
+\begin{equation*}
+  \begin{bmatrix}
+    2s^2 + 5s + 10 & -(3s + 6) \\
+    -(3s + 6) & s^2 + 3s + 6
+  \end{bmatrix}
+  \begin{bmatrix} X_1(s) \\ X_2(s) \end{bmatrix}
+  = \begin{bmatrix} F(s) \\ 0 \end{bmatrix}.
+\end{equation*}
+Determinan sistem $\Delta(s)$ diuraikan langkah demi langkah:
+\begin{align*}
+  \Delta(s) &= (2s^2 + 5s + 10)(s^2 + 3s + 6) - (3s + 6)^2 \\*
+            &= \bigl(2s^4 + 6s^3 + 12s^2 + 5s^3 + 15s^2 + 30s + 10s^2 + 30s + 60\bigr) - (9s^2 + 36s + 36) \\*
+            &= (2s^4 + 11s^3 + 37s^2 + 60s + 60) - (9s^2 + 36s + 36) \\*
+            &= 2s^4 + 11s^3 + 28s^2 + 24s + 24.
+\end{align*}
+Aturan Cramer untuk $X_2(s)$ menghasilkan:
+\begin{equation*}
+  G(s) = \frac{X_2(s)}{F(s)} = \frac{3s + 6}{2s^4 + 11s^3 + 28s^2 + 24s + 24}.
+\end{equation*}
+Pada kondisi statis ($s = 0$), pegas $K_2$ tidak memikul gaya luar apa pun sehingga $x_2 = x_1 = F/K_1 = F/4$, konsisten dengan $G(0) = 6/24 = 0{,}2500\text{ m/N}$. Empat pole sistem berada di belahan kiri bidang-$s$, yakni $s_{1,2} = -2{,}4430 \pm j1{,}9503\radps$ dan $s_{3,4} = -0{,}3070 \pm j1{,}0648\radps$.
+\end{controlexample}
+
+\subsection{Sistem Mekanik Rotasi dan Refleksi Impedansi Roda Gigi}
+
+Untuk sistem gerak putar, gaya digantikan oleh torsi $T$ ($\text{N}\cdot\text{m}$) dan perpindahan translasi digantikan oleh simpangan sudut $\theta$ ($\text{rad}$):
+\begin{itemize}
+  \item \textbf{Momen inersia} $J$ ($\text{kg}\cdot\text{m}^2$): $T(t) = J\frac{d^2\theta}{dt^2} \implies Z_R(s) = Js^2$ ($\text{N}\cdot\text{m/rad}$).
+  \item \textbf{Redaman viskos rotasi} $D$ ($\text{N}\cdot\text{m}\cdot\text{s/rad}$): $T(t) = D\frac{d\theta}{dt} \implies Z_R(s) = Ds$.
+  \item \textbf{Pegas torsi} $K$ ($\text{N}\cdot\text{m/rad}$): $T(t) = K\theta(t) \implies Z_R(s) = K$.
+\end{itemize}
+
+Ketika dua poros terhubung melalui pasangan \textbf{roda gigi ideal} (tanpa inersia, tanpa gesekan, dan tanpa celah \textit{backlash}) dengan jumlah gigi $N_1$ pada poros penggerak dan $N_2$ pada poros beban, panjang busur singgung yang ditempuh kedua roda gigi sama ($r_1\theta_1 = r_2\theta_2$) dan daya mekanik bersifat kekal ($T_1\omega_1 = T_2\omega_2$). Karena radius berbanding lurus dengan jumlah gigi ($r_1/r_2 = N_1/N_2$), diperoleh relasi transformasi sudut dan torsi:
+\begin{equation}
+  \frac{\theta_2}{\theta_1} = \frac{\omega_2}{\omega_1} = \frac{T_1}{T_2} = \frac{N_1}{N_2}.
+  \label{eq:gear_ratio}
+\end{equation}
+Untuk menyederhanakan analisis poros ganda menjadi satu poros tunggal ekuivalen, setiap impedansi mekanik $Z_2(s) = J_2 s^2 + D_2 s + K_2$ pada sisi poros beban (2) direfleksikan ke poros penggerak (1). Torsi pada poros beban memenuhi $T_2(s) = Z_2(s)\Theta_2(s)$; substitusi $T_2 = (N_2/N_1)T_1$ dan $\Theta_2 = (N_1/N_2)\Theta_1$ menghasilkan:
+\begin{equation}
+  T_1(s) = \left(\frac{N_1}{N_2}\right)^2 Z_2(s)\,\Theta_1(s)
+         \implies J_{\text{eq}} = J_1 + J_2\left(\frac{N_1}{N_2}\right)^2, \quad
+                  D_{\text{eq}} = D_1 + D_2\left(\frac{N_1}{N_2}\right)^2, \quad
+                  K_{\text{eq}} = K_1 + K_2\left(\frac{N_1}{N_2}\right)^2.
+  \label{eq:gear_reflection}
+\end{equation}
+Faktor kuadrat $(N_1/N_2)^2$ merupakan aturan emas refleksi impedansi mekanik: ketika roda gigi berfungsi menurunkan kecepatan ($N_1 < N_2$), inersia dan redaman beban yang dirasakan oleh motor diperkecil secara kuadratik sehingga motor berdaya kecil mampu memosisikan beban berat secara responsif. Gambar~\ref{fig:m01_gear_ref} memperlihatkan perluasan aturan refleksi kuadratik ini untuk kereta roda gigi bertingkat (\textit{multistage gear train}).
+
+\begin{controlfig}
+\includegraphics[width=0.88\linewidth]{uts_m01_gear_train.png}
+\caption{Refleksi impedansi mekanik pada kereta roda gigi bertingkat: (a) topologi poros ganda dengan inersia dan redaman, (b) model poros masukan ekuivalen $(J_e, D_e)$, dan (c) fungsi alih tereduksi. Sumber: Norman S.\ Nise, \textit{Control Systems Engineering}, 7th Ed., Fig.~2.32, hlm.~76.}
+\label{fig:m01_gear_ref}
+\end{controlfig}
+
+\begin{controlexample}{1.5}{Refleksi Inersia, Redaman, dan Pegas Torsi melalui Roda Gigi}
+Sebuah motor menerapkan torsi $T_1(t)$ pada poros 1 yang memiliki inersia $J_1 = 0{,}5\text{ kg}\cdot\text{m}^2$ dan redaman bantalan $D_1 = 1{,}0\text{ N}\cdot\text{m}\cdot\text{s/rad}$. Poros 1 menggerakkan poros 2 melalui roda gigi ideal dengan $N_1 = 20$ gigi dan $N_2 = 60$ gigi. Pada poros 2 terpasang beban berinersia $J_2 = 9{,}0\text{ kg}\cdot\text{m}^2$, peredam $D_2 = 18{,}0\text{ N}\cdot\text{m}\cdot\text{s/rad}$, dan pegas torsi ke dinding $K_2 = 45{,}0\text{ N}\cdot\text{m/rad}$. Tentukan fungsi alih posisi poros penggerak $\Theta_1(s)/T_1(s)$ dan posisi poros beban $\Theta_2(s)/T_1(s)$.
+
+\controlsolution
+Rasio gigi dari poros 1 ke poros 2 adalah $n = \frac{N_1}{N_2} = \frac{20}{60} = \frac{1}{3}$ sehingga faktor refleksi kuadratik bernilai $n^2 = \frac{1}{9}$. Dengan Persamaan~\eqref{eq:gear_reflection}, seluruh elemen poros beban direfleksikan ke poros 1:
+\begin{align*}
+  J_{\text{eq}} &= J_1 + J_2\left(\frac{N_1}{N_2}\right)^2 = 0{,}5 + 9{,}0\left(\frac{1}{9}\right) = 0{,}5 + 1{,}0 = 1{,}5000\text{ kg}\cdot\text{m}^2, \\*
+  D_{\text{eq}} &= D_1 + D_2\left(\frac{N_1}{N_2}\right)^2 = 1{,}0 + 18{,}0\left(\frac{1}{9}\right) = 1{,}0 + 2{,}0 = 3{,}0000\text{ N}\cdot\text{m}\cdot\text{s/rad}, \\*
+  K_{\text{eq}} &= 0 + K_2\left(\frac{N_1}{N_2}\right)^2 = 45{,}0\left(\frac{1}{9}\right) = 5{,}0000\text{ N}\cdot\text{m/rad}.
+\end{align*}
+Persamaan gerak satu-poros ekuivalen pada poros 1 adalah $(J_{\text{eq}}s^2 + D_{\text{eq}}s + K_{\text{eq}})\Theta_1(s) = T_1(s)$ sehingga:
+\begin{equation*}
+  \frac{\Theta_1(s)}{T_1(s)} = \frac{1}{1{,}5s^2 + 3{,}0s + 5{,}0} = \frac{2}{3s^2 + 6s + 10}.
+\end{equation*}
+Karena $\Theta_2(s) = \frac{N_1}{N_2}\Theta_1(s) = \frac{1}{3}\Theta_1(s)$, fungsi alih terhadap sudut poros beban adalah:
+\begin{equation*}
+  \frac{\Theta_2(s)}{T_1(s)} = \frac{1}{3}\cdot\frac{2}{3s^2 + 6s + 10} = \frac{2}{9s^2 + 18s + 30}.
+\end{equation*}
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 1.4: PEMODELAN ELEKTROMEKANIK SERVOMOTOR DC KENDALI JANGKAR
+% ==============================================================================
+\section{Pemodelan Elektromekanik Servomotor DC Kendali Jangkar}
+
+Servomotor arus searah (\textit{armature-controlled DC servomotor}) merupakan aktuator elektromekanik baku pada sistem kendali posisi dan kecepatan. Fluks magnet medan stator dijaga konstan (menggunakan magnet permanen atau arus medan tetap), sementara tegangan kendali $e_a(t)$ diberikan pada rangkaian jangkar (\textit{armature}) yang memiliki resistansi $R_a$ ($\Omega$) dan induktansi $L_a$ ($\text{H}$), sebagaimana digambarkan pada Gambar~\ref{fig:dc_servo_model}.
+
+\begin{controlfig}
+\begin{circuitikz}[scale=0.86, transform shape]
+  % Electrical armature loop
+  \draw (0,0) to[V, v=$e_a(t)$, invert] (0,2.5)
+        to[R, l=$R_a$, i=$i_a(t)$] (2.4,2.5)
+        to[L, l=$L_a$] (4.6,2.5) -- (5.2,2.5);
+  \draw (0,0) -- (5.2,0);
+  % Motor armature circle
+  \node[circle, draw=ControlDarkPine, fill=ControlTint, line width=1pt, minimum size=1.35cm, font=\small\bfseries] (M) at (5.2,1.25) {M};
+  \draw (5.2,2.5) -- (M.north);
+  \draw (M.south) -- (5.2,0);
+  \node[left=3pt, pine label] at (4.45,1.25) {$v_b(t)$};
+  \node[left=1pt, font=\scriptsize] at (4.95,2.05) {$+$};
+  \node[left=1pt, font=\scriptsize] at (4.95,0.45) {$-$};
+
+  % Mechanical shaft + load
+  \draw[line width=1.6pt, color=ControlDarkPine] (M.east) -- (7.5,1.25);
+  \draw[->, color=ControlAccent, line width=0.85pt] (6.45,1.72) arc (60:-60:0.48);
+  \node[above=2pt, acc label] at (6.55,1.75) {$T_m,\ \theta_m$};
+  % Equivalent Inertia + Damper block
+  \node[draw=ControlDarkPine, fill=ControlSubtle, line width=0.9pt, minimum width=1.9cm, minimum height=1.25cm, align=center, font=\footnotesize] (Load) at (8.45,1.25) {Rotor \& Beban\\$J_e,\ D_e$};
+  \draw[line width=1.6pt, color=ControlDarkPine] (Load.east) -- (10.3,1.25);
+  \draw[->, color=ControlPine, line width=0.85pt] (9.85,1.72) arc (60:-60:0.48);
+  \node[above=2pt, pine label] at (9.95,1.75) {$\theta_L = \frac{N_1}{N_2}\theta_m$};
+\end{circuitikz}
+\caption{Model skematik elektromekanik servomotor DC kendali jangkar yang menggerakkan inersia dan redaman ekuivalen $(J_e, D_e)$ pada poros motor.}
+\label{fig:dc_servo_model}
+\end{controlfig}
+
+Kopling antara subsistem elektrik dan mekanik diatur oleh dua hukum fisika linear:
+\begin{enumerate}
+  \item \textbf{Hukum Gaya Lorentz (Torsi Motor)}: torsi elektromagnetik $T_m(t)$ ($\text{N}\cdot\text{m}$) berbanding lurus dengan arus jangkar $i_a(t)$ ($\text{A}$):
+  \begin{equation}
+    T_m(t) = K_t\,i_a(t) \iff T_m(s) = K_t\,I_a(s),
+    \label{eq:motor_torque}
+  \end{equation}
+  dengan $K_t$ adalah konstanta torsi motor ($\text{N}\cdot\text{m/A}$).
+  \item \textbf{Hukum Induksi Faraday (GGL Balik / \textit{Back-EMF})}: perputaran konduktor jangkar dalam medan magnet menimbulkan tegangan lawan $v_b(t)$ ($\text{V}$) yang sebanding dengan kecepatan sudut rotor $\omega_m(t) = \frac{d\theta_m}{dt}$ ($\text{rad/s}$):
+  \begin{equation}
+    v_b(t) = K_b\frac{d\theta_m(t)}{dt} \iff V_b(s) = K_b s\,\Theta_m(s),
+    \label{eq:motor_bemf}
+  \end{equation}
+  dengan $K_b$ adalah konstanta GGL balik ($\text{V}\cdot\text{s/rad}$). Dalam satuan SI konsisten, kekekalan daya elektromekanik ($T_m\omega_m = v_b i_a$) menjamin nilai numerik $K_t = K_b$.
+\end{enumerate}
+
+Penerapan KVL pada loop jangkar dan Hukum II Newton pada poros motor (dengan $J_e = J_m + J_L(N_1/N_2)^2$ dan $D_e = D_m + D_L(N_1/N_2)^2$) dalam domain-$s$ memberikan dua persamaan terkopel:
+\begin{align}
+  E_a(s) &= (R_a + sL_a)I_a(s) + K_b s\,\Theta_m(s), \label{eq:motor_kvl} \\
+  (J_e s^2 + D_e s)\Theta_m(s) &= T_m(s) = K_t\,I_a(s). \label{eq:motor_mech}
+\end{align}
+Eliminasi $I_a(s) = \frac{(J_e s^2 + D_e s)\Theta_m(s)}{K_t}$ dari Persamaan~\eqref{eq:motor_mech} ke Persamaan~\eqref{eq:motor_kvl} menghasilkan \textbf{model lengkap (orde tiga)} posisi sudut rotor:
+\begin{align}
+  E_a(s) &= \left[\frac{(R_a + sL_a)(J_e s + D_e) + K_t K_b}{K_t}\right] s\,\Theta_m(s) \nonumber\\*
+  \frac{\Theta_m(s)}{E_a(s)} &= \frac{K_t}{s\bigl[(R_a + sL_a)(J_e s + D_e) + K_t K_b\bigr]},
+  \label{eq:motor_tf_full}
+\end{align}
+dan fungsi alih kecepatan sudut $\frac{\Omega_m(s)}{E_a(s)} = s\frac{\Theta_m(s)}{E_a(s)}$ berbentuk orde dua.
+
+Pada sebagian besar servomotor DC praktis, konstanta waktu elektrik $\tau_e = L_a/R_a$ jauh lebih kecil dibandingkan konstanta waktu mekanik $\tau_m$ ($\tau_e \ll \tau_m$). Dengan mengabaikan induktansi jangkar ($L_a \approx 0$), Persamaan~\eqref{eq:motor_tf_full} disederhanakan menjadi \textbf{model tereduksi (orde dua untuk posisi, orde satu untuk kecepatan)}:
+\begin{equation}
+  \frac{\Theta_m(s)}{E_a(s)} = \frac{K_t / (R_a J_e)}{s\left[s + \dfrac{1}{J_e}\left(D_e + \dfrac{K_t K_b}{R_a}\right)\right]}
+  = \frac{K_m}{s(\tau_m s + 1)},
+  \label{eq:motor_tf_reduced}
+\end{equation}
+dengan $K_m = \frac{K_t}{R_a D_e + K_t K_b}$ adalah penguatan kecepatan \textit{steady-state} ($\text{rad}/(\text{s}\cdot\text{V})$) dan $\tau_m = \frac{R_a J_e}{R_a D_e + K_t K_b}$ adalah konstanta waktu mekanik ($\text{s}$). Suku tambahan $\frac{K_t K_b}{R_a}$ menunjukkan bahwa GGL balik secara fisik bertindak sebagai \textbf{redaman viskos elektromagnetik} yang mempercepat stabilisasi kecepatan motor.
+
+Apabila parameter listrik internal ($R_a, K_t, K_b$) tidak dicantumkan secara terpisah pada lembar data pabrikan, nilainya dapat ditentukan langsung dari kurva uji torka-kecepatan keadaan mantap ($T_m = \frac{K_t}{R_a}e_a - \frac{K_t K_b}{R_a}\omega_m$) pada tegangan uji $e_a$:
+\begin{equation}
+  \frac{K_t}{R_a} = \frac{T_{\text{stall}}}{e_a}, \qquad
+  K_b = \frac{e_a}{\omega_{\text{no-load}}}, \qquad
+  \frac{K_t K_b}{R_a} = \frac{T_{\text{stall}}}{\omega_{\text{no-load}}},
+  \label{eq:motor_curve_id}
+\end{equation}
+dengan $T_{\text{stall}}$ adalah torsi macet ($\omega_m = 0$) dan $\omega_{\text{no-load}}$ adalah kecepatan putar tanpa beban ($T_m = 0$), sebagaimana diilustrasikan oleh keluarga kurva garis lurus pada Gambar~\ref{fig:m01_torque_speed_ref}.
+
+\begin{controlfig}
+\includegraphics[width=0.46\linewidth]{uts_m01_motor_torque_speed.png}
+\caption{Kurva karakteristik linear torka terhadap kecepatan sudut servomotor DC kendali jangkar pada dua level tegangan jangkar $e_{a1} > e_{a2}$ untuk identifikasi $K_t/R_a$ dan $K_b$. Sumber: Norman S.\ Nise, \textit{Control Systems Engineering}, 7th Ed., Fig.~2.38, hlm.~81.}
+\label{fig:m01_torque_speed_ref}
+\end{controlfig}
+
+\begin{controlexample}{1.6}{Pemodelan Lengkap dan Aproksimasi $L_a \approx 0$ pada Servomotor DC Beroda Gigi}
+Suatu servomotor DC kendali jangkar menggerakkan beban antena melalui reduksi roda gigi $N_1/N_2 = 1/5$. Parameter motor adalah $R_a = 2\ \Omega$, $L_a = 0{,}02\text{ H}$, $K_t = 0{,}5\text{ N}\cdot\text{m/A}$, $K_b = 0{,}5\text{ V}\cdot\text{s/rad}$, $J_m = 0{,}01\text{ kg}\cdot\text{m}^2$, dan $D_m = 0{,}02\text{ N}\cdot\text{m}\cdot\text{s/rad}$, sedangkan beban memiliki $J_L = 0{,}25\text{ kg}\cdot\text{m}^2$ dan $D_L = 0{,}25\text{ N}\cdot\text{m}\cdot\text{s/rad}$.
+(a) Hitung inersia ekuivalen $J_e$ dan redaman ekuivalen $D_e$ di poros motor.
+(b) Turunkan fungsi alih sudut beban $\Theta_L(s)/E_a(s)$ untuk model penuh ($L_a \neq 0$) dan model tereduksi ($L_a = 0$).
+(c) Bandingkan pole kecepatan sudut kedua model untuk memverifikasi validitas aproksimasi $L_a \approx 0$.
+
+\controlsolution
+\textbf{(a) Refleksi beban ke poros motor.}
+Dengan $n = N_1/N_2 = 1/5$ sehingga $n^2 = 1/25$:
+\begin{align*}
+  J_e &= J_m + J_L n^2 = 0{,}01 + 0{,}25\left(\frac{1}{25}\right) = 0{,}01 + 0{,}01 = 0{,}0200\text{ kg}\cdot\text{m}^2, \\*
+  D_e &= D_m + D_L n^2 = 0{,}02 + 0{,}25\left(\frac{1}{25}\right) = 0{,}02 + 0{,}01 = 0{,}0300\text{ N}\cdot\text{m}\cdot\text{s/rad}.
+\end{align*}
+
+\textbf{(b) Fungsi alih penuh dan tereduksi.}
+Untuk model penuh (Persamaan~\eqref{eq:motor_tf_full}), faktor kuadrat penyebut adalah:
+\begin{align*}
+  (R_a + sL_a)(J_e s + D_e) + K_t K_b
+  &= (2 + 0{,}02s)(0{,}02s + 0{,}03) + (0{,}5)(0{,}5) \\*
+  &= 0{,}0004s^2 + (0{,}04 + 0{,}0006)s + (0{,}06 + 0{,}25) \\*
+  &= 0{,}0004s^2 + 0{,}0406s + 0{,}31.
+\end{align*}
+Dengan $\Theta_L(s) = \frac{1}{5}\Theta_m(s)$ dan membagi pembilang serta penyebut dengan $0{,}0004$:
+\begin{equation*}
+  \left.\frac{\Theta_L(s)}{E_a(s)}\right|_{\text{penuh}}
+  = \frac{\frac{1}{5}(0{,}5)}{s(0{,}0004s^2 + 0{,}0406s + 0{,}31)}
+  = \frac{250}{s(s^2 + 101{,}5s + 775)}.
+\end{equation*}
+Untuk model tereduksi ($L_a = 0$, Persamaan~\eqref{eq:motor_tf_reduced}):
+\begin{align*}
+  \frac{K_t}{R_a J_e} &= \frac{0{,}5}{(2)(0{,}02)} = 12{,}50\radps^2/\text{V}, \\*
+  \alpha &= \frac{1}{J_e}\left(D_e + \frac{K_t K_b}{R_a}\right)
+          = \frac{1}{0{,}02}\left(0{,}03 + \frac{0{,}25}{2}\right)
+          = \frac{0{,}155}{0{,}02} = 7{,}75\radps.
+\end{align*}
+Karena $\Theta_L = \frac{1}{5}\Theta_m$, diperoleh model posisi beban tereduksi:
+\begin{equation*}
+  \left.\frac{\Theta_L(s)}{E_a(s)}\right|_{L_a = 0} = \frac{2{,}50}{s(s + 7{,}75)}.
+\end{equation*}
+
+\textbf{(c) Perbandingan pole dan validitas aproksimasi.}
+Akar penyebut kecepatan model penuh $s^2 + 101{,}5s + 775 = 0$ berada di $p_1 = -8{,}3170\radps$ (modus mekanik dominan) dan $p_2 = -93{,}1830\radps$ (modus elektrik cepat). Rasio jarak kedua pole mencapai $|p_2/p_1| = 11{,}20 > 5$ (sejalan dengan $\tau_e = L_a/R_a = 0{,}0100\text{ s} \ll \tau_m = 1/7{,}75 = 0{,}1290\text{ s}$). Perbandingan respons tangga kecepatan $\omega_L(t)$ kedua model pada Gambar~\ref{fig:m01_motor_step} membuktikan bahwa keduanya berimpit erat setelah $t > 0{,}10\text{ s}$ dan menuju kecepatan \textit{steady-state} identik $\omega_L(\infty) = 2{,}50/7{,}75 = 0{,}3226\radps/\text{V}$.
+\end{controlexample}
+
+\begin{controlfig}
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  legend columns=2,
+  width=0.82\linewidth,
+  height=5.4cm,
+  xlabel={Waktu $t$ ($\text{s}$)},
+  ylabel={Kecepatan sudut beban $\omega_L(t)$ ($\text{rad/s}$)},
+  xmin=0, xmax=0.80,
+  ymin=0, ymax=0.38,
+  xtick={0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8},
+  ytick={0,0.1,0.2,0.3,0.35}
+]
+  \addplot[curve primary, smooth] coordinates {
+    (0.000,0.0000) (0.020,0.0276) (0.040,0.0694) (0.060,0.1077) (0.080,0.1405) (0.100,0.1684) (0.120,0.1920) (0.140,0.2120) (0.160,0.2290) (0.180,0.2433) (0.200,0.2555) (0.220,0.2657) (0.240,0.2745) (0.260,0.2818) (0.280,0.2881) (0.300,0.2934) (0.320,0.2978) (0.340,0.3016) (0.360,0.3048) (0.380,0.3076) (0.400,0.3099) (0.420,0.3118) (0.440,0.3135) (0.460,0.3149) (0.480,0.3160) (0.500,0.3170) (0.520,0.3179) (0.540,0.3186) (0.560,0.3192) (0.580,0.3197) (0.600,0.3202) (0.620,0.3205) (0.640,0.3209) (0.660,0.3211) (0.680,0.3213) (0.700,0.3215) (0.720,0.3217) (0.740,0.3218) (0.760,0.3219) (0.780,0.3220) (0.800,0.3221)
+  };
+  \addlegendentry{Model penuh ($L_a = 0{,}02\text{ H}$, orde-2)}
+
+  \addplot[curve accent, smooth] coordinates {
+    (0.000,0.0000) (0.020,0.0463) (0.040,0.0860) (0.060,0.1200) (0.080,0.1491) (0.100,0.1740) (0.120,0.1953) (0.140,0.2136) (0.160,0.2292) (0.180,0.2426) (0.200,0.2541) (0.220,0.2639) (0.240,0.2724) (0.260,0.2796) (0.280,0.2857) (0.300,0.2910) (0.320,0.2956) (0.340,0.2994) (0.360,0.3028) (0.380,0.3056) (0.400,0.3080) (0.420,0.3101) (0.440,0.3119) (0.460,0.3135) (0.480,0.3148) (0.500,0.3159) (0.520,0.3168) (0.540,0.3177) (0.560,0.3184) (0.580,0.3190) (0.600,0.3195) (0.620,0.3199) (0.640,0.3203) (0.660,0.3206) (0.680,0.3209) (0.700,0.3212) (0.720,0.3214) (0.740,0.3215) (0.760,0.3217) (0.780,0.3218) (0.800,0.3219)
+  };
+  \addlegendentry{Model tereduksi ($L_a = 0$, orde-1)}
+
+  \draw[dotted, color=ControlSlate, line width=0.95pt] (axis cs:0,0.3226) -- (axis cs:0.80,0.3226);
+  \node[slate label, fill=white, inner sep=1pt, anchor=south east] at (axis cs:0.79,0.326) {$\omega_L(\infty) = 0{,}3226\radps$};
+\end{axis}
+\end{tikzpicture}
+\caption{Respons tangga satuan kecepatan sudut poros beban $\omega_L(t)$ pada Contoh 1.6 untuk model penuh ($L_a = 0{,}02\text{ H}$) dibandingkan model tereduksi ($L_a = 0$).}
+\label{fig:m01_motor_step}
+\end{controlfig}
+
+% ==============================================================================
+% LATIHAN TERSTRUKTUR BAB 1
+% ==============================================================================
+\section{Latihan Terstruktur}
+
+\begin{controlexercise}{1.1}
+Sebuah lengan pendulum bermassa $m = 2{,}0\text{ kg}$ dan panjang $l = 0{,}5\text{ m}$ ($g = 9{,}8\text{ m/s}^2$) ditahan oleh torsi motor $T(t)$ pada sudut ekuilibrium $\theta_0 = 60^\circ$ ($\pi/3\text{ rad}$), dengan persamaan torsi gravitasi $T_g(\theta) = mgl\sin\theta$. Tentukan torsi statis $T_0$ yang diperlukan pada $\theta_0 = 60^\circ$ serta kekakuan gravitasi terlinearisasi $k_{\text{lin}} = \left.\frac{dT_g}{d\theta}\right|_{\theta_0}$.
+\controlanswer{$T_0 = 8{,}4870\text{ N}\cdot\text{m}$; $k_{\text{lin}} = 4{,}9000\text{ N}\cdot\text{m/rad}$.}
+\end{controlexercise}
+
+\begin{controlexercise}{1.2}
+Sebuah pengendali PI aktif memakai topologi Op-Amp \textit{non-inverting} dengan $Z_1(s) = R_1 = 10\text{ k}\Omega$ dan cabang umpan balik seri $Z_2(s) = R_2 + \frac{1}{sC_2}$, dengan $R_2 = 40\text{ k}\Omega$ dan $C_2 = 5\ \mu\text{F}$. Turunkan fungsi alih $G(s) = V_o(s)/V_i(s)$ dalam bentuk $K_p + K_i/s$.
+\controlanswer{$G(s) = 5{,}0 + \dfrac{20{,}0}{s}$ ($K_p = 5{,}0$; $K_i = 20{,}0\text{ s}^{-1}$).}
+\end{controlexercise}
+
+\begin{controlexercise}{1.3}
+Hasil pengujian sebuah servomotor DC (induktansi $L_a \approx 0$) pada tegangan $e_a = 12\text{ V}$ menunjukkan torsi macet $T_{\text{stall}} = 0{,}6\text{ N}\cdot\text{m}$ dan kecepatan tanpa beban $\omega_{\text{no-load}} = 120\radps$. Motor memiliki $J_m = 0{,}002\text{ kg}\cdot\text{m}^2$, $D_m = 0{,}001\text{ N}\cdot\text{m}\cdot\text{s/rad}$, dan terhubung melalui roda gigi $N_1/N_2 = 1/4$ ke beban $J_L = 0{,}032\text{ kg}\cdot\text{m}^2$ dan $D_L = 0{,}016\text{ N}\cdot\text{m}\cdot\text{s/rad}$. Tentukan fungsi alih posisi sudut beban $\Theta_L(s)/E_a(s)$.
+\controlanswer{$J_e = 0{,}004\text{ kg}\cdot\text{m}^2$; $D_e = 0{,}002\text{ N}\cdot\text{m}\cdot\text{s/rad}$; $\dfrac{\Theta_L(s)}{E_a(s)} = \dfrac{3{,}125}{s(s + 1{,}75)}$.}
+\end{controlexercise}
+
+\end{document}

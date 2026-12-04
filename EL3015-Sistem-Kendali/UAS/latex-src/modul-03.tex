@@ -1,0 +1,474 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3015-control}
+\usepackage{el3015-diagrams}
+\controlsetchapter{3}
+
+\begin{document}
+
+\makecontrolheader{MOD-03}{Bab 3 $\cdot$ Desain Domain Frekuensi}{Margin Kestabilan dan Desain Kompensator Domain Frekuensi}{Referensi Utama: Norman S.\ Nise (\textit{Control Systems Engineering}, Ed.\ 7, Bab 10.6--10.12 \& Bab 11), Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (\textit{Lecture 10a \& 10b}), Katsuhiko Ogata (\textit{Modern Control Engineering}, Bab 7), dan Silabus EL3015 ITB}
+
+% ==============================================================================
+% SEKSI 3.1: MARGIN KESTABILAN, BANDWIDTH, DAN KONSTANTA ERROR BODE
+% ==============================================================================
+\section{Margin Kestabilan, \textit{Bandwidth}, dan Konstanta \textit{Error} pada Diagram Bode}
+
+Mengetahui bahwa suatu sistem lup tertutup berstatus stabil saja tidak pernah memadai bagi perancangan industri. Komponen fisik mengalami penuaan, massa beban berubah, dan aktuator memiliki waktu tunda tak terduga. Pertanyaan rekayasa yang menentukan keandalan sistem adalah seberapa jauh kurva respons frekuensi lup terbuka $G(j\omega)H(j\omega)$ berada dari titik kritis $(-1 + j0)$ sebelum sistem berosilasi tak teredam. Ukuran jarak keamanan kuantitatif inilah yang dirumuskan melalui \textbf{\textit{Gain Margin}} (GM) dan \textbf{\textit{Phase Margin}} (PM).
+
+\subsection{Frekuensi Silang (\texorpdfstring{$\omega_{gc}, \omega_{pc}$}{wgc, wpc}) serta Definisi \textit{Gain Margin} dan \textit{Phase Margin}}
+
+Untuk sistem \textit{minimum-phase} yang lup terbukanya stabil, dua frekuensi kritis pada diagram Bode menentukan kestabilan relatif:
+\begin{enumerate}
+  \item \textbf{\textit{Gain Crossover Frequency} ($\omega_{gc}$):} frekuensi sudut ($\text{rad/s}$) tempat magnituda lup terbuka memotong garis satuan ($0\dB$):
+  \begin{equation}
+    |G(j\omega_{gc})H(j\omega_{gc})| = 1 \iff 20\log_{10}|G(j\omega_{gc})H(j\omega_{gc})| = 0\dB.
+    \label{eq:m03_wgc}
+  \end{equation}
+  Pada frekuensi ini, \textbf{\textit{Phase Margin}} ($\text{PM}$ atau $\phi_M$, dalam derajat) mengukur tambahan ketertinggalan fasa yang masih dapat ditoleransi sebelum fasa lup terbuka menyentuh $-180^\circ$:
+  \begin{equation}
+    \text{PM} = 180^\circ + \angle G(j\omega_{gc})H(j\omega_{gc}).
+    \label{eq:m03_pm_def}
+  \end{equation}
+  Jika waktu tunda murni $e^{-sT_d}$ masuk ke dalam lup (misalnya akibat keterlambatan jaringan komunikasi atau ZOH), waktu tunda maksimum sebelum sistem kehilangan kestabilan adalah:
+  \begin{equation}
+    T_{d,\max} = \frac{\text{PM}_{\text{rad}}}{\omega_{gc}} = \frac{\text{PM}^\circ \cdot (\pi/180^\circ)}{\omega_{gc}}.
+    \label{eq:m03_tdmax}
+  \end{equation}
+  \item \textbf{\textit{Phase Crossover Frequency} ($\omega_{pc}$):} frekuensi sudut ($\text{rad/s}$) tempat fasa lup terbuka memotong garis $-180^\circ$:
+  \begin{equation}
+    \angle G(j\omega_{pc})H(j\omega_{pc}) = -180^\circ.
+    \label{eq:m03_wpc}
+  \end{equation}
+  Pada frekuensi ini, \textbf{\textit{Gain Margin}} ($\text{GM}$, tak berdimensi atau $\text{dB}$) mengukur faktor pengali penguatan yang masih boleh dinaikkan sebelum magnituda mencapai $1$ ($0\dB$) di sudut $-180^\circ$:
+  \begin{equation}
+    \text{GM} = \frac{1}{|G(j\omega_{pc})H(j\omega_{pc})|}, \qquad
+    \text{GM}_{\text{dB}} = -20\log_{10}|G(j\omega_{pc})H(j\omega_{pc})|.
+    \label{eq:m03_gm_def}
+  \end{equation}
+\end{enumerate}
+Untuk sistem \textit{minimum-phase}, sistem lup tertutup stabil apabila keduanya positif ($\text{PM} > 0^\circ$ dan $\text{GM}_{\text{dB}} > 0\dB$, setara $\omega_{gc} < \omega_{pc}$). Jika $\angle G(j\omega) > -180^\circ$ untuk seluruh $\omega > 0$ (seperti pada sistem orde-2 tanpa waktu tunda), $\omega_{pc}$ tidak ada sehingga $\text{GM}_{\text{dB}} = +\infty\dB$.
+
+\subsection{Hubungan Kuantitatif \texorpdfstring{$\text{PM} \leftrightarrow \zeta$}{PM <-> zeta}, \textit{Closed-Loop Bandwidth}, dan Konstanta \textit{Error}}
+
+Agar spesifikasi domain waktu ($\%OS, T_s, T_p$) dapat dirancang langsung pada diagram Bode, hubungkan respons frekuensi terbuka sistem orde-2 standar $G(s) = \dfrac{\omega_n^2}{s(s + 2\zeta\omega_n)}$ terhadap respons lup tertutupnya $T(s) = \dfrac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}$.
+
+\textbf{1. Relasi eksak $\text{PM}$ terhadap $\zeta$.}
+Pada frekuensi $\omega_{gc}$, syarat magnituda $|G(j\omega_{gc})| = 1$ dengan $u = \omega_{gc}/\omega_n$ memberikan:
+\begin{align}
+  \frac{1}{u\sqrt{u^2 + 4\zeta^2}} &= 1 \implies u^4 + 4\zeta^2 u^2 - 1 = 0 \nonumber \\*
+  &\implies u^2 = \frac{-4\zeta^2 + \sqrt{16\zeta^4 + 4}}{2} = -2\zeta^2 + \sqrt{1 + 4\zeta^4}.
+  \label{eq:m03_u_gc}
+\end{align}
+Sudut fasa $G(j\omega_{gc})$ adalah $-90^\circ - \arctan(u / 2\zeta)$ sehingga $\text{PM} = 180^\circ - 90^\circ - \arctan(u / 2\zeta) = \arctan(2\zeta / u)$:
+\begin{equation}
+  \text{PM} = \arctan\!\left(\frac{2\zeta}{\sqrt{-2\zeta^2 + \sqrt{1 + 4\zeta^4}}}\right)
+            \approx 100\zeta^\circ \quad (\text{untuk }\zeta \le 0{,}6),
+  \label{eq:m03_pm_zeta}
+\end{equation}
+dengan bentuk invers eksak $\zeta = \dfrac{\sin(\text{PM})}{2\sqrt{\cos(\text{PM})}}$. Sebagaimana tampak pada Gambar~\ref{fig:m03_pm_zeta_ref}, kurva $\text{PM}(\zeta)$ sangat linear di wilayah $0 \le \zeta \le 0{,}6$ dengan kemiringan hampir tepat $100^\circ$ per satuan $\zeta$ (misalnya $\zeta = 0{,}5 \leftrightarrow \text{PM} = 51{,}83^\circ \approx 50^\circ$; $\zeta = 0{,}6 \leftrightarrow \text{PM} = 59{,}19^\circ \approx 60^\circ$).
+
+\begin{controlfig}
+\includegraphics[width=0.64\linewidth]{uas_m03_pm_vs_zeta.png}
+\caption{Kurva hubungan eksak \textit{phase margin} ($\phi_M$, derajat) terhadap rasio redaman $\zeta$ untuk sistem orde-2 standar, memperlihatkan wilayah pendekatan linear $\text{PM} \approx 100\zeta^\circ$ untuk $\zeta \le 0{,}6$. Sumber: Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (10b, hlm.\ 14) / Nise Ed.\ 7 Bab 10.10.}
+\label{fig:m03_pm_zeta_ref}
+\end{controlfig}
+
+\textbf{2. \textit{Closed-Loop Bandwidth} ($\omega_{\text{BW}}$) terhadap kecepatan respons ($T_s, T_p, T_r$).}
+\textit{Bandwidth} lup tertutup $\omega_{\text{BW}}$ adalah frekuensi saat magnituda lup tertutup $|T(j\omega)|$ turun $3\dB$ ($1/\sqrt{2}$) di bawah nilai DC-nya. Untuk sistem orde-2 standar:
+\begin{equation}
+  \omega_{\text{BW}} = \omega_n\sqrt{(1 - 2\zeta^2) + \sqrt{4\zeta^4 - 4\zeta^2 + 2}}, \qquad
+  \omega_{gc} \le \omega_{\text{BW}} \le 2\omega_{gc}.
+  \label{eq:m03_wbw}
+\end{equation}
+Karena $\omega_{\text{BW}}$ berbanding lurus dengan $\omega_n$, makin lebar \textit{bandwidth} lup tertutup (dan makin tinggi $\omega_{gc}$), makin cepat waktu naik $T_r$, waktu puncak $T_p$, dan waktu menetap $T_s$ (Gambar~\ref{fig:m03_bw_zeta_ref}). Sebagai konsekuensi fisiknya, memperlebar $\omega_{\text{BW}}$ secara berlebihan juga meloloskan lebih banyak \textit{noise} sensor berfrekuensi tinggi.
+
+\begin{controlfig}
+\includegraphics[width=0.72\linewidth]{uas_m03_bw_vs_zeta.png}
+\caption{Kurva tak berdimensi hasil kali \textit{bandwidth} lup tertutup terhadap parameter domain waktu sebagai fungsi $\zeta$: (a) $\omega_{\text{BW}}T_s$; (b) $\omega_{\text{BW}}T_p$; (c) $\omega_{\text{BW}}T_r$. Sumber: Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (10b, hlm.\ 17) / Nise Ed.\ 7 Gbr.\ 10.41.}
+\label{fig:m03_bw_zeta_ref}
+\end{controlfig}
+
+\textbf{3. Pembacaan konstanta \textit{error} ($K_p, K_v, K_a$) langsung dari asimtot frekuensi rendah Bode.}
+Pada frekuensi sangat rendah ($\omega \ll$ frekuensi pojok pertama), hanya suku tipe sistem $K_B / (j\omega)^N$ yang mendominasi diagram Bode (Gambar~\ref{fig:m03_error_const_ref}):
+\begin{itemize}
+  \item \textbf{Tipe-0 ($N = 0$):} kemiringan awal $0\text{ dB/dek}$ pada ketinggian datar $M_0 = 20\log_{10}K_p\dB \implies K_p = 10^{M_0/20}$.
+  \item \textbf{Tipe-1 ($N = 1$):} kemiringan awal $-20\text{ dB/dek}$. Perpanjangan garis asimtot awal memotong garis $0\dB$ tepat pada frekuensi $\omega = K_v$ (atau pada $\omega = 1\radps$, ketinggian perpanjangannya adalah $20\log_{10}K_v\dB$).
+  \item \textbf{Tipe-2 ($N = 2$):} kemiringan awal $-40\text{ dB/dek}$. Perpanjangan garis asimtot awal memotong garis $0\dB$ tepat pada frekuensi $\omega = \sqrt{K_a}$ (atau pada $\omega = 1\radps$, ketinggian perpanjangannya adalah $20\log_{10}K_a\dB$).
+\end{itemize}
+
+\begin{controlfig}
+\includegraphics[width=0.62\linewidth]{uas_m03_bode_error_constants.png}
+\caption{Identifikasi langsung tipe sistem dan konstanta \textit{error steady-state} dari asimtot frekuensi rendah diagram Bode magnituda: (a) Tipe-0 ($K_p$); (b) Tipe-1 ($K_v$); (c) Tipe-2 ($K_a$). Sumber: Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (10b, hlm.\ 32) / Nise Ed.\ 7 Bab 10.12.}
+\label{fig:m03_error_const_ref}
+\end{controlfig}
+
+\begin{controlexample}{3.1}{Analisis Margin Kestabilan, Prediksi $\%OS$, dan Batas Waktu Tunda}
+Tinjau sistem umpan balik satuan dengan fungsi alih lup terbuka $G(s) = \dfrac{40}{s(s+2)(s+5)}$. Hitung: (a) konstanta kecepatan $K_v$, (b) $\omega_{pc}$ dan $\text{GM}$ (linear serta dB), (c) $\omega_{gc}$ dan $\text{PM}$, (d) estimasi $\zeta$ dan $\%OS$ dari $\text{PM}$ dibandingkan simulasi lup tertutup eksak, serta (e) waktu tunda murni maksimum $T_{d,\max}$ yang dapat ditoleransi sistem.
+
+\controlsolution
+\textbf{(a) Konstanta kecepatan $K_v$.}
+Bentuk standar Bode adalah $G(s) = \dfrac{4{,}0}{s(1+s/2)(1+s/5)}$ sehingga sistem bertipe 1 dengan $K_v = 4{,}00\text{ s}^{-1}$.
+
+\textbf{(b) Frekuensi potong fasa $\omega_{pc}$ dan \textit{Gain Margin}.}
+Sudut fasa lup terbuka adalah $\angle G(j\omega) = -90^\circ - \arctan(\omega/2) - \arctan(\omega/5)$. Titik $\angle G(j\omega_{pc}) = -180^\circ$ mensyaratkan $\arctan(\omega_{pc}/2) + \arctan(\omega_{pc}/5) = 90^\circ$, yang setara dengan penyebut $\tan(\alpha+\beta)$ bernilai nol:
+\[
+  1 - \frac{\omega_{pc}}{2}\cdot\frac{\omega_{pc}}{5} = 0 \implies \omega_{pc}^2 = 10 \implies \omega_{pc} = \sqrt{10} \approx 3{,}1623\radps.
+\]
+Evaluasi magnituda pada $\omega_{pc} = \sqrt{10}$:
+\[
+  |G(j\sqrt{10})| = \frac{40}{\sqrt{10}\sqrt{10 + 4}\sqrt{10 + 25}} = \frac{40}{\sqrt{10 \times 14 \times 35}} = \frac{40}{\sqrt{4900}} = \frac{40}{70} = \frac{4}{7} \approx 0{,}5714.
+\]
+Dengan demikian:
+\[
+  \text{GM} = \frac{7}{4} = 1{,}7500, \qquad \text{GM}_{\text{dB}} = 20\log_{10}(1{,}7500) = +4{,}8608\dB.
+\]
+
+\textbf{(c) Frekuensi potong penguatan $\omega_{gc}$ dan \textit{Phase Margin}.}
+Syarat $|G(j\omega_{gc})| = 1$ memenuhi $\omega_{gc}\sqrt{(\omega_{gc}^2+4)(\omega_{gc}^2+25)} = 40$. Dengan kuadrat kedua ruas diperoleh $\omega_{gc}^2(\omega_{gc}^4 + 29\omega_{gc}^2 + 100) = 1600$. Penyelesaian numerik (atau pembacaan Bode eksak) menghasilkan $\omega_{gc} = 2{,}3479\radps$ (periksa: $2{,}3479 \times \sqrt{9{,}5126} \times \sqrt{30{,}5126} = 2{,}3479 \times 3{,}0843 \times 5{,}5238 = 40{,}00$). Sudut fasa dan $\text{PM}$ pada $\omega_{gc}$ adalah:
+\begin{align*}
+  \angle G(j2{,}3479) &= -90^\circ - \arctan\!\left(\frac{2{,}3479}{2}\right) - \arctan\!\left(\frac{2{,}3479}{5}\right) \\*
+                      &= -90^\circ - 49{,}5754^\circ - 25{,}1526^\circ = -164{,}7280^\circ, \\
+  \text{PM} &= 180^\circ - 164{,}7280^\circ = +15{,}2720^\circ.
+\end{align*}
+
+\textbf{(d) Estimasi $\zeta, \%OS$ dan perbandingan eksak.}
+Pendekatan linear memberikan $\zeta \approx 15{,}2720/100 = 0{,}1527$, sedangkan invers eksak Persamaan~\eqref{eq:m03_pm_zeta} memberikan $\zeta = \dfrac{\sin 15{,}2720^\circ}{2\sqrt{\cos 15{,}2720^\circ}} = 0{,}1341$, yang memprediksi $\%OS_{\text{est}} = 100 e^{-0{,}1341\pi/\sqrt{1-0{,}1341^2}} = 65{,}37\%$. Simulasi lup tertutup eksak menghasilkan $\%OS = 63{,}99\%$ (sangat dekat), $T_s = 13{,}0188\text{ s}$, $T_p = 1{,}4250\text{ s}$, dan \textit{bandwidth} lup tertutup $\omega_{\text{BW}} = 3{,}6846\radps$ (terbukti berada dalam rentang $\omega_{gc} = 2{,}35 \le \omega_{\text{BW}} \le 2\omega_{gc} = 4{,}70$).
+
+\textbf{(e) Batas waktu tunda murni $T_{d,\max}$.}
+Dari Persamaan~\eqref{eq:m03_tdmax}:
+\[
+  T_{d,\max} = \frac{15{,}2720^\circ \times (\pi / 180^\circ)}{2{,}3479\radps} = \frac{0{,}26655\text{ rad}}{2{,}3479\radps} = 0{,}1135\text{ s}.
+\]
+\end{controlexample}
+
+\begin{controlexercise}{3.1}
+Sebuah sistem umpan balik satuan memiliki fungsi alih lup terbuka $G(s) = \dfrac{K}{s(s+4)(s+10)}$. Untuk $K = 100$, hitung $\omega_{gc}$, $\text{PM}$, $\omega_{pc}$, dan $\text{GM}_{\text{dB}}$. Kemudian, tentukan nilai penguatan baru $K_{\text{baru}}$ agar sistem tepat memiliki $\text{PM} = 45^\circ$.
+\controlanswer{Untuk $K = 100$: $\omega_{gc} = 2{,}1523\radps$, $\text{PM} = 49{,}57^\circ$, $\omega_{pc} = 6{,}3246\radps$, $\text{GM}_{\text{dB}} = +14{,}96\dB$. Untuk $\text{PM} = 45^\circ$: $\omega_{gc,\text{baru}} = 2{,}4340\radps$ dan $K_{\text{baru}} = 117{,}2944$.}
+\end{controlexercise}
+
+% ==============================================================================
+% SEKSI 3.2: PENYESUAIAN PENGUATAN & DESAIN KOMPENSATOR LAG VIA BODE
+% ==============================================================================
+\section{Penyesuaian Penguatan \texorpdfstring{$K$}{K} dan Desain Kompensator \textit{Lag} pada Diagram Bode}
+
+\subsection{Penyesuaian Penguatan \texorpdfstring{$K$}{K} Murni}
+
+Mengubah penguatan skalar $K$ menggeser seluruh kurva magnituda Bode secara vertikal sebesar $20\log_{10}K\dB$ tanpa mengubah kurva fasa sedikit pun. Apabila hanya spesifikasi $\text{PM}_{\text{target}}$ yang perlu dipenuhi tanpa batas $e_{ss}$ ketat, prosedurnya cukup dua langkah: (1) cari frekuensi $\omega'_{gc}$ pada kurva fasa tempat $\angle G_1(j\omega'_{gc}) = -180^\circ + \text{PM}_{\text{target}}$; (2) baca $|G_1(j\omega'_{gc})|_{\text{dB}}$ lalu tetapkan $20\log_{10}K = -|G_1(j\omega'_{gc})|_{\text{dB}}$, yakni $K = 1/|G_1(j\omega'_{gc})|$.
+
+\subsection{Algoritma Desain Kompensator \textit{Lag} Domain Frekuensi}
+
+Jika penguatan $K$ sudah dikunci oleh syarat \textit{error steady-state} ($K_p, K_v,$ atau $K_a$) tetapi $\text{PM}$ yang dihasilkan terlalu kecil atau negatif, \textbf{kompensator \textit{Lag}} domain frekuensi digunakan untuk \textbf{mengatenuasi kurva magnituda pada frekuensi menengah hingga tinggi} sehingga $\omega_{gc}$ turun ke wilayah frekuensi rendah tempat fasa plant masih lega:
+\begin{equation}
+  G_{c,\text{lag}}(s) = \frac{1 + Ts}{1 + \beta Ts} = \frac{1}{\beta}\,\frac{s + 1/T}{s + 1/(\beta T)}, \qquad \beta > 1.
+  \label{eq:m03_lag_bode}
+\end{equation}
+Perhatikan bahwa pada $\omega = 0$, $G_{c,\text{lag}}(0) = 1$ ($0\dB$) sehingga konstanta \textit{error} yang sudah diatur oleh $K$ tidak berubah, sedangkan pada $\omega \gg 1/T$, magnituda ditekan sebesar $-20\log_{10}\beta\dB$ dan kontribusi fasa negatif kompensator mendekati nol ($\angle G_{c,\text{lag}}(j10/T) = \arctan(10) - \arctan(10\beta) \approx -5{,}7^\circ$).
+
+\textbf{Prosedur Baku 5 Langkah Desain Kompensator \textit{Lag} via Bode:}
+\begin{enumerate}
+  \item Tetapkan penguatan $K$ pada $G(s) = K\,G_1(s)$ agar memenuhi spesifikasi $e_{ss}$ ($K_p, K_v,$ atau $K_a$).
+  \item Tentukan frekuensi silang baru $\omega'_{gc}$ tempat kurva fasa $G(j\omega)$ memberikan $\text{PM}_{\text{target}}$ ditambah margin pengaman $\phi_{\text{aman}} \in [5^\circ, 12^\circ]$ untuk menutup sedikit \textit{phase lag} kompensator:
+  \begin{equation}
+    \angle G(j\omega'_{gc}) = -180^\circ + \text{PM}_{\text{target}} + \phi_{\text{aman}}.
+    \label{eq:m03_lag_step2}
+  \end{equation}
+  \item Hitung besar magnituda $|G(j\omega'_{gc})|_{\text{dB}}$ yang harus diturunkan ke $0\dB$, lalu peroleh faktor atenuasi $\beta$:
+  \begin{equation}
+    20\log_{10}\beta = |G(j\omega'_{gc})|_{\text{dB}} \implies \beta = |G(j\omega'_{gc})|.
+    \label{eq:m03_lag_step3}
+  \end{equation}
+  \item Tempatkan frekuensi pojok zero atas $\omega_z = 1/T$ satu dekade di bawah $\omega'_{gc}$ (sehingga sudut \textit{lag} kompensator di $\omega'_{gc}$ tidak melebihi sekitar $5{,}7^\circ$), lalu hitung frekuensi pojok pole $\omega_p$:
+  \begin{equation}
+    \omega_z = \frac{1}{T} = \frac{\omega'_{gc}}{10}, \qquad \omega_p = \frac{1}{\beta T} = \frac{\omega_z}{\beta}.
+    \label{eq:m03_lag_step4}
+  \end{equation}
+  \item Verifikasi $\omega_{gc}$, $\text{PM}$, dan $\text{GM}_{\text{dB}}$ aktual dari $G_{c,\text{lag}}(s)G(s)$.
+\end{enumerate}
+
+\begin{controlexample}{3.2}{Desain Kompensator \textit{Lag} via Diagram Bode}
+Sebuah plant memiliki fungsi alih $G(s) = \dfrac{K}{s(s+1)(s+4)}$ pada sistem umpan balik satuan. Rancang kompensator \textit{Lag} melalui diagram Bode agar sistem mencapai $K_v = 10\text{ s}^{-1}$ dan $\text{PM} \ge 45^\circ$.
+
+\controlsolution
+\textbf{Langkah 1: Tetapkan $K$ dari spesifikasi $K_v = 10\text{ s}^{-1}$.}
+\[
+  K_v = \lim_{s\to 0} s\,\frac{K}{s(s+1)(s+4)} = \frac{K}{4} = 10 \implies K = 40.
+\]
+Periksa performa awal $G(s) = \dfrac{40}{s(s+1)(s+4)}$: pada $\omega_{pc} = \sqrt{4} = 2{,}0000\radps$, $|G(j2)| = 40/(2\sqrt{5}\sqrt{20}) = 40/20 = 2{,}0$ ($\text{GM}_{\text{dB}} = -6{,}02\dB$), sedangkan $\omega_{gc} = 2{,}7798\radps$ dengan $\text{PM} = -15{,}01^\circ$. Sistem awal \textbf{tidak stabil}.
+
+\textbf{Langkah 2: Cari $\omega'_{gc}$ dengan margin pengaman $\phi_{\text{aman}} = 7^\circ$.}
+Sudut fasa target pada $\omega'_{gc}$ adalah $-180^\circ + 45^\circ + 7^\circ = -128^\circ$:
+\[
+  -90^\circ - \arctan\!\left(\frac{\omega'_{gc}}{1}\right) - \arctan\!\left(\frac{\omega'_{gc}}{4}\right) = -128^\circ
+  \iff \arctan(\omega'_{gc}) + \arctan\!\left(\frac{\omega'_{gc}}{4}\right) = 38^\circ.
+\]
+Penyelesaian numerik (atau pembacaan grafik fasa) menghasilkan $\omega'_{gc} = 0{,}5736\radps$ (periksa: $\arctan(0{,}5736) + \arctan(0{,}1434) = 29{,}838^\circ + 8{,}162^\circ = 38{,}000^\circ$).
+
+\textbf{Langkah 3: Hitung atenuasi $\beta$ yang dibutuhkan pada $\omega'_{gc} = 0{,}5736\radps$.}
+\begin{align*}
+  \beta = |G(j0{,}5736)| &= \frac{40}{0{,}5736\sqrt{0{,}5736^2 + 1}\sqrt{0{,}5736^2 + 16}} \\*
+        &= \frac{40}{0{,}5736 \times 1{,}1528 \times 4{,}0409} = 14{,}9690 \quad (+23{,}5038\dB).
+\end{align*}
+
+\textbf{Langkah 4: Tentukan $T$, $\omega_z$, dan $\omega_p$.}
+Letakkan zero satu dekade di bawah $\omega'_{gc}$:
+\begin{align*}
+  \omega_z &= \frac{\omega'_{gc}}{10} = 0{,}05736\radps \implies T = \frac{1}{\omega_z} = 17{,}4333\text{ s}, \\
+  \omega_p &= \frac{\omega_z}{\beta} = \frac{0{,}05736}{14{,}9690} = 0{,}003832\radps \implies \beta T = 260{,}9584\text{ s}.
+\end{align*}
+Fungsi alih kompensator \textit{Lag} lengkapnya adalah:
+\[
+  G_{c,\text{lag}}(s) = \frac{1 + 17{,}4333s}{1 + 260{,}9584s} = 0{,}06680\,\frac{s + 0{,}05736}{s + 0{,}003832}.
+\]
+
+\textbf{Langkah 5: Verifikasi performa akhir.}
+Evaluasi Bode eksak dari $G_{c,\text{lag}}(s)G(s)$ memberikan $\omega_{gc} = 0{,}5758\radps$, $\text{PM} = +46{,}57^\circ \ge 45^\circ$, $\omega_{pc} = 1{,}9319\radps$, $\text{GM}_{\text{dB}} = +16{,}88\dB$, dan $K_v = 10{,}0\text{ s}^{-1}$ tetap terjaga. Sistem berubah dari tidak stabil menjadi stabil kokoh, dengan konsekuensi \textit{bandwidth} mengecil ($\omega_{gc}$ turun ke $0{,}576\radps$) sehingga respons undak berjalan lambat ($T_p = 4{,}91\text{ s}$, $\%OS = 25{,}75\%$).
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 3.3: DESAIN KOMPENSATOR LEAD PADA DIAGRAM BODE
+% ==============================================================================
+\section{Desain Kompensator \textit{Lead} pada Diagram Bode}
+
+Berlawanan dengan kompensator \textit{Lag} yang menurunkan $\omega_{gc}$ dan memperlambat sistem, \textbf{kompensator \textit{Lead}} menyuntikkan fasa positif (\textit{phase lead}) di sekitar frekuensi silang baru sekaligus menaikkan $\omega_{gc}$ sehingga memperlebar \textit{bandwidth} dan mempercepat respons transien. Bentuk standar Bode kompensator \textit{Lead} dengan penguatan DC satuan (agar $K_v$ tetap) adalah:
+\begin{equation}
+  G_{c,\text{lead}}(s) = \frac{1 + Ts}{1 + \alpha Ts} = \frac{1}{\alpha}\,\frac{s + 1/T}{s + 1/(\alpha T)}, \qquad 0 < \alpha < 1.
+  \label{eq:m03_lead_bode}
+\end{equation}
+
+\subsection{Penurunan Eksak Frekuensi Fasa Maksimum \texorpdfstring{$\omega_m$}{wm} dan \texorpdfstring{$\phi_{\max}$}{phi max}}
+
+Sudut fasa yang disumbangkan Persamaan~\eqref{eq:m03_lead_bode} pada frekuensi $\omega$ adalah $\phi(\omega) = \arctan(\omega T) - \arctan(\alpha\omega T)$. Gunakan identitas $\tan(A-B) = \dfrac{\tan A - \tan B}{1 + \tan A\tan B}$:
+\begin{equation}
+  \tan\phi(\omega) = \frac{\omega T - \alpha\omega T}{1 + \alpha\omega^2 T^2} = \frac{(1 - \alpha)\omega T}{1 + \alpha\omega^2 T^2}.
+  \label{eq:m03_lead_tanphi}
+\end{equation}
+Karena $\tan\phi$ meningkat monoton pada $(0, \pi/2)$, puncak $\phi_{\max}$ tercapai saat turunan $\tan\phi(\omega)$ terhadap $\omega$ bernilai nol:
+\begin{align}
+  \frac{d}{d\omega}\!\left(\frac{(1-\alpha)\omega T}{1 + \alpha\omega^2 T^2}\right)
+  &= \frac{(1-\alpha)T(1 + \alpha\omega^2 T^2) - (1-\alpha)\omega T(2\alpha\omega T)}{(1 + \alpha\omega^2 T^2)^2} = 0 \nonumber \\*
+  &\implies 1 - \alpha\omega_m^2 T^2 = 0 \implies \omega_m = \frac{1}{T\sqrt{\alpha}} = \sqrt{\omega_z\,\omega_p}.
+  \label{eq:m03_wm_deriv}
+\end{align}
+Jadi $\omega_m$ tepat merupakan rata-rata geometris antara zero $\omega_z = 1/T$ dan pole $\omega_p = 1/(\alpha T)$ (tepat di tengah keduanya pada skala logaritmik). Substitusi $\omega_m T = 1/\sqrt{\alpha}$ ke Persamaan~\eqref{eq:m03_lead_tanphi} menghasilkan:
+\begin{equation}
+  \tan\phi_{\max} = \frac{1 - \alpha}{2\sqrt{\alpha}}
+  \implies \sin\phi_{\max} = \frac{1 - \alpha}{\sqrt{(1-\alpha)^2 + 4\alpha}} = \frac{1 - \alpha}{1 + \alpha}
+  \iff \alpha = \frac{1 - \sin\phi_{\max}}{1 + \sin\phi_{\max}}.
+  \label{eq:m03_sin_phimax}
+\end{equation}
+Pada frekuensi $\omega_m$, magnituda kompensator \textit{Lead} adalah:
+\begin{equation}
+  |G_{c,\text{lead}}(j\omega_m)| = \frac{\sqrt{1 + (\omega_m T)^2}}{\sqrt{1 + (\alpha\omega_m T)^2}}
+  = \frac{\sqrt{1 + 1/\alpha}}{\sqrt{1 + \alpha}} = \frac{1}{\sqrt{\alpha}}
+  \iff |G_{c,\text{lead}}(j\omega_m)|_{\text{dB}} = +10\log_{10}\!\left(\frac{1}{\alpha}\right).
+  \label{eq:m03_lead_boost}
+\end{equation}
+Persamaan~\eqref{eq:m03_lead_boost} memuat kunci perancangan paling penting: agar seluruh puncak fasa $+\phi_{\max}$ tepat jatuh pada frekuensi silang penguatan baru $\omega_{gc,\text{baru}} = \omega_m$, maka $\omega_m$ wajib dipilih pada titik kurva magnituda plant awal tempat $|G(j\omega_m)|_{\text{dB}} = -10\log_{10}(1/\alpha)\dB$ sehingga penjumlahannya tepat menghasilkan $0\dB$.
+
+\textbf{Prosedur Baku 6 Langkah Desain Kompensator \textit{Lead} via Bode:}
+\begin{enumerate}
+  \item Tetapkan penguatan $K$ pada $G(s)$ untuk memenuhi spesifikasi $e_{ss}$ ($K_p, K_v,$ atau $K_a$), lalu hitung $\omega_{gc,0}$ dan $\text{PM}_0$ awal.
+  \item Hitung kebutuhan tambahan fasa $\phi_{\max} = \text{PM}_{\text{target}} - \text{PM}_0 + \phi_{\text{aman}}$ (umumnya $\phi_{\text{aman}} = 5^\circ\text{--}12^\circ$ karena $\omega_{gc}$ bergeser ke kanan tempat fasa plant makin negatif).
+  \item Hitung parameter $\alpha = \dfrac{1 - \sin\phi_{\max}}{1 + \sin\phi_{\max}}$ (pastikan $0{,}05 \lesssim \alpha < 1$; jika $\phi_{\max} > 65^\circ$, gunakan dua tahap \textit{Lead} atau \textit{Lag-Lead}).
+  \item Hitung penguatan tengah $+10\log_{10}(1/\alpha)\dB$, lalu cari frekuensi $\omega_m$ yang memenuhi $|G(j\omega_m)|_{\text{dB}} = -10\log_{10}(1/\alpha)\dB$ (yakni $|G(j\omega_m)| = \sqrt{\alpha}$).
+  \item Hitung $T = \dfrac{1}{\omega_m\sqrt{\alpha}}$ sehingga $\omega_z = 1/T = \omega_m\sqrt{\alpha}$ dan $\omega_p = 1/(\alpha T) = \omega_m / \sqrt{\alpha}$.
+  \item Verifikasi $\text{PM}$ aktual pada $\omega_{gc,\text{baru}} = \omega_m$. Jika masih kurang sedikit dari $\text{PM}_{\text{target}}$, ulangi Langkah 2 dengan $\phi_{\text{aman}}$ lebih besar.
+\end{enumerate}
+
+\begin{controlexample}{3.3}{Desain Kompensator \textit{Lead} via Diagram Bode}
+Tinjau plant $G(s) = \dfrac{K}{s(s+2)}$ pada sistem umpan balik satuan. Rancang kompensator \textit{Lead} domain frekuensi untuk memenuhi $K_v = 20\text{ s}^{-1}$ dan $\text{PM} \ge 50^\circ$, lalu bandingkan diagram Bode dan respons undak sebelum dan sesudah kompensasi.
+
+\controlsolution
+\textbf{Langkah 1: Tetapkan $K$ dan evaluasi kondisi awal.}
+Dari $K_v = K/2 = 20 \implies K = 40$ sehingga $G(s) = \dfrac{40}{s(s+2)}$. Cari $\omega_{gc,0}$ dari $|G(j\omega_{gc,0})| = 1$:
+\begin{align*}
+  \omega_{gc,0}\sqrt{\omega_{gc,0}^2 + 4} &= 40 \implies \omega_{gc,0}^4 + 4\omega_{gc,0}^2 - 1600 = 0 \\*
+  &\implies \omega_{gc,0}^2 = \frac{-4 + \sqrt{16 + 6400}}{2} = 38{,}0499 \implies \omega_{gc,0} = 6{,}1685\radps.
+\end{align*}
+Fasa awal di $\omega_{gc,0}$ adalah $-90^\circ - \arctan(6{,}1685/2) = -162{,}0358^\circ$ sehingga $\text{PM}_0 = 17{,}96^\circ$ (sangat kurang teredam, $\%OS_0 = 60{,}47\%$, $T_{s,0} = 3{,}6583\text{ s}$).
+
+\textbf{Langkah 2 \& 3: Hitung $\phi_{\max}$ dan $\alpha$.}
+Gunakan margin pengaman $\phi_{\text{aman}} = 6^\circ$:
+\begin{align*}
+  \phi_{\max} &= 50^\circ - 17{,}9642^\circ + 6^\circ = 38{,}0358^\circ, \\
+  \alpha &= \frac{1 - \sin 38{,}0358^\circ}{1 + \sin 38{,}0358^\circ} = \frac{1 - 0{,}61616}{1 + 0{,}61616} = \frac{0{,}38384}{1{,}61616} = 0{,}2375.
+\end{align*}
+
+\textbf{Langkah 4: Cari $\omega_m$ dari pergeseran $+10\log_{10}(1/\alpha)\dB$.}
+Tambahan magnituda kompensator di $\omega_m$ adalah $+10\log_{10}(1/0{,}2375) = +6{,}2432\dB$. Cari $\omega_m$ tempat $|G(j\omega_m)| = \sqrt{\alpha} = 0{,}48734$ ($-6{,}2432\dB$):
+\begin{align*}
+  \frac{40}{\omega_m\sqrt{\omega_m^2 + 4}} &= \sqrt{0{,}2375} \implies \omega_m^4 + 4\omega_m^2 - \frac{1600}{0{,}2375} = 0 \\*
+  &\implies \omega_m^2 = \frac{-4 + \sqrt{16 + 4(6736{,}842)}}{2} = 80{,}101 \implies \omega_m = 8{,}9499\radps.
+\end{align*}
+
+\textbf{Langkah 5: Tentukan $T$, $\omega_z$, dan $\omega_p$.}
+\begin{align*}
+  T &= \frac{1}{\omega_m\sqrt{\alpha}} = \frac{1}{8{,}9499 \times 0{,}48734} = 0{,}2293\text{ s}, \\
+  \omega_z &= \frac{1}{T} = 4{,}3617\radps, \qquad \omega_p = \frac{1}{\alpha T} = \frac{4{,}3617}{0{,}2375} = 18{,}3647\radps.
+\end{align*}
+Kompensator \textit{Lead} yang diperoleh adalah:
+\[
+  G_{c,\text{lead}}(s) = \frac{1 + 0{,}2293s}{1 + 0{,}05445s} = 4{,}2105\,\frac{s + 4{,}3617}{s + 18{,}3647}.
+\]
+
+\textbf{Langkah 6: Verifikasi eksak.}
+Pada $\omega_{gc,\text{baru}} = \omega_m = 8{,}9499\radps$, fasa total adalah $-90^\circ - \arctan(8{,}9499/2) + 38{,}0358^\circ = -90^\circ - 77{,}402^\circ + 38{,}036^\circ = -129{,}37^\circ$ sehingga $\text{PM}_{\text{baru}} = +50{,}63^\circ \ge 50^\circ$ (dan $\text{GM} = +\infty\dB$). Perbandingan diagram Bode dan respons undak (Gambar~\ref{fig:m03_lead_bode_step}) memperlihatkan $\%OS$ anjlok dari $60{,}47\%$ menjadi $21{,}53\%$ sementara $T_s$ dipercepat enam kali lipat dari $3{,}6583\text{ s}$ menjadi hanya $0{,}6146\text{ s}$ ($T_p = 0{,}3208\text{ s}$).
+\end{controlexample}
+
+\begin{controlfig}
+\subcaptionbox{Diagram Bode magnituda dan fasa eksak Contoh~3.3.\label{fig:m03_lead_bode}}[0.54\linewidth]{%
+\begin{tikzpicture}
+\begin{semilogxaxis}[
+  control plot, control legend top,
+  name=bmag,
+  width=8.2cm, height=3.8cm,
+  ylabel={$|G|$ ($\text{dB}$)},
+  xmin=0.1, xmax=200, ymin=-65, ymax=54,
+  xticklabels=\empty,
+  legend columns=2,
+  legend style={font=\scriptsize, at={(0.5,1.05)}, anchor=south}
+]
+  \addplot[curve ref, forget plot] coordinates {(0.1,0) (200,0)};
+  \addplot[curve accent] coordinates {
+    (0.1000,46.010) (0.2052,39.730) (0.4212,33.342) (0.8645,26.541) (1.7743,18.519)
+    (3.2861,10.006) (5.4918,1.912) (6.0859,0.223) (6.7442,-1.482) (8.2823,-4.931)
+    (9.1782,-6.671) (12.4905,-11.932) (20.8748,-20.783) (42.8429,-33.243) (87.9296,-45.726)
+    (199.9862,-59.999)
+  };
+  \addlegendentry{Tanpa Kompensator}
+  \addplot[curve primary] coordinates {
+    (0.1000,46.012) (0.2052,39.739) (0.4212,33.380) (0.8645,26.699) (1.7743,19.143)
+    (3.2861,11.821) (5.4918,5.665) (7.4738,2.084) (8.2823,0.898) (9.1782,-0.293)
+    (12.4905,-3.945) (20.8748,-10.601) (42.8429,-21.445) (87.9296,-33.415) (199.9862,-47.547)
+  };
+  \addlegendentry{Terkompensasi \textit{Lead}}
+  \addplot[only marks, mark=*, mark size=1.8pt, color=ControlPine, forget plot] coordinates {(8.950,0)};
+  \node[pine label, anchor=south west, fill=white, inner sep=1pt] at (axis cs:10.5,3) {$\omega_m=8{,}95$};
+\end{semilogxaxis}
+\begin{semilogxaxis}[
+  control plot,
+  at={(bmag.below south west)}, anchor=above north west, yshift=-2.5mm,
+  width=8.2cm, height=3.6cm,
+  xlabel={Frekuensi $\omega$ ($\text{rad/s}$)},
+  ylabel={Fasa ($^\circ$)},
+  xmin=0.1, xmax=200, ymin=-190, ymax=-82,
+  ytick={-180,-150,-120,-90}
+]
+  \addplot[curve ref, forget plot] coordinates {(0.1,-180) (200,-180)};
+  \addplot[curve accent] coordinates {
+    (0.1000,-92.86) (0.2520,-97.18) (0.5732,-105.99) (1.0617,-117.96) (1.7743,-131.58)
+    (2.9653,-146.00) (4.9557,-158.02) (6.0859,-161.81) (8.2823,-166.42) (12.4905,-170.90)
+    (20.8748,-174.53) (47.4774,-177.59) (199.9862,-179.43)
+  };
+  \addplot[curve primary] coordinates {
+    (0.1000,-91.86) (0.2520,-94.66) (0.5732,-100.29) (1.0617,-107.59) (1.7743,-114.96)
+    (2.9653,-120.96) (4.9557,-124.48) (6.7442,-126.54) (8.2823,-128.47) (9.1782,-129.68)
+    (12.4905,-134.37) (16.9983,-140.47) (25.6353,-149.58) (42.8429,-159.94) (87.9296,-169.74)
+    (199.9862,-175.43)
+  };
+  \draw[<->, color=ControlPine, line width=0.8pt] (axis cs:8.95,-179.5) -- (axis cs:8.95,-129.4);
+  \node[pine label, anchor=west, fill=white, inner sep=1pt] at (axis cs:10.5,-156) {$\text{PM}=50{,}6^\circ$};
+\end{semilogxaxis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Respons undak lup tertutup eksak ($0 \le t \le 3\text{ s}$).\label{fig:m03_lead_step}}[0.43\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  control plot, control legend top,
+  width=6.6cm, height=7.1cm,
+  xlabel={Waktu $t$ ($\text{s}$)},
+  ylabel={Keluaran $c(t)$},
+  xmin=0, xmax=3.0, ymin=0.0, ymax=1.82,
+  legend columns=1,
+  legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south}
+]
+  \addplot[curve ref, forget plot] coordinates {(0,1) (3,1)};
+  \addplot[curve accent] coordinates {
+    (0.000,0.0000) (0.079,0.1165) (0.160,0.4262) (0.242,0.8262) (0.323,1.2076) (0.404,1.4823)
+    (0.485,1.6009) (0.525,1.5989) (0.606,1.4885) (0.729,1.1525) (0.850,0.8168) (0.973,0.6426)
+    (1.012,0.6347) (1.133,0.7376) (1.296,1.0221) (1.458,1.2094) (1.500,1.2207) (1.660,1.1361)
+    (1.823,0.9627) (1.985,0.8683) (2.025,0.8667) (2.229,0.9601) (2.431,1.0690) (2.513,1.0808)
+    (2.715,1.0313) (2.919,0.9611) (3.000,0.9515)
+  };
+  \addlegendentry{Tanpa Kompensator ($\%OS=60{,}5\%$)}
+  \addplot[curve primary] coordinates {
+    (0.000,0.0000) (0.040,0.1062) (0.079,0.3378) (0.121,0.6123) (0.160,0.8438) (0.202,1.0278)
+    (0.242,1.1403) (0.283,1.2006) (0.323,1.2152) (0.365,1.2007) (0.446,1.1331) (0.525,1.0669)
+    (0.606,1.0232) (0.729,0.9994) (0.850,0.9986) (1.012,1.0012) (1.256,1.0005) (1.621,1.0000)
+    (2.229,1.0000) (3.000,1.0000)
+  };
+  \addlegendentry{Terkompensasi \textit{Lead} ($\%OS=21{,}5\%$)}
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Hasil desain kompensator \textit{Lead} Contoh~3.3 (perhitungan Python eksak): (a) pergeseran $\omega_{gc}$ ke $\omega_m = 8{,}95\radps$ dan kenaikan $\text{PM}$ dari $17{,}96^\circ$ menjadi $50{,}63^\circ$; (b) pemangkasan \textit{overshoot} dan percepatan $T_s$ hingga $6\times$.}
+\label{fig:m03_lead_bode_step}
+\end{controlfig}
+
+% ==============================================================================
+% SEKSI 3.4: DESAIN KOMPENSATOR LAG-LEAD VIA BODE
+% ==============================================================================
+\section{Desain Kompensator \textit{Lag-Lead} Domain Frekuensi}
+
+Pada banyak sistem orde tinggi, spesifikasi menuntut serempak tiga target yang saling berlawanan: $K_v$ besar (memaksa $K$ tinggi), $\text{PM}$ lega (misalnya $\ge 50^\circ$), serta kecepatan respons / \textit{bandwidth} minimum ($\omega_{gc} \ge \omega_{\text{target}}$). Kompensator \textit{Lag} tunggal tidak mampu memenuhi $\omega_{gc}$ minimum karena justru memperlambat sistem, sedangkan kompensator \textit{Lead} tunggal terbatas sekitar $\phi_{\max} \le 65^\circ$ (di atas itu $\alpha < 0{,}05$ membuat amplifikasi \textit{noise} tak terkendali). Solusi optimalnya adalah \textbf{kompensator \textit{Lag-Lead}}:
+\begin{equation}
+  G_{c,\text{LL}}(s) = \underbrace{\left(\frac{1 + T_1 s}{1 + \alpha T_1 s}\right)}_{\text{Bagian \textit{Lead} }(0 < \alpha < 1)}
+                       \underbrace{\left(\frac{1 + T_2 s}{1 + \beta T_2 s}\right)}_{\text{Bagian \textit{Lag} }(\beta > 1)}.
+  \label{eq:m03_laglead_bode}
+\end{equation}
+Dengan menetapkan $\omega_t = \omega_{gc,\text{target}}$ di awal, bagian \textit{Lead} dipusatkan tepat pada $\omega_m = \omega_t$ untuk mengangkat fasa ke $\text{PM}_{\text{target}} + 6^\circ$, sedangkan bagian \textit{Lag} diletakkan satu dekade di bawah $\omega_t$ untuk menurunkan total magnituda $|G(j\omega_t)|_{\text{dB}} + 10\log_{10}(1/\alpha)$ tepat ke $0\dB$.
+
+\begin{controlexample}{3.4}{Desain Kompensator \textit{Lag-Lead} via Diagram Bode}
+Tinjau plant orde-3 $G(s) = \dfrac{K}{s(s+1)(s+5)}$ dalam lup umpan balik satuan. Rancang kompensator \textit{Lag-Lead} domain frekuensi agar sistem memenuhi tiga syarat serempak: $K_v = 20\text{ s}^{-1}$, $\text{PM} \ge 50^\circ$, dan frekuensi silang $\omega_{gc} \approx 2{,}5\radps$.
+
+\controlsolution
+\textbf{Langkah 1: Tetapkan $K$ dan evaluasi plant awal pada $\omega_t = 2{,}5\radps$.}
+Dari $K_v = K / 5 = 20 \implies K = 100$. Tanpa kompensator, $G(s) = \dfrac{100}{s(s+1)(s+5)}$ bersifat tidak stabil ($\omega_{pc} = \sqrt{5} = 2{,}2361\radps$, $\text{GM}_{\text{dB}} = -10{,}46\dB$, $\omega_{gc} = 3{,}9073\radps$, $\text{PM} = -23{,}65^\circ$).
+Evaluasi $G(j\omega)$ tepat di frekuensi silang target $\omega_t = 2{,}5\radps$:
+\begin{align*}
+  |G(j2{,}5)| &= \frac{100}{2{,}5\sqrt{2{,}5^2+1}\sqrt{2{,}5^2+25}} = \frac{100}{2{,}5 \times 2{,}6926 \times 5{,}5902} = 2{,}6575 \iff +8{,}4893\dB, \\
+  \angle G(j2{,}5) &= -90^\circ - \arctan(2{,}5) - \arctan(0{,}5) = -90^\circ - 68{,}1986^\circ - 26{,}5651^\circ = -184{,}7636^\circ.
+\end{align*}
+Jadi pada $\omega_t = 2{,}5\radps$, \textit{phase margin} mentah masih negatif ($\text{PM}_{\text{mentah}} = -4{,}7636^\circ$).
+
+\textbf{Langkah 2: Rancang bagian \textit{Lead} terpusat di $\omega_m = \omega_t = 2{,}5\radps$.}
+Untuk mencapai $\text{PM} \ge 50^\circ$ dan menutup pergeseran fasa negatif bagian \textit{Lag} sebesar sekitar $-5{,}7^\circ$, gunakan $\phi_{\text{aman}} = 6^\circ$:
+\begin{align*}
+  \phi_{\max} &= 50^\circ - (-4{,}7636^\circ) + 6^\circ = 60{,}7636^\circ, \\
+  \alpha &= \frac{1 - \sin 60{,}7636^\circ}{1 + \sin 60{,}7636^\circ} = \frac{1 - 0{,}87261}{1 + 0{,}87261} = 0{,}0680, \\
+  |G_{c,\text{lead}}(j2{,}5)|_{\text{dB}} &= +10\log_{10}\!\left(\frac{1}{0{,}0680}\right) = +11{,}6732\dB.
+\end{align*}
+Konstanta waktu dan frekuensi pojok bagian \textit{Lead} adalah:
+\[
+  T_1 = \frac{1}{2{,}5\sqrt{0{,}0680}} = 1{,}5336\text{ s}, \qquad
+  \omega_{z1} = \frac{1}{T_1} = 0{,}6520\radps, \qquad
+  \omega_{p1} = \frac{1}{\alpha T_1} = 9{,}5852\radps.
+\]
+
+\textbf{Langkah 3: Rancang bagian \textit{Lag} untuk menurunkan magnituda total di $\omega_t = 2{,}5\radps$ tepat ke $0\dB$.}
+Total magnituda $G(j2{,}5)\,G_{c,\text{lead}}(j2{,}5)$ adalah:
+\[
+  M_{\text{total}} = +8{,}4893\dB + 11{,}6732\dB = +20{,}1625\dB.
+\]
+Bagian \textit{Lag} harus memberikan atenuasi sebesar $20{,}1625\dB$:
+\[
+  \beta = 10^{20{,}1625 / 20} = 10{,}1889.
+\]
+Letakkan zero \textit{Lag} satu dekade di bawah $\omega_t = 2{,}5\radps$:
+\begin{align*}
+  \omega_{z2} &= \frac{2{,}5}{10} = 0{,}2500\radps \implies T_2 = 4{,}0000\text{ s}, \\
+  \omega_{p2} &= \frac{0{,}2500}{10{,}1889} = 0{,}02454\radps \implies \beta T_2 = 40{,}7556\text{ s}.
+\end{align*}
+
+\textbf{Langkah 4: Fungsi alih lengkap dan verifikasi Bode eksak.}
+\[
+  G_{c,\text{LL}}(s) = \left(\frac{1 + 1{,}5336s}{1 + 0{,}1043s}\right)\left(\frac{1 + 4{,}0000s}{1 + 40{,}7556s}\right).
+\]
+Analisis Bode eksak dari $G_{c,\text{LL}}(s)G(s)$ memverifikasi seluruh spesifikasi terpenuhi tuntas: $\omega_{gc} = 2{,}5103\radps \approx 2{,}5\radps$, $\text{PM} = +50{,}70^\circ \ge 50^\circ$, $\omega_{pc} = 7{,}0459\radps$, $\text{GM}_{\text{dB}} = +14{,}06\dB$, $K_v = 20{,}0\text{ s}^{-1}$, dan simulasi respons undak menghasilkan $\%OS = 19{,}01\%$, $T_p = 1{,}1000\text{ s}$, serta $T_s = 7{,}9917\text{ s}$.
+\end{controlexample}
+
+\begin{controlexercise}{3.2}
+Sebuah plant memiliki fungsi alih $G(s) = \dfrac{K}{s(s+5)}$ dalam sistem umpan balik satuan. Rancang kompensator \textit{Lead} domain frekuensi agar diperoleh $K_v = 25\text{ s}^{-1}$ dan $\text{PM} \ge 55^\circ$ (gunakan margin pengaman $\phi_{\text{aman}} = 8^\circ$). Tentukan $K$, $\text{PM}_0$, $\phi_{\max}$, $\alpha$, $\omega_m$, $\omega_z$, $\omega_p$, serta $\text{PM}_{\text{baru}}$ aktual.
+\controlanswer{$K = 125$, $\text{PM}_0 = 25{,}18^\circ$, $\phi_{\max} = 37{,}82^\circ$, $\alpha = 0{,}2398$, $\omega_m = 15{,}5912\radps$, $\omega_z = 7{,}6344\radps$, $\omega_p = 31{,}8407\radps$, dan $\text{PM}_{\text{baru}} = 55{,}60^\circ \ge 55^\circ$.}
+\end{controlexercise}
+
+\end{document}

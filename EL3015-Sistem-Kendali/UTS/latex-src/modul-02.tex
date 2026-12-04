@@ -1,0 +1,575 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3015-control}
+\usepackage{el3015-diagrams}
+\controlsetchapter{2}
+
+\begin{document}
+
+\makecontrolheader{MOD-02}{Bab 2 $\cdot$ State-Space, Diagram Blok, dan Aliran Sinyal}{Representasi State-Space, Reduksi Diagram Blok, dan Signal Flow Graph}{Referensi Utama: Norman S.\ Nise (\textit{Control Systems Engineering}, Bab 3 \& Bab 5), Katsuhiko Ogata (\textit{Modern Control Engineering}), serta Silabus SIX 53272 dan Slide Kuliah EL3015 Sistem Kendali ITB.}
+
+% ==============================================================================
+% SEKSI 2.1: REPRESENTASI STATE-SPACE SISTEM FISIK
+% ==============================================================================
+\section{Representasi \textit{State-Space} Sistem Fisik}
+
+Pendekatan fungsi alih pada Bab~1 sangat efisien untuk sistem masukan-tunggal keluaran-tunggal (SISO) dengan kondisi awal nol, tetapi hanya memperlihatkan hubungan antara terminal masukan dan terminal keluaran tanpa menampilkan dinamika variabel internal sistem. Pendekatan \textbf{ruang keadaan} (\textit{state-space}) memodelkan dinamika sistem berorde-$n$ sebagai himpunan $n$ persamaan diferensial orde satu yang terkopel langsung dalam domain waktu. Pendekatan ini menangani kondisi awal tidak nol secara alami, mudah diperluas ke sistem multimasukan multikeluaran (MIMO), serta langsung kompatibel dengan simulasi numerik komputer.
+
+\subsection{Pemilihan Variabel Keadaan dan Bentuk Matriks SISO LTI}
+
+\textbf{Variabel keadaan} (\textit{state variables}) adalah himpunan terkecil $n$ variabel bebas $x_1(t), x_2(t), \ldots, x_n(t)$ yang nilainya pada $t = t_0$, bersama masukan $u(t)$ untuk $t \ge t_0$, secara unik menentukan seluruh perilaku masa depan sistem. Secara fisis, jumlah variabel keadaan minimum sama dengan jumlah elemen penyimpan energi yang saling bebas di dalam sistem:
+\begin{itemize}
+  \item Pada jaringan elektrik: tegangan kapasitor $v_C(t)$ (energi listrik $\frac{1}{2}Cv_C^2$) dan arus induktor $i_L(t)$ (energi magnetik $\frac{1}{2}Li_L^2$).
+  \item Pada sistem mekanik translasi: posisi massa $x(t)$ (energi potensial pegas $\frac{1}{2}Kx^2$) dan kecepatan massa $\dot{x}(t)$ (energi kinetik $\frac{1}{2}M\dot{x}^2$).
+  \item Pada sistem mekanik rotasi: posisi sudut $\theta(t)$ dan kecepatan sudut $\omega(t) = \dot{\theta}(t)$.
+\end{itemize}
+
+Representasi ruang keadaan standar untuk sistem SISO LTI berorde-$n$ terdiri atas \textbf{persamaan keadaan} (\textit{state equation}) dan \textbf{persamaan keluaran} (\textit{output equation}):
+\begin{align}
+  \dot{\mathbf{x}}(t) &= \mathbf{A}\mathbf{x}(t) + \mathbf{B}u(t), \label{eq:ss_state} \\
+  y(t)                &= \mathbf{C}\mathbf{x}(t) + D\,u(t), \label{eq:ss_output}
+\end{align}
+dengan $\mathbf{x}(t) \in \mathbb{R}^{n\times 1}$ adalah vektor keadaan, $\dot{\mathbf{x}}(t) = d\mathbf{x}/dt$ adalah turunan vektor keadaan, $u(t) \in \mathbb{R}$ adalah sinyal masukan skalar, $y(t) \in \mathbb{R}$ adalah sinyal keluaran skalar, $\mathbf{A} \in \mathbb{R}^{n\times n}$ adalah matriks sistem (\textit{system matrix}), $\mathbf{B} \in \mathbb{R}^{n\times 1}$ adalah vektor masukan (\textit{input matrix}), $\mathbf{C} \in \mathbb{R}^{1\times n}$ adalah vektor keluaran (\textit{output matrix}), dan $D \in \mathbb{R}$ adalah skalar umpan maju langsung (\textit{feedthrough}; bernilai nol untuk sistem \textit{strictly proper}).
+
+\begin{controlexample}{2.1}{Pemodelan \textit{State-Space} Langsung dari Variabel Fisis Jaringan RLC}
+Tinjau kembali jaringan elektrik RLC dengan $R_1 = 2\ \Omega$, $L = 1\text{ H}$, $R_2 = 4\ \Omega$, dan $C = 0{,}25\text{ F}$ pada Contoh~1.2, dengan masukan $u(t) = v_i(t)$ dan keluaran $y(t) = v_o(t) = v_C(t)$ (karena $R_2$ terhubung paralel dengan $C$). Pilih variabel keadaan fisis $x_1(t) = v_C(t)$ ($\text{V}$) dan $x_2(t) = i_L(t)$ ($\text{A}$). Susun model \textit{state-space} $(\mathbf{A}, \mathbf{B}, \mathbf{C}, D)$ dan verifikasi kesesuaiannya terhadap fungsi alih $G(s) = \frac{4}{s^2 + 3s + 6}$.
+
+\controlsolution
+Terdapat dua elemen penyimpan energi independen ($C$ dan $L$) sehingga sistem berorde $n = 2$.
+\begin{enumerate}
+  \item \textbf{Persamaan turunan $x_1 = v_C$ (KCL pada simpul atas $C \parallel R_2$):}
+  Arus induktor $i_L$ terbagi menjadi arus kapasitor $i_C = C\frac{dv_C}{dt}$ dan arus beban $i_{R2} = \frac{v_C}{R_2}$:
+  \begin{align*}
+    C\frac{dv_C}{dt} &= i_L - \frac{v_C}{R_2} \\*
+    \dot{x}_1 &= -\frac{1}{R_2 C}x_1 + \frac{1}{C}x_2
+               = -\frac{1}{(4)(0{,}25)}x_1 + \frac{1}{0{,}25}x_2
+               = -x_1 + 4x_2.
+  \end{align*}
+  \item \textbf{Persamaan turunan $x_2 = i_L$ (KVL pada loop kiri):}
+  Tegangan sumber $v_i$ terbagi pada $R_1$, induktor $L$, dan tegangan simpul $v_C$:
+  \begin{align*}
+    L\frac{di_L}{dt} &= -v_C - R_1 i_L + v_i \\*
+    \dot{x}_2 &= -\frac{1}{L}x_1 - \frac{R_1}{L}x_2 + \frac{1}{L}u
+               = -x_1 - 2x_2 + u.
+  \end{align*}
+  \item \textbf{Persamaan keluaran:}
+  Karena $y(t) = v_C(t) = x_1(t)$, diperoleh bentuk matriks lengkap:
+  \begin{equation*}
+    \begin{bmatrix} \dot{x}_1 \\ \dot{x}_2 \end{bmatrix}
+    = \begin{bmatrix} -1 & 4 \\ -1 & -2 \end{bmatrix}
+      \begin{bmatrix} x_1 \\ x_2 \end{bmatrix}
+    + \begin{bmatrix} 0 \\ 1 \end{bmatrix} u(t), \qquad
+    y(t) = \begin{bmatrix} 1 & 0 \end{bmatrix}
+           \begin{bmatrix} x_1 \\ x_2 \end{bmatrix} + 0\cdot u(t).
+  \end{equation*}
+\end{enumerate}
+Verifikasi silang melalui rumus konversi $T(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B}$:
+\begin{align*}
+  s\mathbf{I} - \mathbf{A} &= \begin{bmatrix} s+1 & -4 \\ 1 & s+2 \end{bmatrix}, \qquad
+  \det(s\mathbf{I} - \mathbf{A}) = (s+1)(s+2) - (-4)(1) = s^2 + 3s + 6, \\*
+  T(s) &= \frac{1}{s^2 + 3s + 6}
+          \begin{bmatrix} 1 & 0 \end{bmatrix}
+          \begin{bmatrix} s+2 & 4 \\ -1 & s+1 \end{bmatrix}
+          \begin{bmatrix} 0 \\ 1 \end{bmatrix}
+        = \frac{4}{s^2 + 3s + 6}.
+\end{align*}
+Hasilnya identik dengan fungsi alih jaringan dua-mesh pada Contoh~1.2.
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 2.2: BENTUK KANONIK DAN KONVERSI ANTARA FUNGSI ALIH DAN STATE-SPACE
+% ==============================================================================
+\section{Bentuk Kanonik dan Konversi Fungsi Alih \texorpdfstring{$\leftrightarrow$}{ke/dari} \textit{State-Space}}
+
+Representasi \textit{state-space} suatu sistem tidak bersifat tunggal: setiap transformasi koordinat tak singular $\tilde{\mathbf{x}} = \mathbf{P}\mathbf{x}$ menghasilkan matriks $(\tilde{\mathbf{A}}, \tilde{\mathbf{B}}, \tilde{\mathbf{C}}, D)$ berbeda dengan fungsi alih masukan-keluaran identik. Untuk menerjemahkan fungsi alih rasional $G(s) = \frac{b_{n-1}s^{n-1} + \cdots + b_1 s + b_0}{s^n + a_{n-1}s^{n-1} + \cdots + a_1 s + a_0}$ ke ruang keadaan secara langsung, tiga bentuk kanonik baku berikut sering dipakai:
+
+\begin{enumerate}
+  \item \textbf{Bentuk Kanonik \textit{Phase-Variable} (\textit{Controllable Canonical Form})}:
+  Pisahkan fungsi alih menjadi dua tahap seri melalui variabel bantu $X_1(s)$:
+  \begin{equation}
+    \frac{Y(s)}{U(s)} = \underbrace{\bigl(b_{n-1}s^{n-1} + \cdots + b_1 s + b_0\bigr)}_{Y(s)/X_1(s)}
+                        \cdot \underbrace{\frac{1}{s^n + a_{n-1}s^{n-1} + \cdots + a_1 s + a_0}}_{X_1(s)/U(s)}.
+    \label{eq:pv_split}
+  \end{equation}
+  Dengan mendefinisikan $x_1, x_2 = \dot{x}_1, \ldots, x_n = x_1^{(n-1)}$, diperoleh matriks kanonik:
+  \begin{equation}
+    \mathbf{A}_{\text{pv}} = \begin{bmatrix}
+      0 & 1 & 0 & \cdots & 0 \\
+      0 & 0 & 1 & \cdots & 0 \\
+      \vdots & \vdots & \vdots & \ddots & \vdots \\
+      -a_0 & -a_1 & -a_2 & \cdots & -a_{n-1}
+    \end{bmatrix}, \quad
+    \mathbf{B}_{\text{pv}} = \begin{bmatrix} 0 \\ 0 \\ \vdots \\ 1 \end{bmatrix}, \quad
+    \mathbf{C}_{\text{pv}} = \begin{bmatrix} b_0 & b_1 & \cdots & b_{n-1} \end{bmatrix}.
+    \label{eq:pv_form}
+  \end{equation}
+  \item \textbf{Bentuk Kanonik \textit{Observable} (\textit{Observable Canonical Form})}:
+  Merupakan dual transposisi langsung dari bentuk \textit{phase-variable}, yaitu $\mathbf{A}_{\text{obs}} = \mathbf{A}_{\text{pv}}^{\mathsf{T}}$, $\mathbf{B}_{\text{obs}} = \mathbf{C}_{\text{pv}}^{\mathsf{T}}$, dan $\mathbf{C}_{\text{obs}} = \mathbf{B}_{\text{pv}}^{\mathsf{T}}$.
+  \item \textbf{Bentuk Kanonik Paralel (Diagonal / Modal)}:
+  Untuk fungsi alih dengan $n$ pole real berbeda ($p_1, p_2, \ldots, p_n$), ekspansi pecahan parsial $G(s) = \sum_{i=1}^n \frac{r_i}{s - p_i}$ langsung mendekomposisi dinamika menjadi $n$ subsistem orde satu tak terkopel: $\mathbf{A}_{\text{par}} = \operatorname{diag}(p_1, p_2, \ldots, p_n)$, $\mathbf{B}_{\text{par}} = [1, 1, \ldots, 1]^{\mathsf{T}}$, dan $\mathbf{C}_{\text{par}} = [r_1, r_2, \ldots, r_n]$.
+\end{enumerate}
+
+\begin{controlexample}{2.2}{Realisasi \textit{Phase-Variable}, \textit{Observable}, dan Paralel}
+Diberikan fungsi alih $G(s) = \dfrac{5s + 14}{(s + 2)(s + 5)} = \dfrac{5s + 14}{s^2 + 7s + 10}$. Susun representasi \textit{state-space} dalam (a) bentuk \textit{phase-variable}, (b) bentuk \textit{observable}, dan (c) bentuk paralel (diagonal), lengkap dengan diagram blok integrator bentuk \textit{phase-variable}.
+
+\controlsolution
+\textbf{(a) Bentuk \textit{Phase-Variable}.}
+Dari $G(s) = \frac{5s + 14}{s^2 + 7s + 10}$, koefisien penyebut adalah $a_1 = 7, a_0 = 10$ dan koefisien pembilang adalah $b_1 = 5, b_0 = 14$. Substitusi langsung ke Persamaan~\eqref{eq:pv_form} menghasilkan:
+\begin{equation*}
+  \dot{\mathbf{x}} = \begin{bmatrix} 0 & 1 \\ -10 & -7 \end{bmatrix}\mathbf{x} + \begin{bmatrix} 0 \\ 1 \end{bmatrix} u, \qquad
+  y = \begin{bmatrix} 14 & 5 \end{bmatrix}\mathbf{x}.
+\end{equation*}
+
+\textbf{(b) Bentuk \textit{Observable}.}
+Dengan transposisi dual $(\mathbf{A}_{\text{pv}}^{\mathsf{T}}, \mathbf{C}_{\text{pv}}^{\mathsf{T}}, \mathbf{B}_{\text{pv}}^{\mathsf{T}})$:
+\begin{equation*}
+  \dot{\mathbf{z}} = \begin{bmatrix} 0 & -10 \\ 1 & -7 \end{bmatrix}\mathbf{z} + \begin{bmatrix} 14 \\ 5 \end{bmatrix} u, \qquad
+  y = \begin{bmatrix} 0 & 1 \end{bmatrix}\mathbf{z}.
+\end{equation*}
+
+\textbf{(c) Bentuk Paralel (Diagonal).}
+Lakukan ekspansi pecahan parsial terhadap kedua pole real berbeda $s = -2$ dan $s = -5$:
+\begin{equation*}
+  G(s) = \frac{5s + 14}{(s + 2)(s + 5)} = \frac{r_1}{s + 2} + \frac{r_2}{s + 5}.
+\end{equation*}
+Dengan metode tutup (\textit{cover-up}):
+\begin{align*}
+  r_1 &= \left.(s + 2)G(s)\right|_{s=-2} = \frac{5(-2) + 14}{-2 + 5} = \frac{4}{3}, \\*
+  r_2 &= \left.(s + 5)G(s)\right|_{s=-5} = \frac{5(-5) + 14}{-5 + 2} = \frac{-11}{-3} = \frac{11}{3}.
+\end{align*}
+Matriks bentuk paralelnya adalah:
+\begin{equation*}
+  \dot{\mathbf{w}} = \begin{bmatrix} -2 & 0 \\ 0 & -5 \end{bmatrix}\mathbf{w} + \begin{bmatrix} 1 \\ 1 \end{bmatrix} u, \qquad
+  y = \begin{bmatrix} \dfrac{4}{3} & \dfrac{11}{3} \end{bmatrix}\mathbf{w}.
+\end{equation*}
+Diagram blok integrator untuk bentuk \textit{phase-variable} diperlihatkan pada Gambar~\ref{fig:pv_integrator}.
+\end{controlexample}
+
+\begin{controlfig}
+\begin{tikzpicture}[node distance=1.15cm]
+  \node[control label] (U) {$U(s)$};
+  \node[sumjunction, right=0.65cm of U] (S1) {};
+  \node[tfblock, minimum width=1.1cm, right=0.95cm of S1] (I1) {$\dfrac{1}{s}$};
+  \node[branchdot, right=0.65cm of I1] (B2) {};
+  \node[tfblock, minimum width=1.1cm, right=0.95cm of B2] (I2) {$\dfrac{1}{s}$};
+  \node[branchdot, right=0.65cm of I2] (B1) {};
+  \node[tfblock accent, minimum width=1.0cm, right=0.85cm of B1] (G14) {$14$};
+  \node[sumjunction, right=0.85cm of G14] (S2) {};
+  \node[control label, right=0.65cm of S2] (Y) {$Y(s)$};
+
+  % Feedforward gain 5 from x2
+  \node[tfblock accent, minimum width=1.0cm, above=0.90cm of I2] (G5) {$5$};
+  % Feedback gains -7 and -10
+  \node[tfblock, minimum width=1.0cm, below=0.85cm of I1] (F7) {$7$};
+  \node[tfblock, minimum width=1.0cm, below=1.80cm of I2] (F10) {$10$};
+
+  \draw[sigarrow] (U) -- node[pos=0.78, above=2pt, font=\scriptsize] {$+$} (S1);
+  \draw[sigarrow] (S1) -- node[above=2pt, slate label] {$\dot{x}_2$} (I1);
+  \draw[sigarrow] (I1) -- node[above=2pt, pine label] {$x_2$} (B2);
+  \draw[sigarrow] (B2) -- node[above=2pt, slate label] {$\dot{x}_1$} (I2);
+  \draw[sigarrow] (I2) -- node[above=2pt, pine label] {$x_1$} (B1);
+  \draw[sigarrow] (B1) -- (G14);
+  \draw[sigarrow] (G14) -- node[pos=0.78, above=2pt, font=\scriptsize] {$+$} (S2);
+  \draw[sigarrow] (S2) -- (Y);
+
+  % Forward branch from x2 through 5
+  \draw[sigarrow accent] (B2) |- (G5.west);
+  \draw[sigarrow accent] (G5.east) -| node[pos=0.85, right=2pt, font=\scriptsize, color=ControlAccent] {$+$} (S2.north);
+  % Feedback from x2 through 7
+  \draw[sigarrow pine] (B2) |- (F7.east);
+  \draw[sigarrow pine] (F7.west) -| node[pos=0.86, right=2pt, font=\scriptsize, color=ControlPine] {$-$} (S1.south);
+  % Feedback from x1 through 10 (enters cleanly at S1.225)
+  \draw[sigarrow pine] (B1) |- (F10.east);
+  \draw[sigarrow pine] (F10.west) -| ($(S1.225)+(-0.35,-0.35)$) -- (S1.225);
+  \node[font=\scriptsize, color=ControlPine] at ($(S1.225)+(-0.28,-0.02)$) {$-$};
+\end{tikzpicture}
+\caption{Diagram blok integrator realisasi kanonik \textit{phase-variable} untuk $G(s) = \frac{5s + 14}{s^2 + 7s + 10}$ pada Contoh 2.2.}
+\label{fig:pv_integrator}
+\end{controlfig}
+
+\subsection{Konversi \textit{State-Space} ke Fungsi Alih Langkah demi Langkah}
+
+Transformasi Laplace Persamaan~\eqref{eq:ss_state}--\eqref{eq:ss_output} dengan kondisi awal nol ($\mathbf{x}(0) = \mathbf{0}$) memberikan $s\mathbf{X}(s) = \mathbf{A}\mathbf{X}(s) + \mathbf{B}U(s) \implies \mathbf{X}(s) = (s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B}U(s)$ sehingga fungsi alih SISO diperoleh dari:
+\begin{equation}
+  T(s) = \frac{Y(s)}{U(s)} = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + D
+       = \frac{\mathbf{C}\,\operatorname{adj}(s\mathbf{I} - \mathbf{A})\,\mathbf{B}}{\det(s\mathbf{I} - \mathbf{A})} + D,
+  \label{eq:ss_to_tf}
+\end{equation}
+dengan $\mathbf{I}$ adalah matriks identitas $n \times n$, $\operatorname{adj}(s\mathbf{I} - \mathbf{A}) = \mathbf{K}^{\mathsf{T}}$ adalah matriks adjoin (transpos matriks kofaktor $\mathbf{K}$, dengan elemen $K_{ij} = (-1)^{i+j} M_{ij}$), dan akar persamaan karakteristik $\det(s\mathbf{I} - \mathbf{A}) = 0$ adalah nilai eigen (\textit{eigenvalues}) matriks $\mathbf{A}$ yang menjadi kandidat pole fungsi alih (kecuali bila terjadi penghapusan pole-zero).
+
+\begin{controlexample}{2.3}{Konversi \textit{State-Space} Orde Tiga ke Fungsi Alih melalui Matriks Adjoin}
+Diberikan sistem LTI orde tiga dalam representasi ruang keadaan:
+\begin{equation*}
+  \mathbf{A} = \begin{bmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ -6 & -11 & -6 \end{bmatrix}, \qquad
+  \mathbf{B} = \begin{bmatrix} 0 \\ 1 \\ 2 \end{bmatrix}, \qquad
+  \mathbf{C} = \begin{bmatrix} 1 & 2 & 0 \end{bmatrix}, \qquad D = 0.
+\end{equation*}
+Turunkan fungsi alih $T(s) = Y(s)/U(s)$ secara lengkap langkah demi langkah melalui $\operatorname{adj}(s\mathbf{I} - \mathbf{A})$ dan $\det(s\mathbf{I} - \mathbf{A})$.
+
+\controlsolution
+\textbf{Langkah 1: Membentuk matriks $s\mathbf{I} - \mathbf{A}$.}
+\begin{equation*}
+  s\mathbf{I} - \mathbf{A} = \begin{bmatrix}
+    s & -1 & 0 \\
+    0 & s & -1 \\
+    6 & 11 & s + 6
+  \end{bmatrix}.
+\end{equation*}
+
+\textbf{Langkah 2: Menghitung determinan $\det(s\mathbf{I} - \mathbf{A})$.}
+Ekspansi kofaktor sepanjang baris pertama:
+\begin{align*}
+  \det(s\mathbf{I} - \mathbf{A})
+  &= s\det\begin{bmatrix} s & -1 \\ 11 & s+6 \end{bmatrix}
+   - (-1)\det\begin{bmatrix} 0 & -1 \\ 6 & s+6 \end{bmatrix} + 0 \\*
+  &= s\bigl(s^2 + 6s + 11\bigr) + 1\bigl(0 - (-6)\bigr) \\*
+  &= s^3 + 6s^2 + 11s + 6 = (s + 1)(s + 2)(s + 3).
+\end{align*}
+
+\textbf{Langkah 3: Menghitung seluruh 9 kofaktor $K_{ij} = (-1)^{i+j} M_{ij}$ dan matriks adjoin.}
+\begin{align*}
+  K_{11} &= +(s^2 + 6s + 11), & K_{12} &= -(0 + 6) = -6, & K_{13} &= +(0 - 6s) = -6s, \\*
+  K_{21} &= -(-(s + 6)) = s + 6, & K_{22} &= +(s^2 + 6s), & K_{23} &= -(11s + 6) = -11s - 6, \\*
+  K_{31} &= +(1 - 0) = 1, & K_{32} &= -(-s - 0) = s, & K_{33} &= +(s^2 - 0) = s^2.
+\end{align*}
+Dengan mentranspos matriks kofaktor $\mathbf{K}$, diperoleh matriks adjoin $\operatorname{adj}(s\mathbf{I} - \mathbf{A}) = \mathbf{K}^{\mathsf{T}}$:
+\begin{equation*}
+  \operatorname{adj}(s\mathbf{I} - \mathbf{A}) = \begin{bmatrix}
+    s^2 + 6s + 11 & s + 6 & 1 \\
+    -6 & s^2 + 6s & s \\
+    -6s & -11s - 6 & s^2
+  \end{bmatrix}.
+\end{equation*}
+
+\textbf{Langkah 4: Perkalian $\mathbf{C}\,\operatorname{adj}(s\mathbf{I} - \mathbf{A})\,\mathbf{B}$ dan fungsi alih akhir.}
+Hitung terlebih dahulu vektor kolom $\operatorname{adj}(s\mathbf{I} - \mathbf{A})\mathbf{B}$:
+\begin{equation*}
+  \operatorname{adj}(s\mathbf{I} - \mathbf{A})\mathbf{B}
+  = \begin{bmatrix}
+      s^2 + 6s + 11 & s + 6 & 1 \\
+      -6 & s^2 + 6s & s \\
+      -6s & -11s - 6 & s^2
+    \end{bmatrix}
+    \begin{bmatrix} 0 \\ 1 \\ 2 \end{bmatrix}
+  = \begin{bmatrix}
+      (s + 6) + 2 \\
+      (s^2 + 6s) + 2s \\
+      (-11s - 6) + 2s^2
+    \end{bmatrix}
+  = \begin{bmatrix}
+      s + 8 \\
+      s^2 + 8s \\
+      2s^2 - 11s - 6
+    \end{bmatrix}.
+\end{equation*}
+Kalikan dari kiri dengan $\mathbf{C} = \begin{bmatrix} 1 & 2 & 0 \end{bmatrix}$:
+\begin{equation*}
+  \mathbf{C}\,\operatorname{adj}(s\mathbf{I} - \mathbf{A})\mathbf{B}
+  = 1(s + 8) + 2(s^2 + 8s) + 0
+  = 2s^2 + 17s + 8.
+\end{equation*}
+Substitusi ke Persamaan~\eqref{eq:ss_to_tf} (dengan $D = 0$) memberikan fungsi alih sistem:
+\begin{equation*}
+  T(s) = \frac{2s^2 + 17s + 8}{s^3 + 6s^2 + 11s + 6}.
+\end{equation*}
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 2.3: ALJABAR REDUKSI DIAGRAM BLOK
+% ==============================================================================
+\section{Aljabar Reduksi Diagram Blok}
+
+Sistem kendali nyata tersusun dari berbagai subsistem yang saling terhubung melalui lintasan kaskade, percabangan paralel, dan lup umpan balik bersarang. Tujuan \textbf{reduksi diagram blok} adalah menyederhanakan interkoneksi kompleks menjadi satu fungsi alih lup tertutup tunggal $T(s) = C(s)/R(s)$ tanpa mengubah relasi aljabar sinyal masukan-keluaran. Sebagai penghubung antara perangkat keras dan model blok matematis, Gambar~\ref{fig:m02_antenna_fb_ref} memperlihatkan diagram blok fungsional sistem kendali posisi antena dari Bab~1, sedangkan enam aturan ekuivalensi fundamental dirangkum pada Tabel~\ref{tab:block_rules}.
+
+\begin{controlfig}
+\includegraphics[width=0.78\linewidth]{uts_m02_antenna_funcblock.png}
+\caption{Diagram blok fungsional sistem kendali posisi azimut antena yang memetakan transduser masukan, komparator, penguat daya, motor-roda gigi, dan sensor potensiometer umpan balik. Sumber: Norman S.\ Nise, \textit{Control Systems Engineering}, 7th Ed., Fig.~1.8(d), hlm.~13.}
+\label{fig:m02_antenna_fb_ref}
+\end{controlfig}
+
+\begin{controltable}
+\caption{Aturan baku aljabar reduksi diagram blok untuk sistem kendali LTI.}
+\label{tab:block_rules}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.6cm} p{5.4cm} X@{}}
+\toprule
+\textbf{Operasi Reduksi} & \textbf{Bentuk Awal} & \textbf{Bentuk Ekuivalen Tereduksi} \\
+\midrule
+Blok Seri (Kaskade) & $G_1(s)$ diikuti $G_2(s)$ & Blok tunggal $G_{\text{eq}}(s) = G_1(s)G_2(s)$ \\
+\addlinespace[3pt]
+Blok Paralel & $G_1(s)$ dan $G_2(s)$ masuk ke penjumlah ($\pm$) & Blok tunggal $G_{\text{eq}}(s) = G_1(s) \pm G_2(s)$ \\
+\addlinespace[3pt]
+Lup Umpan Balik Negatif & Jalur maju $G(s)$, umpan balik negatif $H(s)$ & $T(s) = \dfrac{G(s)}{1 + G(s)H(s)}$ \\
+\addlinespace[3pt]
+Lup Umpan Balik Positif & Jalur maju $G(s)$, umpan balik positif $H(s)$ & $T(s) = \dfrac{G(s)}{1 - G(s)H(s)}$ \\
+\addlinespace[3pt]
+Geser \textit{Pickoff} ke Kanan Blok $G$ & Cabang diambil sebelum blok $G(s)$ & Cabang diambil sesudah blok $G(s)$ lalu dikalikan $\dfrac{1}{G(s)}$ \\
+\addlinespace[3pt]
+Geser \textit{Pickoff} ke Kiri Blok $G$ & Cabang diambil sesudah blok $G(s)$ & Cabang diambil sebelum blok $G(s)$ lalu dikalikan $G(s)$ \\
+\addlinespace[3pt]
+Geser Penjumlah ke Kiri Blok $G$ & Penjumlah berada sesudah blok $G(s)$ & Penjumlah dipindah sebelum $G(s)$; masukan cabang lain dikalikan $\dfrac{1}{G(s)}$ \\
+\addlinespace[3pt]
+Geser Penjumlah ke Kanan Blok $G$ & Penjumlah berada sebelum blok $G(s)$ & Penjumlah dipindah sesudah $G(s)$; masukan cabang lain dikalikan $G(s)$ \\
+\bottomrule
+\end{tabularx}
+\end{controltable}
+
+\begin{controlexample}{2.4}{Reduksi Diagram Blok Multiloop dengan Cabang Saling Menyilang}
+Tentukan fungsi alih lup tertutup $T(s) = C(s)/R(s)$ dari diagram blok multiloop pada Gambar~\ref{fig:block_ex24} dengan menerapkan aljabar reduksi diagram blok secara sistematis.
+
+\begin{controlfig}
+\begin{tikzpicture}[node distance=1.0cm]
+  \node[control label] (R) {$R(s)$};
+  \node[sumjunction, right=0.55cm of R] (S1) {};
+  \node[tfblock, minimum width=1.15cm, right=0.75cm of S1] (G1) {$G_1$};
+  \node[sumjunction, right=0.75cm of G1] (S2) {};
+  \node[tfblock, minimum width=1.15cm, right=0.75cm of S2] (G2) {$G_2$};
+  \node[branchdot, right=0.55cm of G2] (P2) {};
+  \node[tfblock, minimum width=1.15cm, right=0.75cm of P2] (G3) {$G_3$};
+  \node[branchdot, right=0.55cm of G3] (P3) {};
+  \node[control label, right=0.65cm of P3] (C) {$C(s)$};
+
+  \node[tfblock accent, minimum width=1.1cm, below=0.80cm of G2] (H2) {$H_2$};
+  \node[tfblock, minimum width=1.1cm, above=0.80cm of G3] (H1) {$H_1$};
+  \node[tfblock, minimum width=1.1cm, below=1.80cm of G2] (H3) {$H_3$};
+
+  \draw[sigarrow] (R) -- node[pos=0.75, above=2pt, font=\scriptsize] {$+$} (S1);
+  \draw[sigarrow] (S1) -- (G1);
+  \draw[sigarrow] (G1) -- node[pos=0.75, above=2pt, font=\scriptsize] {$+$} (S2);
+  \draw[sigarrow] (S2) -- (G2);
+  \draw[sigarrow] (G2) -- node[above=2pt, slate label] {$X_2$} (P2);
+  \draw[sigarrow] (P2) -- (G3);
+  \draw[sigarrow] (G3) -- (P3);
+  \draw[sigarrow] (P3) -- (C);
+
+  % H1 from P3 (output C) to S2 (negative)
+  \draw[sigarrow pine] (P3) |- (H1.east);
+  \draw[sigarrow pine] (H1.west) -| node[pos=0.86, right=2pt, font=\scriptsize, color=ControlPine] {$-$} (S2.north);
+  % H2 from P2 (X2) to S1 (negative)
+  \draw[sigarrow accent] (P2) |- (H2.east);
+  \draw[sigarrow accent] (H2.west) -| node[pos=0.86, right=2pt, font=\scriptsize, color=ControlAccent] {$-$} (S1.south);
+  % H3 from P3 (output C) to S1 (negative, enters cleanly at S1.225)
+  \draw[sigarrow pine] (P3) |- (H3.east);
+  \draw[sigarrow pine] (H3.west) -| ($(S1.225)+(-0.35,-0.35)$) -- (S1.225);
+  \node[font=\scriptsize, color=ControlPine] at ($(S1.225)+(-0.28,-0.02)$) {$-$};
+\end{tikzpicture}
+\caption{Diagram blok multiloop bersarang pada Contoh 2.4 dengan cabang umpan balik $H_1$ dan $H_2$ saling menyilang melintasi blok $G_3$.}
+\label{fig:block_ex24}
+\end{controlfig}
+
+\controlsolution
+Cabang umpan balik $H_1$ (diambil sesudah $G_3$) dan $H_2$ (diambil sebelum $G_3$) saling menyilang. Reduksi dijalankan dalam empat tahap ekuivalen:
+\begin{enumerate}
+  \item \textbf{Menggeser titik \textit{pickoff} cabang $H_1$ ke sebelah kiri blok $G_3$.}
+  Karena sinyal asli yang memasuki $H_1$ adalah $C = G_3 X_2$, memindahkan titik ambil ke simpul $X_2$ mengharuskan cabang umpan balik tersebut dikalikan $G_3$, menjadi blok $G_3 H_1$. Kini lup $G_2$ dengan umpan balik negatif $G_3 H_1$ berdiri terpisah di sebelah dalam.
+  \item \textbf{Mereduksi lup dalam ($G_2$ dan $G_3 H_1$).}
+  \begin{equation*}
+    G_a(s) = \frac{G_2}{1 + G_2 G_3 H_1}.
+  \end{equation*}
+  \item \textbf{Menggabungkan seri $G_1 G_a$ dan mereduksi lup tengah dengan umpan balik negatif $H_2$.}
+  \begin{align*}
+    G_b(s) &= \frac{G_1 G_a}{1 + G_1 G_a H_2}
+            = \frac{\dfrac{G_1 G_2}{1 + G_2 G_3 H_1}}{1 + \dfrac{G_1 G_2 H_2}{1 + G_2 G_3 H_1}} \\*
+           &= \frac{G_1 G_2}{1 + G_2 G_3 H_1 + G_1 G_2 H_2}.
+  \end{align*}
+  \item \textbf{Menggabungkan seri $G_b G_3$ dan mereduksi lup terluar dengan umpan balik negatif $H_3$.}
+  \begin{align*}
+    T(s) = \frac{C(s)}{R(s)}
+         &= \frac{G_b G_3}{1 + G_b G_3 H_3}
+          = \frac{\dfrac{G_1 G_2 G_3}{1 + G_2 G_3 H_1 + G_1 G_2 H_2}}{1 + \dfrac{G_1 G_2 G_3 H_3}{1 + G_2 G_3 H_1 + G_1 G_2 H_2}} \\*
+         &= \frac{G_1 G_2 G_3}{1 + G_2 G_3 H_1 + G_1 G_2 H_2 + G_1 G_2 G_3 H_3}.
+  \end{align*}
+\end{enumerate}
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 2.4: SIGNAL FLOW GRAPH (SFG) DAN RUMUS PENGUATAN MASON
+% ==============================================================================
+\section{\textit{Signal Flow Graph} dan Rumus Penguatan Mason}
+
+Untuk sistem berumpan balik jamak dengan banyak jalur maju dan cabang menyilang, reduksi diagram blok langkah demi langkah menjadi panjang dan rawan kesalahan aljabar. \textbf{Graf Aliran Sinyal} (\textit{Signal Flow Graph}, SFG) yang dikembangkan Samuel J.\ Mason menyederhanakan topologi menjadi simpul (\textit{node}, mewakili variabel sinyal/penjumlah) dan cabang berarah (\textit{branch}, mewakili penguatan fungsi alih). Nilai sebuah simpul sama dengan jumlah seluruh sinyal masuk yang telah dikalikan penguatan cabang masing-masing.
+
+\subsection{Terminologi SFG dan Rumus Penguatan Mason}
+
+Lima definisi baku untuk membaca SFG adalah:
+\begin{enumerate}
+  \item \textbf{Jalur maju} (\textit{forward path}) $P_k$: lintasan berarah dari simpul masukan ke simpul keluaran yang mengunjungi setiap simpul maksimal satu kali; penguatan $P_k$ adalah hasil kali seluruh cabang sepanjang jalur tersebut.
+  \item \textbf{Lup} (\textit{loop}) $L_i$: lintasan tertutup berarah yang berawal dan berakhir pada simpul yang sama tanpa melewati simpul lain lebih dari sekali; penguatan $L_i$ adalah hasil kali cabang di sepanjang lup (termasuk tanda negatif umpan balik).
+  \item \textbf{Lup tak bersentuhan} (\textit{nontouching loops}): dua atau lebih lup yang tidak memiliki satu pun simpul bersama.
+  \item \textbf{Determinan graf} $\Delta$:
+  \begin{equation}
+    \Delta = 1 - \sum_{i} L_i + \sum_{i,j} L_i L_j - \sum_{i,j,k} L_i L_j L_k + \cdots,
+    \label{eq:mason_delta}
+  \end{equation}
+  dengan $\sum L_i$ adalah jumlah seluruh penguatan lup tunggal, $\sum L_i L_j$ adalah jumlah hasil kali semua pasangan unik dua lup tak bersentuhan, $\sum L_i L_j L_k$ adalah jumlah hasil kali semua tripel unik tiga lup tak bersentuhan, dan seterusnya bergantian tanda.
+  \item \textbf{Kofaktor jalur maju} $\Delta_k$: dibentuk dari $\Delta$ dengan menghapus seluruh suku lup (beserta hasil kalinya) yang menyentuh jalur maju $P_k$ (berbagi minimal satu simpul dengan $P_k$).
+\end{enumerate}
+
+\textbf{Rumus Penguatan Mason} menyatakan fungsi alih total antara simpul masukan dan simpul keluaran dalam satu ekspresi tertutup:
+\begin{equation}
+  T(s) = \frac{C(s)}{R(s)} = \frac{1}{\Delta}\sum_{k=1}^{N} P_k \Delta_k,
+  \label{eq:mason_gain}
+\end{equation}
+dengan $N$ adalah banyaknya jalur maju dari masukan ke keluaran. Contoh klasifikasi jalur paralel dan pasangan lup tak bersentuhan pada SFG standar diperlihatkan pada Gambar~\ref{fig:m02_mason_ref}.
+
+\begin{controlfig}
+\includegraphics[width=0.72\linewidth]{uts_m02_mason_sfg_ref.png}
+\caption{Struktur acuan \textit{Signal Flow Graph} dengan dua jalur maju paralel ($G_5$ dan $G_6$) serta pasangan lup tak bersentuhan ($G_2 H_1$ tidak menyentuh lup di bagian kanan). Sumber: Norman S.\ Nise, \textit{Control Systems Engineering}, 7th Ed., Fig.~5.20, hlm.~251.}
+\label{fig:m02_mason_ref}
+\end{controlfig}
+
+\begin{controlexample}{2.5}{Analisis \textit{Signal Flow Graph} Multiloop Bersentuhan dan Tak Bersentuhan}
+Tinjau SFG pada Gambar~\ref{fig:sfg_ex25} dengan dua jalur maju dan lima lup tertutup.
+(a) Identifikasi seluruh jalur maju $P_k$, seluruh lup $L_i$, seluruh pasangan lup tak bersentuhan, determinan $\Delta$, serta kofaktor $\Delta_k$, lalu tuliskan fungsi alih simbolik $T(s) = C(s)/R(s)$.
+(b) Evaluasi nilai numerik $T$ untuk $G_1 = 2$, $G_2 = 3$, $G_3 = 1$, $G_4 = 2$, $G_5 = 4$, $H_1 = 0{,}5$, $H_2 = 1$, $H_3 = 0{,}5$, dan $H_4 = 0{,}25$.
+
+\begin{controlfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \node[sfgnode, label=below:{$R$}] (V0) at (0,0) {};
+  \node[sfgnode, label={[yshift=2pt]above:{$V_1$}}] (V1) at (1.5,0) {};
+  \node[sfgnode, label=below:{$V_2$}] (V2) at (3.6,0) {};
+  \node[sfgnode, label=below:{$V_3$}] (V3) at (5.7,0) {};
+  \node[sfgnode, label=below:{$V_4$}] (V4) at (7.8,0) {};
+  \node[sfgnode, label={[xshift=2pt,yshift=2pt]above right:{$V_5$}}] (V5) at (9.9,0) {};
+  \node[sfgnode, label=below:{$C$}] (V6) at (11.4,0) {};
+
+  % Forward main spine
+  \draw[sfgbranch] (V0) -- node[above=2pt, pine label] {$1$} (V1);
+  \draw[sfgbranch] (V1) -- node[above=2pt, pine label] {$G_1$} (V2);
+  \draw[sfgbranch] (V2) -- node[above=2pt, pine label] {$G_2$} (V3);
+  \draw[sfgbranch] (V3) -- node[above=2pt, pine label] {$G_3$} (V4);
+  \draw[sfgbranch] (V4) -- node[above=2pt, pine label] {$G_4$} (V5);
+  \draw[sfgbranch] (V5) -- node[above=2pt, pine label] {$1$} (V6);
+
+  % Forward path 2 bypass V2 -> V5 (above)
+  \draw[sfgbranch] (V2) to[bend left=40] node[above=2pt, pine label, fill=ControlTint, inner sep=1pt] {$G_5$} (V5);
+
+  % Feedback loops (shallow inner arcs, steep deep outer arc underneath)
+  \draw[sfgfeedback] (V2) to[out=-135, in=-45] node[below=2pt, acc label] {$-H_1$} (V1);
+  \draw[sfgfeedback] (V4) to[out=-135, in=-45] node[below=2pt, acc label] {$-H_2$} (V3);
+  \draw[sfgfeedback] (V5) to[out=-135, in=-45] node[below=2pt, acc label] {$-H_3$} (V4);
+  \draw[sfgfeedback] (V5) to[out=-102, in=-78, looseness=0.82] node[below=2pt, acc label] {$-H_4$} (V1);
+\end{tikzpicture}
+\caption{\textit{Signal Flow Graph} pada Contoh 2.5 yang memiliki dua jalur maju ($P_1, P_2$), lima lup tertutup ($L_1$--$L_5$), serta tiga pasangan lup tak bersentuhan.}
+\label{fig:sfg_ex25}
+\end{controlfig}
+
+\controlsolution
+\textbf{(a) Identifikasi topologi dan Rumus Mason.}
+\begin{enumerate}
+  \item \textbf{Jalur maju ($N = 2$):}
+  \begin{align*}
+    P_1 &= G_1 G_2 G_3 G_4 \quad (\text{melewati } V_1, V_2, V_3, V_4, V_5), \\*
+    P_2 &= G_1 G_5 \quad (\text{melewati } V_1, V_2, V_5\text{; tidak menyentuh } V_3, V_4).
+  \end{align*}
+  \item \textbf{Seluruh lup tunggal (5 lup):}
+  Perhatikan cabang $-H_4$ dari $V_5$ ke $V_1$ membentuk \emph{dua} lup berbeda karena terdapat dua jalur dari $V_2$ ke $V_5$:
+  \begin{align*}
+    L_1 &= -G_1 H_1 \quad \{V_1, V_2\}, \\*
+    L_2 &= -G_3 H_2 \quad \{V_3, V_4\}, \\*
+    L_3 &= -G_4 H_3 \quad \{V_4, V_5\}, \\*
+    L_4 &= -G_1 G_2 G_3 G_4 H_4 \quad \{V_1, V_2, V_3, V_4, V_5\}, \\*
+    L_5 &= -G_1 G_5 H_4 \quad \{V_1, V_2, V_5\}.
+  \end{align*}
+  \item \textbf{Pasangan lup tak bersentuhan:}
+  Periksa himpunan simpul setiap pasangan:
+  \begin{itemize}
+    \item $L_1 \{V_1, V_2\}$ dan $L_2 \{V_3, V_4\}$: tak bersentuhan $\implies L_1 L_2 = G_1 G_3 H_1 H_2$.
+    \item $L_1 \{V_1, V_2\}$ dan $L_3 \{V_4, V_5\}$: tak bersentuhan $\implies L_1 L_3 = G_1 G_4 H_1 H_3$.
+    \item $L_2 \{V_3, V_4\}$ dan $L_5 \{V_1, V_2, V_5\}$: tak bersentuhan $\implies L_2 L_5 = G_1 G_3 G_5 H_2 H_4$.
+  \end{itemize}
+  Tidak ada tripel tiga lup yang saling lepas karena $L_2$ dan $L_3$ berbagi $V_4$, sementara $L_1$ dan $L_5$ berbagi $V_1, V_2$.
+  \item \textbf{Determinan $\Delta$ dan kofaktor $\Delta_1, \Delta_2$:}
+  \begin{align*}
+    \Delta &= 1 - (L_1 + L_2 + L_3 + L_4 + L_5) + (L_1 L_2 + L_1 L_3 + L_2 L_5) \\*
+           &= 1 + G_1 H_1 + G_3 H_2 + G_4 H_3 + G_1 G_2 G_3 G_4 H_4 + G_1 G_5 H_4 \\*
+           &\quad + G_1 G_3 H_1 H_2 + G_1 G_4 H_1 H_3 + G_1 G_3 G_5 H_2 H_4.
+  \end{align*}
+  Jalur $P_1$ menyentuh semua simpul $V_1$--$V_5$ sehingga menyentuh seluruh lup: $\Delta_1 = 1$. Sebaliknya, jalur $P_2$ hanya melalui $\{V_1, V_2, V_5\}$ sehingga tidak menyentuh lup $L_2 \{V_3, V_4\}$:
+  \begin{equation*}
+    \Delta_2 = 1 - L_2 = 1 + G_3 H_2.
+  \end{equation*}
+  Dengan Rumus Penguatan Mason~\eqref{eq:mason_gain}:
+  \begin{equation*}
+    T(s) = \frac{P_1 \Delta_1 + P_2 \Delta_2}{\Delta}
+         = \frac{G_1 G_2 G_3 G_4 + G_1 G_5(1 + G_3 H_2)}{\Delta}.
+  \end{equation*}
+\end{enumerate}
+
+\textbf{(b) Evaluasi numerik.}
+Substitusi nilai numerik ($G_1 = 2, G_2 = 3, G_3 = 1, G_4 = 2, G_5 = 4, H_1 = 0{,}5, H_2 = 1, H_3 = 0{,}5, H_4 = 0{,}25$):
+\begin{align*}
+  P_1 &= (2)(3)(1)(2) = 12, \qquad P_2 = (2)(4) = 8, \\*
+  L_1 &= -1, \quad L_2 = -1, \quad L_3 = -1, \quad L_4 = -3, \quad L_5 = -2, \\*
+  L_1 L_2 &= 1, \quad L_1 L_3 = 1, \quad L_2 L_5 = 2, \\*
+  \Delta &= 1 - (-1 - 1 - 1 - 3 - 2) + (1 + 1 + 2) = 1 + 8 + 4 = 13, \\*
+  \Delta_1 &= 1, \qquad \Delta_2 = 1 - (-1) = 2.
+\end{align*}
+Maka penguatan total sistem adalah:
+\begin{equation*}
+  T = \frac{(12)(1) + (8)(2)}{13} = \frac{12 + 16}{13} = \frac{28}{13} \approx 2{,}1538.
+\end{equation*}
+\end{controlexample}
+
+\begin{controlexample}{2.6}{Konversi Persamaan \textit{State-Space} ke Fungsi Alih via SFG dan Mason}
+Suatu sistem orde dua dinyatakan dalam persamaan \textit{state-space}:
+\begin{equation*}
+  \dot{x}_1 = -3x_1 + x_2, \qquad
+  \dot{x}_2 = -2x_1 + 5u, \qquad
+  y = x_1.
+\end{equation*}
+Gambarkan SFG domain-$s$ sistem ini (menggunakan cabang integrator $s^{-1}$) dan terapkan Rumus Penguatan Mason untuk menemukan $T(s) = Y(s)/U(s)$.
+
+\begin{controlfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \node[sfgnode, label=below:{$U$}] (U) at (0,0) {};
+  \node[sfgnode, label={[yshift=2pt]above:{$\dot{X}_2$}}] (dX2) at (2.0,0) {};
+  \node[sfgnode, label=below:{$X_2$}] (X2) at (4.2,0) {};
+  \node[sfgnode, label=below:{$\dot{X}_1$}] (dX1) at (6.4,0) {};
+  \node[sfgnode, label={[yshift=2pt]above:{$X_1$}}] (X1) at (8.6,0) {};
+  \node[sfgnode, label=below:{$Y$}] (Y) at (10.4,0) {};
+
+  \draw[sfgbranch] (U) -- node[above=2pt, pine label] {$5$} (dX2);
+  \draw[sfgbranch] (dX2) -- node[above=2pt, pine label] {$s^{-1}$} (X2);
+  \draw[sfgbranch] (X2) -- node[above=2pt, pine label] {$1$} (dX1);
+  \draw[sfgbranch] (dX1) -- node[above=2pt, pine label] {$s^{-1}$} (X1);
+  \draw[sfgbranch] (X1) -- node[above=2pt, pine label] {$1$} (Y);
+
+  \draw[sfgfeedback] (X1) to[out=-135, in=-45] node[below=2pt, acc label] {$-3$} (dX1);
+  \draw[sfgfeedback] (X1) to[out=-102, in=-78, looseness=0.82] node[below=2pt, acc label] {$-2$} (dX2);
+\end{tikzpicture}
+\caption{Graf aliran sinyal domain-$s$ yang dikonstruksi langsung dari persamaan \textit{state-space} Contoh 2.6.}
+\label{fig:sfg_ss_ex26}
+\end{controlfig}
+
+\controlsolution
+Pada Gambar~\ref{fig:sfg_ss_ex26}, terdapat satu jalur maju $P_1 = (5)(s^{-1})(1)(s^{-1})(1) = 5s^{-2}$ dan dua lup yang sama-sama menyentuh simpul $X_1$ (sehingga tidak ada pasangan lup tak bersentuhan):
+\begin{equation*}
+  L_1 = -3s^{-1}, \qquad L_2 = -2s^{-2}.
+\end{equation*}
+Karena $P_1$ menyentuh kedua lup, $\Delta_1 = 1$ dan determinan graf adalah $\Delta = 1 - (L_1 + L_2) = 1 + 3s^{-1} + 2s^{-2}$. Rumus Mason menghasilkan:
+\begin{equation*}
+  T(s) = \frac{5s^{-2}}{1 + 3s^{-1} + 2s^{-2}} = \frac{5}{s^2 + 3s + 2}.
+\end{equation*}
+\end{controlexample}
+
+% ==============================================================================
+% LATIHAN TERSTRUKTUR BAB 2
+% ==============================================================================
+\section{Latihan Terstruktur}
+
+\begin{controlexercise}{2.1}
+Susun representasi \textit{state-space} bentuk kanonik \textit{phase-variable} $(\mathbf{A}, \mathbf{B}, \mathbf{C}, D)$ untuk sistem dengan fungsi alih $G(s) = \dfrac{2s^2 + 6s + 8}{s^3 + 5s^2 + 9s + 5}$.
+\controlanswer{$\mathbf{A} = \begin{bmatrix} 0 & 1 & 0 \\ 0 & 0 & 1 \\ -5 & -9 & -5 \end{bmatrix}$, $\mathbf{B} = \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix}$, $\mathbf{C} = \begin{bmatrix} 8 & 6 & 2 \end{bmatrix}$, $D = 0$.}
+\end{controlexercise}
+
+\begin{controlexercise}{2.2}
+Hitung fungsi alih $T(s) = \mathbf{C}(s\mathbf{I} - \mathbf{A})^{-1}\mathbf{B} + D$ untuk sistem \textit{state-space} dengan $\mathbf{A} = \begin{bmatrix} -1 & 2 \\ -3 & -4 \end{bmatrix}$, $\mathbf{B} = \begin{bmatrix} 1 \\ 0 \end{bmatrix}$, $\mathbf{C} = \begin{bmatrix} 2 & -1 \end{bmatrix}$, dan $D = 0$.
+\controlanswer{$\det(s\mathbf{I}-\mathbf{A}) = s^2 + 5s + 10$; $T(s) = \dfrac{2s + 11}{s^2 + 5s + 10}$.}
+\end{controlexercise}
+
+\begin{controlexercise}{2.3}
+Pada diagram blok Contoh~2.4, jika nilai masing-masing fungsi alih adalah $G_1 = 2$, $G_2 = \frac{1}{s}$, $G_3 = \frac{1}{s+3}$, $H_1 = 4$, $H_2 = 1$, dan $H_3 = 1$, tentukan fungsi alih lup tertutup $T(s) = C(s)/R(s)$ dan tentukan lokasi kedua pole lup tertutupnya.
+\controlanswer{$T(s) = \dfrac{2}{s^2 + 5s + 12}$; pole di $s_{1,2} = -2{,}5000 \pm j2{,}3979\radps$.}
+\end{controlexercise}
+
+\end{document}

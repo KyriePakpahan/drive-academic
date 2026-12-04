@@ -1,0 +1,464 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3015-control}
+\usepackage{el3015-diagrams}
+\controlsetchapter{4}
+
+\begin{document}
+
+\makecontrolheader{MOD-04}{Bab 4 $\cdot$ Sistem Kendali Digital \& Transformasi-$z$}{Pengenalan Sistem Kendali Digital, \textit{Zero-Order Hold}, dan Transformasi-$z$}{Referensi Utama: Norman S.\ Nise (\textit{Control Systems Engineering}, Ed.\ 7, Bab 13.1--13.5), Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (\textit{Lecture 12 \& Extra Digital Control}), Gene F.\ Franklin, J.\ D.\ Powell, \& M.\ Workman (\textit{Digital Control of Dynamic Systems}), dan Silabus EL3015 ITB}
+
+% ==============================================================================
+% SEKSI 4.1: ARSITEKTUR KENDALI DIGITAL, SAMPLER, DAN ZERO-ORDER HOLD
+% ==============================================================================
+\section{Arsitektur Sistem Kendali Digital, \textit{Sampler}, dan \textit{Zero-Order Hold} (ZOH)}
+
+Pengendali analog yang dibangun dari resistor, kapasitor, dan Op-Amp rentan terhadap pergeseran nilai komponen akibat suhu, tidak mudah diubah algoritmanya tanpa menyolder ulang rangkaian, dan sulit menerapkan logika pengaman kompleks. Sebaliknya, sistem kendali modern menempatkan mikrokontroler, prosesor sinyal digital (DSP), atau komputer industri di dalam lup umpan balik (Gambar~\ref{fig:m04_antenna_dig}). Karena komputer bekerja pada bilangan biner pada saat-saat diskrit $t = kT$ ($k = 0, 1, 2, \dots$) sedangkan plant fisik tetap beroperasi pada waktu kontinu, antarmuka \textbf{ADC} (\textit{Analog-to-Digital Converter}) dan \textbf{DAC} (\textit{Digital-to-Analog Converter}) menjadi jembatan vital antara kedua domain tersebut.
+
+\begin{controlfig}
+\includegraphics[width=0.92\linewidth]{uas_m04_antenna_analog_digital.png}
+\caption{Konversi fisik sistem kendali posisi azimut antena dari (a) pengendali analog kontinu menuju (b) arsitektur kendali digital menggunakan komputer dan antarmuka A/D--D/A. Sumber: Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (12, hlm.\ 2) / Nise Ed.\ 7 Gbr.\ 13.1.}
+\label{fig:m04_antenna_dig}
+\end{controlfig}
+
+\subsection{Diagram Blok Data Tersampling, Teorema Sampling, dan \textit{Aliasing}}
+
+Secara matematis, proses konversi analog-ke-digital (Gambar~\ref{fig:m04_adc_quant}) meliputi dua langkah: (1) \textbf{sampling} (pengambilan nilai sinyal kontinu pada periode sampling seragam $T$ detik, dengan frekuensi sampling $f_s = 1/T\text{ Hz}$ atau $\omega_s = 2\pi/T\radps$), dan (2) \textbf{kuantisasi} ke jumlah bit terbatas (bila resolusi ADC $\ge 12\text{ bit}$, error kuantisasi lazim diabaikan dalam analisis linear). Model matematis \textit{sampler} ideal adalah modulasi sinyal kontinu $f(t)$ oleh deretan impuls Dirac periodik:
+\begin{equation}
+  f^*(t) = \sum_{k=0}^{\infty} f(kT)\,\delta(t - kT)
+  \xleftrightarrow{\;\laplace\;}
+  F^*(s) = \sum_{k=0}^{\infty} f(kT)\,e^{-kTs},
+  \label{eq:m04_ideal_sampler}
+\end{equation}
+dengan $f^*(t)$ adalah sinyal tersampling ideal, $T$ adalah periode sampling ($\text{s}$), dan $k \in \{0, 1, 2, \dots\}$ adalah indeks sampel.
+
+\begin{controlfig}
+\includegraphics[width=0.88\linewidth]{uas_m04_adc_quantization.png}
+\caption{Tahapan konversi analog-ke-digital (ADC): (a) sinyal analog kontinu $f(t)$; (b) penahanan orde-nol (\textit{sample-and-hold}) dan kuantisasi 3-bit; (c) pengkodean urutan sampel menjadi bilangan biner. Sumber: Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (12, hlm.\ 6) / Nise Ed.\ 7 Gbr.\ 13.4.}
+\label{fig:m04_adc_quant}
+\end{controlfig}
+
+Menurut \textbf{Teorema Sampling Nyquist-Shannon}, sinyal terbatas pita dengan frekuensi tertinggi $\omega_{\max}$ hanya dapat direkonstruksi tanpa tumpang tindih spektrum jika $\omega_s > 2\omega_{\max}$ (frekuensi Nyquist $\omega_N = \omega_s/2$). Apabila $\omega_s \le 2\omega_{\max}$, komponen frekuensi tinggi terlipat menjadi sinyal palsu berfrekuensi rendah yang disebut \textbf{\textit{aliasing}} (Gambar~\ref{fig:m04_aliasing}) sehingga filter lolos-rendah analog (\textit{anti-aliasing filter}) wajib dipasang sebelum ADC. Dalam praktik kendali umpan balik, sekadar memenuhi batas Nyquist $2\omega_{\text{BW}}$ jauh dari cukup karena keterlambatan fasa ZOH merusak redaman; aturan baku pemilihan laju sampling kendali digital adalah:
+\begin{equation}
+  10\,\omega_{\text{BW}} \le \omega_s \le 30\,\omega_{\text{BW}}
+  \iff
+  \frac{2\pi}{30\,\omega_{\text{BW}}} \le T \le \frac{2\pi}{10\,\omega_{\text{BW}}},
+  \label{eq:m04_sample_rate_rule}
+\end{equation}
+dengan $\omega_{\text{BW}}$ adalah \textit{bandwidth} lup tertutup ($\text{rad/s}$), atau setara dengan $8\text{--}10$ sampel sepanjang waktu naik $T_r$.
+
+\begin{controlfig}
+\includegraphics[width=0.72\linewidth]{uas_m04_aliasing.png}
+\caption{Fenomena \textit{aliasing}: sinyal gangguan berfrekuensi tinggi $s$ (periode $6/5\text{ s}$) yang disampling terlalu lambat pada $T = 1\text{ s}$ menghasilkan nilai sampel identik dengan sinyal alias $s_a$ berfrekuensi rendah ($1/6\text{ Hz}$). Sumber: Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (\textit{Extra Digital Control}, hlm.\ 9).}
+\label{fig:m04_aliasing}
+\end{controlfig}
+
+\subsection{Pemodelan dan Efek Pergeseran Fasa \textit{Zero-Order Hold} (ZOH)}
+
+Keluaran pengendali digital $D(z)$ berupa deretan angka $u(kT)$ harus diubah kembali oleh DAC menjadi sinyal analog kontinu untuk menggerakkan aktuator. Rangkaian DAC yang paling umum adalah \textbf{\textit{Zero-Order Hold}} (ZOH), yang menahan nilai sampel terakhir secara konstan sepanjang satu interval $[kT, (k+1)T)$ sehingga membentuk sinyal tangga (\textit{staircase}), sebagaimana ditunjukkan pada Gambar~\ref{fig:m04_zoh_ref}.
+
+\begin{controlfig}
+\includegraphics[width=0.74\linewidth]{uas_m04_zoh_model.png}
+\caption{Pemodelan gabungan \textit{sampler} ideal dan \textit{Zero-Order Hold} (ZOH): sinyal kontinu $f(t)$ diubah menjadi deretan impuls $f^*(t)$ lalu ditahan menjadi sinyal tangga $f_h(t)$. Sumber: Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (12, hlm.\ 10) / Nise Ed.\ 7 Gbr.\ 13.8.}
+\label{fig:m04_zoh_ref}
+\end{controlfig}
+
+Ketika ZOH diberi masukan impuls satuan $\delta(t)$ pada $t = 0$, keluarannya bernilai $1$ untuk $0 \le t < T$ dan $0$ setelahnya, yaitu selisih dua fungsi undak satuan:
+\begin{equation}
+  h_{\text{ZOH}}(t) = u(t) - u(t - T)
+  \xleftrightarrow{\;\laplace\;}
+  G_{\text{ZOH}}(s) = \frac{1}{s} - \frac{e^{-Ts}}{s} = \frac{1 - e^{-Ts}}{s}.
+  \label{eq:m04_zoh_tf}
+\end{equation}
+Untuk melihat dampak fisis ZOH pada kestabilan lup tertutup, evaluasi respons frekuensinya pada $s = j\omega$ dengan menarik faktor $e^{-j\omega T/2}$:
+\begin{align}
+  G_{\text{ZOH}}(j\omega) &= \frac{1 - e^{-j\omega T}}{j\omega}
+                           = e^{-j\omega T/2}\,\frac{e^{j\omega T/2} - e^{-j\omega T/2}}{j\omega}
+                           = e^{-j\omega T/2}\,\frac{2j\sin(\omega T/2)}{j\omega} \nonumber \\*
+                          &= T\,\frac{\sin(\omega T/2)}{\omega T/2}\,e^{-j\omega T/2}.
+  \label{eq:m04_zoh_freq}
+\end{align}
+Persamaan~\eqref{eq:m04_zoh_freq} mengungkap implikasi fundamental kendali digital: selain faktor amplitudo lolos-rendah $\operatorname{sinc}(\omega T/2)$, \textbf{ZOH menyumbangkan pergeseran fasa negatif murni sebesar $-\omega T/2$ rad} (setara waktu tunda murni $T/2$ detik). Oleh karena itu, memperbesar periode sampling $T$ secara langsung menggerus \textit{phase margin} lup sebesar $\Delta\text{PM} = -\omega_{gc} T / 2$ rad dan memperburuk kestabilan sistem.
+
+\begin{controlexample}{4.1}{Pemilihan Periode Sampling $T$ dan Degradasi \textit{Phase Margin} akibat ZOH}
+Sebuah sistem kendali analog yang akan didigitalisasi memiliki \textit{bandwidth} lup tertutup $\omega_{\text{BW}} = 10\radps$ dan \textit{gain crossover frequency} $\omega_{gc} = 6\radps$.
+\begin{enumerate}[label=(\alph*)]
+  \item Tentukan rentang periode sampling $T$ yang direkomendasikan oleh aturan $10\,\omega_{\text{BW}} \le \omega_s \le 30\,\omega_{\text{BW}}$.
+  \item Hitung besar penggerusan \textit{phase margin} $\Delta\text{PM}$ (derajat) dan faktor atenuasi amplitudo ternormalisasi $|G_{\text{ZOH}}(j\omega_{gc})|/T$ untuk tiga pilihan $T$: $0{,}01\text{ s}$, $0{,}05\text{ s}$, dan $0{,}20\text{ s}$.
+\end{enumerate}
+
+\controlsolution
+\textbf{(a) Rentang periode sampling $T$.}
+Dari $\omega_{\text{BW}} = 10\radps$, rentang frekuensi sudut sampling adalah $100 \le \omega_s \le 300\radps$:
+\begin{align*}
+  T_{\min} &= \frac{2\pi}{300} = 0{,}0209\text{ s}, \qquad T_{\max} = \frac{2\pi}{100} = 0{,}0628\text{ s} \\*
+  &\implies T \in [0{,}0209;\; 0{,}0628]\text{ s} \quad \bigl(f_s \in [15{,}9;\; 47{,}7]\text{ Hz}\bigr).
+\end{align*}
+
+\textbf{(b) Degradasi fasa $\Delta\text{PM} = -\dfrac{\omega_{gc} T}{2}\cdot\dfrac{180^\circ}{\pi}$ dan faktor $|\operatorname{sinc}|$.}
+\begin{itemize}
+  \item $T = 0{,}01\text{ s}$ ($f_s = 100\text{ Hz}$): $\omega_{gc}T/2 = 0{,}030\text{ rad} \implies \Delta\text{PM} = -1{,}72^\circ$, $\sin(0{,}03)/0{,}03 = 0{,}99985$ (pengaruh ZOH dapat diabaikan).
+  \item $T = 0{,}05\text{ s}$ ($f_s = 20\text{ Hz}$, di dalam rentang anjuran): $\omega_{gc}T/2 = 0{,}150\text{ rad} \implies \Delta\text{PM} = -8{,}59^\circ$, $\sin(0{,}15)/0{,}15 = 0{,}99625$ (penggerusan moderat, masih aman bila $\text{PM}_{\text{analog}} \ge 55^\circ$).
+  \item $T = 0{,}20\text{ s}$ ($f_s = 5\text{ Hz}$, terlalu lambat): $\omega_{gc}T/2 = 0{,}600\text{ rad} \implies \Delta\text{PM} = -34{,}38^\circ$, $\sin(0{,}60)/0{,}60 = 0{,}94107$ (penggerusan fasa drastis yang sangat rawan memicu ketidakstabilan).
+\end{itemize}
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 4.2: DEFINISI, TABEL, DAN SIFAT TRANSFORMASI-Z
+% ==============================================================================
+\section{Definisi, Tabel Pasangan Dasar, dan Sifat Transformasi-\texorpdfstring{$z$}{z}}
+
+Pada Persamaan~\eqref{eq:m04_ideal_sampler}, muncul faktor transendental $e^{-kTs}$ yang menyulitkan manipulasi aljabar polinomial. Dengan mendefinisikan variabel kompleks baru $z = e^{sT}$ (sehingga $e^{-kTs} = z^{-k}$), diperoleh \textbf{Transformasi-$z$ satu-sisi} untuk barisan kausal $f(kT)$ ($k \ge 0$):
+\begin{equation}
+  F(z) = \ztrans\{f(kT)\} = \sum_{k=0}^{\infty} f(kT)\,z^{-k} = f(0) + f(T)z^{-1} + f(2T)z^{-2} + \cdots,
+  \label{eq:m04_ztrans_def}
+\end{equation}
+dengan $z \in \mathbb{C}$ adalah variabel domain-$z$ tak berdimensi. Sebagai contoh penurunan langsung, untuk fungsi eksponensial $f(kT) = e^{-akT} = (e^{-aT})^k$, deret geometri tak hingga konvergen untuk $|e^{-aT}z^{-1}| < 1$ menjadi:
+\begin{equation}
+  \ztrans\{e^{-akT}\} = \sum_{k=0}^{\infty} \bigl(e^{-aT}z^{-1}\bigr)^k = \frac{1}{1 - e^{-aT}z^{-1}} = \frac{z}{z - e^{-aT}}.
+  \label{eq:m04_z_exp_deriv}
+\end{equation}
+Dengan menurunkannya terhadap parameter $a$ atau menggunakan identitas Euler, diperoleh pasangan baku Transformasi-$z$ pada Tabel~\ref{tab:m04_z_pairs} dan sifat-sifat operasional pada Tabel~\ref{tab:m04_z_props}.
+
+\begin{controltable}
+\caption{Tabel pasangan baku Transformasi Laplace $F(s)$, sinyal tersampling $f(kT)$, dan Transformasi-$z$ $F(z)$.}
+\label{tab:m04_z_pairs}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.2cm} p{3.0cm} p{3.2cm} X@{}}
+\toprule
+\textbf{Sinyal Kontinu $f(t)$} & \textbf{Laplace $F(s)$} & \textbf{Tersampling $f(kT)$} & \textbf{Transformasi-$z$ $F(z)$} \\
+\midrule
+Impuls $\delta(t)$ & $1$ & $\delta[k]$ & $1$ \\
+Undak $u(t)$ & $\dfrac{1}{s}$ & $1$ & $\dfrac{z}{z - 1}$ \\
+\addlinespace[2pt]
+Tanjakan $t\,u(t)$ & $\dfrac{1}{s^2}$ & $kT$ & $\dfrac{Tz}{(z - 1)^2}$ \\
+\addlinespace[2pt]
+Parabola $\tfrac{1}{2}t^2 u(t)$ & $\dfrac{1}{s^3}$ & $\tfrac{1}{2}(kT)^2$ & $\dfrac{T^2 z(z + 1)}{2(z - 1)^3}$ \\
+\addlinespace[2pt]
+Eksponensial $e^{-at}$ & $\dfrac{1}{s + a}$ & $e^{-akT}$ & $\dfrac{z}{z - e^{-aT}}$ \\
+\addlinespace[2pt]
+$t\,e^{-at}$ & $\dfrac{1}{(s + a)^2}$ & $kT\,e^{-akT}$ & $\dfrac{T e^{-aT} z}{(z - e^{-aT})^2}$ \\
+\addlinespace[2pt]
+$1 - e^{-at}$ & $\dfrac{a}{s(s + a)}$ & $1 - e^{-akT}$ & $\dfrac{(1 - e^{-aT})z}{(z - 1)(z - e^{-aT})}$ \\
+\addlinespace[2pt]
+$e^{-at}\sin(\omega t)$ & $\dfrac{\omega}{(s+a)^2+\omega^2}$ & $e^{-akT}\sin(\omega kT)$ & $\dfrac{z\,e^{-aT}\sin(\omega T)}{z^2 - 2z\,e^{-aT}\cos(\omega T) + e^{-2aT}}$ \\
+\addlinespace[2pt]
+$e^{-at}\cos(\omega t)$ & $\dfrac{s+a}{(s+a)^2+\omega^2}$ & $e^{-akT}\cos(\omega kT)$ & $\dfrac{z\bigl(z - e^{-aT}\cos(\omega T)\bigr)}{z^2 - 2z\,e^{-aT}\cos(\omega T) + e^{-2aT}}$ \\
+\bottomrule
+\end{tabularx}
+\end{controltable}
+
+\begin{controltable}
+\caption{Sifat dan teorema operasional penting Transformasi-$z$ satu-sisi.}
+\label{tab:m04_z_props}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.4cm} p{4.6cm} X@{}}
+\toprule
+\textbf{Teorema / Sifat} & \textbf{Domain Waktu Diskrit} & \textbf{Domain-$z$} \\
+\midrule
+Linearitas & $\alpha f_1(kT) + \beta f_2(kT)$ & $\alpha F_1(z) + \beta F_2(z)$ \\
+Pergeseran kanan (tunda) & $f(kT - nT)\,u(kT - nT)$ & $z^{-n} F(z)$ (bila syarat awal nol) \\
+Pergeseran kiri (maju) & $f(kT + nT)$ & $z^n F(z) - \sum_{m=0}^{n-1} f(mT)\,z^{n-m}$ \\
+Penskalaan eksponensial & $a^k f(kT)$ & $F(z / a)$ \\
+Teorema Nilai Awal & $f(0)$ & $\lim_{z \to \infty} F(z)$ \\
+Teorema Nilai Akhir & $f(\infty) = \lim_{k\to\infty} f(kT)$ & $\lim_{z \to 1} (1 - z^{-1})F(z) = \lim_{z \to 1}\dfrac{z-1}{z}F(z)$\newline (hanya sah jika seluruh pole $(1-z^{-1})F(z)$ memenuhi $|z|<1$) \\
+\bottomrule
+\end{tabularx}
+\end{controltable}
+
+% ==============================================================================
+% SEKSI 4.3: INVERS TRANSFORMASI-Z (PFE F(z)/z DAN PEMBAGIAN PANJANG)
+% ==============================================================================
+\section{Invers Transformasi-\texorpdfstring{$z$}{z}: Pecahan Parsial \texorpdfstring{$F(z)/z$}{F(z)/z} dan Pembagian Panjang}
+
+Dua metode utama digunakan untuk mengembalikan $F(z)$ menjadi urutan sampel waktu $f(kT)$:
+\begin{enumerate}
+  \item \textbf{Ekspansi Pecahan Parsial pada $F(z)/z$ (Bentuk Tertutup):} Amati Tabel~\ref{tab:m04_z_pairs}: hampir seluruh bentuk baku Transformasi-$z$ (seperti $\dfrac{z}{z-1}$, $\dfrac{z}{z-a}$, $\dfrac{az}{(z-a)^2}$) memuat faktor \textbf{$z$ pada pembilangnya}. Apabila ekspansi pecahan parsial diterapkan langsung pada $F(z)$, akan muncul suku $\dfrac{A}{z-a} = A z^{-1}\dfrac{z}{z-a}$ yang memaksa pergeseran waktu $a^{k-1}u[k-1]$ sehingga rawan kesalahan indeks pada $k=0$. Oleh karena itu, langkah standar wajib adalah \textbf{membagi $F(z)$ dengan $z$ terlebih dahulu}:
+  \begin{equation}
+    \frac{F(z)}{z} = \frac{A_1}{z - p_1} + \frac{A_2}{z - p_2} + \cdots
+    \implies
+    F(z) = A_1\,\frac{z}{z - p_1} + A_2\,\frac{z}{z - p_2} + \cdots,
+    \label{eq:m04_pfe_divz}
+  \end{equation}
+  lalu mengalikan kembali kedua ruas dengan $z$ sebelum membaca tabel Transformasi-$z$ balik secara langsung tanpa pergeseran indeks.
+  \item \textbf{Pembagian Polinomial Panjang (\textit{Long Division}):} Dengan membagi pembilang oleh penyebut dalam pangkat menurun $z^{-1}$ (pangkat menaik $z^{-k}$), diperoleh langsung deret $F(z) = f(0) + f(T)z^{-1} + f(2T)z^{-2} + \cdots$. Metode ini tidak menghasilkan rumus tertutup untuk semua $k$, tetapi amat ampuh untuk memverifikasi secara cepat beberapa sampel awal ($k = 0, 1, 2, 3$) dari hasil pecahan parsial.
+\end{enumerate}
+
+\begin{controlexample}{4.2}{Invers Transformasi-$z$ dengan Pole Real dan Pole Kompleks Konjugat}
+Tentukan barisan waktu diskrit $f(kT)$ berbentuk tertutup menggunakan ekspansi pecahan parsial $F(z)/z$, lalu verifikasi nilai $f[0], f[1], f[2], f[3]$ memakai pembagian polinomial panjang untuk:
+\[
+  \text{(a)}\quad F_1(z) = \frac{z(z + 1)}{(z - 1)(z - 0{,}5)(z - 0{,}2)}, \qquad
+  \text{(b)}\quad F_2(z) = \frac{0{,}5\,z}{(z - 1)(z^2 - z + 0{,}5)}.
+\]
+
+\controlsolution
+\textbf{(a) Pole real berbeda.}
+Bagi $F_1(z)$ dengan $z$ terlebih dahulu:
+\[
+  \frac{F_1(z)}{z} = \frac{z + 1}{(z - 1)(z - 0{,}5)(z - 0{,}2)} = \frac{A}{z - 1} + \frac{B}{z - 0{,}5} + \frac{C}{z - 0{,}2}.
+\]
+Hitung ketiga residu dengan metode tutup:
+\begin{align*}
+  A &= \left.\frac{z + 1}{(z - 0{,}5)(z - 0{,}2)}\right|_{z=1} = \frac{2}{0{,}5 \times 0{,}8} = \frac{2}{0{,}4} = 5, \\
+  B &= \left.\frac{z + 1}{(z - 1)(z - 0{,}2)}\right|_{z=0{,}5} = \frac{1{,}5}{(-0{,}5)(0{,}3)} = \frac{1{,}5}{-0{,}15} = -10, \\
+  C &= \left.\frac{z + 1}{(z - 1)(z - 0{,}5)}\right|_{z=0{,}2} = \frac{1{,}2}{(-0{,}8)(-0{,}3)} = \frac{1{,}2}{0{,}24} = 5.
+\end{align*}
+Kalikan kembali dengan $z$ lalu inverskan setiap suku dengan Tabel~\ref{tab:m04_z_pairs}:
+\[
+  F_1(z) = 5\,\frac{z}{z - 1} - 10\,\frac{z}{z - 0{,}5} + 5\,\frac{z}{z - 0{,}2}
+  \implies
+  f_1[k] = 5 - 10(0{,}5)^k + 5(0{,}2)^k, \qquad k \ge 0.
+\]
+Evaluasi empat sampel pertama: $f_1[0] = 5 - 10 + 5 = 0$, $f_1[1] = 5 - 5 + 1 = 1{,}0$, $f_1[2] = 5 - 2{,}5 + 0{,}2 = 2{,}7$, dan $f_1[3] = 5 - 1{,}25 + 0{,}04 = 3{,}79$.
+
+\textit{Verifikasi pembagian panjang:} Uraikan penyebut $(z-1)(z-0{,}5)(z-0{,}2) = z^3 - 1{,}7z^2 + 0{,}8z - 0{,}1$ sehingga:
+\[
+  F_1(z) = \frac{z^2 + z}{z^3 - 1{,}7z^2 + 0{,}8z - 0{,}1}
+         = \frac{z^{-1} + z^{-2}}{1 - 1{,}7z^{-1} + 0{,}8z^{-2} - 0{,}1z^{-3}}
+         = 0 + 1{,}0\,z^{-1} + 2{,}7\,z^{-2} + 3{,}79\,z^{-3} + \cdots,
+\]
+tepat cocok dengan hasil pecahan parsial (suku $z^{-2}$: $1 - (-1{,}7) = 2{,}7$; suku $z^{-3}$: $1{,}7(2{,}7) - 0{,}8(1) = 4{,}59 - 0{,}8 = 3{,}79$).
+
+\textbf{(b) Pole kompleks konjugat.}
+Bagi $F_2(z)$ dengan $z$:
+\[
+  \frac{F_2(z)}{z} = \frac{0{,}5}{(z - 1)(z^2 - z + 0{,}5)} = \frac{A}{z - 1} + \frac{Bz + C}{z^2 - z + 0{,}5}.
+\]
+Residu $A = \dfrac{0{,}5}{1 - 1 + 0{,}5} = 1$. Samakan pembilang:
+\[
+  0{,}5 = 1(z^2 - z + 0{,}5) + (Bz + C)(z - 1) = (1 + B)z^2 + (-1 - B + C)z + (0{,}5 - C).
+\]
+Koefisien $z^2$: $1 + B = 0 \implies B = -1$; konstanta: $0{,}5 - C = 0{,}5 \implies C = 0$. Kalikan kembali dengan $z$:
+\[
+  F_2(z) = \frac{z}{z - 1} - \frac{z^2}{z^2 - z + 0{,}5}.
+\]
+Faktor kuadrat $z^2 - z + 0{,}5$ memiliki akar $z_{1,2} = 0{,}5 \pm j0{,}5$, dengan magnituda $r = \sqrt{0{,}5^2 + 0{,}5^2} = \sqrt{0{,}5} = 1/\sqrt{2}$ dan sudut $\theta = \pi/4 = 45^\circ$ (sehingga $r\cos\theta = 0{,}5$ dan $r\sin\theta = 0{,}5$). Pecah suku kedua agar cocok persis dengan baris $\cos$ dan $\sin$ pada Tabel~\ref{tab:m04_z_pairs}:
+\[
+  \frac{z^2}{z^2 - z + 0{,}5} = \frac{z(z - 0{,}5)}{z^2 - z + 0{,}5} + \frac{0{,}5\,z}{z^2 - z + 0{,}5}.
+\]
+Dengan demikian diperoleh bentuk tertutup eksak:
+\[
+  f_2[k] = 1 - \left(\frac{1}{\sqrt{2}}\right)^k\left[\cos\!\left(\frac{k\pi}{4}\right) + \sin\!\left(\frac{k\pi}{4}\right)\right], \qquad k \ge 0.
+\]
+Empat sampel pertama adalah $f_2[0] = 0$, $f_2[1] = 1 - \frac{1}{\sqrt{2}}(\frac{1}{\sqrt{2}}+\frac{1}{\sqrt{2}}) = 0$, $f_2[2] = 1 - \frac{1}{2}(0 + 1) = 0{,}5$, dan $f_2[3] = 1 - \frac{1}{2\sqrt{2}}(-\frac{1}{\sqrt{2}}+\frac{1}{\sqrt{2}}) = 1{,}0$. Verifikasi pembagian panjang dari $F_2(z) = \dfrac{0{,}5\,z^{-2}}{1 - 2z^{-1} + 1{,}5z^{-2} - 0{,}5z^{-3}} = 0 + 0z^{-1} + 0{,}5z^{-2} + 1{,}0z^{-3} + 1{,}25z^{-4} + \cdots$ cocok 100\%.
+\end{controlexample}
+
+\begin{controlexercise}{4.1}
+Tentukan bentuk tertutup $f[k]$ dari $F(z) = \dfrac{z(z + 0{,}2)}{(z - 1)(z - 0{,}6)^2}$ melalui ekspansi pecahan parsial $F(z)/z$ dan periksa nilai $f[0], f[1], f[2], f[3]$.
+\controlanswer{$f[k] = 7{,}5 - 7{,}5(0{,}6)^k - \dfrac{10}{3}\,k(0{,}6)^k$ ($k \ge 0$), dengan $f[0] = 0$, $f[1] = 1{,}0$, $f[2] = 2{,}4$, dan $f[3] = 3{,}72$.}
+\end{controlexercise}
+
+% ==============================================================================
+% SEKSI 4.4: PULSE TRANSFER FUNCTION KASKADE & LUP TERTUTUP DISKRIT
+% ==============================================================================
+\section{\textit{Pulse Transfer Function} Kaskade dan Fungsi Alih Lup Tertutup Diskrit}
+
+\subsection{\textit{Pulse Transfer Function} Gabungan ZOH dan Plant}
+
+Ketika sinyal tersampling $u^*(t)$ masuk ke kaskade ZOH dan plant kontinu $G_p(s)$, fungsi alih kontinu gabungannya adalah $G_{\text{ZOH}}(s)G_p(s) = \dfrac{1 - e^{-Ts}}{s}\,G_p(s)$. Karena $e^{-Ts}$ berkorespondensi langsung dengan faktor pergeseran $z^{-1}$ di domain-$z$, faktor $(1 - e^{-Ts})$ dapat ditarik keluar dari operator Transformasi-$z$, menghasilkan rumus fundamental \textbf{\textit{pulse transfer function}}:
+\begin{equation}
+  G(z) = \ztrans\!\left\{G_{\text{ZOH}}(s)\,G_p(s)\right\}
+       = \ztrans\!\left\{(1 - e^{-Ts})\frac{G_p(s)}{s}\right\}
+       = (1 - z^{-1})\,\ztrans\!\left\{\frac{G_p(s)}{s}\right\}
+       = \frac{z - 1}{z}\,\ztrans\!\left\{\frac{G_p(s)}{s}\right\}.
+  \label{eq:m04_zoh_pulse_tf}
+\end{equation}
+Untuk menghitung $\ztrans\{G_p(s)/s\}$, uraikan $G_p(s)/s$ menjadi pecahan parsial dalam variabel $s$, lalu ubah setiap suku ke domain-$z$ menggunakan Tabel~\ref{tab:m04_z_pairs}.
+
+\subsection{Perbedaan Krusial Blok Kaskade: Dengan vs Tanpa \textit{Sampler} di Antaranya}
+
+Kesalahan paling sering pada ujian kendali digital adalah mengalikan Transformasi-$z$ dua blok kontinu secara langsung tanpa memeriksa keberadaan \textit{sampler} di antara keduanya (Gambar~\ref{fig:m04_cascade_compare}):
+\begin{itemize}
+  \item \textbf{Dengan \textit{sampler} di antara $G_1(s)$ dan $G_2(s)$ (Gambar~\ref{fig:m04_casc_with}):} Keluaran $G_1(s)$ disampling menjadi $X^*(s) = G_1^*(s)R^*(s)$ sebelum masuk ke $G_2(s)$ sehingga $C^*(s) = G_2^*(s)X^*(s) = G_1^*(s)G_2^*(s)R^*(s)$, dan pada domain-$z$:
+  \begin{equation}
+    C(z) = G_1(z)\,G_2(z)\,R(z).
+    \label{eq:m04_casc_with_eq}
+  \end{equation}
+  \item \textbf{Tanpa \textit{sampler} di antara $G_1(s)$ dan $G_2(s)$ (Gambar~\ref{fig:m04_casc_without}):} Kedua blok membentuk satu sistem kontinu tunggal $G_1(s)G_2(s)$ sebelum keluarannya disampling sehingga:
+  \begin{equation}
+    C(z) = \overline{G_1 G_2}(z)\,R(z) = \ztrans\{G_1(s)G_2(s)\}\,R(z) \neq G_1(z)\,G_2(z)\,R(z).
+    \label{eq:m04_casc_without_eq}
+  \end{equation}
+\end{itemize}
+
+\begin{controlfig}
+\subcaptionbox{Ada \textit{sampler} antara $G_1$ dan $G_2$: $C(z) = G_1(z)G_2(z)R(z)$.\label{fig:m04_casc_with}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.84, transform shape]
+  \node[control label] (r) at (0,0) {$R(s)$};
+  \drawsampler{S1}{1.35}{0}{$T$}
+  \node[tfblock, minimum width=1.3cm] (g1) at (3.15,0) {$G_1(s)$};
+  \drawsampler{S2}{4.75}{0}{$T$}
+  \node[tfblock, minimum width=1.3cm] (g2) at (6.55,0) {$G_2(s)$};
+  \node[control label] (c) at (8.15,0) {$C(s)$};
+  \draw[line width=0.82pt, color=ControlInk] (r) -- (S1.west);
+  \draw[sigarrow] (S1.east) -- (g1);
+  \draw[line width=0.82pt, color=ControlInk] (g1) -- (S2.west);
+  \draw[sigarrow] (S2.east) -- (g2);
+  \draw[sigarrow] (g2) -- (c);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Tanpa \textit{sampler} antara $G_1$ dan $G_2$: $C(z) = \overline{G_1G_2}(z)R(z)$.\label{fig:m04_casc_without}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.84, transform shape]
+  \node[control label] (r) at (0,0) {$R(s)$};
+  \drawsampler{S1}{1.45}{0}{$T$}
+  \node[tfblock, minimum width=1.3cm] (g1) at (3.45,0) {$G_1(s)$};
+  \node[tfblock, minimum width=1.3cm] (g2) at (5.85,0) {$G_2(s)$};
+  \node[control label] (c) at (7.55,0) {$C(s)$};
+  \draw[line width=0.82pt, color=ControlInk] (r) -- (S1.west);
+  \draw[sigarrow] (S1.east) -- (g1);
+  \draw[sigarrow] (g1) -- (g2);
+  \draw[sigarrow] (g2) -- (c);
+\end{tikzpicture}%
+}
+\caption{Perbedaan struktural kaskade dua blok kontinu: keberadaan \textit{sampler} pemisah menentukan apakah fungsi alih pulsa dapat difaktorkan menjadi $G_1(z)G_2(z)$ atau wajib digabung dahulu menjadi $\overline{G_1 G_2}(z)$.}
+\label{fig:m04_cascade_compare}
+\end{controlfig}
+
+\subsection{Fungsi Alih Lup Tertutup Diskrit \texorpdfstring{$T(z) = C(z)/R(z)$}{T(z) = C(z)/R(z)}}
+
+Tinjau sistem kendali umpan balik digital baku pada Gambar~\ref{fig:m04_closed_loop_dig} dengan pengendali digital $D(z)$, ZOH, plant $G_p(s)$, dan umpan balik sensor $H(s)$. Dengan menuliskan $G(s) = G_{\text{ZOH}}(s)G_p(s)$:
+\begin{align}
+  E(s) &= R(s) - H(s)\,C(s) = R(s) - H(s)\,G(s)\,D^*(s)\,E^*(s) \nonumber \\*
+  \xRightarrow{\;\text{sampling}\;} E^*(s) &= R^*(s) - \overline{GH}^*(s)\,D^*(s)\,E^*(s)
+  \implies E(z) = \frac{R(z)}{1 + D(z)\,\overline{GH}(z)}.
+  \label{eq:m04_cl_error_z}
+\end{align}
+Karena $C(s) = G(s)\,D^*(s)\,E^*(s)$, pengambilan Transformasi-$z$ memberi keluaran dan fungsi alih lup tertutup diskrit:
+\begin{equation}
+  T(z) = \frac{C(z)}{R(z)} = \frac{D(z)\,G(z)}{1 + D(z)\,\overline{GH}(z)},
+  \qquad \text{khusus } H(s) = 1:\quad T(z) = \frac{D(z)\,G(z)}{1 + D(z)\,G(z)}.
+  \label{eq:m04_cl_tf_z}
+\end{equation}
+Perhatikan kasus khusus penting: apabila tidak ada \textit{sampler} pada sinyal \textit{error} $E(s)$ (melainkan sinyal $R(s)$ masuk langsung ke blok kontinu $G_1(s)$ sebelum \textit{sampler}), maka $R(s)$ tergabung ke dalam $\overline{RG_1}(z)$ sehingga $C(z)$ tetap dapat dihitung, tetapi rasio $C(z)/R(z)$ \textbf{tidak eksis}.
+
+\begin{controlfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \node[control label] (rin) at (0,0) {$R(s)$};
+  \node[sumjunction] (sum) at (1.35,0) {};
+  \node[slate label] at ($(sum.west)+(-0.18,0.18)$) {$+$};
+  \node[slate label] at ($(sum.south)+(0.20,-0.18)$) {$-$};
+  \drawsampler{S1}{2.55}{0}{$T$}
+  \node[tfblock accent, minimum width=1.45cm] (dz) at (4.70,0) {$D(z)$};
+  \node[zohblock, minimum width=1.85cm] (zoh) at (7.30,0) {$\dfrac{1 - e^{-Ts}}{s}$};
+  \node[tfblock, minimum width=1.55cm] (gp) at (9.90,0) {$G_p(s)$};
+  \node[branchdot] (tap) at (11.40,0) {};
+  \node[control label] (cout) at (12.45,0) {$C(s)$};
+  \node[tfblock, minimum width=1.45cm] (hs) at (6.45,-1.55) {$H(s)$};
+
+  \draw[sigarrow] (rin) -- (sum);
+  \draw[line width=0.82pt, color=ControlInk] (sum) -- node[above=2pt, pine label] {$E(s)$} (S1.west);
+  \draw[sigarrow] (S1.east) -- node[above=3pt, pine label] {$E^*(s)$} (dz);
+  \draw[sigarrow] (dz) -- node[above=3pt, pine label] {$U^*(s)$} (zoh);
+  \draw[sigarrow] (zoh) -- (gp);
+  \draw[sigarrow] (gp) -- (tap) -- (cout);
+  \draw[sigarrow] (tap) -- (11.40,-1.55) -- (hs.east);
+  \draw[sigarrow] (hs.west) -- (1.35,-1.55) -- (sum.south);
+\end{tikzpicture}
+\caption{Diagram blok standar lup kendali digital dengan \textit{sampler} periodik $T$ pada jalur \textit{error}, pengendali digital $D(z)$, DAC ZOH, plant kontinu $G_p(s)$, dan sensor $H(s)$.}
+\label{fig:m04_closed_loop_dig}
+\end{controlfig}
+
+\begin{controlexample}{4.3}{Penurunan \textit{Pulse Transfer Function} ZOH, Kaskade, dan Respons Undak Diskrit}
+\begin{enumerate}[label=(\alph*)]
+  \item Turunkan \textit{pulse transfer function} $G(z)$ dari kaskade ZOH dan plant $G_p(s) = \dfrac{2}{s(s+2)}$ untuk periode sampling $T = 0{,}5\text{ s}$.
+  \item Tunjukkan secara eksplisit dengan $G_1(s) = \dfrac{1}{s+1}$, $G_2(s) = \dfrac{1}{s+2}$, dan $T = 0{,}5\text{ s}$ bahwa $\overline{G_1 G_2}(z) \neq G_1(z)G_2(z)$.
+  \item Untuk sistem bagian (a) dalam lup umpan balik satuan dengan $D(z) = 1$, tentukan $T(z) = C(z)/R(z)$, lokasi pole lup tertutup diskritnya, dan bandingkan respons undak diskrit $c(kT)$ terhadap sistem kontinu ekuivalennya.
+\end{enumerate}
+
+\controlsolution
+\textbf{(a) Penurunan $G(z) = (1 - z^{-1})\ztrans\{G_p(s)/s\}$.}
+Uraikan $\dfrac{G_p(s)}{s} = \dfrac{2}{s^2(s+2)}$ ke dalam pecahan parsial domain-$s$:
+\[
+  \frac{2}{s^2(s+2)} = \frac{A}{s^2} + \frac{B}{s} + \frac{C}{s + 2}.
+\]
+Diperoleh $A = \left.\frac{2}{s+2}\right|_{s=0} = 1$, $C = \left.\frac{2}{s^2}\right|_{s=-2} = \frac{1}{2}$, dan dengan $s = 1$: $\frac{2}{3} = 1 + B + \frac{1}{6} \implies B = -\frac{1}{2}$. Gunakan Tabel~\ref{tab:m04_z_pairs} untuk mentransformasikan ke domain-$z$:
+\[
+  \ztrans\!\left\{\frac{2}{s^2(s+2)}\right\} = \frac{Tz}{(z - 1)^2} - \frac{1}{2}\frac{z}{z - 1} + \frac{1}{2}\frac{z}{z - e^{-2T}}.
+\]
+Kalikan dengan $(1 - z^{-1}) = \dfrac{z - 1}{z}$ lalu sederhanakan:
+\begin{align*}
+  G(z) &= \frac{T}{z - 1} - \frac{1}{2} + \frac{1}{2}\,\frac{z - 1}{z - e^{-2T}}
+        = \frac{T}{z - 1} - \frac{1 - e^{-2T}}{2(z - e^{-2T})} \\*
+       &= \frac{\bigl[T - \frac{1}{2}(1 - e^{-2T})\bigr]z + \bigl[\frac{1}{2}(1 - e^{-2T}) - T e^{-2T}\bigr]}{(z - 1)(z - e^{-2T})}.
+\end{align*}
+Substitusikan $T = 0{,}5\text{ s}$ dan $e^{-2T} = e^{-1} = 0{,}367879$:
+\begin{align*}
+  b_1 &= 0{,}5 - 0{,}5(1 - 0{,}367879) = 0{,}5 - 0{,}316060 = 0{,}183940, \\
+  b_0 &= 0{,}5(1 - 0{,}367879) - 0{,}5(0{,}367879) = 0{,}316060 - 0{,}183940 = 0{,}132121.
+\end{align*}
+Jadi:
+\[
+  G(z) = \frac{0{,}1839\,z + 0{,}1321}{(z - 1)(z - 0{,}3679)} = \frac{0{,}1839\,z + 0{,}1321}{z^2 - 1{,}3679\,z + 0{,}3679}.
+\]
+
+\textbf{(b) Perbandingan $\overline{G_1 G_2}(z)$ vs $G_1(z)G_2(z)$ pada $T = 0{,}5\text{ s}$.}
+Diketahui $e^{-0{,}5} = 0{,}6065$ dan $e^{-1} = 0{,}3679$.
+\begin{itemize}
+  \item \textit{Dengan sampler di antaranya:} $G_1(z) = \dfrac{z}{z - 0{,}6065}$ dan $G_2(z) = \dfrac{z}{z - 0{,}3679}$ sehingga:
+  \[
+    G_1(z)G_2(z) = \frac{z^2}{(z - 0{,}6065)(z - 0{,}3679)}.
+  \]
+  \item \textit{Tanpa sampler di antaranya:} $G_1(s)G_2(s) = \dfrac{1}{(s+1)(s+2)} = \dfrac{1}{s+1} - \dfrac{1}{s+2}$ sehingga:
+  \[
+    \overline{G_1 G_2}(z) = \frac{z}{z - 0{,}6065} - \frac{z}{z - 0{,}3679}
+                          = \frac{(0{,}6065 - 0{,}3679)z}{(z - 0{,}6065)(z - 0{,}3679)}
+                          = \frac{0{,}2387\,z}{(z - 0{,}6065)(z - 0{,}3679)}.
+  \]
+\end{itemize}
+Terbukti pembilang keduanya berbeda total ($z^2$ versus $0{,}2387\,z$).
+
+\textbf{(c) Fungsi alih lup tertutup $T(z)$ dan perbandingan respons undak.}
+Dengan $D(z) = 1$ dan $H(s) = 1$:
+\[
+  T(z) = \frac{G(z)}{1 + G(z)} = \frac{0{,}1839\,z + 0{,}1321}{(z^2 - 1{,}3679\,z + 0{,}3679) + (0{,}1839\,z + 0{,}1321)}
+       = \frac{0{,}1839\,z + 0{,}1321}{z^2 - 1{,}1839\,z + 0{,}5000}.
+\]
+Akar polinomial penyebutnya adalah $z_{1,2} = 0{,}5920 \pm j0{,}3867$ dengan magnituda $|z_{1,2}| = \sqrt{0{,}5000} = 0{,}7071 < 1$ (stabil). Persamaan beda lup tertutupnya adalah $c[k] = 1{,}1839\,c[k-1] - 0{,}5000\,c[k-2] + 0{,}1839\,r[k-1] + 0{,}1321\,r[k-2]$, menghasilkan urutan sampel undak $c[0..6] = \{0;\; 0{,}1839;\; 0{,}5338;\; 0{,}8561;\; 1{,}0627;\; 1{,}1462;\; 1{,}1417\}$. Akibat pergeseran fasa negatif ZOH pada $T = 0{,}5\text{ s}$, puncak \textit{overshoot} sistem diskrit meningkat menjadi $14{,}62\%$ dibandingkan hanya $4{,}32\%$ pada sistem analog kontinu $T_c(s) = 2/(s^2 + 2s + 2)$ (Gambar~\ref{fig:m04_step_zoh_vs_cont}).
+\end{controlexample}
+
+\begin{controlfig}
+\begin{tikzpicture}
+\begin{axis}[
+  control plot, control legend top,
+  width=12.6cm, height=5.4cm,
+  xlabel={Waktu $t$ ($\text{s}$)},
+  ylabel={Keluaran $c(t)$ dan $c(kT)$},
+  xmin=0, xmax=8.0, ymin=0.0, ymax=1.32,
+  legend columns=3,
+  legend style={at={(0.5,1.05)}, anchor=south, font=\footnotesize, /tikz/every even column/.append style={column sep=7pt}}
+]
+  \addplot[curve ref, forget plot] coordinates {(0,1) (8,1)};
+  % Continuous response T(s) = 2/(s^2+2s+2) (exact Python)
+  \addplot[curve primary] coordinates {
+    (0.000,0.0000) (0.200,0.0349) (0.400,0.1216) (0.600,0.2372) (0.800,0.3646) (1.000,0.4917)
+    (1.200,0.6101) (1.400,0.7151) (1.600,0.8041) (1.800,0.8766) (2.000,0.9333) (2.200,0.9756)
+    (2.400,1.0056) (2.600,1.0254) (2.800,1.0369) (3.000,1.0423) (3.100,1.0431) (3.200,1.0431)
+    (3.500,1.0389) (3.800,1.0314) (4.200,1.0204) (4.600,1.0111) (5.000,1.0045) (5.500,1.0000)
+    (6.000,0.9983) (6.600,0.9983) (7.200,0.9990) (8.000,0.9997)
+  };
+  \addlegendentry{Kontinu ($\%OS = 4{,}32\%$)}
+  % Discrete ZOH staircase (const plot)
+  \addplot[const plot, curve accent] coordinates {
+    (0.00,0.0000) (0.50,0.1839) (1.00,0.5338) (1.50,0.8561) (2.00,1.0627) (2.50,1.1462)
+    (3.00,1.1417) (3.50,1.0947) (4.00,1.0413) (4.50,1.0015) (5.00,0.9811) (5.50,0.9769)
+    (6.00,0.9821) (6.50,0.9904) (7.00,0.9975) (7.50,1.0019) (8.00,1.0035)
+  };
+  \addlegendentry{Tangga ZOH ($T = 0{,}5\text{ s}$)}
+  % Discrete sample markers
+  \addplot[only marks, mark=*, mark size=2.0pt, color=ControlDarkPine] coordinates {
+    (0.00,0.0000) (0.50,0.1839) (1.00,0.5338) (1.50,0.8561) (2.00,1.0627) (2.50,1.1462)
+    (3.00,1.1417) (3.50,1.0947) (4.00,1.0413) (4.50,1.0015) (5.00,0.9811) (5.50,0.9769)
+    (6.00,0.9821) (6.50,0.9904) (7.00,0.9975) (7.50,1.0019) (8.00,1.0035)
+  };
+  \addlegendentry{Sampel $c(kT)$ ($\%OS = 14{,}62\%$)}
+\end{axis}
+\end{tikzpicture}
+\caption{Perbandingan respons undak eksak Contoh~4.3(c) antara sistem analog kontinu $T_c(s) = 2/(s^2+2s+2)$ dan sistem lup tertutup digital dengan ZOH pada $T = 0{,}5\text{ s}$: efek \textit{phase lag} ZOH meningkatkan \textit{overshoot} lebih dari tiga kali lipat.}
+\label{fig:m04_step_zoh_vs_cont}
+\end{controlfig}
+
+\begin{controlexercise}{4.2}
+Sebuah plant $G_p(s) = \dfrac{10}{(s+1)(s+5)}$ didahului ZOH dengan periode sampling $T = 0{,}2\text{ s}$ pada sistem umpan balik satuan dengan $D(z) = 1$. Turunkan \textit{pulse transfer function} lup terbuka $G(z)$ dan fungsi alih lup tertutup $T(z) = C(z)/R(z)$.
+\controlanswer{$G(z) = \dfrac{0{,}1371\,z + 0{,}0921}{z^2 - 1{,}1866\,z + 0{,}3012}$ dan $T(z) = \dfrac{0{,}1371\,z + 0{,}0921}{z^2 - 1{,}0495\,z + 0{,}3932}$.}
+\end{controlexercise}
+
+\end{document}

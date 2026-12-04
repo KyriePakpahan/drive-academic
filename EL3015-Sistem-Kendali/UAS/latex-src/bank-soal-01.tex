@@ -1,0 +1,858 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3015-control}
+\usepackage{el3015-diagrams}
+\controlsetchapter{1}
+
+\begin{document}
+
+\makecontrolheader{BS-01}{Bank Soal 01 $\cdot$ UAS 2023--2024 \& PR Pasca-UTS}{Bank Soal dan Pembahasan Mandiri UAS EL3015 Tahun 2023--2024 serta Kurasi PR6--PR11 dan TP2}{Sumber Naskah: Arsip Resmi UAS ITB \code{EL3015\_UAS\_23.pdf} (dengan Audit Silang \code{EL3015\_UAS\_23\_Solusi.pdf}), \code{EL3015\_UAS\_24.pdf}, Kuis 2 2025 (\code{PR9}), dan Kurasi \code{PR7, PR10, PR11, TP2} (2024/2025)}
+
+\begin{auditnote}{Metodologi Pemisahan Bagian I--II dan Audit Solusi Beredar}
+Dokumen ini dipisah ketat menjadi \textbf{Bagian I (Naskah Soal Bersih)} dan \textbf{Bagian II (Pembahasan Mandiri)}. Setiap pembahasan pada Bagian~II diawali kotak \textit{Strategi Penyelesaian} serta memecahkan persoalan dari prinsip dasar secara mandiri tanpa bergantung pada dokumen lain. Seluruh angka suku antara dan hasil akhir telah diverifikasi programatik menggunakan Python (\code{verify\_el3015\_uas\_exams.py}). Khusus untuk \textbf{UAS 2023}, pembahasan dilengkapi kotak \textit{Audit Solusi Beredar} yang mengidentifikasi dan memperbaiki lima kekeliruan teknis pada berkas solusi tulisan tangan \code{EL3015\_UAS\_23\_Solusi.pdf} (skala penguatan PI $84{,}5$, arah pergeseran \textit{root locus}, ketidakcocokan PD tunggal pada spesifikasi ganda, pemilihan frekuensi \textit{phase crossover} imajiner, dan tanda ketaksamaan pembagian bilangan negatif).
+\end{auditnote}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL BERSIH
+% ==============================================================================
+\controlpartbanner{BAGIAN I $\cdot$ NASKAH SOAL BERSIH (UAS 2023, UAS 2024, DAN KURASI PR PASCA-UTS)}{Kerjakan seluruh soal secara mandiri terlebih dahulu sebelum memeriksa pembahasan dan catatan audit pada Bagian II.}
+
+% ------------------------------------------------------------------------------
+% PAKET A: UAS EL3015 2022/2023 (16 MEI 2023)
+% ------------------------------------------------------------------------------
+\section{Paket A: UAS EL3015 Tahun 2022/2023 (16 Mei 2023)}
+
+\begin{examproblem}{UAS 2023 -- Soal 1}{\textit{Lead/Lag Controller Design via Root Locus}}
+Diberikan sistem umpan balik satuan (\textit{unity feedback}) sebagaimana ditunjukkan pada Gambar~\ref{fig:bs1_u23_s1}, dengan $G(s)$ adalah plant yang dinyatakan oleh fungsi alih:
+\[
+  G(s) = \frac{K}{(s+1)(s+3)},
+\]
+dan $D_c(s)$ adalah kompensator atau pengendali.
+
+\begin{controlfig}
+\begin{tikzpicture}[scale=0.92, transform shape, node distance=0.75cm]
+  \node[control label] (r) {$R(s)$};
+  \node[sumjunction, right=0.65cm of r] (sum) {};
+  \node[slate label, above left=0pt and 2pt of sum] {$+$};
+  \node[slate label, below left=1pt and 1pt of sum] {$-$};
+  \node[tfblock accent, right=0.70cm of sum, minimum width=1.45cm] (dc) {$D_c(s)$};
+  \node[tfblock, right=0.75cm of dc, minimum width=1.45cm] (g) {$G(s)$};
+  \node[control label, right=0.95cm of g] (c) {$C(s)$};
+
+  \draw[sigarrow] (r) -- (sum);
+  \draw[sigarrow] (sum) -- (dc);
+  \draw[sigarrow] (dc) -- (g);
+  \draw[sigarrow] (g) -- (c);
+  \coordinate (fb) at ($(g.east)+(0.45,0)$);
+  \node[branchdot] at (fb) {};
+  \draw[sigarrow] (fb) -- ++(0,-0.95) -| (sum.south);
+\end{tikzpicture}
+\caption{Diagram blok sistem umpan balik satuan dengan kompensator kaskade $D_c(s)$ dan plant $G(s)$ untuk UAS 2023 Soal~1.}
+\label{fig:bs1_u23_s1}
+\end{controlfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item Gambarkan \textit{root locus} dari sistem untuk $K \ge 0$ sebelum diberikan kompensator ($D_c(s) = 1$). Kemudian tentukan nilai penguatan $K$ yang membuat sistem loop tertutup memberikan tanggapan dengan $10\%\,\text{OS}$ terhadap masukan \textit{unit step}. Hitung pula \verbatimexam{galat} \textit{steady-state} $e_{\text{ss}}$ dengan nilai $K$ yang diperoleh.
+  \item Desain sebuah kompensator PI ideal $D_c(s)$ yang membuat sistem loop tertutup memberikan tanggapan dengan \verbatimexam{galat} \textit{steady-state} $e_{\text{ss}} = 0$ terhadap masukan \textit{unit step} dengan mempertahankan $10\%\,\text{OS}$. Gambarkan \textit{root locus} setelah sistem dikompensasi. (PETUNJUK: tempatkan \textit{zero} kompensator pada titik $-0{,}1$ dengan nilai konstanta integrator $K_i = 1$, kemudian tentukan nilai konstanta proporsional $K_p$.)
+  \item Apa implikasi yang mungkin timbul jika \textit{zero} kompensator diletakkan pada titik $-0{,}5$? Apa pula implikasi yang timbul jika \textit{zero} kompensator diletakkan pada titik $-0{,}05$? Jelaskan jawaban \verbatimexam{Anda}, dikaitkan dengan perubahan \textit{root locus} dan tanggapan peralihan (\textit{transient response}).
+  \item Menurut \verbatimexam{Anda}, di manakah letak \textit{zero} kompensator yang paling baik? Jelaskan secara singkat dalam hubungannya dengan spesifikasi sistem.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2023 -- Soal 2}{\textit{Lead/Lag Controller Design via Bode Plot and Nyquist Criteria}}
+Suatu sistem umpan balik satuan dengan alur majunya dinyatakan oleh fungsi alih berikut:
+\[
+  G(s) = \frac{K}{s(s+2)(s+10)}.
+\]
+\begin{enumerate}[label=\alph*.]
+  \item Untuk $K = 20$, gambar diagram Nyquist sistem ini (cukup dengan pemetaan kontur dari sumbu $j\omega$ positif beserta simetri konjugat dan busur detour). Apakah sistem ini stabil? Berdasarkan diagram Nyquist tersebut, tentukan margin penguatan dan margin fasa sistem.
+  \item Untuk $K = 20$, gambar pula diagram Bode sistem ini. Tentukan konstanta kecepatan statis $K_v$ dan \verbatimexam{galat} keadaan setimbang (\textit{steady-state error}) sistem ini bila diberikan fungsi miring satuan (\textit{unit ramp}).
+  \item Rancang kompensator agar konstanta kecepatan statisnya menjadi $10\text{/detik}$ dan kutub-kutub dominannya terletak pada $s_{1,2} = -2 \pm j2\sqrt{3}$.
+  \item Pada gambar yang sama dengan butir~(b), gambarkan diagram Bode setelah dikompensasi. Berdasarkan diagram Bode tersebut, tentukan margin fasa dan margin penguatannya setelah sistem dikompensasi.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2023 -- Soal 3}{\textit{Digital Control}}
+Diberikan sistem kendali waktu-diskrit dengan ZOH (\textit{zero-order hold}) dan \verbatimexam{waktu-cuplik} (\textit{sampling}) $T$ detik seperti pada Gambar~\ref{fig:bs1_u23_s3}:
+\[
+  G_1(s) = \frac{K}{s+1}, \qquad G_{\text{zoh}}(s) = \frac{1 - e^{-Ts}}{s}, \qquad G(s) = G_{\text{zoh}}(s)\,G_1(s).
+\]
+
+\begin{controlfig}
+\begin{tikzpicture}[scale=0.92, transform shape, node distance=0.65cm]
+  \node[control label] (r) {$R(s)$};
+  \node[sumjunction, right=0.60cm of r] (sum) {};
+  \node[slate label, above left=0pt and 2pt of sum] {$+$};
+  \node[slate label, below left=1pt and 1pt of sum] {$-$};
+  \node[sampler, right=0.60cm of sum] (sw) {};
+  \node[pine label, below=1pt of sw] {$T$};
+  \node[zohblock, right=0.65cm of sw] (zoh) {$G_{\text{zoh}}(s)$};
+  \node[tfblock, right=0.65cm of zoh, minimum width=1.6cm] (g1) {$G_1(s)$};
+  \node[control label, right=0.95cm of g1] (c) {$C(s)$};
+
+  \draw[sigarrow] (r) -- (sum);
+  \draw[line width=0.82pt, color=ControlInk] (sum) -- (sw.west);
+  \draw[sigarrow] (sw.east) -- node[above=2pt, font=\scriptsize] {$E^*(s)$} (zoh);
+  \draw[sigarrow] (zoh) -- (g1);
+  \draw[sigarrow] (g1) -- (c);
+  \coordinate (fb) at ($(g1.east)+(0.42,0)$);
+  \node[branchdot] at (fb) {};
+  \draw[sigarrow] (fb) -- ++(0,-0.98) -| (sum.south);
+\end{tikzpicture}
+\caption{Diagram blok sistem kendali waktu-diskrit dengan ZOH untuk UAS 2023 Soal~3 ($G_1(s) = K/(s+1)$) dan UAS 2024 Soal~3 ($G_1(s) = K/(s+2)$).}
+\label{fig:bs1_u23_s3}
+\end{controlfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item Tanpa pengetahuan nilai $K$ dan $T$, cari fungsi alih loop tertutup waktu-diskrit $T_{\text{DT}}(z) = C(z)/R(z)$.
+  \item Dengan $K = 5$, tentukan rentang \verbatimexam{waktu cuplik} $T$ sehingga fungsi alih loop tertutupnya masih stabil.
+  \item Dengan $T = 0{,}1\text{ detik}$, tentukan rentang nilai $K$ sehingga fungsi alih loop tertutupnya masih stabil.
+  \item Untuk sebarang nilai $K$ dan $T$ pada kasus soal ini, tunjukkan bahwa \verbatimexam{galat-tunak} (\textit{error steady state}) terhadap masukan \textit{unit ramp} (dan juga \textit{unit step}) tidak bergantung kepada \verbatimexam{waktu-cuplik} $T$.
+  \item Tanpa pengetahuan nilai $K$ dan $T$, tentukan rentang nilai penguatan $K$ (sebagai fungsi dari $T$) sehingga fungsi alih loop tertutupnya masih stabil.
+\end{enumerate}
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PAKET B: UAS EL3015 2023/2024 (5 JUNI 2024)
+% ------------------------------------------------------------------------------
+\section{Paket B: UAS EL3015 Tahun 2023/2024 (5 Juni 2024)}
+
+\begin{examproblem}{UAS 2024 -- Soal 1}{Desain Pengendali dengan \textit{Root Locus} dan Plot Nyquist}
+Diketahui sistem umpan balik satuan negatif (\textit{negative unity-feedback}) dengan fungsi alih maju sebagai berikut:
+\[
+  G(s) = \frac{K}{s(s+8)(s+20)}.
+\]
+\begin{enumerate}[label=\alph*.]
+  \item Gambarkan sketsa \textit{root locus} untuk sistem tersebut. Tentukan juga titik-titik pentingnya dan nilai penguatan $K$ pada titik-titik tersebut.
+  \item Gambarkan sketsa plot Nyquist untuk $K = 1$, dan tentukan titik-titik pentingnya.
+  \item Untuk $K = 1$, simpulkan kestabilan sistem loop tertutup umpan balik satuan negatif dari plot Nyquist (PETUNJUK: hitung \textit{gain margin}).
+  \item Apakah $K_v$ (\textit{static velocity error constant}) selalu dapat diperbaiki dengan menaikkan $K$? Jelaskan jawaban \verbatimexam{Anda}.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2024 -- Soal 2}{Desain Pengendali dengan Plot Bode}
+Diberikan sistem umpan balik satuan negatif dengan $G(s) = \dfrac{K}{s(s+8)(s+20)}$ dan plot Bode resmi untuk $K = 7.000$ sebagaimana ditunjukkan pada Gambar~\ref{fig:bs1_u24_bode}.
+
+\begin{controlfig}
+\includegraphics[width=0.92\linewidth]{uas_ex_uas24_bode.png}
+\caption{Plot Bode resmi untuk sistem $G(s) = \frac{7000}{s(s+8)(s+20)}$ dengan penanda titik pada $\omega = 4{,}27\radps$ ($+18{,}9\dB$, $-130^\circ$) dan $\omega = 12{,}6\radps$ ($+3{,}97\dB$, $-180^\circ$). Sumber: Naskah Resmi UAS EL3015 Sistem Kendali ITB 2023/2024 (\code{EL3015\_UAS\_24.pdf}, hlm.~2, Gambar~1).}
+\label{fig:bs1_u24_bode}
+\end{controlfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item Tentukan \textit{gain margin} dan frekuensinya.
+  \item Simpulkan kestabilan sistem loop tertutup umpan balik satuan negatif dari plot Bode.
+  \item Rancang pengendali proporsional agar \textit{damping ratio} bernilai $\zeta = 0{,}47774$. (PETUNJUK: pertama hitung nilai \textit{phase margin} untuk \textit{damping ratio} yang diinginkan, kemudian hitung penguatan atau pelemahan tambahan yang dibutuhkan.)
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2024 -- Soal 3}{Sistem Kendali Digital}
+Diberikan sistem kendali waktu-diskrit seperti pada Gambar~\ref{fig:bs1_u23_s3} dengan ZOH dan \verbatimexam{waktu-cuplik} $T$ detik:
+\[
+  G_1(s) = \frac{K}{s+2}, \qquad G_{\text{zoh}}(s) = \frac{1 - e^{-Ts}}{s}, \qquad G(s) = G_{\text{zoh}}(s)\,G_1(s).
+\]
+\begin{enumerate}[label=\alph*.]
+  \item Tanpa pengetahuan nilai $K$ dan $T$, cari fungsi alih loop tertutup waktu-diskrit $T(z) = C(z)/R(z)$.
+  \item Dengan $K = 10$, tentukan rentang \verbatimexam{waktu cuplik} $T$ sehingga fungsi alih loop tertutupnya masih stabil.
+  \item Dengan $T = 0{,}1\text{ detik}$, tentukan rentang nilai $K$ sehingga fungsi alih loop tertutupnya masih stabil.
+  \item Untuk sebarang nilai $K$ dan $T$ pada kasus soal ini, tunjukkan bahwa \verbatimexam{galat-tunak} (\textit{error steady state}) terhadap masukan \textit{unit ramp} (dan \textit{unit step}) tidak bergantung kepada \verbatimexam{waktu-cuplik} $T$.
+  \item Tanpa pengetahuan nilai $K$ dan $T$, tentukan rentang nilai penguatan $K$ (sebagai fungsi dari $T$) sehingga fungsi alih loop tertutupnya masih stabil.
+\end{enumerate}
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PAKET C: KURASI SOAL HIGH-YIELD PR6--PR11 & TP2 (2024/2025)
+% ------------------------------------------------------------------------------
+\section{Paket C: Kurasi Soal \textit{High-Yield} PR7, PR9 (Kuis 2 2025), PR10, PR11, dan TP2}
+
+\begin{examproblem}{Soal PR-1 (PR7 / Nise 9.21)}{Desain Kompensator \textit{Lead} \textit{Root Locus}}
+Diberikan sistem umpan balik satuan tak terkompensasi:
+\[
+  G(s) = \frac{K}{s(s+1)(s+3)}.
+\]
+\begin{enumerate}[label=\alph*.]
+  \item Rancang kompensator \textit{lead} kaskade (dengan peniadaan pole $z_c = 1$) agar sistem memenuhi spesifikasi waktu penetapan $T_s(2\%) = 2{,}86\text{ s}$, \textit{percent overshoot} $\%OS = 4{,}32\%$, dan perbaikan error \textit{steady-state} masukan \textit{unit ramp} minimal sebesar faktor $2$ dibandingkan sistem tak terkompensasi pada $\%OS$ yang sama.
+  \item Bandingkan penguatan $K$, $K_v$, $e_{\text{ss,ramp}}$, serta uji validitas pendekatan pole dominan orde-2 sebelum dan sesudah kompensasi.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal PR-2 (PR9 / Kuis 2 EL3015, 8 Mei 2025)}{Diagram Nyquist Sistem Nonminimum-Fasa}
+Diberikan sistem kendali umpan balik dengan fungsi alih maju $G(s) = \dfrac{K(s-2)}{s+1}$ dan jalur umpan balik $H(s) = \dfrac{s-2}{s+2}$ sehingga fungsi alih loop terbukanya adalah:
+\[
+  L(s) = G(s)H(s) = \frac{K(s-2)^2}{(s+1)(s+2)}.
+\]
+\begin{enumerate}[label=\alph*.]
+  \item Gambarkan sketsa diagram Nyquist $L_0(j\omega)$ ($K=1$) lengkap dengan titik potong sumbu real dan sumbu imajiner.
+  \item Dengan Kriteria Nyquist, tentukan batas nilai $K$ yang membuat sistem stabil, stabil marginal, dan tidak stabil.
+  \item Untuk $K = 0{,}5$, hitung frekuensi \textit{gain crossover} $\omega_{gc}$, frekuensi \textit{phase crossover} $\omega_{pc}$, \textit{gain margin} ($\text{GM}$), dan \textit{phase margin} ($\text{PM}$).
+  \item Uji ulang kestabilan sistem menggunakan Tabel Routh-Hurwitz dan bandingkan dengan hasil butir~(b) dan~(c).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal PR-3 (PR10 / Nise 11.6)}{Desain Kompensator \textit{Lag} Domain Frekuensi (Bode)}
+Diberikan sistem umpan balik satuan dengan fungsi alih loop terbuka:
+\[
+  G(s) = \frac{K(s+10)(s+11)}{s(s+3)(s+6)(s+9)}.
+\]
+Rancang kompensator \textit{lag} domain frekuensi $G_{\text{lag}}(s) = \dfrac{1 + s/\omega_z}{1 + s/\omega_p}$ untuk menghasilkan konstanta kecepatan $K_v = 1.000\text{ s}^{-1}$ dan $\%OS \le 15\%$ pada respons undak (tambahkan margin keamanan fasa $+10^\circ$), lalu verifikasi margin fasa eksak pascakompensasi.
+\end{examproblem}
+
+\begin{examproblem}{Soal PR-4 (PR11 / Nise 13.8 \& TP2)}{Kaskade \textit{Sampler} ZOH dan Penolakan Gangguan PID Motor DC}
+\textbf{Bagian A (PR11 -- Kaskade \textit{Sampler} Digital, $T = 0{,}3\text{ s}$):} Dua subsistem analog $G_1(s) = \dfrac{20}{s(s+5)}$ dan $G_2(s) = \dfrac{1}{s+3}$ disusun seri sesudah ZOH. Tentukan $G(z)$ untuk: (i) $G_1(s)$ tunggal sesudah ZOH; (ii) $G_1(s)$ dan $G_2(s)$ bersambung langsung tanpa \textit{sampler} perantara; dan (iii) $G_1(s)$ dan $G_2(s)$ dipisahkan oleh \textit{sampler} sinkron kedua dan ZOH kedua.
+
+\textbf{Bagian B (TP2 -- Penalaan PID dan Penolakan Gangguan Motor DC):} Suatu motor DC memiliki parameter $K_m = 31{,}0\text{ rad/(V}\cdot\text{s)}$ dan $\tau = 0{,}155\text{ s}$ dengan model kecepatan $\Omega(s)/V_m(s) = K_m/(\tau s + 1)$ dan model posisi $\Theta(s)/V_m(s) = K_m/[s(\tau s + 1)]$.
+\begin{enumerate}[label=\alph*.]
+  \item Hitung parameter pengendali PI kecepatan ($K_p, K_i$) untuk $\zeta = 0{,}75$, $\omega_n = 16{,}0\radps$, serta parameter pengendali PD posisi ($K_p, K_d$) untuk $\zeta = 0{,}6$, $\omega_n = 25{,}0\radps$.
+  \item Bila tegangan gangguan undak $V_{sd}(s) = 3/s$ masuk di depan plant posisi dengan pengendali umpan balik $C(s) = K_p + K_i/s + K_d s$, turunkan fungsi alih gangguan $G_{\Theta, V_{sd}}(s) = \Theta(s)/V_{sd}(s)$ dan bandingkan error posisi \textit{steady-state} $\theta_{\text{ss}}$ antara pengendali PD ($K_p=2, K_d=0{,}02, K_i=0$) dan PID ($K_p=2, K_d=0{,}02, K_i=1$).
+\end{enumerate}
+\end{examproblem}
+
+\clearpage
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN MANDIRI & AUDIT SOLUSI
+% ==============================================================================
+\controlpartbanner{BAGIAN II $\cdot$ PEMBAHASAN MANDIRI DAN AUDIT SOLUSI}{Setiap soal diselesaikan mandiri dari prinsip dasar disertai verifikasi Python dan kotak audit atas solusi beredar.}
+
+\section{Pembahasan Paket A: UAS EL3015 Tahun 2022/2023}
+
+% --- Pembahasan UAS 2023 Soal 1 ---
+\subsection{Pembahasan UAS 2023 -- Soal 1 (\textit{Root Locus} dan Kompensator PI)}
+
+\strategypath{Petakan terlebih dahulu spesifikasi $10\%\,\text{OS}$ ke rasio redaman $\zeta$ dan sudut sinar $\theta = \arccos\zeta$ pada bidang-$s$. Pada sistem orde-2 tak terkompensasi, \textit{root locus} berupa garis vertikal pada $\sigma = -2$ sehingga titik potong sinar $\zeta$ memberi $K$ dan $e_{\text{ss}}$ secara eksak. Pada tahap PI, tambahkan pasangan pole-zero $(s+z_c)/s$ dan hitung ulang penguatan total loop pada sinar $\zeta$ yang sama agar spesifikasi $10\%\,\text{OS}$ tetap terjaga.}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{\textit{Root Locus} Tak Terkompensasi, $K$ untuk $10\%\,\text{OS}$, dan $e_{\text{ss}}$:}
+  Plant $G(s) = \dfrac{K}{(s+1)(s+3)}$ memiliki dua pole real di $p_1 = -1$, $p_2 = -3$ dan tanpa zero berhingga ($n=2, m=0$).
+  \begin{itemize}
+    \item Segmen sumbu real lokus berada di antara kedua pole: $[-3,\;-1]$.
+    \item Dua asimtot berpusat pada $\sigma_a = \frac{-1-3}{2} = -2$ dengan sudut $\theta_a = \pm 90^\circ$.
+    \item Titik \textit{breakaway} dari $\frac{d}{ds}[-(s^2+4s+3)] = 0 \implies 2s+4 = 0 \implies s_b = -2$ ($K_b = 1$). Kedua cabang berangkat vertikal tepat sepanjang garis $\Real(s) = -2$.
+  \end{itemize}
+  Spesifikasi $10\%\,\text{OS}$ ($0{,}10$) menentukan rasio redaman dan sudut sinar:
+  \[
+    \zeta = \frac{-\ln(0{,}10)}{\sqrt{\pi^2 + \ln^2(0{,}10)}} = \frac{2{,}302585}{3{,}895062} = 0{,}591155, \qquad
+    \theta = \arccos(0{,}591155) = 53{,}7610^\circ.
+  \]
+  Titik potong garis $\Real(s) = -2$ dengan sinar $\theta = 53{,}7610^\circ$ memberikan kutub dominan:
+  \[
+    \omega_d = 2\tan(53{,}7610^\circ) = 2{,}7288\radps \implies s_d = -2 \pm j2{,}7288, \qquad \omega_n = \frac{2}{\zeta} = 3{,}3832\radps.
+  \]
+  Dari syarat magnitudo pada $s_d$ (atau persamaan karakteristik $s^2 + 4s + (3+K) = 0 \implies \omega_n^2 = 3 + K$):
+  \[
+    K = |s_d + 1|\,|s_d + 3| = \sqrt{(-1)^2 + 2{,}7288^2}\sqrt{1^2 + 2{,}7288^2} = 1 + 7{,}4461 = 8{,}4461.
+  \]
+  Karena sistem bertipe-0, konstanta error posisi dan error \textit{steady-state} masukan \textit{unit step} adalah:
+  \[
+    K_p = \lim_{s\to 0} G(s) = \frac{8{,}4461}{3} = 2{,}8154, \qquad
+    e_{\text{ss,step}} = \frac{1}{1 + K_p} = \frac{1}{3{,}8154} = 0{,}2621\; (26{,}21\%).
+  \]
+
+  \item \textbf{Desain Kompensator PI Ideal ($z_c = 0{,}1$, $K_i = 1$) dan Penguatan Ulang:}
+  Fungsi alih kompensator PI ideal adalah:
+  \[
+    D_c(s) = K_p + \frac{K_i}{s} = K_p\left(\frac{s + K_i/K_p}{s}\right) = K_p\,\frac{s + z_c}{s}.
+  \]
+  Dengan $z_c = K_i/K_p = 0{,}1$ dan $K_i = 1$, diperoleh konstanta proporsional kompensator:
+  \[
+    K_p = \frac{K_i}{z_c} = \frac{1}{0{,}1} = 10 \implies D_c(s) = 10\,\frac{s + 0{,}1}{s}.
+  \]
+  Fungsi alih loop terbuka terkompensasi menjadi sistem Tipe-1 sehingga $K_{p,\text{baru}} = \infty \implies e_{\text{ss,step}} = 0$:
+  \[
+    D_c(s)G(s) = \frac{K_{\text{tot}}(s + 0{,}1)}{s(s+1)(s+3)}, \qquad K_{\text{tot}} = K_p K = 10K.
+  \]
+  Anatomi \textit{root locus} pascakompensasi ($n = 3$ pole di $0,-1,-3$; $m = 1$ zero di $-0{,}1$):
+  \begin{itemize}
+    \item Segmen sumbu real: $[-0{,}1,\;0]$ (cabang ketiga bergerak dari $s=0$ berakhir ke zero $s=-0{,}1$) dan $[-3,\;-1]$ (titik \textit{breakaway} dekat $-1{,}99$).
+    \item Dua asimtot ($n-m=2$) dengan $\theta_a = \pm 90^\circ$ dan pusat bergeser sedikit ke kanan:
+    \[
+      \sigma_a = \frac{(0 - 1 - 3) - (-0{,}1)}{3 - 1} = \frac{-3{,}9}{2} = -1{,}950.
+    \]
+  \end{itemize}
+  Agar sistem tetap mempertahankan $10\%\,\text{OS}$ ($\zeta = 0{,}591155$), kutub dominan harus kembali dicari di perpotongan lokus baru dengan sinar $\theta = 53{,}7610^\circ$. Evaluasi syarat sudut pada $s = \omega_n(-0{,}591155 + j0{,}806559)$ menghasilkan:
+  \[
+    \omega_n = 3{,}3194\radps, \qquad s_d = -1{,}9623 \pm j2{,}6773, \qquad p_3 = -0{,}0755,
+  \]
+  dengan penguatan loop total:
+  \[
+    K_{\text{tot}} = \frac{|s_d|\,|s_d+1|\,|s_d+3|}{|s_d+0{,}1|} = 8{,}3144 \implies K = \frac{K_{\text{tot}}}{10} = 0{,}8314.
+  \]
+  Karena kutub real $p_3 = -0{,}0755$ hampir meniadakan zero $z_c = -0{,}10$ (membentuk dipol pole-zero amat rapat dekat asal), residu mode lambatnya kecil dan respons transien mempertahankan sekitar $10\%\,\text{OS}$.
+
+\begin{auditnote}{Audit Solusi Beredar (\code{EL3015\_UAS\_23\_Solusi.pdf}, Hlm.~1)}
+Pada solusi tulisan tangan yang beredar, penulis langsung mengalikan $D_c(s) = 10\frac{s+0{,}1}{s}$ dengan $G(s) = \frac{8{,}45}{(s+1)(s+3)}$ tanpa menyetel ulang $K$ sehingga penguatan loop melonjak sepuluh kali lipat menjadi $K_{\text{tot}} = 84{,}5$. Evaluasi numerik menunjukkan $K_{\text{tot}} = 84{,}5$ mendorong kutub tertutup jauh ke atas pada $s = -1{,}9515 \pm j9{,}1276$ ($\zeta = 0{,}2091$, ekuivalen $\%OS = 51{,}08\%$, gagal total memenuhi $10\%\,\text{OS}$). Penguatan total yang benar adalah $K_{\text{tot}} = 8{,}3144$ ($K = 0{,}8314$ jika $K_p = 10$).
+\end{auditnote}
+
+  \item \textbf{Implikasi Penempatan Zero di $z_c = 0{,}5$ versus $z_c = 0{,}05$:}
+  Pusat asimtot kompensator PI memenuhi $\sigma_a = \dfrac{-4 + z_c}{2}$:
+  \begin{itemize}
+    \item \textbf{Jika $z_c = 0{,}5$ (dijauhkan ke kiri dari asal):} Pusat asimtot bergeser ke \textbf{kanan} dari $-1{,}950$ menjadi $\sigma_a = -1{,}750$. Pada sinar $\zeta = 0{,}5912$, kutub dominan bergeser ke kanan menjadi $s_d = -1{,}7909 \pm j2{,}4435$ ($T_s$ melambat dari $2{,}04\text{ s}$ menjadi $2{,}23\text{ s}$), dan pasangan pole-zero ($p_3 = -0{,}4182$, $z_c = -0{,}5$) lebih terpisah sehingga zero mulai menambah \textit{overshoot} nyata di atas $10\%$. Di sisi positif, mode eksponensial lambat $e^{-0{,}418t}$ meluruh lebih cepat.
+    \item \textbf{Jika $z_c = 0{,}05$ (didekatkan lagi ke asal):} Pusat asimtot mendekati sistem asli ($\sigma_a = -1{,}975$), kutub dominan nyaris tidak terganggu ($s_d = -1{,}9813 \pm j2{,}7033$, $K_{\text{tot}} = 8{,}3814$), dan sudut gangguan PI mengecil. Konsekuensinya, pole ketiga $p_3 = -0{,}0373$ amat dekat ke asal sehingga ekor penghapusan error \textit{steady-state} berlangsung lebih lambat (jika pembatalan dipol tidak sempurna) dan konstanta $K_p = K_i/z_c = 20$ menjadi lebih besar.
+  \end{itemize}
+
+\begin{auditnote}{Audit Solusi Beredar (\code{EL3015\_UAS\_23\_Solusi.pdf}, Hlm.~1 Butir c)}
+Solusi beredar menyatakan bahwa $z = -0{,}5$ menggeser \textit{root locus} ke kiri (lebih cepat) sedangkan $z = -0{,}05$ menggeser ke kanan (lebih lambat). Pernyataan ini \textbf{terbalik secara matematis}: karena rumus \textit{centroid} adalah $\sigma_a = (\sum p_i - \sum z_j)/(n-m) = (-4 + z_c)/2$, memperbesar $z_c$ ke $0{,}5$ justru menggeser $\sigma_a$ ke \textbf{kanan} ($-1{,}75 > -1{,}975$) sehingga kutub dominan lebih lambat dan kurang teredam.
+\end{auditnote}
+
+  \item \textbf{Lokasi Zero Terbaik:}
+  Lokasi zero PI terbaik adalah \textbf{dekat titik asal} (seperti $z_c \in [0{,}05,\;0{,}10]$), cukup dekat dengan pole integrator $s=0$ agar sudut kontribusi $\angle\frac{s_d+z_c}{s_d}$ bernilai kecil ($\le 2^\circ\text{--}3^\circ$) sehingga lokus dominan dan spesifikasi $10\%\,\text{OS}$ tetap terjaga, tetapi tidak terlalu mikroskopik agar ekor peniadaan error tidak memanjang terlalu lama dan nisbah $K_p/K_i$ tetap praktis direalisasikan.
+\end{enumerate}
+
+% --- Pembahasan UAS 2023 Soal 2 ---
+\subsection{Pembahasan UAS 2023 -- Soal 2 (Nyquist, Bode, dan Kompensator \textit{Lag-Lead})}
+
+\strategypath{Untuk $K=20$, evaluasi $G(j\omega)$ secara analitis guna menemukan asimtot real, titik potong sumbu real negatif, GM, dan PM pada diagram Nyquist serta diagram Bode. Pada butir~(c), perhatikan bahwa sistem harus memenuhi dua spesifikasi independen sekaligus ($s_{1,2} = -2\pm j2\sqrt{3}$ dan $K_v = 10\text{ s}^{-1}$) sehingga wajib memakai kompensator dua tahap \textit{Lag-Lead} (peniadaan pole $z_1=2$ untuk tahap \textit{lead} menghasilkan $p_1 = 20/3$ eksak, diikuti tahap \textit{lag} untuk menaikkan $K_v$ dari $3{,}04$ ke $10$).}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Diagram Nyquist untuk $K = 20$, Kestabilan, GM, dan PM:}
+  Substitusi $s = j\omega$ ke $G(s) = \frac{20}{s(s+2)(s+10)} = \frac{20}{s^3 + 12s^2 + 20s}$ menghasilkan:
+  \[
+    G(j\omega) = \frac{20}{-12\omega^2 + j\omega(20 - \omega^2)}
+               = \frac{-240}{\omega^4 + 104\omega^2 + 400} + j\,\frac{20(\omega^2 - 20)}{\omega(\omega^4 + 104\omega^2 + 400)}.
+  \]
+  \begin{itemize}
+    \item \textbf{Saat $\omega \to 0^+$:} $\Real\{G(j\omega)\} \to -\dfrac{240}{400} = -0{,}6000$ dan $\Imag\{G(j\omega)\} \to -\infty$ (datang dari bawah di kuadran~III sepanjang asimtot vertikal $\Real = -0{,}60$).
+    \item \textbf{Potong sumbu real negatif ($\Imag = 0$):} $\omega^2 - 20 = 0 \implies \omega_{pc} = 2\sqrt{5} \approx 4{,}4721\radps$, dengan nilai:
+    \[
+      \Real\{G(j2\sqrt{5})\} = \frac{-240}{400 + 2080 + 400} = \frac{-240}{2880} = -\frac{1}{12} \approx -0{,}0833.
+    \]
+    \item \textbf{Saat $\omega \to \infty$:} $G(j\omega) \to 0$ mendekati titik asal dari kuadran~II pada sudut $-270^\circ$ ($+90^\circ$).
+    \item \textbf{Detour di $s=0$:} Tipe-1 ($k=1$) memetakan $s=\varepsilon e^{j\theta}$ ($\theta: -90^\circ \to +90^\circ$) menjadi setengah lingkaran berjari-jari $\infty$ di sebelah kanan berarah CW $180^\circ$.
+  \end{itemize}
+  \textbf{Kestabilan \& Margin:} Karena $P = 0$ (tidak ada pole loop terbuka di RHP) dan perpotongan sumbu real negatif berada di $-1/12 = -0{,}0833$ (di sebelah kanan titik kritis $-1 + j0$), maka $N = 0 \implies Z = P - N = 0$ (\textbf{stabil}). Margin penguatan dan margin fasa:
+  \begin{align*}
+    \text{GM} &= \frac{1}{|G(j\omega_{pc})|} = 12{,}00, \qquad \text{GM}_{\text{dB}} = 20\log_{10}(12) = +21{,}5836\dB, \\*
+    |G(j\omega_{gc})| &= 1 \implies \omega_{gc} = 0{,}9070\radps, \\*
+    \text{PM} &= 180^\circ - 90^\circ - \arctan(0{,}9070/2) - \arctan(0{,}9070/10) = 60{,}4231^\circ.
+  \end{align*}
+
+  \item \textbf{Diagram Bode ($K=20$), $K_v$, dan $e_{\text{ss,ramp}}$:}
+  Bentuk konstanta waktu standar Bode untuk $K = 20$ ialah:
+  \[
+    G(j\omega) = \frac{1}{j\omega(1 + j\omega/2)(1 + j\omega/10)}.
+  \]
+  Penguatan dasar Bode $K_B = 1$ ($0\dB$ pada $\omega = 1\radps$), kemiringan awal $-20\dB/\text{dek}$ untuk $\omega < 2$, berubah menjadi $-40\dB/\text{dek}$ pada $2 < \omega < 10$, dan $-60\dB/\text{dek}$ untuk $\omega > 10$. Konstanta kecepatan dan error \textit{unit ramp}:
+  \[
+    K_v = \lim_{s\to 0} sG(s) = \frac{20}{2 \times 10} = 1{,}00\text{ s}^{-1}, \qquad
+    e_{\text{ss,ramp}} = \frac{1}{K_v} = 1{,}00.
+  \]
+
+  \item \textbf{Desain Kompensator \textit{Lag-Lead} untuk $s_{1,2} = -2 \pm j2\sqrt{3}$ dan $K_v = 10\text{ s}^{-1}$:}
+  \textbf{Tahap 1 (\textit{Lead} untuk memindahkan kutub dominan ke $s_d = -2 + j2\sqrt{3}$):}
+  Pilih zero \textit{lead} $z_1 = 2$ guna meniadakan pole plant $s = -2$ sehingga loop terbuka menjadi $\frac{K_t}{s(s+10)(s+p_1)}$. Evaluasi syarat sudut pada $s_d = -2 + j2\sqrt{3}$:
+  \begin{align*}
+    \angle(s_d) &= 120{,}0000^\circ, \qquad
+    \angle(s_d + 10) = \arctan\!\left(\frac{2\sqrt{3}}{8}\right) = 23{,}4132^\circ, \\*
+    \angle(s_d + p_1) &= 180^\circ - 120{,}0000^\circ - 23{,}4132^\circ = 36{,}5868^\circ.
+  \end{align*}
+  Secara eksak, $\tan(36{,}5868^\circ) = \tan\bigl(60^\circ - \arctan(\sqrt{3}/4)\bigr) = \dfrac{3\sqrt{3}}{7}$ sehingga pole \textit{lead} dan penguatan total $K_t$ adalah:
+  \begin{align*}
+    p_1 &= 2 + \frac{2\sqrt{3}}{3\sqrt{3}/7} = 2 + \frac{14}{3} = \frac{20}{3} \approx 6{,}6667, \\*
+    K_t &= |s_d|\,|s_d+10|\,|s_d+20/3| = 4 \cdot \sqrt{76} \cdot \frac{2\sqrt{76}}{3} = \frac{608}{3} \approx 202{,}6667.
+  \end{align*}
+  Kutub ketiga berada di $p_3 = -(10 + 20/3) - (-4) = -38/3 = -12{,}6667$ (memenuhi dominansi $|p_3|/\sigma_d = 6{,}33 \ge 5$). Konstanta kecepatan pasca-\textit{lead} baru mencapai:
+  \[
+    K_{v,\text{lead}} = \frac{608/3}{10 \times (20/3)} = \frac{608}{200} = 3{,}0400\text{ s}^{-1}.
+  \]
+  \textbf{Tahap 2 (\textit{Lag} untuk menaikkan $K_v$ dari $3{,}04$ menjadi $10\text{ s}^{-1}$):}
+  Diperlukan rasio $z_l/p_l = 10/3{,}0400 = 3{,}2895$. Dengan memilih $p_l = 0{,}01$, diperoleh $z_l = 0{,}03289$. Sudut pergeseran kompensator \textit{lag} pada $s_d$ hanya $\angle G_{\text{lag}}(s_d) = -0{,}2855^\circ$ (dapat diabaikan). Dengan demikian fungsi alih lengkap kompensator \textit{lag-lead} (dinyatakan bersama $K_t = 202{,}6667$, yakni $K_c = K_t/K = 10{,}1333$ bila $K=20$ tetap di plant) adalah:
+  \[
+    G_c(s) = 10{,}1333\,\frac{s+2}{s+6{,}6667}\cdot\frac{s+0{,}03289}{s+0{,}01}.
+  \]
+
+  \item \textbf{Diagram Bode Pascakompensasi serta PM dan GM Akhir:}
+  Fungsi alih loop terbuka terkompensasi $G_c(s)G(s) = \dfrac{202{,}6667(s + 0{,}03289)}{s(s+6{,}6667)(s+10)(s+0{,}01)}$ ditampilkan bersama kurva awal pada Gambar~\ref{fig:bs1_u23_s2_bode}. Evaluasi eksak menghasilkan:
+  \begin{align*}
+    \omega_{gc,\text{baru}} &= 2{,}7169\radps, & \text{PM}_{\text{baru}} &= 52{,}1449^\circ, \\*
+    \omega_{pc,\text{baru}} &= 8{,}1416\radps, & \text{GM}_{\text{baru}} &= +14{,}7296\dB.
+  \end{align*}
+
+\begin{controlfig}
+\begin{tikzpicture}
+  \begin{semilogxaxis}[
+    control plot,
+    control legend top,
+    name=u23_mag,
+    width=11.5cm, height=4.2cm,
+    ylabel={Magnitudo (dB)},
+    xmin=0.1, xmax=100,
+    ymin=-98, ymax=38,
+    xticklabels={},
+    legend columns=2,
+    legend style={at={(0.5,1.04)}, anchor=south, /tikz/every even column/.append style={column sep=6pt}},
+  ]
+    \addplot[curve primary] coordinates {
+      (0.1000,19.99) (0.1250,18.05) (0.1562,16.10) (0.1951,14.15) (0.2438,12.19) (0.3047,10.22) (0.3808,8.23) (0.4758,6.20) (0.5946,4.13) (0.7430,2.00) (0.9284,-0.24) (1.1602,-2.61) (1.4497,-5.15) (1.8116,-7.90) (2.2638,-10.90) (2.8289,-14.14) (3.5350,-17.63) (4.4173,-21.37) (5.5200,-25.35) (6.8978,-29.57) (8.6195,-34.04) (10.7711,-38.76) (13.4596,-43.73) (16.8192,-48.90) (21.0175,-54.26) (26.2636,-59.75) (32.8193,-65.35) (41.0113,-71.01) (51.2481,-76.73) (64.0400,-82.48) (80.0250,-88.24) (100.0000,-94.02)
+    };
+    \addlegendentry{Tak terkompensasi ($K=20$)}
+    \addplot[curve accent] coordinates {
+      (0.1000,30.06) (0.1250,27.98) (0.1562,25.95) (0.1951,23.96) (0.2438,21.98) (0.3047,20.01) (0.3808,18.05) (0.4758,16.10) (0.5946,14.14) (0.7430,12.17) (0.9284,10.19) (1.1602,8.18) (1.4497,6.14) (1.8116,4.05) (2.2638,1.87) (2.8289,-0.43) (3.5350,-2.90) (4.4173,-5.60) (5.5200,-8.60) (6.8978,-11.97) (8.6195,-15.73) (10.7711,-19.91) (13.4596,-24.47) (16.8192,-29.36) (21.0175,-34.52) (26.2636,-39.88) (32.8193,-45.39) (41.0113,-51.00) (51.2481,-56.68) (64.0400,-62.40) (80.0250,-68.16) (100.0000,-73.93)
+    };
+    \addlegendentry{Terkompensasi \textit{Lag-Lead} ($K_v=10$)}
+    \addplot[asymptote line, forget plot] coordinates {(0.1,0) (100,0)};
+    \addplot[only marks, mark=*, mark size=2pt, color=ControlPine, forget plot] coordinates {(0.9070,0)};
+    \addplot[only marks, mark=*, mark size=2pt, color=ControlAccent, forget plot] coordinates {(2.7169,0)};
+  \end{semilogxaxis}
+  \begin{semilogxaxis}[
+    control plot,
+    at={(u23_mag.below south west)}, anchor=above north west,
+    yshift=-0.16cm,
+    width=11.5cm, height=4.2cm,
+    xlabel={Frekuensi sudut $\omega$ ($\text{rad/s}$)},
+    ylabel={Fasa (derajat)},
+    xmin=0.1, xmax=100,
+    ymin=-275, ymax=-75,
+    ytick={-270,-225,-180,-135,-90},
+  ]
+    \addplot[curve primary] coordinates {
+      (0.1000,-93.44) (0.1250,-94.29) (0.1562,-95.36) (0.1951,-96.69) (0.2438,-98.35) (0.3047,-100.41) (0.3808,-102.96) (0.4758,-106.11) (0.5946,-109.96) (0.7430,-114.63) (0.9284,-120.21) (1.1602,-126.73) (1.4497,-134.19) (1.8116,-142.44) (2.2638,-151.30) (2.8289,-160.54) (3.5350,-169.97) (4.4173,-179.47) (5.5200,-188.98) (6.8978,-198.43) (8.6195,-207.70) (10.7711,-216.61) (13.4596,-224.94) (16.8192,-232.48) (21.0175,-239.12) (26.2636,-244.80) (32.8193,-249.57) (41.0113,-253.50) (51.2481,-256.72) (64.0400,-259.34) (80.0250,-261.45) (100.0000,-263.14)
+    };
+    \addplot[curve accent] coordinates {
+      (0.1000,-103.93) (0.1250,-101.96) (0.1562,-100.47) (0.1951,-99.43) (0.2438,-98.83) (0.3047,-98.64) (0.3808,-98.88) (0.4758,-99.56) (0.5946,-100.70) (0.7430,-102.37) (0.9284,-104.64) (1.1602,-107.62) (1.4497,-111.42) (1.8116,-116.19) (2.2638,-122.09) (2.8289,-129.25) (3.5350,-137.77) (4.4173,-147.66) (5.5200,-158.76) (6.8978,-170.76) (8.6195,-183.19) (10.7711,-195.49) (13.4596,-207.14) (16.8192,-217.72) (21.0175,-227.02) (26.2636,-234.96) (32.8193,-241.61) (41.0113,-247.10) (51.2481,-251.57) (64.0400,-255.20) (80.0250,-258.13) (100.0000,-260.49)
+    };
+    \addplot[asymptote line] coordinates {(0.1,-180) (100,-180)};
+    \draw[<->, color=ControlAccent, line width=0.8pt] (axis cs:2.7169,-180) -- node[right=3pt, yshift=-7pt, acc label, fill=white, inner sep=1pt] {$\text{PM}=52{,}14^\circ$} (axis cs:2.7169,-127.86);
+  \end{semilogxaxis}
+\end{tikzpicture}
+\caption{Diagram Bode eksak UAS 2023 Soal~2 sebelum ($K=20$, $\text{PM}=60{,}42^\circ$, $\text{GM}=21{,}58\dB$) dan sesudah kompensasi \textit{lag-lead} ($\text{PM}=52{,}14^\circ$, $\text{GM}=14{,}73\dB$, $K_v = 10\text{ s}^{-1}$).}
+\label{fig:bs1_u23_s2_bode}
+\end{controlfig}
+
+\begin{auditnote}{Audit Solusi Beredar (\code{EL3015\_UAS\_23\_Solusi.pdf}, Hlm.~3)}
+Solusi beredar memiliki dua kekeliruan serius pada Soal~2(c)--(d): (1) Penulis merancang pengendali PD tunggal $G_c(s) = 43{,}75(s+4{,}57)$ dengan menyetel $K = 43{,}75$ dari syarat $K_v = 10$, padahal syarat magnitudo agar kutub dominan tepat berada di $s_{1,2} = -2\pm j2\sqrt{3}$ menuntut $K = 28{,}0055 \neq 43{,}75$ (sehingga kedua spesifikasi tidak mungkin dipenuhi sekaligus oleh PD tunggal tanpa tahap \textit{lag}); (2) Pada butir~(d), persamaan $\Imag = 0$ menghasilkan akar imajiner $\omega = \pm j3{,}5073$ (artinya fasa sistem orde relatif 2 tidak pernah menyentuh $-180^\circ$ sehingga $\text{GM} = \infty$), tetapi penulis mengambil bagian skalarnya $\omega_{pc} = 3{,}5073$ secara keliru dan melaporkan $\text{GM} = -4{,}51\dB$.
+\end{auditnote}
+\end{enumerate}
+
+% --- Pembahasan UAS 2023 Soal 3 ---
+\needspace{8\baselineskip}
+\subsection{Pembahasan UAS 2023 -- Soal 3 (Kendali Digital ZOH pada Plant Orde-1)}
+
+\strategypath{Hitung $G(z) = (1-z^{-1})\ztrans\{G_1(s)/s\}$ melalui pecahan parsial orde-1 untuk memperoleh fungsi alih loop tertutup $T_{\text{DT}}(z)$ berorde-1. Kestabilan sistem diskrit orde-1 ditentukan langsung oleh syarat $|p| < 1$ (yakni $-1 < p < 1$). Saat membagi ketaksamaan dengan $(e^{-T} - 1) < 0$, wajib membalik seluruh arah tanda ketaksamaan.}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Fungsi Alih Loop Tertutup Waktu-Diskrit $T_{\text{DT}}(z)$:}
+  Dengan $G_1(s)/s = \dfrac{K}{s(s+1)} = K\left(\dfrac{1}{s} - \dfrac{1}{s+1}\right)$:
+  \begin{align*}
+    G(z) &= (1 - z^{-1})\,\ztrans\!\left\{\frac{K}{s} - \frac{K}{s+1}\right\}
+          = \frac{z-1}{z}\cdot K\!\left(\frac{z}{z-1} - \frac{z}{z - e^{-T}}\right) \\*
+         &= K\!\left(1 - \frac{z-1}{z - e^{-T}}\right)
+          = \frac{K(1 - e^{-T})}{z - e^{-T}}.
+  \end{align*}
+  Fungsi alih loop tertutup waktu-diskrit umpan balik satuan ialah:
+  \[
+    T_{\text{DT}}(z) = \frac{G(z)}{1 + G(z)} = \frac{K(1 - e^{-T})}{z - e^{-T} + K(1 - e^{-T})}.
+  \]
+
+  \item \textbf{Rentang $T$ Stabil untuk $K = 5$:}
+  Kutub loop tertutup tunggal berada pada $p = e^{-T} - K(1 - e^{-T}) = (1+K)e^{-T} - K$. Untuk $K = 5$, diperoleh $p = 6e^{-T} - 5$. Syarat stabil $|p| < 1$:
+  \[
+    -1 < 6e^{-T} - 5 < 1 \implies 4 < 6e^{-T} < 6 \implies \frac{2}{3} < e^{-T} < 1.
+  \]
+  Dengan mengambil logaritma natural (dan membalik tanda saat mengalikan $-1$):
+  \[
+    0 < T < \ln\!\left(\frac{3}{2}\right) = 0{,}4055\text{ s}.
+  \]
+
+  \item \textbf{Rentang $K$ Stabil untuk $T = 0{,}1\text{ s}$:}
+  Untuk $T = 0{,}1\text{ s}$, $e^{-0{,}1} = 0{,}904837$ dan $1 - e^{-0{,}1} = 0{,}095163$. Syarat $-1 < p < 1$:
+  \[
+    -1 < 0{,}904837 - 0{,}095163\,K < 1
+    \implies -1{,}904837 < -0{,}095163\,K < 0{,}095163.
+  \]
+  Membagi dengan $-0{,}095163 < 0$ (membalik tanda ketaksamaan) menghasilkan:
+  \[
+    -1 < K < \frac{1{,}904837}{0{,}095163} = 20{,}0167.
+  \]
+
+  \item \textbf{Bukti Independensi Error \textit{Steady-State} terhadap $T$:}
+  Karena $G(z) = \dfrac{K(1 - e^{-T})}{z - e^{-T}}$ tidak memiliki pole di $z = 1$ (sistem Tipe-0), evaluasi konstanta error statis memberikan:
+  \begin{itemize}
+    \item \textbf{Masukan \textit{unit ramp}:}
+    \[
+      K_v = \frac{1}{T}\lim_{z\to 1}(z-1)G(z) = \frac{1}{T}\lim_{z\to 1}\frac{(z-1)K(1-e^{-T})}{z - e^{-T}} = 0
+      \implies e^*_{\text{ss,ramp}} = \frac{1}{K_v} = \infty,
+    \]
+    yang bernilai tak hingga tanpa bergantung pada $T$.
+    \item \textbf{Masukan \textit{unit step} (sebagai pelengkap konsistensi):}
+    \[
+      K_p = \lim_{z\to 1} G(z) = \frac{K(1 - e^{-T})}{1 - e^{-T}} = K
+      \implies e^*_{\text{ss,step}} = \frac{1}{1 + K_p} = \frac{1}{1 + K},
+    \]
+    yang juga mutlak tidak bergantung pada $T$ selama sistem tertutup stabil (faktor $(1-e^{-T})$ saling meniadakan).
+  \end{itemize}
+
+  \item \textbf{Rentang $K$ Stabil Umum sebagai Fungsi $T > 0$:}
+  Dari $-1 < e^{-T} - K(1 - e^{-T}) < 1$, kurangkan $e^{-T}$ pada seluruh ruas:
+  \[
+    -(1 + e^{-T}) < -K(1 - e^{-T}) < 1 - e^{-T}.
+  \]
+  Karena $T > 0 \implies 1 - e^{-T} > 0$, pembagian dengan $-(1 - e^{-T}) < 0$ membalik seluruh arah ketaksamaan:
+  \[
+    -1 < K < \frac{1 + e^{-T}}{1 - e^{-T}} = \coth\!\left(\frac{T}{2}\right).
+  \]
+
+\begin{auditnote}{Audit Solusi Beredar (\code{EL3015\_UAS\_23\_Solusi.pdf}, Hlm.~4)}
+Terdapat tiga kesalahan pada solusi beredar Soal~3: (1) pada butir~(c), pembulatan kasar $e^{-0{,}1} \approx 0{,}9$ menghasilkan $-1 < K < 19$ alih-alih nilai eksak $-1 < K < 20{,}0167$; (2) pada butir~(d), penulis keliru menulis $e_{\text{ss,step}} = 1/K$ (lupa suku $+1$ pada penyebut $1/(1+K)$); dan (3) pada butir~(e), penulis lupa membalik arah ketaksamaan saat membagi dengan bilangan negatif $(e^{-T} - 1) < 0$ sehingga tertulis bentuk kontradiktif $\frac{-1-e^{-T}}{e^{-T}-1} < K < -1$ (batas bawah positif lebih besar dari batas atas $-1$).
+\end{auditnote}
+\end{enumerate}
+
+% ==============================================================================
+% PEMBAHASAN PAKET B: UAS EL3015 2023/2024
+% ==============================================================================
+\section{Pembahasan Paket B: UAS EL3015 Tahun 2023/2024}
+
+% --- Pembahasan UAS 2024 Soal 1 ---
+\subsection{Pembahasan UAS 2024 -- Soal 1 (\textit{Root Locus} dan Diagram Nyquist)}
+
+\strategypath{Tentukan terlebih dahulu keempat elemen kunci \textit{root locus} (segmen real, asimtot, \textit{breakaway}, dan batas Routh $K_{\text{krit}}$). Untuk Nyquist $K=1$, manfaatkan frekuensi \textit{phase crossover} $\omega_{pc} = \sqrt{160}$ guna menghitung perpotongan sumbu real negatif $-1/4.480$ dan \textit{gain margin} $4.480$, lalu kaitkan batas kestabilan $K < 4.480$ dengan batas atas $K_v$.}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Sketsa dan Titik Penting \textit{Root Locus}:}
+  Plant $G(s) = \dfrac{K}{s(s+8)(s+20)}$ memiliki $n=3$ pole pada $0, -8, -20$ dan $m=0$ zero.
+  \begin{itemize}
+    \item \textbf{Segmen sumbu real:} $[-8,\;0]$ dan $(-\infty,\;-20]$.
+    \item \textbf{Asimtot ($3$ cabang):} $\sigma_a = \dfrac{0 - 8 - 20}{3} = -\dfrac{28}{3} \approx -9{,}3333$, dengan sudut $\theta_a = 60^\circ, 180^\circ, 300^\circ$.
+    \item \textbf{Titik \textit{breakaway}:} dari $K = -(s^3 + 28s^2 + 160s)$, syarat $\frac{dK}{ds} = 0 \implies 3s^2 + 56s + 160 = 0$ memberi dua akar: $s_1 = -3{,}5215$ dan $s_2 = -15{,}1452$. Hanya $s_b = -3{,}5215 \in [-8,\;0]$ yang sah berada di lokus, dengan penguatan $K_b = 259{,}8830$.
+    \item \textbf{Potong sumbu-$j\omega$ via Routh-Hurwitz:} dari $s^3 + 28s^2 + 160s + K = 0$, baris $s^1$ bernilai $(28 \times 160 - K)/28 = 0$ pada:
+    \[
+      K_{\text{krit}} = 28 \times 160 = 4.480, \qquad
+      28s^2 + 4.480 = 0 \implies s = \pm j\sqrt{160} = \pm j4\sqrt{10} \approx \pm j12{,}6491\radps.
+    \]
+  \end{itemize}
+
+  \item \textbf{Sketsa dan Titik Penting Plot Nyquist untuk $K = 1$:}
+  Substitusi $s = j\omega$ ke $G(s) = \dfrac{1}{s^3 + 28s^2 + 160s}$:
+  \[
+    G(j\omega) = \frac{-28}{\omega^4 + 464\omega^2 + 25.600} + j\,\frac{\omega^2 - 160}{\omega(\omega^4 + 464\omega^2 + 25.600)}.
+  \]
+  \begin{itemize}
+    \item \textbf{Saat $\omega \to 0^+$:} $\Real\{G(j\omega)\} \to -\dfrac{28}{25.600} = -\dfrac{7}{6.400} \approx -0{,}001094$ dan $\Imag\{G(j\omega)\} \to -\infty$.
+    \item \textbf{Potong sumbu real negatif ($\Imag = 0$):} pada $\omega_{pc} = \sqrt{160} \approx 12{,}6491\radps$, diperoleh:
+    \[
+      \Real\{G(j\sqrt{160})\} = \frac{-28}{160^2 + 464(160) + 25.600} = -\frac{1}{4.480} \approx -2{,}2321 \times 10^{-4}.
+    \]
+    \item \textbf{Saat $\omega \to \infty$:} $G(j\omega) \to 0$ dari kuadran~II (sudut $-270^\circ$). Detour di $s=0$ memetakan setengah lingkaran berjari-jari $\infty$ di kanan berarah CW $180^\circ$.
+  \end{itemize}
+
+  \item \textbf{Kesimpulan Kestabilan dan \textit{Gain Margin} untuk $K = 1$:}
+  Titik potong sumbu real negatif $-2{,}2321 \times 10^{-4}$ berada jauh di sebelah kanan titik kritis $(-1 + j0)$ sehingga tidak ada lingkupan ($N = 0$). Dengan $P = 0$, maka $Z = P - N = 0$ (\textbf{sistem loop tertutup stabil}). \textit{Gain margin} untuk $K = 1$ bernilai:
+  \[
+    \text{GM} = \frac{1}{|G(j\omega_{pc})|} = 4.480, \qquad \text{GM}_{\text{dB}} = 20\log_{10}(4.480) = +73{,}0256\dB.
+  \]
+
+  \item \textbf{Apakah $K_v$ Selalu Dapat Diperbaiki dengan Menaikkan $K$?}
+  \textbf{Tidak.} Meskipun secara rumus $K_v = \lim_{s\to 0} sG(s) = K/160$ berbanding lurus dengan $K$, Teorema Nilai Akhir hanya berlaku bila sistem loop tertutup tetap stabil. Dari butir~(a) dan~(c), batas kestabilan adalah $0 < K < 4.480$. Jika $K \ge 4.480$, sistem menjadi tidak stabil sehingga error \textit{steady-state} menjadi tak hingga. Oleh sebab itu, tanpa kompensator \textit{lag} atau PI, $K_v$ memiliki batas atas ketat $K_v < 4.480/160 = 28\text{ s}^{-1}$.
+\end{enumerate}
+
+% --- Pembahasan UAS 2024 Soal 2 ---
+\subsection{Pembahasan UAS 2024 -- Soal 2 (Plot Bode dan Desain Penguatan Proporsional)}
+
+\strategypath{Baca langsung titik penanda $\omega_{pc} = 12{,}6\radps$ ($\text{fasa} = -180^\circ$) pada Gambar~\ref{fig:bs1_u24_bode} untuk menetapkan \textit{gain margin} negatif (tak stabil), lalu konfirmasi secara analitis. Untuk butir~(c), konversi $\zeta = 0{,}47774$ menjadi $\text{PM}_{\text{req}} = 50{,}00^\circ$, cari frekuensi dengan fasa $-130^\circ$ ($\omega = 4{,}27\radps$ pada plot resmi), dan hitung atenuasi penguatan proporsional yang tepat menurunkan magnitudo di frekuensi tersebut ke $0\dB$.}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{\textit{Gain Margin} dan Frekuensinya:}
+  Dari penanda plot Bode resmi Gambar~\ref{fig:bs1_u24_bode} pada fasa $-180^\circ$:
+  \begin{itemize}
+    \item Frekuensi \textit{phase crossover}: $\omega_{pc} \approx 12{,}6\radps$ (nilai eksak analitis: $\sqrt{160} = 12{,}6491\radps$).
+    \item Magnitudo pada $\omega_{pc}$ dari penanda grafik terbaca $+3{,}97\dB$ (nilai eksak analitis: $20\log_{10}(7.000/4.480) = +3{,}8764\dB$; perbedaan $0{,}09\dB$ wajar karena penanda MATLAB diletakkan pada kisi diskrit $\omega = 12{,}6$ sedikit di kiri $12{,}649$).
+    \item Dengan demikian \textit{gain margin} sistem adalah:
+    \[
+      \text{GM}_{\text{grafik}} = -3{,}97\dB \quad (\text{nilai eksak: } \text{GM}_{\text{eksak}} = -3{,}8764\dB \approx 0{,}6400).
+    \]
+  \end{itemize}
+
+  \item \textbf{Kesimpulan Kestabilan Loop Tertutup ($K = 7.000$):}
+  Karena sistem loop terbuka stabil minimum-fasa ($P = 0$) tetapi memiliki \textit{gain margin} negatif ($\text{GM}_{\text{dB}} = -3{,}97\dB < 0\dB$, serta $\omega_{gc} = 15{,}67\radps > \omega_{pc} = 12{,}65\radps$ dengan $\text{PM} = -11{,}02^\circ < 0^\circ$), sistem loop tertutup \textbf{tidak stabil} (konsisten dengan $K = 7.000 > K_{\text{krit}} = 4.480$).
+
+  \item \textbf{Desain Pengendali Proporsional untuk $\zeta = 0{,}47774$:}
+  \begin{enumerate}[label=\arabic*.]
+    \item \textbf{Hitung \textit{phase margin} target dari $\zeta = 0{,}47774$:}
+    \begin{align*}
+      \text{PM}_{\text{req}} &= \arctan\!\left(\frac{2\zeta}{\sqrt{-2\zeta^2 + \sqrt{1 + 4\zeta^4}}}\right) \\*
+      &= \arctan\!\left(\frac{0{,}95548}{\sqrt{-0{,}45647 + \sqrt{1{,}20836}}}\right)
+       = \arctan(1{,}19176) = 50{,}0001^\circ \approx 50^\circ.
+    \end{align*}
+    \item \textbf{Cari frekuensi dengan fasa $-180^\circ + 50^\circ = -130^\circ$:}
+    Dari penanda pada plot Bode resmi Gambar~\ref{fig:bs1_u24_bode}, fasa tepat $-130^\circ$ terjadi pada $\omega = 4{,}27\radps$ dengan magnitudo $+18{,}9\dB$ (perhitungan analitis eksak: $\omega = 4{,}2528\radps$, magnitudo $+18{,}9730\dB$).
+    \item \textbf{Hitung pelemahan pengendali proporsional $K_c$:}
+    Agar $\omega_{gc,\text{baru}} = 4{,}27\radps$ menjadi titik potong $0\dB$, kurva magnitudo harus diturunkan sebesar $-18{,}9\dB$:
+    \[
+      20\log_{10}(K_c) = -18{,}9\dB \implies K_c = 10^{-18{,}9/20} = 0{,}1135
+    \]
+    (nilai eksak analitis: $K_c = 10^{-18{,}9730/20} = 0{,}1126$). Penguatan loop total baru adalah:
+    \[
+      K_{\text{baru}} = K_c \times 7.000 \approx 794{,}5 \quad (\text{nilai eksak: } 787{,}85).
+    \]
+  \end{enumerate}
+\end{enumerate}
+
+% --- Pembahasan UAS 2024 Soal 3 ---
+\needspace{7\baselineskip}
+\subsection{Pembahasan UAS 2024 -- Soal 3 (Kendali Digital ZOH pada Plant Orde-1)}
+
+\strategypath{Turunkan $G(z)$ dari $(1-z^{-1})\ztrans\{K/[s(s+2)]\}$ sehingga diperoleh pole loop tertutup tunggal $p = e^{-2T} - \frac{K}{2}(1-e^{-2T})$. Uji kestabilan $|p| < 1$ memberi batas eksak bagi $T$ (pada $K=10$), batas bagi $K$ (pada $T=0{,}1\text{ s}$), dan relasi umum $K(T)$, sementara FVT membuktikan faktor $(1-e^{-2T})$ hilang dari $K_p$ dan $K_v = 0$.}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Fungsi Alih Loop Tertutup $T(z)$:}
+  Dengan $G_1(s)/s = \dfrac{K}{s(s+2)} = \dfrac{K}{2}\left(\dfrac{1}{s} - \dfrac{1}{s+2}\right)$:
+  \begin{align*}
+    G(z) &= \frac{z-1}{z}\cdot\frac{K}{2}\!\left(\frac{z}{z-1} - \frac{z}{z - e^{-2T}}\right)
+          = \frac{\frac{K}{2}(1 - e^{-2T})}{z - e^{-2T}}, \\*
+    T(z) &= \frac{G(z)}{1 + G(z)}
+          = \frac{\frac{K}{2}(1 - e^{-2T})}{z - e^{-2T} + \frac{K}{2}(1 - e^{-2T})}.
+  \end{align*}
+
+  \item \textbf{Rentang $T$ Stabil untuk $K = 10$:}
+  Pole loop tertutup berada di $p = e^{-2T} - 5(1 - e^{-2T}) = 6e^{-2T} - 5$. Syarat $-1 < p < 1$:
+  \[
+    -1 < 6e^{-2T} - 5 < 1 \implies \frac{2}{3} < e^{-2T} < 1 \implies 0 < T < \frac{1}{2}\ln\!\left(\frac{3}{2}\right) = 0{,}2027\text{ s}.
+  \]
+
+  \item \textbf{Rentang $K$ Stabil untuk $T = 0{,}1\text{ s}$:}
+  Dengan $e^{-0{,}2} = 0{,}818731$, $1 - e^{-0{,}2} = 0{,}181269$, syarat $-1 < e^{-0{,}2} - \frac{K}{2}(1-e^{-0{,}2}) < 1$ memberikan:
+  \[
+    -2 < K < 2\,\frac{1 + e^{-0{,}2}}{1 - e^{-0{,}2}} = 2\,\frac{1{,}818731}{0{,}181269} = 20{,}0666.
+  \]
+
+  \item \textbf{Bukti Independensi Error \textit{Steady-State} terhadap $T$:}
+  Karena $G(z)$ tidak memiliki pole di $z = 1$ (sistem Tipe-0):
+  \[
+    K_v = \frac{1}{T}\lim_{z\to 1}(z-1)G(z) = 0 \implies e^*_{\text{ss,ramp}} = \infty \quad (\text{tidak bergantung pada } T).
+  \]
+  Untuk masukan \textit{unit step}, $K_p = \lim_{z\to 1} G(z) = \dfrac{\frac{K}{2}(1 - e^{-2T})}{1 - e^{-2T}} = \dfrac{K}{2}$ sehingga $e^*_{\text{ss,step}} = \dfrac{1}{1 + K/2} = \dfrac{2}{2 + K}$ juga tidak bergantung pada $T$ (selama loop tertutup stabil).
+
+  \item \textbf{Rentang $K$ Stabil Umum sebagai Fungsi $T > 0$:}
+  Dari $-1 < e^{-2T} - \frac{K}{2}(1 - e^{-2T}) < 1$, pengurangan $e^{-2T}$ lalu pembagian oleh $-\frac{1}{2}(1-e^{-2T}) < 0$ (membalik tanda ketaksamaan) menghasilkan:
+  \[
+    -2 < K < 2\,\frac{1 + e^{-2T}}{1 - e^{-2T}} = 2\coth(T).
+  \]
+\end{enumerate}
+
+% ==============================================================================
+% PEMBAHASAN PAKET C: KURASI PR7, PR9, PR10, PR11 & TP2
+% ==============================================================================
+\section{Pembahasan Paket C: Kurasi Soal \textit{High-Yield} PR7, PR9, PR10, PR11, dan TP2}
+
+% --- Pembahasan PR-1 (PR7) ---
+\subsection{Pembahasan Soal PR-1 (Desain Kompensator \textit{Lead} \textit{Root Locus})}
+
+\strategypath{Konversi $\%OS = 4{,}32\%$ dan $T_s = 2{,}86\text{ s}$ menjadi lokasi kutub dominan $s_d = -1{,}3986 + j1{,}3985$. Hitung terlebih dahulu kinerja sistem tak terkompensasi pada $\zeta$ yang sama sebagai tolok ukur $K_{v,\text{awal}}$, lalu terapkan syarat sudut dan magnitudo \textit{lead} dengan peniadaan pole $z_c = 1$ serta verifikasi faktor perbaikan $K_v$ dan dominansi kutub ketiga.}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Desain Kompensator \textit{Lead}:}
+  Dari spesifikasi $\%OS = 4{,}32\%$ dan $T_s(2\%) = 2{,}86\text{ s}$:
+  \begin{align*}
+    \zeta &= \frac{-\ln(0{,}0432)}{\sqrt{\pi^2 + \ln^2(0{,}0432)}} = 0{,}7071\; (\theta = 45^\circ), \qquad
+    \sigma_d = \frac{4}{2{,}86} = 1{,}3986, \\*
+    \omega_d &= \sigma_d\tan(45^\circ) = 1{,}3985 \implies s_d = -1{,}3986 + j1{,}3985.
+  \end{align*}
+  Dengan memilih $z_c = 1$ meniadakan pole plant $s = -1$, fungsi alih loop terbuka menjadi $\dfrac{K_t}{s(s+3)(s+p_c)}$. Syarat sudut di $s_d$:
+  \begin{align*}
+    \angle(s_d) &= 135{,}00^\circ, \qquad
+    \angle(s_d + 3) = \arctan\!\left(\frac{1{,}3985}{3 - 1{,}3986}\right) = 41{,}1302^\circ, \\*
+    \angle(s_d + p_c) &= 180^\circ - 135{,}00^\circ - 41{,}1302^\circ = 3{,}8698^\circ, \\*
+    p_c &= 1{,}3986 + \frac{1{,}3985}{\tan(3{,}8698^\circ)} = 22{,}0863.
+  \end{align*}
+  Syarat magnitudo di $s_d$ menghasilkan:
+  \[
+    K_t = |s_d|\,|s_d + 3|\,|s_d + 22{,}0863| = 1{,}9779 \times 2{,}1262 \times 20{,}7349 = 87{,}1898.
+  \]
+  Jadi kompensator \textit{lead} adalah $G_{\text{lead}}(s) = K_c\,\dfrac{s+1}{s+22{,}0863}$ dengan penguatan total $K_t = K_c K = 87{,}1898$.
+
+  \item \textbf{Perbandingan Kinerja dan Validitas Dominansi Orde-2:}
+  \begin{itemize}
+    \item \textbf{Sistem tak terkompensasi pada $\zeta = 0{,}7071$:} substitusi $s = \omega_n(-0{,}7071 + j0{,}7071)$ ke $s^3 + 4s^2 + 3s + K = 0$ menghasilkan $\omega_n = 0{,}5923\radps$, $s_{d0} = -0{,}4188 \pm j0{,}4188$, $p_{30} = -3{,}1623$, $K_{\text{awal}} = 1{,}1095$, $K_{v,\text{awal}} = 1{,}1095/3 = 0{,}3698\text{ s}^{-1}$ ($e_{\text{ss,awal}} = 2{,}7039$).
+    \item \textbf{Sistem terkompensasi \textit{lead}:} $K_{v,\text{baru}} = \dfrac{87{,}1898}{3 \times 22{,}0863} = 1{,}3159\text{ s}^{-1}$ ($e_{\text{ss,baru}} = 0{,}7599$). Perbaikan error mencapai faktor $1{,}3159/0{,}3698 = \mathbf{3{,}56\times} \ge 2\times$ (memenuhi spesifikasi tanpa perlu tahap \textit{lag} tambahan).
+    \item \textbf{Uji dominansi orde-2:} kutub ketiga berada pada $p_3 = -(3 + 22{,}0863) + 2(1{,}3986) = -22{,}2891$. Rasio $|p_3|/\sigma_d = 22{,}2891/1{,}3986 = 15{,}94 \ge 5$ dan tidak ada zero tersisa sehingga pendekatan orde-2 sangat valid.
+  \end{itemize}
+\end{enumerate}
+
+% --- Pembahasan PR-2 (PR9 / Kuis 2 2025) ---
+\subsection{Pembahasan Soal PR-2 (Diagram Nyquist Nonminimum-Fasa, Kuis 2 2025)}
+
+\strategypath{Uraikan $L_0(j\omega) = \frac{(j\omega-2)^2}{(j\omega+1)(j\omega+2)}$ ke bagian real dan imajiner untuk menemukan ketiga titik istimewa: $\omega = 0$ ($+2$), $\omega_{pc} = \sqrt{20/7}$ ($-4/3$), dan $\omega \to \infty$ ($+1$). Karena $P = 0$ dan tidak ada pole di sumbu-$j\omega$, terapkan $Z = P - N = 0$ pada interval $-1/K$ di luar segmen $[-4/3,\;+2]$, lalu konfirmasi eksak via Routh-Hurwitz.}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Diagram Nyquist $L_0(j\omega)$ ($K=1$):}
+  Substitusi $s = j\omega$ ke $L_0(s) = \dfrac{s^2 - 4s + 4}{s^2 + 3s + 2}$:
+  \[
+    L_0(j\omega) = \frac{(4 - \omega^2) - j4\omega}{(2 - \omega^2) + j3\omega}
+                 = \frac{\omega^4 - 18\omega^2 + 8}{\omega^4 + 5\omega^2 + 4} + j\,\frac{7\omega^3 - 20\omega}{\omega^4 + 5\omega^2 + 4}.
+  \]
+  Titik-titik penting pada kurva Nyquist (Gambar~\ref{fig:bs1_pr9_nyquist}):
+  \begin{itemize}
+    \item $\omega = 0$: $L_0(0) = \dfrac{8}{4} = +2{,}0000$.
+    \item $\omega \to \infty$: $L_0(j\infty) = +1{,}0000$.
+    \item Potong sumbu real ($\Imag = 0$, $\omega > 0$): $7\omega^2 - 20 = 0 \implies \omega_{pc} = \sqrt{20/7} \approx 1{,}6903\radps$, dengan nilai real eksak:
+    \[
+      \Real\{L_0(j\sqrt{20/7})\} = \frac{(400/49) - 18(20/7) + 8}{(400/49) + 5(20/7) + 4} = -\frac{4}{3} \approx -1{,}3333.
+    \]
+    \item Potong sumbu imajiner ($\Real = 0$): $\omega^4 - 18\omega^2 + 8 = 0 \implies \omega = 0{,}6754\radps$ ($\Imag = -1{,}75$) dan $\omega = 4{,}1886\radps$ ($\Imag = +1{,}07$).
+  \end{itemize}
+
+\begin{controlfig}
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  width=11.0cm, height=6.4cm,
+  xlabel={$\Real\{L_0(j\omega)\}$},
+  ylabel={$\Imag\{L_0(j\omega)\}$},
+  xmin=-1.65, xmax=2.30,
+  ymin=-2.05, ymax=2.05,
+  legend columns=3,
+  axis x line=middle, axis y line=middle,
+  xlabel style={at={(ticklabel* cs:1.01)}, anchor=west},
+  ylabel style={at={(ticklabel* cs:0.96)}, anchor=west},
+  legend style={at={(0.5,1.06)}, anchor=south, column sep=4pt, /tikz/every even column/.append style={column sep=10pt}},
+]
+  \addplot[curve primary] coordinates {
+    (2.0000,0.0000) (1.8782,-0.6481) (1.5422,-1.1926) (1.0663,-1.5650) (0.5380,-1.7453) (0.0308,-1.7538) (-0.4087,-1.6316) (-0.7594,-1.4236) (-1.0184,-1.1688) (-1.1938,-0.8968) (-1.2985,-0.6277) (-1.3462,-0.3740) (-1.3500,-0.1425) (-1.3210,0.0637) (-1.2686,0.2442) (-1.2000,0.4000) (-1.0788,0.5915) (-0.8019,0.8595) (-0.4933,1.0182) (-0.1918,1.0800) (0.0773,1.0679) (0.3026,1.0066) (0.4824,0.9176) (0.6212,0.8169) (0.7255,0.7151) (0.8026,0.6185) (0.8588,0.5304) (0.8994,0.4522) (0.9285,0.3838) (0.9493,0.3248) (0.9641,0.2743) (0.9746,0.2313) (1.0000,0.0000)
+  };
+  \addlegendentry{Cabang $\omega \ge 0$}
+  \addplot[curve accent] coordinates {
+    (1.0000,0.0000) (0.9746,-0.2313) (0.9641,-0.2743) (0.9493,-0.3248) (0.9285,-0.3838) (0.8994,-0.4522) (0.8588,-0.5304) (0.8026,-0.6185) (0.7255,-0.7151) (0.6212,-0.8169) (0.4824,-0.9176) (0.3026,-1.0066) (0.0773,-1.0679) (-0.1918,-1.0800) (-0.4933,-1.0182) (-0.8019,-0.8595) (-1.0788,-0.5915) (-1.2000,-0.4000) (-1.2686,-0.2442) (-1.3210,-0.0637) (-1.3500,0.1425) (-1.3462,0.3740) (-1.2985,0.6277) (-1.1938,0.8968) (-1.0184,1.1688) (-0.7594,1.4236) (-0.4087,1.6316) (0.0308,1.7538) (0.5380,1.7453) (1.0663,1.5650) (1.5422,1.1926) (1.8782,0.6481) (2.0000,0.0000)
+  };
+  \addlegendentry{Cabang $\omega \le 0$}
+  \addplot[only marks, mark=*, mark size=2.3pt, color=ControlAccent] coordinates {(-1.3333,0) (2.0,0) (1.0,0)};
+  \addlegendentry{Titik sumbu real}
+  \draw[-{Stealth[length=5.5pt]}, color=ControlPine, line width=1.05pt] (axis cs:1.0663,-1.5650) -- (axis cs:0.5380,-1.7453);
+  \draw[-{Stealth[length=5.5pt]}, color=ControlPine, line width=1.05pt] (axis cs:-0.8019,0.8595) -- (axis cs:-0.4933,1.0182);
+  \node[acc label, fill=white, inner sep=1pt, anchor=south east] at (axis cs:-1.33,0.12) {$-4/3$};
+  \node[pine label, fill=white, inner sep=1pt, anchor=south west] at (axis cs:2.03,0.12) {$+2$};
+  \node[slate label, fill=white, inner sep=1.2pt, anchor=south west] at (axis cs:1.06,0.16) {$+1$};
+\end{axis}
+\end{tikzpicture}
+\caption{Diagram Nyquist eksak $L_0(j\omega) = \frac{(j\omega-2)^2}{(j\omega+1)(j\omega+2)}$ (PR9 / Kuis 2 EL3015 2025) yang memotong sumbu real pada $-4/3$, $+1$, dan $+2$.}
+\label{fig:bs1_pr9_nyquist}
+\end{controlfig}
+
+  \item \textbf{Batas Kestabilan $K$ dari Kriteria Nyquist:}
+  Pole loop terbuka di $s=-1, -2$ seluruhnya di LHP sehingga $P = 0$; kestabilan menuntut $N = 0$ (tidak ada lingkupan terhadap $-1/K$). Kurva tertutup melingkupi seluruh segmen sumbu real $(-4/3,\;+2)$ sehingga $-1/K$ harus berada di luar interval tersebut:
+  \begin{itemize}
+    \item \textbf{Stabil:} $-\dfrac{1}{K} < -\dfrac{4}{3} \implies 0 < K < \dfrac{3}{4} = 0{,}75$ atau $-\dfrac{1}{K} > 2 \implies -\dfrac{1}{2} < K < 0$, digabung menjadi \textbf{$-0{,}5 < K < 0{,}75$}.
+    \item \textbf{Stabil marginal:} $K = 0{,}75$ (kutub di $\pm j\sqrt{20/7}$) atau $K = -0{,}5$ (kutub di $s=0$).
+    \item \textbf{Tidak stabil:} $K > 0{,}75$ ($N = -2$ CW $\Rightarrow Z = 2$) atau $K < -0{,}5$.
+  \end{itemize}
+
+  \item \textbf{Frekuensi Crossover, GM, dan PM untuk $K = 0{,}5$:}
+  Untuk $K = 0{,}5$, magnitudo loop terbuka adalah $|L(j\omega)| = 0{,}5\,\dfrac{\omega^2 + 4}{\sqrt{(\omega^2+1)(\omega^2+4)}} = 0{,}5\sqrt{\dfrac{\omega^2 + 4}{\omega^2 + 1}}$.
+  \begin{itemize}
+    \item $|L(j\omega_{gc})| = 1 \implies \dfrac{\omega_{gc}^2 + 4}{\omega_{gc}^2 + 1} = 4 \implies \omega_{gc} = 0\radps$ (pada $\omega=0$, $L(0) = +1\ang{0}$ sehingga $\text{PM} = 180^\circ + 0^\circ = 180^\circ$).
+    \item $\omega_{pc} = \sqrt{20/7} \approx 1{,}6903\radps$, dengan $|L(j\omega_{pc})| = 0{,}5 \times \dfrac{4}{3} = \dfrac{2}{3}$ sehingga:
+    \[
+      \text{GM} = \frac{1}{2/3} = 1{,}5000, \qquad \text{GM}_{\text{dB}} = 20\log_{10}(1{,}5) = +3{,}5218\dB.
+    \]
+  \end{itemize}
+
+  \item \textbf{Verifikasi Tabel Routh-Hurwitz:}
+  Persamaan karakteristik $(s+1)(s+2) + K(s-2)^2 = (1+K)s^2 + (3 - 4K)s + (2 + 4K) = 0$. Untuk polinomial orde-2, kestabilan terpenuhi jika dan hanya jika ketiga koefisien bertanda sama (positif):
+  \[
+    1 + K > 0\; (K > -1), \qquad 3 - 4K > 0\; (K < 0{,}75), \qquad 2 + 4K > 0\; (K > -0{,}5).
+  \]
+  Irisan ketiganya adalah $-0{,}5 < K < 0{,}75$, cocok 100\% dengan analisis Nyquist dan mengonfirmasi bahwa $K = 0{,}5$ stabil dengan margin penguatan $0{,}75/0{,}5 = 1{,}5$.
+\end{enumerate}
+
+% --- Pembahasan PR-3 (PR10) ---
+\subsection{Pembahasan Soal PR-3 (Desain Kompensator \textit{Lag} Domain Frekuensi)}
+
+\strategypath{Tetapkan penguatan $K$ langsung dari $K_v = 1.000\text{ s}^{-1}$, hitung $\text{PM}_{\text{req}}$ dari $\%OS = 15\%$ ditambah margin keamanan $10^\circ$, lalu cari frekuensi $\omega'_{gc}$ tempat fasa plant mencapai $-180^\circ + \text{PM}_{\text{desain}}$. Besarnya magnitudo $M_{\text{dB}}$ di $\omega'_{gc}$ menentukan rasio atenuasi $\alpha$ kompensator \textit{lag} dengan $\omega_z = 0{,}1\omega'_{gc}$.}
+
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{Penguatan $K$ dari $K_v = 1.000\text{ s}^{-1}$:}
+  \[
+    K_v = \lim_{s\to 0} sG(s) = \frac{K(10)(11)}{(3)(6)(9)} = \frac{110K}{162} = 1.000
+    \implies K = \frac{162.000}{110} = 1.472{,}7273.
+  \]
+  \item \textbf{\textit{Phase Margin} Target dan Margin Keamanan:}
+  Dari $\%OS = 15\%$:
+  \[
+    \zeta = \frac{-\ln(0{,}15)}{\sqrt{\pi^2 + \ln^2(0{,}15)}} = 0{,}5169, \qquad
+    \text{PM}_{\text{req}} = \arctan\!\left(\frac{2\zeta}{\sqrt{-2\zeta^2 + \sqrt{1 + 4\zeta^4}}}\right) = 53{,}172^\circ.
+  \]
+  Dengan tambahan $+10^\circ$ untuk mengompensasi pergeseran fasa negatif \textit{lag}, ditetapkan $\text{PM}_{\text{desain}} = 63{,}172^\circ$, yakni fasa plant target $-180^\circ + 63{,}172^\circ = -116{,}828^\circ$.
+  \item \textbf{Pencarian $\omega'_{gc}$ dan Atenuasi $\alpha$:}
+  Menyelesaikan persamaan fasa plant $-90^\circ + \arctan(\omega/10) + \arctan(\omega/11) - \arctan(\omega/3) - \arctan(\omega/6) - \arctan(\omega/9) = -116{,}828^\circ$ secara numerik memberikan:
+  \[
+    \omega'_{gc} = 1{,}1618\radps.
+  \]
+  Magnitudo sistem tak terkompensasi pada $\omega'_{gc} = 1{,}1618\radps$ adalah:
+  \[
+    20\log_{10}\bigl|G(j1{,}1618)\bigr| = +57{,}9652\dB \implies \alpha = 10^{57{,}9652/20} = 791{,}15.
+  \]
+  \item \textbf{Penentuan Zero, Pole, dan Verifikasi Eksak:}
+  Letakkan zero satu dekade di bawah $\omega'_{gc}$:
+  \[
+    \omega_z = \frac{\omega'_{gc}}{10} = 0{,}1162\radps, \qquad
+    \omega_p = \frac{\omega_z}{\alpha} = \frac{0{,}1162}{791{,}15} = 1{,}469 \times 10^{-4}\radps.
+  \]
+  Fungsi alih kompensator \textit{lag} (penguatan DC $=1$ agar $K_v = 1.000$ tetap utuh):
+  \[
+    G_{\text{lag}}(s) = \frac{1 + s/0{,}1162}{1 + s/(1{,}469\times 10^{-4})} = 0{,}001264\,\frac{s + 0{,}1162}{s + 0{,}0001469}.
+  \]
+  Verifikasi fasa eksak pada $\omega'_{gc} = 1{,}1618\radps$ memberi $\angle G_{\text{lag}}(j1{,}1618) = -5{,}704^\circ$ sehingga $\text{PM}_{\text{akhir}} = 63{,}172^\circ - 5{,}704^\circ = 57{,}468^\circ > 53{,}172^\circ$ (memenuhi $\%OS \le 15\%$ dengan margin keamanan yang baik).
+\end{enumerate}
+
+% --- Pembahasan PR-4 (PR11 & TP2) ---
+\subsection{Pembahasan Soal PR-4 (Kaskade \textit{Sampler} ZOH dan Penolakan Gangguan PID)}
+
+\strategypath{Pada Bagian~A, bedakan kaskade kontinu langsung $\ztrans\{G_{\text{zoh}}G_1 G_2\}$ (tidak boleh dikalikan terpisah) melawan kaskade terpisah \textit{sampler} $G_1(z)G_2(z)$. Pada Bagian~B, cocokkan polinomial karakteristik orde-2 dengan bentuk standar $s^2 + 2\zeta\omega_n s + \omega_n^2$ dan terapkan Teorema Nilai Akhir pada fungsi alih gangguan $G_{\Theta, V_{sd}}(s)$.}
+
+\textbf{Bagian A (Kaskade \textit{Sampler} ZOH, $T = 0{,}3\text{ s}$, $e^{-1{,}5} = 0{,}223130$, $e^{-0{,}9} = 0{,}406570$):}
+\begin{enumerate}[label=\roman*.]
+  \item \textbf{$G_1(s) = \dfrac{20}{s(s+5)}$ tunggal sesudah ZOH:}
+  Pecahan parsial $\dfrac{20}{s^2(s+5)} = \dfrac{4}{s^2} - \dfrac{0{,}8}{s} + \dfrac{0{,}8}{s+5}$ menghasilkan:
+  \begin{align*}
+    G_1(z) &= (1-z^{-1})\!\left[\frac{4Tz}{(z-1)^2} - \frac{0{,}8z}{z-1} + \frac{0{,}8z}{z - e^{-5T}}\right] \\*
+           &= \frac{\bigl(4T - 0{,}8(1-e^{-5T})\bigr)z + \bigl(0{,}8(1-e^{-5T}) - 4Te^{-5T}\bigr)}{(z-1)(z - e^{-5T})}
+            = \frac{0{,}578504\,z + 0{,}353740}{(z-1)(z - 0{,}223130)}.
+  \end{align*}
+  \item \textbf{Tanpa \textit{sampler} antara $G_1(s)$ dan $G_2(s)$:}
+  Wajib mengambil transformasi-$z$ gabungan atas $\dfrac{20}{s^2(s+3)(s+5)} = \dfrac{4/3}{s^2} - \dfrac{32/45}{s} + \dfrac{10/9}{s+3} - \dfrac{2/5}{s+5}$:
+  \[
+    \overline{G_1 G_2}(z) = \frac{4T}{3(z-1)} - \frac{32}{45} + \frac{10(z-1)}{9(z - e^{-3T})} - \frac{2(z-1)}{5(z - e^{-5T})},
+  \]
+  dengan $4T/3 = 0{,}4$, $e^{-3T} = 0{,}406570$, dan $e^{-5T} = 0{,}223130$.
+  \item \textbf{Dengan \textit{sampler} sinkron dan ZOH kedua antara $G_1(s)$ dan $G_2(s)$:}
+  Fungsi alih pulsa dapat dikalikan langsung: $G_{\text{pisah}}(z) = G_1(z)\,G_2(z)$, dengan
+  \[
+    G_2(z) = (1-z^{-1})\ztrans\!\left\{\frac{1}{s(s+3)}\right\} = \frac{1 - e^{-3T}}{3(z - e^{-3T})} = \frac{0{,}197810}{z - 0{,}406570},
+  \]
+  sehingga $G_{\text{pisah}}(z) = \dfrac{0{,}197810(0{,}578504\,z + 0{,}353740)}{(z-1)(z - 0{,}223130)(z - 0{,}406570)} \neq \overline{G_1 G_2}(z)$.
+\end{enumerate}
+
+\textbf{Bagian B (Penalaan PID dan Penolakan Gangguan Motor DC, $K_m = 31{,}0$, $\tau = 0{,}155\text{ s}$):}
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Parameter PI Kecepatan dan PD Posisi:}
+  \begin{itemize}
+    \item \textit{Kendali kecepatan PI:} persamaan karakteristik $\tau s^2 + (1 + K_m K_p)s + K_m K_i = 0 \iff s^2 + \frac{1+K_m K_p}{\tau}s + \frac{K_m K_i}{\tau} = 0$. Pencocokan dengan $2\zeta\omega_n$ dan $\omega_n^2$ ($\zeta=0{,}75, \omega_n=16$):
+    \[
+      K_p = \frac{2(0{,}75)(16)(0{,}155) - 1}{31{,}0} = 0{,}08774\text{ V}\cdot\text{s/rad}, \qquad
+      K_i = \frac{16^2(0{,}155)}{31{,}0} = 1{,}2800\text{ V/rad}.
+    \]
+    \item \textit{Kendali posisi PD:} persamaan karakteristik $\tau s^2 + (1 + K_m K_d)s + K_m K_p = 0$. Pencocokan untuk $\zeta=0{,}6, \omega_n=25$:
+    \[
+      K_p = \frac{25^2(0{,}155)}{31{,}0} = 3{,}1250\text{ V/rad}, \qquad
+      K_d = \frac{2(0{,}6)(25)(0{,}155) - 1}{31{,}0} = 0{,}11774\text{ V}\cdot\text{s/rad}.
+    \]
+  \end{itemize}
+  \item \textbf{Fungsi Alih Gangguan dan Perbandingan PD vs PID:}
+  Dengan $P(s) = \dfrac{K_m}{s(\tau s + 1)}$ di jalur maju dan $C(s) = K_p + \dfrac{K_i}{s} + K_d s$ di umpan balik:
+  \[
+    G_{\Theta, V_{sd}}(s) = \frac{P(s)}{1 + P(s)C(s)}
+    = \frac{K_m s}{\tau s^3 + (1 + K_m K_d)s^2 + K_m K_p s + K_m K_i}.
+  \]
+  Untuk gangguan undak $V_{sd}(s) = 3/s$:
+  \begin{itemize}
+    \item \textbf{Kasus PD ($K_i = 0$, $K_p = 2$, $K_d = 0{,}02$):} faktor $s$ saling meniadakan sehingga
+    \[
+      \theta_{\text{ss,PD}} = \lim_{s\to 0} s\cdot\frac{3}{s}\cdot\frac{K_m}{\tau s^2 + (1 + K_m K_d)s + K_m K_p} = \frac{3}{K_p} = \frac{3}{2} = 1{,}5000\text{ rad} \neq 0.
+    \]
+    \item \textbf{Kasus PID ($K_i = 1$, $K_p = 2$, $K_d = 0{,}02$):} suku $K_m K_i > 0$ menjaga penyebut tak nol pada $s = 0$ sementara pembilang tetap memuat faktor $s$ sehingga:
+    \[
+      \theta_{\text{ss,PID}} = \lim_{s\to 0}\frac{3 K_m s}{\tau s^3 + (1+K_m K_d)s^2 + K_m K_p s + K_m K_i} = 0\text{ rad}.
+    \]
+    Penambahan aksi integral $K_i/s$ menghapuskan error posisi \textit{steady-state} akibat gangguan torsi/tegangan konstan secara sempurna.
+  \end{itemize}
+\end{enumerate}
+
+\end{document}

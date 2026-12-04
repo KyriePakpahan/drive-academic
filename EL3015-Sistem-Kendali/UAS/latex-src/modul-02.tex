@@ -1,0 +1,507 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3015-control}
+\usepackage{el3015-diagrams}
+\controlsetchapter{2}
+
+\begin{document}
+
+\makecontrolheader{MOD-02}{Bab 2 $\cdot$ Analisis Domain Frekuensi}{Analisis Domain Frekuensi: Diagram Bode dan Kriteria Nyquist}{Referensi Utama: Norman S.\ Nise (\textit{Control Systems Engineering}, Ed.\ 7, Bab 10.1--10.5), Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (\textit{Lecture 9b \& 10a}), Katsuhiko Ogata (\textit{Modern Control Engineering}, Bab 7), dan Silabus EL3015 ITB}
+
+% ==============================================================================
+% SEKSI 2.1: MAKNA FISIS RESPONS FREKUENSI SINUSOIDAL & SKALA DESIBEL
+% ==============================================================================
+\section{Makna Fisis Respons Frekuensi \textit{Steady-State} Sinusoidal dan Skala Desibel}
+
+Analisis domain waktu berbasis \textit{root locus} menuntut pemodelan fungsi alih rasional yang eksak sejak awal. Dalam praktik rekayasa kendali, banyak plant industri (seperti turbin uap, lengan robot elastis, maupun saluran proses dengan waktu tunda murni $e^{-sT_d}$) jauh lebih mudah dikarakterisasi secara eksperimental dengan memberikan sinyal masukan sinusoidal murni pada berbagai frekuensi $\omega$ lalu mengukur rasio amplitudo serta pergeseran fasa keluarannya setelah kondisi transien mereda. Pendekatan inilah yang melahirkan \textbf{analisis domain frekuensi}.
+
+\subsection{Penurunan Respons \textit{Steady-State} Sinusoidal}
+
+Tinjau sebuah sistem linear tak berubah waktu (LTI) stabil dengan fungsi alih $G(s) = N(s)/D(s)$ yang diberi masukan sinusoidal $r(t) = A\sin(\omega t)\,u(t)$, dengan $A$ adalah amplitudo masukan dan $\omega$ adalah frekuensi sudut ($\text{rad/s}$). Transformasi Laplace masukan tersebut adalah $R(s) = \dfrac{A\omega}{s^2 + \omega^2}$ sehingga keluaran pada domain-$s$ berbentuk:
+\begin{equation}
+  C(s) = G(s)\,R(s) = G(s)\,\frac{A\omega}{(s - j\omega)(s + j\omega)}
+       = \frac{K_1}{s - j\omega} + \frac{K_1^*}{s + j\omega} + \sum_{k=1}^{n} \frac{C_k}{s - p_k},
+  \label{eq:m02_sin_laplace}
+\end{equation}
+dengan $p_1, \dots, p_n$ adalah seluruh pole milik $G(s)$ yang terletak di belahan kiri terbuka bidang-$s$ ($\Real(p_k) < 0$). Residu $K_1$ pada pole $+j\omega$ dihitung melalui metode tutup:
+\begin{equation}
+  K_1 = \lim_{s \to j\omega} (s - j\omega)\,G(s)\,\frac{A\omega}{(s - j\omega)(s + j\omega)}
+      = \frac{A\omega\,G(j\omega)}{2j\omega}
+      = \frac{A}{2j}\,|G(j\omega)|\,e^{j\phi(\omega)},
+  \label{eq:m02_residu_k1}
+\end{equation}
+dengan $|G(j\omega)|$ adalah magnituda fungsi alih frekuensi (rasio amplitudo keluaran terhadap masukan, tak berdimensi) dan $\phi(\omega) = \angle G(j\omega)$ adalah pergeseran fasa ($\text{rad}$ atau derajat). Residu pada pole $-j\omega$ adalah konjugat kompleksnya, yaitu $K_1^* = -\dfrac{A}{2j}\,|G(j\omega)|\,e^{-j\phi(\omega)}$.
+
+Transformasi Laplace balik Persamaan~\eqref{eq:m02_sin_laplace} menghasilkan:
+\begin{equation}
+  c(t) = \frac{A}{2j}\,|G(j\omega)|\,e^{j(\omega t + \phi(\omega))}
+       - \frac{A}{2j}\,|G(j\omega)|\,e^{-j(\omega t + \phi(\omega))}
+       + \sum_{k=1}^{n} C_k e^{p_k t}.
+  \label{eq:m02_sin_time_full}
+\end{equation}
+Karena seluruh pole $p_k$ memiliki bagian real negatif, suku transien $\sum C_k e^{p_k t} \to 0$ saat $t \to \infty$. Menggunakan identitas Euler $\sin\theta = (e^{j\theta} - e^{-j\theta})/(2j)$, diperoleh hasil fundamental analisis frekuensi:
+\begin{equation}
+  c_{ss}(t) = A\,|G(j\omega)|\,\sin\bigl(\omega t + \phi(\omega)\bigr),
+  \qquad
+  G(j\omega) = |G(j\omega)|\angle\phi(\omega).
+  \label{eq:m02_sin_ss}
+\end{equation}
+Secara fisis, sebuah sistem LTI stabil yang dieksitasi gelombang sinus berfrekuensi $\omega$ akan selalu menghasilkan keluaran \textit{steady-state} berupa gelombang sinus dengan \textbf{frekuensi $\omega$ yang sama persis}, hanya amplitudonya diskalakan oleh $|G(j\omega)|$ dan fasanya digeser sebesar $\phi(\omega) = \angle G(j\omega)$.
+
+\subsection{Skala Desibel, Dekade, dan Oktaf}
+
+Untuk memvisualisasikan variasi $|G(j\omega)|$ yang dapat merentang puluhan orde besaran sekaligus mengubah perkalian fungsi alih kaskade menjadi penjumlahan grafik sederhana, magnituda dinyatakan dalam satuan \textbf{desibel} ($\text{dB}$) dan sumbu frekuensi diplot dalam skala logaritmik basis 10:
+\begin{equation}
+  M_{\text{dB}}(\omega) = 20\log_{10}|G(j\omega)|.
+  \label{eq:m02_db_def}
+\end{equation}
+Dua satuan rentang frekuensi pada sumbu logaritmik adalah:
+\begin{itemize}
+  \item \textbf{Dekade (\textit{decade}):} rasio dua frekuensi sebesar faktor sepuluh ($\omega_2 / \omega_1 = 10$ sehingga $\log_{10}\omega_2 - \log_{10}\omega_1 = 1$). Kemiringan $m\text{ dB/dek}$ berarti magnituda berubah sebesar $m\dB$ setiap kali frekuensi naik $10$ kali lipat.
+  \item \textbf{Oktaf (\textit{octave}):} rasio dua frekuensi sebesar faktor dua ($\omega_2 / \omega_1 = 2$). Karena $20\log_{10}(2) = 6{,}0206\dB$, kemiringan $\pm 20\text{ dB/dek}$ tepat setara dengan $\pm 6{,}02\text{ dB/okt}$.
+\end{itemize}
+Nilai acuan yang wajib diingat dalam pengerjaan cepat adalah $|G| = 1 \leftrightarrow 0\dB$, $|G| = \sqrt{2} \leftrightarrow +3{,}01\dB$, $|G| = 1/\sqrt{2} \leftrightarrow -3{,}01\dB$, $|G| = 2 \leftrightarrow +6{,}02\dB$, dan $|G| = 10 \leftrightarrow +20\dB$.
+
+% ==============================================================================
+% SEKSI 2.2: DIAGRAM BODE ASIMTOTIK DAN EKSAK
+% ==============================================================================
+\section{Aturan Sketsa Diagram Bode Asimtotik, Koreksi Eksak, dan Sistem \textit{Non-Minimum-Phase}}
+
+Diagram Bode terdiri atas dua grafik terpisah terhadap $\log_{10}\omega$: (1) grafik magnituda $20\log_{10}|G(j\omega)|$ ($\text{dB}$), dan (2) grafik sudut fasa $\angle G(j\omega)$ (derajat). Sebelum menggambar sketsa asimtotik, setiap faktor fungsi alih rasional wajib ditulis dalam \textbf{bentuk standar konstanta waktu Bode} agar suku konstan tiap faktor bernilai $1$:
+\begin{equation}
+  G(j\omega) = K_B\,\frac{(j\omega)^{\pm N}\,\prod_{i}\bigl(1 + j\omega/\omega_{zi}\bigr)\,\prod_{k}\Bigl[1 + j2\zeta_{zk}\frac{\omega}{\omega_{n,zk}} - \bigl(\frac{\omega}{\omega_{n,zk}}\bigr)^2\Bigr]}{\prod_{j}\bigl(1 + j\omega/\omega_{pj}\bigr)\,\prod_{m}\Bigl[1 + j2\zeta_{pm}\frac{\omega}{\omega_{n,pm}} - \bigl(\frac{\omega}{\omega_{n,pm}}\bigr)^2\Bigr]},
+  \label{eq:m02_bode_std}
+\end{equation}
+dengan $K_B$ adalah penguatan Bode (penguatan frekuensi rendah setelah seluruh faktor polinomial dinormalisasi), $N$ adalah orde tipe atau banyaknya integrator/diferensiator di titik asal, $\omega_{zi}$ dan $\omega_{pj}$ adalah frekuensi pojok (\textit{corner frequency}) orde-1 ($\text{rad/s}$), serta $\omega_n$ dan $\zeta$ adalah frekuensi natural ($\text{rad/s}$) dan rasio redaman pasangan kompleks konjugat orde-2. Karena $\log(AB/C) = \log A + \log B - \log C$ dan $\angle(AB/C) = \angle A + \angle B - \angle C$, grafik total diperoleh cukup dengan menjumlahkan secara aljabar keempat blok dasar pada Tabel~\ref{tab:m02_bode_blocks}.
+
+\begin{controltable}
+\caption{Aturan sketsa asimtotik dan koreksi eksak untuk empat blok penyusun utama diagram Bode.}
+\label{tab:m02_bode_blocks}
+\small
+\begin{tabularx}{\linewidth}{@{}p{2.95cm} p{4.20cm} X@{}}
+\toprule
+\textbf{Faktor Bode} & \textbf{Asimtot Magnituda \& Koreksi} & \textbf{Asimtot Fasa \& Batas Transisi} \\
+\midrule
+Penguatan konstan $K_B > 0$ & Garis datar $20\log_{10}K_B\dB$ pada seluruh $\omega$ (kemiringan $0$). & Garis datar $0^\circ$ (atau $-180^\circ$ jika $K_B < 0$). \\
+\addlinespace[3pt]
+Titik asal $(j\omega)^{\pm N}$ & Garis lurus berkemiringan $\pm 20N\text{ dB/dek}$ memotong $0\dB$ tepat di $\omega = 1\radps$. & Garis datar konstan sebesar $\pm 90N^\circ$ di seluruh frekuensi. \\
+\addlinespace[3pt]
+Orde-1 $(1 + j\omega/\omega_c)^{\pm 1}$ & $0\dB$ untuk $\omega < \omega_c$; $\pm 20\text{ dB/dek}$ untuk $\omega > \omega_c$. Koreksi eksak: $\pm 3{,}01\dB$ di $\omega_c$ dan $\pm 0{,}97\dB$ di $0{,}5\omega_c$ serta $2\omega_c$. & $0^\circ$ ($\omega \le 0{,}1\omega_c$), lereng lurus $\pm 45^\circ/\text{dek}$ pada $[0{,}1\omega_c,\, 10\omega_c]$ melalui $\pm 45^\circ$ di $\omega_c$, lalu $\pm 90^\circ$ ($\omega \ge 10\omega_c$). Error maks $5{,}71^\circ$ di $0{,}1\omega_c$ dan $10\omega_c$. \\
+\addlinespace[3pt]
+Orde-2 $\bigl[1 - u^2 + j2\zeta u\bigr]^{\pm 1}$ ($u = \omega/\omega_n$) & $0\dB$ untuk $\omega < \omega_n$; $\pm 40\text{ dB/dek}$ untuk $\omega > \omega_n$. Di $\omega_n$: magnituda eksak $\pm 20\log_{10}(2\zeta)\dB$; bila $\zeta < 0{,}7071$ muncul puncak resonansi $M_r$. & $0^\circ$ ($\omega \le 0{,}1\omega_n$), lereng $\pm 90^\circ/\text{dek}$ melalui $\pm 90^\circ$ di $\omega_n$, lalu $\pm 180^\circ$ ($\omega \ge 10\omega_n$). Makin kecil $\zeta$, transisi fasa di dekat $\omega_n$ makin curam. \\
+\bottomrule
+\end{tabularx}
+\end{controltable}
+
+\subsection{Penurunan Puncak Resonansi \texorpdfstring{$M_r$}{Mr} dan Frekuensi Resonansi \texorpdfstring{$\omega_r$}{wr}}
+
+Untuk faktor pole kompleks konjugat ternormalisasi $H_2(j\omega) = \dfrac{1}{(1 - u^2) + j2\zeta u}$ dengan rasio frekuensi tak berdimensi $u = \omega/\omega_n$, kuadrat magnitudanya adalah:
+\begin{equation}
+  |H_2(ju)|^2 = \frac{1}{(1 - u^2)^2 + 4\zeta^2 u^2} = \frac{1}{u^4 - 2(1 - 2\zeta^2)u^2 + 1}.
+  \label{eq:m02_mag2_sq}
+\end{equation}
+Magnituda mencapai nilai maksimum tepat saat penyebut $f(u) = u^4 - 2(1 - 2\zeta^2)u^2 + 1$ mencapai minimum. Turunkan $f(u)$ terhadap $u$ lalu samakan dengan nol:
+\begin{equation}
+  \frac{df}{du} = 4u^3 - 4(1 - 2\zeta^2)u = 4u\bigl[u^2 - (1 - 2\zeta^2)\bigr] = 0.
+  \label{eq:m02_res_deriv}
+\end{equation}
+Akar $u = 0$ selalu merupakan titik stasioner, sedangkan puncak resonansi pada frekuensi positif ($\omega_r > 0$) hanya ada apabila $1 - 2\zeta^2 > 0 \iff \zeta < 1/\sqrt{2} \approx 0{,}7071$:
+\begin{equation}
+  u_r = \sqrt{1 - 2\zeta^2} \implies \omega_r = \omega_n\sqrt{1 - 2\zeta^2}.
+  \label{eq:m02_wr}
+\end{equation}
+Substitusi balik $u_r^2 = 1 - 2\zeta^2$ ke Persamaan~\eqref{eq:m02_mag2_sq} menghasilkan besar puncak resonansi $M_r$:
+\begin{equation}
+  M_r = \frac{1}{\sqrt{\bigl(1 - (1 - 2\zeta^2)\bigr)^2 + 4\zeta^2(1 - 2\zeta^2)}}
+      = \frac{1}{\sqrt{4\zeta^4 + 4\zeta^2 - 8\zeta^4}}
+      = \frac{1}{2\zeta\sqrt{1 - \zeta^2}}, \qquad 0 < \zeta < \frac{1}{\sqrt{2}}.
+  \label{eq:m02_mr}
+\end{equation}
+Pada frekuensi natural tepat ($\omega = \omega_n \iff u = 1$), nilai magnituda faktor orde-2 adalah $|H_2(j\omega_n)| = \dfrac{1}{2\zeta}$, yaitu $-20\log_{10}(2\zeta)\dB$.
+
+\subsection{Sistem \textit{Minimum-Phase} vs \textit{Non-Minimum-Phase}}
+
+Sebuah sistem fungsi alih rasional disebut \textbf{\textit{minimum-phase}} apabila seluruh pole dan zeronya berada di belahan kiri tertutup bidang-$s$ ($\Real \le 0$) dan tidak memiliki waktu tunda murni. Sebaliknya, sistem disebut \textbf{\textit{non-minimum-phase}} jika memiliki paling sedikit satu zero di belahan kanan terbuka (RHP, misalnya faktor $1 - s/\omega_z$) atau memiliki faktor waktu tunda murni $e^{-sT_d}$. Bandingkan faktor zero LHP $(1 + j\omega/\omega_z)$ terhadap zero RHP $(1 - j\omega/\omega_z)$:
+\begin{align}
+  |1 + j\omega/\omega_z| &= |1 - j\omega/\omega_z| = \sqrt{1 + (\omega/\omega_z)^2}, \label{eq:m02_nmp_mag} \\
+  \angle(1 + j\omega/\omega_z) &= +\arctan(\omega/\omega_z) \in (0^\circ, +90^\circ), \qquad
+  \angle(1 - j\omega/\omega_z) = -\arctan(\omega/\omega_z) \in (-90^\circ, 0^\circ). \label{eq:m02_nmp_ph}
+\end{align}
+Keduanya memiliki grafik magnituda Bode yang \textbf{identik 100\%}, tetapi zero RHP menyumbangkan pergeseran fasa negatif (\textit{phase lag}) hingga $-90^\circ$ alih-alih fasa positif $+90^\circ$. Demikian pula, waktu tunda murni $e^{-j\omega T_d}$ memiliki $|e^{-j\omega T_d}| = 1$ ($0\dB$) di semua frekuensi, tetapi menambah \textit{phase lag} linear tak terbatas $-\omega T_d$ rad ($-57{,}296\,\omega T_d^\circ$) yang cepat menggerus margin kestabilan lup tertutup.
+
+\begin{controlexample}{2.1}{Konstruksi Diagram Bode Asimtotik dan Eksak Sistem Orde-4 dengan Resonansi}
+Konstruksikan diagram Bode magnituda dan fasa (asimtotik serta eksak) untuk fungsi alih lup terbuka:
+\[
+  G(s) = \frac{5000(s + 2)}{s(s + 5)(s^2 + 10s + 625)}.
+\]
+Hitung bentuk standar Bode, seluruh frekuensi pojok, kemiringan asimtot tiap interval, puncak resonansi faktor orde-2, serta evaluasi nilai eksak pada $\omega \in \{1; 2; 5; 23{,}98; 25; 50\}\radps$.
+
+\controlsolution
+\textbf{Langkah 1: Konversi ke bentuk standar konstanta waktu Bode.}
+Faktorkan konstanta dari setiap suku polinomial:
+\begin{align*}
+  G(s) &= \frac{5000 \times 2\,(1 + s/2)}{s \times 5\,(1 + s/5) \times 625\,(1 + \frac{10}{625}s + \frac{s^2}{625})} \\*
+       &= \frac{10000}{3125}\,\frac{1 + s/2}{s\,(1 + s/5)\bigl[1 + 2(0{,}2)(s/25) + (s/25)^2\bigr]}
+        = \frac{3{,}2\,(1 + s/2)}{s\,(1 + s/5)\bigl[1 + 0{,}016s + (s/25)^2\bigr]}.
+\end{align*}
+Diperoleh penguatan Bode $K_B = 3{,}2$ ($20\log_{10}3{,}2 = +10{,}1030\dB$), satu integrator $1/s$, satu zero orde-1 di $\omega_z = 2\radps$, satu pole orde-1 di $\omega_p = 5\radps$, dan sepasang pole kompleks konjugat dengan $\omega_n = \sqrt{625} = 25\radps$ serta rasio redaman:
+\[
+  2\zeta\omega_n = 10 \implies \zeta = \frac{10}{2 \times 25} = 0{,}2000 < 0{,}7071.
+\]
+
+\textbf{Langkah 2: Tabel kemiringan asimtot magnituda.}
+Untuk $\omega < 2\radps$, hanya $K_B / s$ yang aktif dengan kemiringan awal $-20\text{ dB/dek}$ dan nilai pada $\omega = 1\radps$ sebesar $+10{,}1030\dB$ (pada $\omega = 0{,}1\radps$ bernilai $+30{,}1030\dB$). Perubahan kemiringan di tiap frekuensi pojok adalah:
+\begin{itemize}
+  \item $0{,}1 \le \omega < 2\radps$: kemiringan $-20\text{ dB/dek}$. Di $\omega = 2\radps$: $10{,}1030 - 20\log_{10}(2) = +4{,}0824\dB$.
+  \item $2 \le \omega < 5\radps$: zero di $\omega_z = 2$ menambah $+20\text{ dB/dek}$ sehingga kemiringan neto menjadi $0\text{ dB/dek}$ (datar pada $+4{,}0824\dB$ hingga $\omega = 5\radps$).
+  \item $5 \le \omega < 25\radps$: pole di $\omega_p = 5$ mengurangi $-20\text{ dB/dek}$ sehingga kemiringan menjadi $-20\text{ dB/dek}$. Di $\omega = 25\radps$: $4{,}0824 - 20\log_{10}(25/5) = 4{,}0824 - 13{,}9794 = -9{,}8970\dB$.
+  \item $\omega \ge 25\radps$: pole kompleks orde-2 mengurangi $-40\text{ dB/dek}$ sehingga kemiringan akhir menjadi $-60\text{ dB/dek}$. Di $\omega = 100\radps$: $-9{,}8970 - 60\log_{10}(100/25) = -9{,}8970 - 36{,}1236 = -46{,}0206\dB$.
+\end{itemize}
+
+\textbf{Langkah 3: Puncak resonansi faktor orde-2 dan koreksi eksak.}
+Untuk faktor orde-2 saja ($\omega_n = 25, \zeta = 0{,}2$):
+\begin{align*}
+  \omega_r &= 25\sqrt{1 - 2(0{,}2)^2} = 25\sqrt{0{,}92} = 23{,}9792\radps, \\
+  M_r &= \frac{1}{2(0{,}2)\sqrt{1 - 0{,}04}} = \frac{1}{0{,}39192} = 2{,}5516 \iff +8{,}1361\dB, \\
+  |H_2(j\omega_n)|_{\text{dB}} &= -20\log_{10}(2 \times 0{,}2) = -20\log_{10}(0{,}4) = +7{,}9588\dB.
+\end{align*}
+Penambahan koreksi $+7{,}9588\dB$ pada asimtot $-9{,}8970\dB$ di $\omega = 25\radps$ memprediksi magnituda sekitar $-1{,}94\dB$ (nilai eksak total termasuk sisa koreksi zero dan pole orde-1 adalah $-2{,}0808\dB$). Evaluasi eksak penuh $|G(j\omega)|_{\text{dB}}$ dan $\angle G(j\omega) = \arctan(\omega/2) - 90^\circ - \arctan(\omega/5) - \operatorname{atan2}(10\omega,\,625 - \omega^2)$ pada titik-titik uji memberikan:
+\begin{itemize}
+  \item $\omega = 1{,}0\radps$: $|G|_{\text{dB}} = +10{,}9146\dB$, $\angle G = -75{,}66^\circ$.
+  \item $\omega = 2{,}0\radps$: $|G|_{\text{dB}} = +6{,}4994\dB$, $\angle G = -68{,}65^\circ$.
+  \item $\omega = 5{,}0\radps$: $|G|_{\text{dB}} = +2{,}0412\dB$, $\angle G = -71{,}57^\circ$.
+  \item $\omega = 23{,}98\radps$: $|G|_{\text{dB}} = -1{,}5535\dB$ (puncak resonansi lokal tajam), $\angle G = -161{,}21^\circ$.
+  \item $\omega = 25{,}0\radps$: $|G|_{\text{dB}} = -2{,}0808\dB$, $\angle G = -173{,}26^\circ$.
+  \item $\omega = 50{,}0\radps$: $|G|_{\text{dB}} = -25{,}7946\dB$, $\angle G = -251{,}65^\circ$.
+\end{itemize}
+Perbandingan lengkap kurva asimtotik dan eksak ditunjukkan pada Gambar~\ref{fig:m02_bode_ex21}.
+\end{controlexample}
+
+\begin{controlfig}
+\begin{tikzpicture}
+\begin{semilogxaxis}[
+  control plot, control legend top,
+  name=magplot,
+  width=14.2cm, height=5.1cm,
+  ylabel={Magnituda $|G(j\omega)|$ ($\text{dB}$)},
+  xmin=0.1, xmax=200, ymin=-72, ymax=38,
+  xticklabels=\empty,
+  legend columns=2
+]
+  % Asymptotic magnitude
+  \addplot[curve accent] coordinates {
+    (0.1,30.103) (2.0,4.082) (5.0,4.082) (25.0,-9.897) (200.0,-64.082)
+  };
+  \addlegendentry{Asimtotik Bode}
+  % Exact magnitude (Python-computed)
+  \addplot[curve primary] coordinates {
+    (0.1000,30.112) (0.1407,27.154) (0.1980,24.205) (0.2787,21.272) (0.3921,18.373) (0.5518,15.537)
+    (0.7765,12.814) (1.0033,10.891) (1.2963,9.111) (1.6748,7.505) (2.0000,6.499) (2.5669,5.211)
+    (3.3165,3.987) (4.2850,2.784) (5.0000,2.041) (6.0300,1.111) (7.7908,-0.185) (10.0659,-1.406)
+    (13.0054,-2.317) (15.4278,-2.542) (18.3014,-2.236) (20.0000,-1.834) (21.7102,-1.439)
+    (23.6457,-1.454) (23.9792,-1.554) (25.0000,-2.081) (25.7539,-2.684) (28.0000,-5.235)
+    (30.5508,-8.568) (33.2746,-11.900) (39.4723,-18.118) (46.8244,-23.747) (55.5459,-28.979)
+    (71.7664,-36.378) (100.9906,-45.785) (142.1152,-54.933) (199.9862,-63.957)
+  };
+  \addlegendentry{Kurva Eksak $|G(j\omega)|_{\text{dB}}$}
+  \addplot[curve ref, forget plot] coordinates {(0.1,0) (200,0)};
+  \node[pine label, anchor=south, fill=white, inner sep=1pt] at (axis cs:20,12) {Puncak resonansi ($\zeta=0{,}2$)};
+  \draw[->, color=ControlPine, line width=0.7pt] (axis cs:22,11) -- (axis cs:23.0,-1.1);
+\end{semilogxaxis}
+\begin{semilogxaxis}[
+  control plot,
+  at={(magplot.below south west)}, anchor=above north west, yshift=-3mm,
+  width=14.2cm, height=4.8cm,
+  xlabel={Frekuensi Sudut $\omega$ ($\text{rad/s}$)},
+  ylabel={Fasa $\angle G(j\omega)$ ($^\circ$)},
+  xmin=0.1, xmax=200, ymin=-285, ymax=-45,
+  ytick={-270,-225,-180,-135,-90,-45}
+]
+  % Asymptotic phase (sum of piecewise slopes: 1/s=-90; z@2: [0.2,20] +45/dek; p@5: [0.5,50] -45/dek; 2nd@25: [2.5,250] -90/dek)
+  % Breakpoints: 0.1:-90, 0.2:-90, 0.5:-90+45*log10(2.5)=-72.09, 2.5:-72.09 (0 slope!), 20:-72.09-90*log10(8)=-153.37, 50:-153.37-135*log10(2.5)=-207.09, 200:-207.09-90*log10(4)=-261.28
+  \addplot[curve accent] coordinates {
+    (0.1,-90.0) (0.2,-90.0) (0.5,-72.09) (2.5,-72.09) (20.0,-153.37) (50.0,-207.09) (200.0,-261.28)
+  };
+  % Exact phase (Python-computed)
+  \addplot[curve primary] coordinates {
+    (0.1000,-88.38) (0.1533,-87.51) (0.2349,-86.21) (0.3600,-84.24) (0.5518,-81.38) (0.8458,-77.45)
+    (1.1902,-73.73) (1.6748,-70.12) (2.0000,-68.65) (2.5669,-67.48) (3.0451,-67.47) (3.9343,-68.84)
+    (5.0000,-71.57) (6.5676,-76.09) (8.4854,-81.48) (10.0659,-85.70) (11.9408,-90.69) (14.1649,-97.05)
+    (16.8032,-106.34) (18.3014,-113.21) (20.0000,-123.31) (21.7102,-137.00) (23.6457,-157.33)
+    (23.9792,-161.21) (25.0000,-173.26) (25.7539,-181.90) (28.0000,-203.55) (30.5508,-219.72)
+    (33.2746,-230.29) (39.4723,-242.75) (46.8244,-249.72) (60.4981,-255.90) (85.1336,-260.66)
+    (119.8011,-263.58) (168.5855,-265.51) (199.9862,-266.23)
+  };
+  \addplot[curve ref, forget plot] coordinates {(0.1,-180) (200,-180)};
+\end{semilogxaxis}
+\end{tikzpicture}
+\caption{Diagram Bode asimtotik dan eksak (magnituda dan fasa) untuk Contoh~2.1 $G(s) = \dfrac{5000(s+2)}{s(s+5)(s^2+10s+625)}$, memperlihatkan puncak resonansi tajam dan transisi fasa curam di sekitar $\omega_n = 25\radps$.}
+\label{fig:m02_bode_ex21}
+\end{controlfig}
+
+\begin{controlexercise}{2.1}
+Bandingkan dua fungsi alih $G_1(s) = \dfrac{10(s+2)}{s(s+10)}$ (\textit{minimum-phase}) dan $G_2(s) = \dfrac{10(2-s)}{s(s+10)}$ (\textit{non-minimum-phase}). Hitung magnituda (dB) dan sudut fasa (derajat) keduanya pada $\omega = 2\radps$ dan $\omega = 10\radps$, serta tentukan selisih fasa $\angle G_2 - \angle G_1$ pada kedua frekuensi tersebut.
+\controlanswer{Pada $\omega = 2\radps$: $|G_1| = |G_2| = +2{,}8400\dB$, $\angle G_1 = -56{,}31^\circ$, $\angle G_2 = -146{,}31^\circ$ ($\Delta\phi = -90{,}00^\circ$). Pada $\omega = 10\radps$: $|G_1| = |G_2| = -2{,}8400\dB$, $\angle G_1 = -56{,}31^\circ$, $\angle G_2 = -213{,}69^\circ$ ($\Delta\phi = -157{,}38^\circ$).}
+\end{controlexercise}
+
+% ==============================================================================
+% SEKSI 2.3: TEOREMA CAUCHY DAN KRITERIA KESTABILAN NYQUIST
+% ==============================================================================
+\section{Teorema Pemetaan Argumen Cauchy dan Kriteria Kestabilan Nyquist}
+
+Diagram Bode praktis digunakan untuk sistem yang lup terbukanya stabil (\textit{open-loop stable}), tetapi apabila fungsi alih lup terbuka $G(s)H(s)$ memiliki pole di belahan kanan bidang-$s$ (RHP) atau memiliki perilaku fasa kompleks yang berulang kali melintasi $-180^\circ$, penentuan kestabilan lup tertutup secara ketat memerlukan \textbf{Kriteria Kestabilan Nyquist}.
+
+\subsection{Teorema Pemetaan Argumen Cauchy (\textit{Principle of the Argument})}
+
+Tinjau fungsi rasional karakteristik $F(s) = 1 + G(s)H(s)$. Jika $G(s)H(s) = N_{GH}(s)/D_{GH}(s)$, maka:
+\begin{equation}
+  F(s) = 1 + G(s)H(s) = \frac{D_{GH}(s) + N_{GH}(s)}{D_{GH}(s)}.
+  \label{eq:m02_F_poles_zeros}
+\end{equation}
+Persamaan~\eqref{eq:m02_F_poles_zeros} memuat dua fakta struktural fundamental:
+\begin{enumerate}
+  \item \textbf{Zero dari $F(s)$} adalah akar-akar $D_{GH}(s) + N_{GH}(s) = 0$, yakni seluruh \textbf{pole lup tertutup} sistem.
+  \item \textbf{Pole dari $F(s)$} adalah akar-akar $D_{GH}(s) = 0$, yakni seluruh \textbf{pole lup terbuka} dari $G(s)H(s)$.
+\end{enumerate}
+
+Misalkan sebuah kontur tertutup sederhana $\Gamma_s$ (Kontur $A$ pada Gambar~\ref{fig:m02_cauchy}) pada bidang-$s$ ditelusuri \textbf{searah jarum jam (CW)} tanpa melewati satu pun pole atau zero $F(s)$. Setiap zero di dalam $\Gamma_s$ menyumbangkan rotasi vektor sebesar $-360^\circ$ (satu putaran CW) pada $\angle F(s)$, sedangkan setiap pole di dalam $\Gamma_s$ berada di penyebut sehingga menyumbangkan rotasi $+360^\circ$ (satu putaran berlawanan arah jarum jam / CCW). Pole dan zero di luar $\Gamma_s$ menyumbangkan rotasi neto $0^\circ$. Oleh karena itu, jumlah pelingkaran bayangan $\Gamma_F$ (Kontur $B$) terhadap titik asal bidang-$F$ berlawanan arah jarum jam (CCW) memenuhi \textbf{Teorema Pemetaan Argumen Cauchy}:
+\begin{equation}
+  N = P - Z \iff Z = P - N,
+  \label{eq:m02_nyquist_eq}
+\end{equation}
+dengan:
+\begin{itemize}
+  \item $Z$: jumlah zero dari $1 + G(s)H(s)$ di dalam $\Gamma_s$, yakni \textbf{jumlah pole lup tertutup di RHP};
+  \item $P$: jumlah pole dari $1 + G(s)H(s)$ di dalam $\Gamma_s$, yakni \textbf{jumlah pole lup terbuka $G(s)H(s)$ di RHP};
+  \item $N$: jumlah pelingkaran bayangan terhadap titik kritis dalam arah \textbf{berlawanan jarum jam (CCW)} ($N > 0$ untuk CCW, $N < 0$ untuk searah jarum jam CW).
+\end{itemize}
+(Catatan penting konvensi tanda: sebagian buku referensi seperti Ogata mendefinisikan $N_{\text{CW}}$ positif searah jarum jam sehingga menulis $Z = P + N_{\text{CW}}$. Dalam modul ini diikuti konvensi baku Norman S.\ Nise dan Slide Kuliah EL3015 ITB, yakni $N$ positif untuk pelingkaran \textbf{CCW} sehingga $Z = P - N$.)
+
+\begin{controlfig}
+\includegraphics[width=0.92\linewidth]{uas_m02_cauchy_mapping.png}
+\caption{Pemetaan argumen Cauchy dari Kontur $A$ (searah jarum jam) pada bidang-$s$ menuju Kontur $B$ pada bidang $1 + G(s)H(s)$ beserta relasi $N = P - Z$ untuk pelingkaran berlawanan arah jarum jam (CCW). Sumber: Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (09b, hlm.\ 9) / Nise Ed.\ 7 Bab 10.3.}
+\label{fig:m02_cauchy}
+\end{controlfig}
+
+Karena $F(s) = 1 + G(s)H(s)$ hanyalah pergeseran bidang $G(s)H(s)$ sejauh $+1$ ke kanan, pelingkaran bayangan $F(s)$ terhadap titik asal $(0 + j0)$ tepat ekuivalen dengan pelingkaran bayangan \textbf{$G(s)H(s)$} terhadap titik kritis \textbf{$(-1 + j0)$}. Dengan memilih $\Gamma_s$ sebagai \textbf{Kontur Nyquist} yang melingkupi seluruh belahan kanan terbuka bidang-$s$ (terdiri atas sumbu imajiner $s = j\omega$ dari $\omega = 0^+$ ke $+\infty$, busur besar $s = R e^{j\theta}$ dengan $R \to \infty$ dari $\theta = +90^\circ$ turun ke $-90^\circ$, dan sumbu imajiner negatif dari $-\infty$ ke $0^-$), sistem lup tertutup stabil BIBO jika dan hanya jika tidak terdapat pole lup tertutup di RHP:
+\begin{equation}
+  Z = 0 \iff N = P.
+  \label{eq:m02_nyquist_stab}
+\end{equation}
+
+\subsection{Jalan Memutar (\textit{Detour}) di Sekitar Pole pada Sumbu Imajiner}
+
+Syarat mutlak Teorema Cauchy adalah kontur $\Gamma_s$ tidak boleh melewati satu pun pole dari $G(s)H(s)$. Apabila $G(s)H(s)$ memiliki pole di titik asal ($s = 0$) atau pasangan pole pada sumbu imajiner ($s = \pm j\omega_0$), kontur Nyquist harus membuat \textbf{lekukan setengah lingkaran berjari-jari amat kecil} ($\epsilon \to 0^+$) untuk mengitari pole tersebut, sebagaimana diilustrasikan pada Gambar~\ref{fig:m02_detour}. Konvensi standar dalam EL3015 ITB adalah memutar \textbf{ke sebelah kanan pole} (Gambar~\ref{fig:m02_detour}(b)):
+\begin{equation}
+  s = \epsilon\,e^{j\theta}, \qquad \epsilon \to 0^+, \qquad \theta: -90^\circ \longrightarrow 0^\circ \longrightarrow +90^\circ \quad (\Delta\theta = +180^\circ\text{ CCW}).
+  \label{eq:m02_detour}
+\end{equation}
+Karena lekukan ke kanan mengecualikan pole sumbu-$j\omega$ dari interior kontur, pole di titik asal \textbf{tidak dihitung} ke dalam nilai $P$. Untuk sistem bertipe $N_0$ dengan $G(s)H(s) \approx K_0 / s^{N_0}$ saat $s = \epsilon e^{j\theta} \to 0$, pemetaan lekukan kecil ini menghasilkan busur berjari-jari tak hingga:
+\begin{equation}
+  G(\epsilon e^{j\theta})H(\epsilon e^{j\theta}) \approx \frac{K_0}{\epsilon^{N_0}}\,e^{-jN_0\theta},
+  \qquad -90^\circ \le \theta \le +90^\circ,
+  \label{eq:m02_inf_arc}
+\end{equation}
+yang berputar sebesar $N_0 \times 180^\circ$ \textbf{searah jarum jam (CW)} pada radius $R_{\text{Nyq}} \to \infty$ (misalnya $180^\circ$ CW dari $+j\infty$ lewat $+\infty$ ke $-j\infty$ untuk satu pole di titik asal $N_0 = 1$, dan $360^\circ$ CW penuh untuk $N_0 = 2$).
+
+\begin{controlfig}
+\includegraphics[width=0.78\linewidth]{uas_m02_nyquist_detour.png}
+\caption{Konstruksi kontur Nyquist untuk sistem yang memiliki pole lup terbuka pada sumbu-$j\omega$: (a) pole terletak tepat di kontur; (b) lekukan setengah lingkaran ke kanan ($\epsilon e^{j\theta}$, pole tidak masuk interior $P$); (c) lekukan alternatif ke kiri. Sumber: Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (09b, hlm.\ 20) / Nise Ed.\ 7 Bab 10.4.}
+\label{fig:m02_detour}
+\end{controlfig}
+
+% ==============================================================================
+% SEKSI 2.4: APLIKASI KRITERIA NYQUIST (TIPE-0, POLE DI ASAL, & OPEN-LOOP TAK STABIL)
+% ==============================================================================
+\section{Aplikasi Kriteria Nyquist untuk Menentukan Rentang Penguatan \texorpdfstring{$K$}{K} Stabil}
+
+Untuk menyelidiki kestabilan sebagai fungsi parameter $K$, jauh lebih efisien memetakan fungsi alih ternormalisasi $G_1(s) = G(s)H(s)/K$ lalu memeriksa pelingkaran kurva $G_1(j\omega)$ terhadap titik kritis bergerak $(-1/K + j0)$, karena $1 + K\,G_1(s) = 0 \iff G_1(s) = -1/K$.
+
+\begin{controlexample}{2.2}{Diagram Nyquist dan Rentang $K$ Stabil untuk Sistem Tipe-0 Orde-3}
+Tinjau sistem umpan balik satuan dengan $G(s) = \dfrac{K}{(s+1)(s+2)(s+4)}$ ($K > 0$). Sketsalah diagram Nyquist dari $G_1(s) = \dfrac{1}{(s+1)(s+2)(s+4)}$, hitung titik potong sumbu real negatif secara analitik, dan tentukan rentang $K > 0$ agar sistem lup tertutup stabil.
+
+\controlsolution
+\textbf{Langkah 1: Identifikasi $P$ dan ekspansi $G_1(j\omega)$.}
+Seluruh pole lup terbuka ($-1, -2, -4$) terletak di LHP sehingga $P = 0$. Syarat kestabilan lup tertutup adalah $Z = P - N = 0 \iff N = 0$ (tidak boleh ada pelingkaran terhadap titik $-1/K$). Uraikan penyebut pada $s = j\omega$:
+\begin{align*}
+  D(s) &= (s+1)(s+2)(s+4) = s^3 + 7s^2 + 14s + 8, \\
+  D(j\omega) &= -j\omega^3 - 7\omega^2 + j14\omega + 8 = (8 - 7\omega^2) + j\omega(14 - \omega^2).
+\end{align*}
+Kalikan pembilang dan penyebut dengan konjugat kompleksnya untuk memisahkan bagian real dan imajiner:
+\[
+  G_1(j\omega) = \frac{(8 - 7\omega^2) - j\omega(14 - \omega^2)}{(8 - 7\omega^2)^2 + \omega^2(14 - \omega^2)^2}.
+\]
+
+\textbf{Langkah 2: Evaluasi titik-titik kunci kontur Nyquist.}
+\begin{itemize}
+  \item Pada $\omega = 0$: $G_1(j0) = \dfrac{1}{8} = +0{,}1250 + j0$.
+  \item Pada $\omega \to +\infty$: $|G_1(j\omega)| \sim 1/\omega^3 \to 0$ dengan sudut fasa $\angle G_1(j\omega) \to -270^\circ = +90^\circ$ (kurva memasuki titik asal dari arah sumbu imajiner positif, Kuadran II).
+  \item Perpotongan sumbu real negatif terjadi saat $\Imag\{G_1(j\omega)\} = 0$ untuk $\omega > 0$:
+  \[
+    \omega(14 - \omega^2) = 0 \implies \omega_{pc} = \sqrt{14} \approx 3{,}7417\radps.
+  \]
+  Substitusikan $\omega_{pc}^2 = 14$ ke bagian real:
+  \[
+    G_1(j\omega_{pc}) = \frac{1}{8 - 7(14)} = \frac{1}{8 - 98} = -\frac{1}{90} \approx -0{,}01111 + j0.
+  \]
+  \item Busur besar $s = R e^{j\theta}$ ($R \to \infty$) terpetakan ke satu titik di asal $0 + j0$ karena derajat penyebut lebih besar daripada pembilang. Bagian $\omega \in (-\infty, 0)$ adalah pencerminan terhadap sumbu real (Gambar~\ref{fig:m02_nyq22}).
+\end{itemize}
+
+\textbf{Langkah 3: Analisis pelingkaran terhadap $-1/K$ dan rentang $K$ stabil.}
+Perhatikan sumbu real pada Gambar~\ref{fig:m02_nyq22}:
+\begin{itemize}
+  \item Jika $-\dfrac{1}{K} < -\dfrac{1}{90} \iff 0 < K < 90$, titik kritis berada di sebelah kiri titik potong $-1/90$ (di luar kurva) sehingga $N = 0 \implies Z = 0 - 0 = 0$ (\textbf{stabil}).
+  \item Jika $-\dfrac{1}{90} < -\dfrac{1}{K} < 0 \iff K > 90$, titik kritis berada di dalam simpul kiri yang mengitari searah jarum jam dua kali ($N = -2$ CCW) sehingga $Z = 0 - (-2) = 2$ (dua pole lup tertutup di RHP, \textbf{tidak stabil}).
+\end{itemize}
+Verifikasi silang dengan Tabel Routh-Hurwitz pada $s^3 + 7s^2 + 14s + (8 + K) = 0$ mensyaratkan $7 \times 14 > 8 + K \iff 98 > 8 + K \iff K < 90$, cocok 100\%.
+\end{controlexample}
+
+\begin{controlexample}{2.3}{Diagram Nyquist dengan Pole di Titik Asal dan Pembuktian Asimtot Vertikal}
+Tinjau sistem umpan balik satuan Tipe-1 dengan $G(s) = \dfrac{K}{s(s+1)(s+3)}$ ($K > 0$). Petakan kontur Nyquist dengan lekukan setengah lingkaran kecil $\epsilon e^{j\theta}$ ke kanan titik asal, buktikan posisi asimtot vertikal real saat $\omega \to 0^+$, dan tentukan rentang $K > 0$ agar sistem stabil.
+
+\controlsolution
+\textbf{Langkah 1: Nilai $P$ dan pemisahan real-imajiner $G_1(j\omega)$.}
+Dengan lekukan ke kanan di sekitar $s = 0$, pole di titik asal tidak masuk interior kontur dan pole $-1, -3$ berada di LHP sehingga $P = 0$. Untuk $G_1(s) = \dfrac{1}{s(s+1)(s+3)} = \dfrac{1}{s^3 + 4s^2 + 3s}$, substitusi $s = j\omega$ menghasilkan:
+\begin{align*}
+  G_1(j\omega) &= \frac{1}{-4\omega^2 + j\omega(3 - \omega^2)}
+                = \frac{-4\omega^2 - j\omega(3 - \omega^2)}{16\omega^4 + \omega^2(3 - \omega^2)^2} \\*
+               &= \frac{-4}{16\omega^2 + (3 - \omega^2)^2} - j\,\frac{3 - \omega^2}{\omega\bigl[16\omega^2 + (3 - \omega^2)^2\bigr]}.
+\end{align*}
+
+\textbf{Langkah 2: Pembuktian asimtot vertikal real saat $\omega \to 0^+$ dan perpotongan sumbu real.}
+Berbeda dari kesalahan umum yang mengira kurva mendekati sumbu imajiner murni saat $\omega \to 0^+$, perhatikan limit bagian realnya:
+\[
+  \lim_{\omega \to 0^+} \Real\{G_1(j\omega)\} = \lim_{\omega \to 0^+} \frac{-4}{16\omega^2 + (3 - \omega^2)^2} = -\frac{4}{9} \approx -0{,}4444,
+\]
+sementara $\Imag\{G_1(j\omega)\} \approx -\dfrac{1}{3\omega} \to -\infty$. Jadi kurva $G_1(j\omega)$ berangkat dari $-4/9 - j\infty$ (mendekati garis asimtot vertikal $\Real = -4/9$) naik ke atas. Perpotongan sumbu real negatif terjadi saat $3 - \omega^2 = 0$:
+\[
+  \omega_{pc} = \sqrt{3} \approx 1{,}7321\radps, \qquad
+  G_1(j\omega_{pc}) = \frac{-4}{16(3) + 0} = -\frac{1}{12} \approx -0{,}08333 + j0.
+\]
+Saat $\omega \to +\infty$, $|G_1(j\omega)| \to 0$ dengan sudut $-270^\circ$ (masuk ke titik asal dari arah $+j$).
+
+\textbf{Langkah 3: Pemetaan lekukan kecil $\epsilon e^{j\theta}$ ($\theta: -90^\circ \to 0^\circ \to +90^\circ$).}
+Pada $s = \epsilon e^{j\theta}$ ($\epsilon \to 0^+$), $G_1(\epsilon e^{j\theta}) \approx \dfrac{1}{3\epsilon} e^{-j\theta}$, yang membentuk busur raksasa berjari-jari $\infty$ berputar $180^\circ$ \textbf{searah jarum jam (CW)} dari $+j\infty$ ($\theta = -90^\circ$) melewati $+\infty$ ($\theta = 0^\circ$) menuju $-j\infty$ ($\theta = +90^\circ$), menutup ujung kurva $\omega \to 0^-$ dengan $\omega \to 0^+$ pada belahan kanan (Gambar~\ref{fig:m02_nyq23}).
+
+\textbf{Langkah 4: Rentang $K$ stabil.}
+Karena busur raksasa menutup di belahan kanan, titik kritis $-1/K$ di sebelah kiri $-1/12$ (yakni $-1/K < -1/12 \iff 0 < K < 12$) berada sepenuhnya di luar kontur sehingga $N = 0 \implies Z = 0 - 0 = 0$ (\textbf{stabil}). Untuk $K > 12$, titik $-1/K \in (-1/12, 0)$ dilingkari $2$ kali CW ($N = -2$) sehingga $Z = 2$ (\textbf{tidak stabil}). Jadi syarat kestabilan adalah $0 < K < 12$.
+\end{controlexample}
+
+\begin{controlfig}
+\subcaptionbox{Contoh~2.2: $G_1(s) = \dfrac{1}{(s+1)(s+2)(s+4)}$ (Tipe-0, potong di $-1/90$).\label{fig:m02_nyq22}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  control plot, control legend top,
+  width=7.4cm, height=5.8cm,
+  xlabel={$\Real\{G_1(j\omega)\}$},
+  ylabel={$\Imag\{G_1(j\omega)\}$},
+  xmin=-0.045, xmax=0.145, ymin=-0.105, ymax=0.105,
+  legend columns=2,
+  legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south}
+]
+  \addplot[curve ref, forget plot] coordinates {(-0.045,0) (0.145,0)};
+  \addplot[curve ref, forget plot] coordinates {(0,-0.105) (0,0.105)};
+  % Positive omega (exact Python)
+  \addplot[curve primary] coordinates {
+    (0.1250,0.0000) (0.1235,-0.0160) (0.1203,-0.0281) (0.1151,-0.0403) (0.1079,-0.0518)
+    (0.0962,-0.0647) (0.0781,-0.0770) (0.0623,-0.0831) (0.0438,-0.0857) (0.0240,-0.0836)
+    (0.0052,-0.0761) (-0.0103,-0.0637) (-0.0205,-0.0484) (-0.0249,-0.0327) (-0.0250,-0.0255)
+    (-0.0224,-0.0136) (-0.0176,-0.0054) (-0.0124,-0.0008) (-0.0111,0.0000) (-0.0080,0.0013)
+    (-0.0048,0.0018) (-0.0020,0.0014) (-0.0005,0.0007) (0.0000,0.0000)
+  };
+  \addlegendentry{$\omega > 0$}
+  % Negative omega (mirror)
+  \addplot[curve accent] coordinates {
+    (0.1250,0.0000) (0.1235,0.0160) (0.1203,0.0281) (0.1151,0.0403) (0.1079,0.0518)
+    (0.0962,0.0647) (0.0781,0.0770) (0.0623,0.0831) (0.0438,0.0857) (0.0240,0.0836)
+    (0.0052,0.0761) (-0.0103,0.0637) (-0.0205,0.0484) (-0.0249,0.0327) (-0.0250,0.0255)
+    (-0.0224,0.0136) (-0.0176,0.0054) (-0.0124,0.0008) (-0.0111,0.0000) (-0.0080,-0.0013)
+    (-0.0048,-0.0018) (-0.0020,-0.0014) (-0.0005,-0.0007) (0.0000,0.0000)
+  };
+  \addlegendentry{$\omega < 0$}
+  \addplot[only marks, mark=*, mark size=2pt, color=ControlAccent, forget plot] coordinates {(-0.0111,0.0000)};
+  \node[acc label, anchor=south east, fill=white, inner sep=1pt] at (axis cs:-0.018,0.006) {$-\frac{1}{90}$};
+  \draw[->, color=ControlAccent, line width=0.6pt] (axis cs:-0.020,0.010) -- (axis cs:-0.0122,0.0018);
+  \node[pine label, anchor=north, fill=white, inner sep=1pt] at (axis cs:0.112,-0.012) {$\omega=0$};
+\end{axis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Contoh~2.3: $G_1(s) = \dfrac{1}{s(s+1)(s+3)}$ (asimtot $-4/9$, potong $-1/12$).\label{fig:m02_nyq23}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  control plot, control legend top,
+  width=7.4cm, height=5.8cm,
+  xlabel={$\Real\{G_1(j\omega)\}$},
+  ylabel={$\Imag\{G_1(j\omega)\}$},
+  xmin=-0.55, xmax=0.15, ymin=-1.15, ymax=1.15,
+  legend columns=2,
+  legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south}
+]
+  \addplot[curve ref, forget plot] coordinates {(-0.55,0) (0.15,0)};
+  \addplot[curve ref, forget plot] coordinates {(0,-1.15) (0,1.15)};
+  % Vertical asymptote Re = -4/9
+  \addplot[asymptote line, forget plot] coordinates {(-0.4444,-1.15) (-0.4444,1.15)};
+  \node[slate label, rotate=90, anchor=south, fill=white, inner sep=1pt] at (axis cs:-0.455,0.42) {$\Real = -4/9$};
+  % Positive omega (exact Python)
+  \addplot[curve primary] coordinates {
+    (-0.4086,-1.0658) (-0.3976,-0.8880) (-0.3837,-0.7313) (-0.3663,-0.5934) (-0.3452,-0.4722)
+    (-0.3202,-0.3667) (-0.2914,-0.2759) (-0.2593,-0.1994) (-0.2251,-0.1367) (-0.1900,-0.0872)
+    (-0.1558,-0.0499) (-0.1239,-0.0233) (-0.0954,-0.0057) (-0.0833,0.0000) (-0.0712,0.0047)
+    (-0.0514,0.0100) (-0.0360,0.0118) (-0.0199,0.0107) (-0.0082,0.0071) (-0.0024,0.0033)
+    (0.0000,0.0000)
+  };
+  \addlegendentry{$\omega > 0$}
+  % Negative omega (mirror)
+  \addplot[curve accent] coordinates {
+    (-0.4086,1.0658) (-0.3976,0.8880) (-0.3837,0.7313) (-0.3663,0.5934) (-0.3452,0.4722)
+    (-0.3202,0.3667) (-0.2914,0.2759) (-0.2593,0.1994) (-0.2251,0.1367) (-0.1900,0.0872)
+    (-0.1558,0.0499) (-0.1239,0.0233) (-0.0954,0.0057) (-0.0833,0.0000) (-0.0712,-0.0047)
+    (-0.0514,-0.0100) (-0.0360,-0.0118) (-0.0199,-0.0107) (-0.0082,-0.0071) (-0.0024,-0.0033)
+    (0.0000,0.0000)
+  };
+  \addlegendentry{$\omega < 0$}
+  \addplot[only marks, mark=*, mark size=2pt, color=ControlAccent, forget plot] coordinates {(-0.0833,0.0000)};
+  \node[acc label, anchor=north, fill=white, inner sep=1pt] at (axis cs:-0.105,-0.16) {$-\frac{1}{12}$};
+  \draw[->, color=ControlAccent, line width=0.6pt] (axis cs:-0.105,-0.14) -- (axis cs:-0.085,-0.025);
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Diagram Nyquist eksak (perhitungan Python): (a) sistem Tipe-0 Contoh~2.2 dengan $G_1(j\omega_{pc}) = -1/90$; (b) sistem Tipe-1 Contoh~2.3 dengan asimtot vertikal $\Real = -4/9$, titik potong $-1/12$, dan busur penutup $180^\circ$ CW pada radius tak hingga di belahan kanan.}
+\label{fig:m02_nyquist_plots}
+\end{controlfig}
+
+\begin{controlexample}{2.4}{Kriteria Nyquist pada Plant \textit{Open-Loop} Tidak Stabil ($P = 1$)}
+Sebuah plant tidak stabil memiliki fungsi alih lup terbuka $G(s) = \dfrac{K(s + 4)}{(s - 1)(s + 2)}$ ($K > 0$) dalam sistem umpan balik satuan. Gunakan Kriteria Nyquist untuk menentukan rentang $K$ agar sistem lup tertutup menjadi stabil.
+
+\controlsolution
+\textbf{Langkah 1: Hitung $P$ dan evaluasi $G_1(j\omega) = \dfrac{j\omega + 4}{(j\omega - 1)(j\omega + 2)}$.}
+Terdapat satu pole lup terbuka di belahan kanan ($s = +1$) sehingga $P = 1$. Agar sistem lup tertutup stabil ($Z = 0$), Kriteria Nyquist $Z = P - N$ menuntut $N = +1$ (tepat satu pelingkaran \textbf{CCW} terhadap titik $-1/K$).
+
+Uraikan penyebut $D(j\omega) = (-\omega^2 - 2) + j\omega$, lalu kalikan pembilang dan penyebut dengan konjugatnya:
+\begin{align*}
+  G_1(j\omega) &= \frac{(4 + j\omega)\bigl[(-2 - \omega^2) - j\omega\bigr]}{(2 + \omega^2)^2 + \omega^2}
+                = \frac{\bigl[-4(2 + \omega^2) + \omega^2\bigr] + j\bigl[-\omega(2 + \omega^2) - 4\omega\bigr]}{(2 + \omega^2)^2 + \omega^2} \\*
+               &= \frac{-(8 + 3\omega^2)}{(2 + \omega^2)^2 + \omega^2} - j\,\frac{\omega(\omega^2 + 6)}{(2 + \omega^2)^2 + \omega^2}.
+\end{align*}
+
+\textbf{Langkah 2: Telusuri arah lintasan kurva $G_1(j\omega)$.}
+\begin{itemize}
+  \item Pada $\omega = 0$: $G_1(j0) = -8/4 = -2{,}0000 + j0$.
+  \item Untuk semua $\omega > 0$: baik bagian real maupun bagian imajiner selalu bernilai negatif (misalnya pada $\omega = 0{,}5$: $-1{,}6471 - j0{,}5882$; $\omega = 1$: $-1{,}1000 - j0{,}7000$; $\omega = 2$: $-0{,}5000 - j0{,}5000$). Jadi seluruh cabang $\omega > 0$ bergerak ke bawah dari $(-2, 0)$ melintasi Kuadran III menuju titik asal $(0, 0)$ dari arah $-j$ ($\angle = -90^\circ$).
+  \item Cabang $\omega < 0$ adalah pencerminan di Kuadran II yang bergerak dari $(0, 0)$ kembali ke $(-2, 0)$.
+\end{itemize}
+Dengan mengikuti anak panah dari $\omega = -\infty \to 0^- \to 0^+ \to +\infty$, lintasan tertutup tersebut bergerak dari $(0,0)$ melalui Kuadran II ke $(-2,0)$, turun melalui Kuadran III, lalu kembali ke $(0,0)$: ini adalah satu putaran penuh \textbf{berlawanan arah jarum jam (CCW)} yang melingkupi interval sumbu real $(-2, 0)$.
+
+\needspace{3\baselineskip}\textbf{Langkah 3: Rentang $K$ stabil.}
+\begin{itemize}
+  \item Jika $-2 < -\dfrac{1}{K} < 0 \iff K > 0{,}5$, titik $-1/K$ terletak di dalam simpul sehingga $N = +1$ (CCW) dan $Z = P - N = 1 - 1 = 0$ (\textbf{stabil}).
+  \item Jika $-\dfrac{1}{K} < -2 \iff 0 < K < 0{,}5$, titik $-1/K$ berada di luar simpul sehingga $N = 0$ dan $Z = 1 - 0 = 1$ (satu pole lup tertutup di RHP, \textbf{tidak stabil}).
+\end{itemize}
+Verifikasi Routh-Hurwitz pada $s^2 + (1 + K)s + (4K - 2) = 0$ mensyaratkan $4K - 2 > 0 \iff K > 0{,}5$, tepat identik.
+\end{controlexample}
+
+\begin{controlexercise}{2.2}
+Sebuah sistem umpan balik satuan memiliki fungsi alih lup terbuka $G(s) = \dfrac{K}{s(s+2)^2}$ ($K > 0$). Dengan menggunakan diagram Nyquist dan lekukan $\epsilon e^{j\theta}$ ke kanan titik asal, tentukan: (a) garis asimtot vertikal $\lim_{\omega \to 0^+}\Real\{G_1(j\omega)\}$, (b) frekuensi potong sumbu real negatif $\omega_{pc}$ beserta nilai $G_1(j\omega_{pc})$, dan (c) rentang $K > 0$ agar sistem lup tertutup stabil.
+\controlanswer{(a) $\Real\{G_1(j\omega)\} \to -0{,}25$; (b) $\omega_{pc} = 2\radps$ dan $G_1(j2) = -1/16 = -0{,}0625$; (c) stabil untuk $0 < K < 16$.}
+\end{controlexercise}
+
+\end{document}

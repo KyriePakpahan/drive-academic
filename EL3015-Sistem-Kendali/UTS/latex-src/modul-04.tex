@@ -1,0 +1,470 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3015-control}
+\usepackage{el3015-diagrams}
+\controlsetchapter{4}
+
+\begin{document}
+
+\makecontrolheader{MOD-04}{Bab 4 $\cdot$ Kestabilan, Error Steady-State, dan Sensitivitas}{Kestabilan Routh-Hurwitz, Error Steady-State, dan Sensitivitas Sistem}{Referensi Utama: Norman S.\ Nise (\textit{Control Systems Engineering}, Bab 6--7), Katsuhiko Ogata (\textit{Modern Control Engineering}), serta Silabus SIX 53272 dan Slide Kuliah EL3015 Sistem Kendali ITB.}
+
+% ==============================================================================
+% SEKSI 4.1: KONSEP KESTABILAN BIBO DAN KRITERIA ROUTH-HURWITZ
+% ==============================================================================
+\section{Konsep Kestabilan BIBO dan Kriteria Routh-Hurwitz}
+
+Kestabilan merupakan prasyarat mutlak bagi setiap sistem kendali: sistem yang tidak stabil menghasilkan keluaran yang membesar tak terbatas atau berosilasi liar ketika dipicu gangguan sekecil apa pun. Secara formal, suatu sistem LTI dikatakan \textbf{stabil BIBO} (\textit{Bounded-Input Bounded-Output}) apabila setiap sinyal masukan terbatas ($|r(t)| \le M_r < \infty$) selalu menghasilkan keluaran terbatas ($|c(t)| \le M_c < \infty$). Syarat perlu dan cukup kestabilan BIBO pada sistem LTI kausal dengan respons impuls $g(t)$ adalah keterintegralan mutlak:
+\begin{equation}
+  \int_{0}^{\infty} |g(t)|\,dt < \infty.
+  \label{eq:bibo_def}
+\end{equation}
+
+Pada bidang kompleks-$s$, kestabilan ditentukan sepenuhnya oleh lokasi pole fungsi alih lup tertutup $T(s)$:
+\begin{itemize}
+  \item \textbf{Stabil asimtotik (stabil BIBO)}: seluruh pole $T(s)$ berada di belahan kiri terbuka bidang-$s$ ($\Real(p_i) < 0$) sehingga seluruh suku respons alami $e^{p_i t}$ meluruh ke nol saat $t \to \infty$.
+  \item \textbf{Stabil marginal}: tidak ada pole di belahan kanan, tetapi terdapat satu atau lebih pole \emph{sederhana} (tak berulang) pada sumbu imajiner $j\omega$; respons alami bertahan sebagai konstanta atau osilasi beramplitudo tetap (tidak stabil BIBO bila masukan memiliki frekuensi resonansi yang sama).
+  \item \textbf{Tidak stabil}: terdapat minimal satu pole di belahan kanan ($\Real(p_i) > 0$) atau terdapat pole \emph{berulang} (multiplisitas $\ge 2$) pada sumbu imajiner $j\omega$ (misalnya $1/s^2$ yang menghasilkan pertumbuhan $t$ tak terbatas).
+\end{itemize}
+Perbedaan tajam antara respons sistem stabil (seluruh pole di LHP) dan sistem tak stabil (sepasang pole kompleks melintas ke RHP akibat kenaikan penguatan $K$) diperlihatkan pada Gambar~\ref{fig:m04_stab_poles_ref}.
+
+\begin{controlfig}
+\includegraphics[width=0.66\linewidth]{uts_m04_stability_poles.png}
+\caption{Hubungan langsung lokasi pole lup tertutup dengan respons tangga waktu: (a) sistem stabil pada $K = 3$ (seluruh pole di LHP, osilasi meluruh) dan (b) sistem tak stabil pada $K = 7$ (pole kompleks di RHP $+0{,}0434 \pm j1{,}505$, osilasi membesar). Sumber: Norman S.\ Nise, \textit{Control Systems Engineering}, 7th Ed., Fig.~6.1(a)--(b), hlm.~302.}
+\label{fig:m04_stab_poles_ref}
+\end{controlfig}
+
+\subsection{Algoritma Penyusunan Tabel Routh-Hurwitz}
+
+Untuk polinomial karakteristik berorde tinggi ($n \ge 3$), pencarian akar secara aljabar menjadi rumit; terlebih bila terdapat parameter penguatan $K$ yang belum diketahui nilainya. \textbf{Kriteria Routh-Hurwitz} menentukan jumlah eksak akar di belahan kanan bidang-$s$ (RHP) langsung dari koefisien polinomial karakteristik:
+\begin{equation}
+  P(s) = a_n s^n + a_{n-1} s^{n-1} + a_{n-2} s^{n-2} + \cdots + a_1 s + a_0 = 0 \qquad (a_n > 0).
+  \label{eq:char_poly}
+\end{equation}
+\textbf{Syarat perlu} (belum cukup untuk $n \ge 3$) agar seluruh akar berada di LHP adalah semua koefisien $a_0, a_1, \ldots, a_n$ hadir (tidak ada pangkat $s$ yang hilang) dan memiliki tanda sama (positif). \textbf{Syarat perlu dan cukup} dievaluasi dengan menyusun \textbf{Tabel Routh}:
+\begin{equation}
+  \begin{array}{c|cccc}
+    s^n     & a_n     & a_{n-2} & a_{n-4} & \cdots \\
+    s^{n-1} & a_{n-1} & a_{n-3} & a_{n-5} & \cdots \\
+    s^{n-2} & b_1     & b_2     & b_3     & \cdots \\
+    s^{n-3} & c_1     & c_2     & c_3     & \cdots \\
+    \vdots  & \vdots  & \vdots  & \vdots  & \ddots \\
+    s^0     & \cdots  &         &         &
+  \end{array}
+  \label{eq:routh_array_gen}
+\end{equation}
+dengan dua baris pertama diisi selang-seling dari koefisien $P(s)$, sedangkan elemen baris berikutnya dihitung dari determinan $2\times 2$ dua baris tepat di atasnya (dengan elemen kosong dianggap nol):
+\begin{equation}
+  b_1 = \frac{a_{n-1}a_{n-2} - a_n a_{n-3}}{a_{n-1}}, \quad
+  b_2 = \frac{a_{n-1}a_{n-4} - a_n a_{n-5}}{a_{n-1}}, \quad
+  c_1 = \frac{b_1 a_{n-3} - a_{n-1} b_2}{b_1}, \quad
+  c_2 = \frac{b_1 a_{n-5} - a_{n-1} b_3}{b_1}.
+  \label{eq:routh_entries}
+\end{equation}
+\textbf{Teorema Routh-Hurwitz}: apabila seluruh baris terisi tanpa kasus khusus, \emph{jumlah akar di RHP tepat sama dengan jumlah pergantian tanda pada kolom pertama Tabel Routh}. Sistem stabil asimtotik jika dan hanya jika seluruh elemen kolom pertama bertanda sama (tidak ada pergantian tanda). Sebagai penyederhanaan hitung, seluruh elemen satu baris boleh dikalikan atau dibagi dengan konstanta positif tanpa mengubah kesimpulan tanda.
+
+\begin{controlexample}{4.1}{Uji Kestabilan Dasar Tabel Routh-Hurwitz Orde Empat}
+Tentukan kestabilan dan jumlah akar di belahan kanan bidang-$s$ untuk persamaan karakteristik $P(s) = s^4 + 2s^3 + 3s^2 + 4s + 5 = 0$.
+
+\controlsolution
+Seluruh koefisien positif sehingga syarat perlu terpenuhi. Susun Tabel Routh menggunakan Persamaan~\eqref{eq:routh_entries}:
+\begin{align*}
+  b_1 &= \frac{(2)(3) - (1)(4)}{2} = \frac{6 - 4}{2} = 1, \qquad
+  b_2  = \frac{(2)(5) - (1)(0)}{2} = 5, \\*
+  c_1 &= \frac{(1)(4) - (2)(5)}{1} = 4 - 10 = -6, \qquad
+  c_2  = 0, \\*
+  d_1 &= \frac{(-6)(5) - (1)(0)}{-6} = 5.
+\end{align*}
+Tabel Routh lengkap menjadi:
+\begin{equation*}
+  \begin{array}{c|ccc}
+    s^4 & 1  & 3 & 5 \\
+    s^3 & 2  & 4 & 0 \\
+    s^2 & 1  & 5 & 0 \\
+    s^1 & -6 & 0 & 0 \\
+    s^0 & 5  & 0 & 0
+  \end{array}
+\end{equation*}
+Urutan tanda pada kolom pertama adalah $(+, +, +, -, +)$, yang memuat tepat \textbf{2 pergantian tanda} (dari $+1$ ke $-6$, lalu dari $-6$ ke $+5$). Oleh karena itu, sistem \textbf{tidak stabil} dengan 2 pole di RHP dan 2 pole di LHP. Verifikasi numerik mengonfirmasi keempat akar berada di $s_{1,2} = +0{,}2878 \pm j1{,}4161$ (2 RHP) dan $s_{3,4} = -1{,}2878 \pm j0{,}8579$ (2 LHP).
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 4.2: DUA KASUS KHUSUS TABEL ROUTH DAN RENTANG PENGUATAN K STABIL
+% ==============================================================================
+\section{Kasus Khusus Tabel Routh dan Penentuan Rentang Penguatan \texorpdfstring{$K$}{K}}
+
+Perhitungan determinan pada Persamaan~\eqref{eq:routh_entries} terhenti bila pembagi (elemen kolom pertama) bernilai nol. Kondisi ini terbagi menjadi dua kasus khusus dengan penanganan matematis yang sangat berbeda.
+
+\subsection{Kasus Khusus 1: Nol pada Kolom Pertama dengan Sisa Baris Tidak Nol}
+
+Apabila elemen kolom pertama suatu baris bernilai nol, tetapi minimal satu elemen lain pada baris tersebut bukan nol, ganti elemen nol tersebut dengan bilangan positif sangat kecil $\epsilon \to 0^+$. Lanjutkan penyusunan Tabel Routh sebagai fungsi $\epsilon$, lalu ambil limit tanda setiap entri kolom pertama ketika $\epsilon \to 0^+$ untuk menghitung jumlah pergantian tanda.
+
+\begin{controlexample}{4.2}{Penanganan Kasus Khusus 1 ($\epsilon \to 0^+$) pada Polinomial Orde Lima}
+Tentukan distribusi akar persamaan karakteristik $P(s) = s^5 + 2s^4 + 3s^3 + 6s^2 + 5s + 3 = 0$.
+
+\controlsolution
+Baris $s^5$ adalah $[1,\ 3,\ 5]$ dan baris $s^4$ adalah $[2,\ 6,\ 3]$. Pada baris $s^3$:
+\begin{equation*}
+  b_1 = \frac{(2)(3) - (1)(6)}{2} = 0, \qquad
+  b_2 = \frac{(2)(5) - (1)(3)}{2} = \frac{7}{2}.
+\end{equation*}
+Karena $b_1 = 0$ sementara $b_2 = 7/2 \neq 0$, ini adalah Kasus Khusus 1. Ganti $b_1$ dengan $\epsilon \to 0^+$ dan lanjutkan perhitungan:
+\begin{align*}
+  c_1(\epsilon) &= \frac{\epsilon(6) - 2(7/2)}{\epsilon} = \frac{6\epsilon - 7}{\epsilon} = 6 - \frac{7}{\epsilon}, \qquad
+  c_2 = \frac{\epsilon(3) - 2(0)}{\epsilon} = 3, \\*
+  d_1(\epsilon) &= \frac{c_1(\epsilon)\cdot\frac{7}{2} - 3\epsilon}{c_1(\epsilon)}
+                 = \frac{7}{2} - \frac{3\epsilon}{6 - \frac{7}{\epsilon}}
+                 = \frac{7}{2} - \frac{3\epsilon^2}{6\epsilon - 7}, \\*
+  e_1 &= 3.
+\end{align*}
+Tabel Routh lengkap berbentuk:
+\begin{equation*}
+  \begin{array}{c|ccc}
+    s^5 & 1 & 3 & 5 \\
+    s^4 & 2 & 6 & 3 \\
+    s^3 & \epsilon \to 0^+ & \tfrac{7}{2} & 0 \\
+    s^2 & 6 - \tfrac{7}{\epsilon} \to -\infty & 3 & 0 \\
+    s^1 & \tfrac{7}{2} - \tfrac{3\epsilon^2}{6\epsilon - 7} \to +\tfrac{7}{2} & 0 & 0 \\
+    s^0 & 3 & 0 & 0
+  \end{array}
+\end{equation*}
+Saat $\epsilon \to 0^+$, tanda kolom pertama adalah $(+, +, +, -, +, +)$, yang mengandung tepat \textbf{2 pergantian tanda}. Sistem \textbf{tidak stabil} dengan 2 pole di RHP dan 3 pole di LHP (verifikasi numerik: $s_{1,2} = +0{,}3429 \pm j1{,}5083$, $s_3 = -1{,}6681$, $s_{4,5} = -0{,}5088 \pm j0{,}7020$).
+\end{controlexample}
+
+\subsection{Kasus Khusus 2: Seluruh Elemen Satu Baris Bernilai Nol}
+
+Munculnya satu baris yang \emph{seluruh} elemennya bernilai nol merupakan indikasi eksak adanya \textbf{polinomial genap} (\textit{even polynomial}) sebagai faktor $P(s)$, yang akar-akarnya simetris terhadap titik asal bidang-$s$ (pasangan imajiner murni $\pm j\omega$, pasangan real simetris $\pm\sigma$, atau kuadrupel simetris $\pm\sigma \pm j\omega$). Prosedur penyelesaiannya terdiri atas tiga langkah baku:
+\begin{enumerate}
+  \item Bentuk \textbf{polinomial bantu} (\textit{auxiliary polynomial}) $A(s)$ dari baris tepat di atas baris nol (baris berderajat genap $s^{2k}$).
+  \item Turunkan $A(s)$ terhadap $s$ untuk memperoleh $\frac{dA(s)}{ds}$, lalu gunakan koefisien turunan tersebut untuk menggantikan baris yang seluruhnya nol.
+  \item Selesaikan sisa Tabel Routh hingga baris $s^0$. Jumlah pergantian tanda \emph{mulai dari baris $A(s)$ ke bawah} sama dengan jumlah akar RHP yang berasal dari $A(s)$; karena akar $A(s)$ simetris terhadap titik asal, jumlah akar LHP dari $A(s)$ tepat sama dengan jumlah akar RHP-nya, sedangkan selisih terhadap derajat $A(s)$ merupakan \textbf{jumlah akar pada sumbu-$j\omega$}. Sementara itu, pergantian tanda \emph{di atas baris $A(s)$} menunjukkan akar RHP dari polinomial sisa $P(s)/A(s)$.
+\end{enumerate}
+
+\begin{controlexample}{4.3}{Kasus Khusus 2 (Baris Nol Seluruhnya) dan Pemisahan Akar Simetris}
+Tentukan jumlah eksak akar di RHP, LHP, dan pada sumbu-$j\omega$ untuk polinomial orde lima $P(s) = s^5 + 2s^4 + 24s^3 + 48s^2 - 25s - 50 = 0$.
+
+\controlsolution
+Dua baris pertama Tabel Routh adalah $s^5: [1,\ 24,\ -25]$ dan $s^4: [2,\ 48,\ -50]$. Pada baris $s^3$:
+\begin{equation*}
+  b_1 = \frac{(2)(24) - (1)(48)}{2} = 0, \qquad
+  b_2 = \frac{(2)(-25) - (1)(-50)}{2} = 0.
+\end{equation*}
+Seluruh baris $s^3$ bernilai nol. Bentuk polinomial bantu dari baris $s^4$:
+\begin{equation*}
+  A(s) = 2s^4 + 48s^2 - 50 \implies \frac{dA(s)}{ds} = 8s^3 + 96s.
+\end{equation*}
+Gantikan baris $s^3$ dengan $[8,\ 96,\ 0]$, lalu lanjutkan tabel:
+\begin{align*}
+  c_1 &= \frac{(8)(48) - (2)(96)}{8} = 24, \qquad
+  c_2  = \frac{(8)(-50) - (2)(0)}{8} = -50, \\*
+  d_1 &= \frac{(24)(96) - (8)(-50)}{24} = \frac{2304 + 400}{24} = \frac{338}{3} \approx 112{,}6667, \\*
+  e_1 &= -50.
+\end{align*}
+Tabel Routh lengkap adalah:
+\begin{equation*}
+  \begin{array}{c|ccc}
+    s^5 & 1 & 24 & -25 \\
+    s^4 & 2 & 48 & -50 \\
+    s^3 & 8 & 96 & 0 \\
+    s^2 & 24 & -50 & 0 \\
+    s^1 & \tfrac{338}{3} & 0 & 0 \\
+    s^0 & -50 & 0 & 0
+  \end{array}
+\end{equation*}
+Analisis per bagian tabel:
+\begin{itemize}
+  \item \textbf{Bagian polinomial bantu $A(s)$ (baris $s^4$ sampai $s^0$, derajat 4)}: urutan tanda $(+, +, +, +, -)$ memiliki \textbf{1 pergantian tanda} $\implies$ 1 akar RHP, akibat simetri wajib ada 1 akar LHP, dan sisanya $4 - 1 - 1 = 2$ akar terletak tepat pada \textbf{sumbu-$j\omega$}. Memang benar: $A(s) = 2(s^2 + 25)(s^2 - 1) = 0$ memiliki akar $s = +1$ (RHP), $s = -1$ (LHP), dan $s = \pm j5$ (sumbu-$j\omega$).
+  \item \textbf{Bagian di atas $A(s)$ (baris $s^5$ ke $s^4$, derajat $5 - 4 = 1$)}: tanda $(+, +)$ memiliki \textbf{0 pergantian tanda} $\implies$ 1 akar LHP (yakni $s = -2$).
+\end{itemize}
+Total distribusi seluruh 5 akar adalah: \textbf{1 RHP, 2 LHP, dan 2 pada sumbu-$j\omega$} (sistem tidak stabil).
+\end{controlexample}
+
+\begin{controlexample}{4.4}{Penentuan Rentang Penguatan $K$ Stabil dan Frekuensi Osilasi Kritis}
+Sebuah sistem kendali umpan balik satuan ($H(s) = 1$) memiliki fungsi alih lup terbuka $G(s) = \dfrac{K}{s(s + 2)(s + 5)}$. Tentukan rentang nilai penguatan $K$ agar sistem lup tertutup stabil asimtotik, serta tentukan nilai kritis $K_{\text{cr}}$ dan frekuensi osilasi marginal $\omega_{\text{cr}}$ pada batas kestabilan.
+
+\controlsolution
+Persamaan karakteristik lup tertutup $1 + G(s) = 0$ adalah:
+\begin{equation*}
+  s(s + 2)(s + 5) + K = 0 \implies s^3 + 7s^2 + 10s + K = 0.
+\end{equation*}
+Susun Tabel Routh sebagai fungsi $K$:
+\begin{equation*}
+  \begin{array}{c|cc}
+    s^3 & 1 & 10 \\
+    s^2 & 7 & K \\
+    s^1 & \dfrac{70 - K}{7} & 0 \\
+    s^0 & K & 0
+  \end{array}
+\end{equation*}
+Agar seluruh elemen kolom pertama bernilai positif (0 pergantian tanda), harus dipenuhi secara serentak:
+\begin{equation*}
+  \frac{70 - K}{7} > 0 \implies K < 70 \qquad \text{dan} \qquad K > 0.
+\end{equation*}
+Dengan demikian, rentang kestabilan adalah $\mathbf{0 < K < 70}$. Pada batas kritis $K_{\text{cr}} = 70$, seluruh baris $s^1$ menjadi nol dan polinomial bantu dari baris $s^2$ adalah:
+\begin{equation*}
+  A(s) = 7s^2 + 70 = 0 \implies s^2 = -10 \implies s = \pm j\sqrt{10} = \pm j3{,}1623\radps.
+\end{equation*}
+Pada $K = 70$, sistem berosilasi berkelanjutan pada frekuensi $\omega_{\text{cr}} = \sqrt{10} \approx 3{,}1623\radps$ (sedangkan pole ketiga berada di $s = -7$).
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 4.3: ERROR STEADY-STATE, TIPE SISTEM, DAN UMPAN BALIK NON-UNITY
+% ==============================================================================
+\section{Error \textit{Steady-State}, Tipe Sistem, dan Umpan Balik \textit{Non-Unity}}
+
+Setelah kestabilan sistem lup tertutup dipastikan, ukuran kinerja kunci berikutnya adalah akurasi pelacakan sinyal acuan ketika respons transien telah mereda ($t \to \infty$), yaitu \textbf{error \textit{steady-state}} $e(\infty) = \lim_{t\to\infty} e(t)$. Perhitungannya memanfaatkan \textbf{Teorema Nilai Akhir} (\textit{Final Value Theorem}, FVT):
+\begin{equation}
+  e(\infty) = \lim_{t\to\infty} e(t) = \lim_{s\to 0} s\,E(s),
+  \label{eq:fvt}
+\end{equation}
+dengan syarat mutlak: \textbf{seluruh pole dari $s E(s)$ harus terletak di belahan kiri terbuka bidang-$s$} (sistem lup tertutup wajib stabil). Penerapan FVT pada sistem tak stabil menghasilkan angka fiktif yang menyesatkan.
+
+\subsection{Konstanta Error Statis (\texorpdfstring{$K_p, K_v, K_a$}{Kp, Kv, Ka}) dan Tipe Sistem pada \textit{Unity Feedback}}
+
+Untuk sistem berumpan balik satuan ($H(s) = 1$), sinyal error sejati adalah $E(s) = R(s) - C(s) = \frac{R(s)}{1 + G(s)}$. Bila $G(s)$ ditulis dalam bentuk baku konstanta waktu:
+\begin{equation}
+  G(s) = \frac{K\prod_{j=1}^{m}(s + z_j)}{s^{N}\prod_{i=1}^{n-N}(s + p_i)},
+  \label{eq:system_type_form}
+\end{equation}
+maka bilangan bulat nonnegatif $N$ (jumlah pole integrator murni pada titik asal $s = 0$ di fungsi alih lup terbuka $G(s)$) disebut \textbf{Tipe Sistem} (\textit{System Type}). Evaluasi Persamaan~\eqref{eq:fvt} untuk tiga sinyal uji baku, yaitu tangga satuan ($R(s) = 1/s$), ramp satuan ($R(s) = 1/s^2$), dan parabola satuan ($R(s) = 1/s^3$), mendefinisikan tiga \textbf{konstanta error statis}:
+\begin{equation}
+  K_p = \lim_{s\to 0} G(s), \qquad
+  K_v = \lim_{s\to 0} s\,G(s), \qquad
+  K_a = \lim_{s\to 0} s^2 G(s),
+  \label{eq:error_constants}
+\end{equation}
+berturut-turut sebagai konstanta error posisi ($K_p$), kecepatan ($K_v$, $\text{s}^{-1}$), dan percepatan ($K_a$, $\text{s}^{-2}$). Hubungan lengkap antara Tipe Sistem dan error \textit{steady-state} terangkum pada Tabel~\ref{tab:system_type_ess} dan divisualisasikan secara geometris untuk sinyal tangga serta ramp pada Gambar~\ref{fig:m04_sse_ref}.
+
+\begin{controlfig}
+\includegraphics[width=0.60\linewidth]{uts_m04_sse_step_ramp.png}
+\caption{Interpretasi geometris error \textit{steady-state} $e(\infty)$ sebagai selisih asimtotik antara masukan acuan dan keluaran pada (a) masukan tangga (nol untuk Tipe $\ge 1$, konstan untuk Tipe 0) dan (b) masukan ramp (nol untuk Tipe $\ge 2$, konstan untuk Tipe 1, tak hingga untuk Tipe 0). Sumber: Norman S.\ Nise, \textit{Control Systems Engineering}, 7th Ed., Fig.~7.2(a)--(b), hlm.~338.}
+\label{fig:m04_sse_ref}
+\end{controlfig}
+
+\begin{controltable}
+\caption{Rangkuman konstanta error statis dan error \textit{steady-state} $e(\infty)$ untuk sistem \textit{unity feedback} stabil berdasarkan Tipe Sistem ($N$).}
+\label{tab:system_type_ess}
+\small
+\begin{tabularx}{\linewidth}{@{}p{2.2cm} c c c X@{}}
+\toprule
+\textbf{Masukan Uji} & \textbf{Tipe 0 ($N=0$)} & \textbf{Tipe 1 ($N=1$)} & \textbf{Tipe 2 ($N=2$)} & \textbf{Rumus Umum $e(\infty)$} \\
+\midrule
+Tangga $u(t)$, $R = \frac{1}{s}$ & $\dfrac{1}{1 + K_p}$ & $0$ & $0$ & $e_{\text{step}}(\infty) = \dfrac{1}{1 + K_p}$ \\
+\addlinespace[4pt]
+Ramp $t\,u(t)$, $R = \frac{1}{s^2}$ & $\infty$ & $\dfrac{1}{K_v}$ & $0$ & $e_{\text{ramp}}(\infty) = \dfrac{1}{K_v}$ \\
+\addlinespace[4pt]
+Parabola $\tfrac{1}{2}t^2 u(t)$, $R = \frac{1}{s^3}$ & $\infty$ & $\infty$ & $\dfrac{1}{K_a}$ & $e_{\text{parab}}(\infty) = \dfrac{1}{K_a}$ \\
+\bottomrule
+\end{tabularx}
+\end{controltable}
+
+\subsection{Analisis Error \textit{Steady-State} pada Sistem \textit{Non-Unity Feedback} (\texorpdfstring{$H(s) \neq 1$}{H(s) tidak sama dengan 1})}
+
+Kesalahan paling sering dijumpai pada analisis sistem dengan sensor $H(s) \neq 1$ adalah menghitung $K_p, K_v, K_a$ langsung dari $G(s)H(s)$. Padahal sinyal keluar penjumlah $E_a(s) = R(s) - H(s)C(s)$ hanyalah \textit{actuating signal} (yang bahkan bisa memiliki satuan volt berbeda dari keluaran fisik), bukan error pelacakan sejati $E(s) = R(s) - C(s)$ (kecuali bila satuan $R$ dan $C$ memang sebanding).
+
+Untuk menghitung error sejati $E(s) = R(s) - C(s)$ menggunakan rumus konstanta error yang sama, sistem \textit{non-unity feedback} $T(s) = \frac{G(s)}{1 + G(s)H(s)}$ diubah terlebih dahulu menjadi \textbf{sistem \textit{unity feedback} ekuivalen} dengan fungsi alih maju ekuivalen $G_e(s)$ (Gambar~\ref{fig:nonunity_equiv}):
+\begin{equation}
+  T(s) = \frac{G(s)}{1 + G(s)H(s)} \equiv \frac{G_e(s)}{1 + G_e(s)}
+  \implies G_e(s) = \frac{G(s)}{1 + G(s)\bigl[H(s) - 1\bigr]}.
+  \label{eq:ge_nonunity}
+\end{equation}
+Setelah $G_e(s)$ diperoleh, konstanta $K_{p,e}, K_{v,e}, K_{a,e}$ dihitung dari $G_e(s)$ (atau secara langsung melalui $E(s) = [1 - T(s)]R(s)$ dan FVT), \emph{dengan catatan kestabilan lup tertutup tetap diperiksa dari persamaan karakteristik asli $1 + G(s)H(s) = 0$}.
+
+\begin{controlfig}
+\begin{tikzpicture}[node distance=1.0cm]
+  % Left: Non-unity
+  \node[control label] (R1) {$R(s)$};
+  \node[sumjunction, right=0.50cm of R1] (S1) {};
+  \node[tfblock, minimum width=1.2cm, right=0.65cm of S1] (G) {$G(s)$};
+  \node[branchdot, right=0.50cm of G] (B1) {};
+  \node[control label, right=0.55cm of B1] (C1) {$C(s)$};
+  \node[tfblock accent, minimum width=1.2cm, below=0.80cm of G] (H) {$H(s)$};
+  \draw[sigarrow] (R1) -- node[pos=0.72, above=2pt, font=\scriptsize] {$+$} (S1);
+  \draw[sigarrow] (S1) -- node[above=2pt, slate label] {$E_a$} (G);
+  \draw[sigarrow] (G) -- (C1);
+  \draw[sigarrow accent] (B1) |- (H.east);
+  \draw[sigarrow accent] (H.west) -| node[pos=0.84, left=2pt, font=\scriptsize, color=ControlAccent] {$-$} (S1.south);
+
+  % Equivalence arrow
+  \node[font=\large\bfseries, color=ControlPine] at (5.95,0) {$\Longleftrightarrow$};
+
+  % Right: Equivalent unity
+  \node[control label] (R2) at (7.15,0) {$R(s)$};
+  \node[sumjunction, right=0.50cm of R2] (S2) {};
+  \node[tfblock, minimum width=2.8cm, right=0.65cm of S2] (Ge) {$G_e(s) = \dfrac{G}{1 + G(H-1)}$};
+  \node[branchdot, right=0.50cm of Ge] (B2) {};
+  \node[control label, right=0.55cm of B2] (C2) {$C(s)$};
+  \draw[sigarrow] (R2) -- node[pos=0.72, above=2pt, font=\scriptsize] {$+$} (S2);
+  \draw[sigarrow] (S2) -- node[above=2pt, pine label] {$E$} (Ge);
+  \draw[sigarrow] (Ge) -- (C2);
+  \draw[sigarrow pine] (B2) -- ++(0,-1.05) -| node[pos=0.88, left=2pt, font=\scriptsize, color=ControlPine] {$-$} (S2.south);
+\end{tikzpicture}
+\caption{Konversi sistem \textit{non-unity feedback} ($H(s) \neq 1$) menjadi sistem \textit{unity feedback} ekuivalen $G_e(s)$ agar sinyal error sejati $E(s) = R(s) - C(s)$ muncul secara eksplisit.}
+\label{fig:nonunity_equiv}
+\end{controlfig}
+
+\begin{controlexample}{4.5}{Evaluasi Error \textit{Steady-State} Sistem \textit{Unity} dan \textit{Non-Unity Feedback}}
+\textbf{(a)} Hitung error \textit{steady-state} sistem \textit{unity feedback} dengan $G(s) = \dfrac{50(s + 2)}{s(s + 5)(s + 10)}$ untuk masukan tangga satuan, ramp satuan, dan parabola satuan.
+\textbf{(b)} Tentukan error \textit{steady-state} sejati $e(\infty) = \lim_{t\to\infty}[r(t) - c(t)]$ untuk sistem \textit{non-unity feedback} dengan $G(s) = \dfrac{20}{s(s + 4)}$ dan $H(s) = \dfrac{2}{s + 2}$ terhadap masukan tangga satuan dan ramp satuan.
+
+\controlsolution
+\textbf{(a) Sistem \textit{unity feedback} Tipe 1.}
+Periksa kestabilan lup tertutup terlebih dahulu:
+\begin{equation*}
+  1 + G(s) = 0 \implies s(s + 5)(s + 10) + 50(s + 2) = s^3 + 15s^2 + 100s + 100 = 0.
+\end{equation*}
+Uji Routh: baris $s^1 = \frac{(15)(100) - (1)(100)}{15} = \frac{1400}{15} > 0$ dan $s^0 = 100 > 0 \implies$ sistem \textbf{stabil} (FVT valid). Karena $G(s)$ memiliki 1 pole di titik asal ($N = 1$, Tipe 1):
+\begin{align*}
+  K_p &= \lim_{s\to 0} G(s) = \infty \implies e_{\text{step}}(\infty) = \frac{1}{1 + \infty} = 0, \\*
+  K_v &= \lim_{s\to 0} s\,G(s) = \frac{50(2)}{(5)(10)} = 2{,}00\text{ s}^{-1} \implies e_{\text{ramp}}(\infty) = \frac{1}{K_v} = 0{,}5000, \\*
+  K_a &= \lim_{s\to 0} s^2 G(s) = 0 \implies e_{\text{parab}}(\infty) = \infty.
+\end{align*}
+
+\textbf{(b) Sistem \textit{non-unity feedback}.}
+Langkah 1: Uji kestabilan persamaan karakteristik asli $1 + G(s)H(s) = 0$:
+\begin{equation*}
+  s(s + 4)(s + 2) + 40 = s^3 + 6s^2 + 8s + 40 = 0.
+\end{equation*}
+Uji Routh: $s^3: [1,\ 8]$, $s^2: [6,\ 40]$, $s^1: \frac{(6)(8) - 40}{6} = \frac{8}{6} > 0$, $s^0: 40 > 0 \implies$ sistem lup tertutup \textbf{stabil} (ketiga pole berada di $-5{,}808$ dan $-0{,}096 \pm j2{,}622$).
+
+Langkah 2: Bentuk fungsi alih \textit{unity feedback} ekuivalen $G_e(s)$ menggunakan Persamaan~\eqref{eq:ge_nonunity}:
+\begin{align*}
+  H(s) - 1 &= \frac{2}{s + 2} - 1 = \frac{-s}{s + 2}, \\*
+  1 + G(s)\bigl[H(s) - 1\bigr] &= 1 + \frac{20}{s(s + 4)}\left(\frac{-s}{s + 2}\right)
+                                = 1 - \frac{20}{(s + 4)(s + 2)}
+                                = \frac{s^2 + 6s - 12}{(s + 4)(s + 2)}, \\*
+  G_e(s) &= \frac{\dfrac{20}{s(s + 4)}}{\dfrac{s^2 + 6s - 12}{(s + 4)(s + 2)}}
+          = \frac{20(s + 2)}{s(s^2 + 6s - 12)}.
+\end{align*}
+Terlihat $G_e(s)$ bertipe $N = 1$ (meskipun penyebut $G_e$ memiliki akar RHP, kestabilan tetap ditentukan oleh lup tertutup asli yang sudah terbukti stabil). Konstanta error ekuivalennya adalah:
+\begin{align*}
+  K_{p,e} &= \lim_{s\to 0} G_e(s) = \infty \implies e_{\text{step}}(\infty) = 0, \\*
+  K_{v,e} &= \lim_{s\to 0} s\,G_e(s) = \frac{20(2)}{-12} = -\frac{10}{3}\text{ s}^{-1}
+           \implies e_{\text{ramp}}(\infty) = \frac{1}{K_{v,e}} = -\frac{3}{10} = -0{,}3000.
+\end{align*}
+Tanda negatif berarti pada kondisi \textit{steady-state} untuk masukan ramp, keluaran $c(t)$ justru mendahului acuan $r(t)$ sebesar $0{,}30$ satuan karena efek keterlambatan sensor $H(s) = 2/(s+2)$.
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 4.4: PENOLAKAN GANGGUAN DAN SENSITIVITAS FUNGSI ALIH
+% ==============================================================================
+\section{Penolakan Sinyal Gangguan dan Sensitivitas Sistem}
+
+Dua keunggulan fundamental umpan balik negatif yang diperkenalkan pada Bab~1 dapat dikuantifikasi secara tepat menggunakan aljabar fungsi alih.
+
+\subsection{Penolakan Gangguan (\textit{Disturbance Rejection})}
+
+Tinjau sistem lup tertutup dengan pengendali $G_1(s)$ di hulu titik masuk gangguan $D(s)$ dan \textit{plant} $G_2(s)$ di hilir gangguan sebagaimana ditunjukkan pada Gambar~\ref{fig:m04_disturbance_loop}. Dengan prinsip superposisi (menetapkan referensi $R(s) = 0$), fungsi alih dari gangguan $D(s)$ ke keluaran $C_D(s)$ dan ke error akibat gangguan $E_D(s) = 0 - C_D(s)$ adalah:
+
+\begin{controlfig}
+\begin{tikzpicture}[node distance=1.0cm]
+  \node[control label] (R) {$R(s)$};
+  \node[sumjunction, right=0.60cm of R] (S1) {};
+  \node[tfblock, minimum width=1.35cm, right=0.80cm of S1] (G1) {$G_1(s)$};
+  \node[sumjunction, right=0.80cm of G1] (Sd) {};
+  \node[tfblock accent, minimum width=1.35cm, right=0.80cm of Sd] (G2) {$G_2(s)$};
+  \node[branchdot, right=0.60cm of G2] (B1) {};
+  \node[control label, right=0.65cm of B1] (C) {$C(s)$};
+  \node[acc label, above=0.60cm of Sd] (D) {Gangguan $D(s)$};
+  \node[tfblock, minimum width=1.50cm, below=0.90cm of Sd] (H) {$H(s)$};
+
+  \draw[sigarrow] (R) -- node[pos=0.75, above=2pt, font=\scriptsize] {$+$} (S1);
+  \draw[sigarrow] (S1) -- node[above=2pt, pine label] {$E(s)$} (G1);
+  \draw[sigarrow] (G1) -- node[pos=0.78, above=2pt, font=\scriptsize] {$+$} (Sd);
+  \draw[sigarrow accent] (D) -- node[pos=0.78, right=2pt, font=\scriptsize, color=ControlAccent] {$+$} (Sd);
+  \draw[sigarrow] (Sd) -- (G2);
+  \draw[sigarrow] (G2) -- (C);
+  \draw[sigarrow pine] (B1) |- (H.east);
+  \draw[sigarrow pine] (H.west) -| node[pos=0.86, left=2pt, font=\scriptsize, color=ControlPine] {$-$} (S1.south);
+\end{tikzpicture}
+\caption{Diagram blok lup tertutup dengan gangguan eksternal $D(s)$ yang masuk di antara blok hulu $G_1(s)$ dan \textit{plant} hilir $G_2(s)$.}
+\label{fig:m04_disturbance_loop}
+\end{controlfig}
+\begin{equation}
+  \frac{C_D(s)}{D(s)} = \frac{G_2(s)}{1 + G_1(s)G_2(s)H(s)}, \qquad
+  E_D(s) = -\frac{G_2(s)}{1 + G_1(s)G_2(s)H(s)}\,D(s).
+  \label{eq:disturbance_tf}
+\end{equation}
+Persamaan~\eqref{eq:disturbance_tf} mengungkapkan prinsip desain yang sangat penting: untuk menekan error gangguan $e_D(\infty)$ terhadap gangguan langkah $D(s) = 1/s$, penguatan $G_1(s)$ \emph{di sebelah hulu titik gangguan} harus dibuat besar; bahkan apabila $G_1(s)$ mengandung \textbf{integrator} ($1/s$), maka $e_D(\infty) = 0$ secara eksak (penolakan gangguan sempurna).
+
+\subsection{Sensitivitas Fungsi Alih terhadap Variasi Parameter}
+
+Parameter komponen fisik dapat berubah akibat penuaan, suhu, atau variasi beban. \textbf{Sensitivitas} fungsi alih lup tertutup $T(s)$ terhadap perubahan parameter atau subsistem $\alpha$ didefinisikan sebagai rasio perubahan fraksional $T$ terhadap perubahan fraksional $\alpha$:
+\begin{equation}
+  S_{\alpha}^{T} = \lim_{\Delta\alpha \to 0} \frac{\Delta T / T}{\Delta\alpha / \alpha}
+                 = \frac{\alpha}{T}\frac{\partial T}{\partial\alpha}.
+  \label{eq:sensitivity_def}
+\end{equation}
+Untuk sistem umpan balik standar $T = \frac{G}{1 + GH}$, diferensiasi parsial terhadap $G$ dan $H$ menghasilkan dua identitas kunci:
+\begin{align}
+  S_{G}^{T} &= \frac{G}{T}\frac{\partial}{\partial G}\left(\frac{G}{1 + GH}\right)
+             = \frac{1 + GH}{1}\cdot\frac{(1 + GH) - GH}{(1 + GH)^2}
+             = \frac{1}{1 + G(s)H(s)}, \label{eq:sens_G} \\
+  S_{H}^{T} &= \frac{H}{T}\frac{\partial}{\partial H}\left(\frac{G}{1 + GH}\right)
+             = \frac{H(1 + GH)}{G}\cdot\frac{-G^2}{(1 + GH)^2}
+             = -\frac{G(s)H(s)}{1 + G(s)H(s)}. \label{eq:sens_H}
+\end{align}
+Ketika penguatan lup $|G(s)H(s)| \gg 1$ pada pita frekuensi kerja, $|S_G^T| \ll 1$ (sistem hampir kebal terhadap variasi \textit{plant} $G$), tetapi $|S_H^T| \approx 1$ (perubahan $1\%$ pada kalibrasi sensor $H$ langsung menyebabkan perubahan $1\%$ pada keluaran $T$). Karena itu, dalam praktik teknik kendali, sensor $H(s)$ wajib dipilih dari komponen berpresisi tinggi, sedangkan \textit{plant} dan aktuator berdaya besar boleh memiliki toleransi parameter lebih longgar.
+
+\begin{controlexample}{4.6}{Analisis Penolakan Gangguan dan Sensitivitas Sistem Orde Satu}
+Suatu sistem umpan balik satuan ($H(s) = 1$) memiliki pengendali proporsional $G_1(s) = K$ dan \textit{plant} $G_2(s) = \dfrac{1}{s + a}$ dengan nilai nominal $K = 20$ dan $a = 4\text{ s}^{-1}$. Gangguan langkah satuan $D(s) = 1/s$ masuk di antara $G_1(s)$ dan $G_2(s)$.
+(a) Hitung sensitivitas DC ($s = 0$) dari $T(s)$ terhadap $K$ dan terhadap $a$ ($S_K^T$ dan $S_a^T$).
+(b) Hitung error \textit{steady-state} akibat gangguan $e_D(\infty)$ dan bandingkan hasilnya jika pengendali diganti menjadi integrator murni $G_1(s) = K/s$.
+
+\controlsolution
+\textbf{(a) Sensitivitas $S_K^T$ dan $S_a^T$.}
+Fungsi alih lup tertutup adalah:
+\begin{equation*}
+  T(s) = \frac{G_1 G_2}{1 + G_1 G_2} = \frac{K/(s + a)}{1 + K/(s + a)} = \frac{K}{s + a + K}.
+\end{equation*}
+Dengan Persamaan~\eqref{eq:sensitivity_def}:
+\begin{align*}
+  S_K^T(s) &= \frac{K}{T}\frac{\partial T}{\partial K}
+            = \frac{K(s + a + K)}{K}\cdot\frac{(s + a + K) - K}{(s + a + K)^2}
+            = \frac{s + a}{s + a + K}, \\*
+  S_a^T(s) &= \frac{a}{T}\frac{\partial T}{\partial a}
+            = \frac{a(s + a + K)}{K}\cdot\frac{-K}{(s + a + K)^2}
+            = -\frac{a}{s + a + K}.
+\end{align*}
+Pada keadaan DC ($s = 0$) dengan $K = 20$ dan $a = 4$:
+\begin{equation*}
+  S_K^T(0) = \frac{4}{4 + 20} = \frac{1}{6} \approx +0{,}1667, \qquad
+  S_a^T(0) = -\frac{4}{4 + 20} = -\frac{1}{6} \approx -0{,}1667.
+\end{equation*}
+Artinya, pergeseran parameter $a$ sebesar $+10\%$ hanya mengubah penguatan DC lup tertutup sebesar $-1{,}67\%$ (dibandingkan $-10\%$ pada lup terbuka).
+
+\textbf{(b) Penolakan gangguan langkah $D(s) = 1/s$.}
+Dengan $G_1(s) = K$ (Persamaan~\eqref{eq:disturbance_tf}):
+\begin{align*}
+  E_D(s) &= -\frac{1/(s + a)}{1 + K/(s + a)}\cdot\frac{1}{s}
+          = -\frac{1}{s(s + a + K)}, \\*
+  e_D(\infty) &= \lim_{s\to 0} s\,E_D(s) = -\frac{1}{a + K} = -\frac{1}{24} \approx -0{,}0417.
+\end{align*}
+Jika pengendali diganti menjadi $G_1(s) = K/s$, lup tertutup berpolinomial karakteristik $s^2 + as + K = s^2 + 4s + 20$ (stabil), dan:
+\begin{align*}
+  E_D(s) &= -\frac{1/(s + a)}{1 + K/[s(s + a)]}\cdot\frac{1}{s}
+          = -\frac{1}{s^2 + as + K}, \\*
+  e_D(\infty) &= \lim_{s\to 0} s\left(-\frac{1}{s^2 + 4s + 20}\right) = 0.
+\end{align*}
+Keberadaan integrator di hulu titik gangguan meniadakan error gangguan \textit{steady-state} hingga tepat nol.
+\end{controlexample}
+
+% ==============================================================================
+% LATIHAN TERSTRUKTUR BAB 4
+% ==============================================================================
+\section{Latihan Terstruktur}
+
+\begin{controlexercise}{4.1}
+Gunakan Tabel Routh-Hurwitz untuk menentukan distribusi akar (LHP, RHP, dan sumbu-$j\omega$) serta status kestabilan persamaan karakteristik $P(s) = s^4 + 2s^3 + 11s^2 + 18s + 18 = 0$.
+\controlanswer{Baris $s^1$ nol seluruhnya; $A(s) = 2s^2 + 18 = 0 \implies s = \pm j3$. Terdapat 0 akar RHP, 2 akar LHP ($-1 \pm j1$), dan 2 akar sumbu-$j\omega$ ($\pm j3$): \textbf{stabil marginal}.}
+\end{controlexercise}
+
+\begin{controlexercise}{4.2}
+Suatu sistem umpan balik satuan memiliki fungsi alih lup terbuka $G(s) = \dfrac{K(s + 1)}{s(s - 1)(s + 6)}$. Tentukan rentang penguatan $K$ agar sistem lup tertutup stabil asimtotik dan hitung frekuensi osilasi marginal $\omega_{\text{cr}}$ pada batas kestabilan.
+\controlanswer{Persamaan karakteristik $s^3 + 5s^2 + (K - 6)s + K = 0$; stabil untuk $K > 7{,}5$; pada $K_{\text{cr}} = 7{,}5$, $\omega_{\text{cr}} = \sqrt{1{,}5} \approx 1{,}2247\radps$.}
+\end{controlexercise}
+
+\begin{controlexercise}{4.3}
+Suatu sistem \textit{non-unity feedback} memiliki $G(s) = \dfrac{100}{(s + 2)(s + 5)}$ dan umpan balik takometer $H(s) = 1 + 0{,}1s$. Pastikan kestabilan lup tertutup, lalu hitung konstanta error posisi ekuivalen $K_{p,e}$ dan error \textit{steady-state} sejati terhadap masukan tangga satuan.
+\controlanswer{Lup tertutup $T(s) = \frac{100}{s^2 + 17s + 110}$ (stabil); $G_e(s) = \frac{100}{s^2 + 17s + 10}$; $K_{p,e} = 10$; $e_{\text{step}}(\infty) = \frac{1}{11} \approx 0{,}0909$.}
+\end{controlexercise}
+
+\end{document}

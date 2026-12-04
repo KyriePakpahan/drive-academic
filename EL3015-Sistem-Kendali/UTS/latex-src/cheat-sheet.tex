@@ -1,0 +1,504 @@
+\documentclass[8.3pt,a4paper]{article}
+\usepackage{el3015-summary}
+\usepackage{el3015-diagrams}
+\usepackage[hidelinks]{hyperref}
+\setlength{\headheight}{20pt}
+\addtolength{\topmargin}{-5pt}
+
+\renewcommand{\sumdoccode}{SUM-UTS}
+\renewcommand{\sumshorttitle}{Ringkasan Lengkap \& Strategi UTS EL3015}
+\addto\captionsindonesian{\renewcommand{\figurename}{Gambar}\renewcommand{\tablename}{Tabel}}
+\captionsetup{font={scriptsize}, labelfont={sf,bf,color=ControlPine}, textfont={color=ControlInk}, labelsep=space, justification=justified, singlelinecheck=true, skip=3pt}
+
+% Non-breakable card for balanced two-column flow inside multicols*
+\newtcolorbox{utscard}[1]{
+  enhanced,
+  colback=white,
+  colframe=ControlPine,
+  boxrule=0.45pt,
+  left=2.2mm,
+  right=2.2mm,
+  top=1.5mm,
+  bottom=1.5mm,
+  toptitle=1.0mm,
+  bottomtitle=1.0mm,
+  arc=0mm,
+  colbacktitle=ControlPine,
+  coltitle=white,
+  fonttitle=\sffamily\bfseries\fontsize{8.3}{10.2}\selectfont,
+  title={#1},
+  before skip=3.5pt,
+  after skip=3.5pt
+}
+
+\begin{document}
+
+% Compact Header Banner
+\noindent{\color{ControlDarkPine}\rule{\textwidth}{1.6pt}}\par\vspace{3pt}
+\noindent{\sffamily\bfseries\fontsize{13.5}{16}\selectfont\color{ControlInk}Ringkasan Lengkap dan \textit{Cheat Sheet} Strategi UTS EL3015 Sistem Kendali}\par\vspace{2pt}
+\noindent{\sffamily\scriptsize\color{ControlSlate}Kompendium Lengkap Tanpa Pemotongan: Transformasi Laplace, Pemodelan Fisik (RLC, Op-Amp, Mekanik, Roda Gigi, Motor DC), \textit{State-Space}, Diagram Blok \& Mason, Respons Orde-1/2, Routh-Hurwitz, \textit{Steady-State Error}, PID Ziegler-Nichols, \textit{Root Locus}, dan 10 Jebakan Klasik UTS ITB}\par\vspace{3pt}
+\noindent{\color{ControlPine}\rule{\textwidth}{0.7pt}}\par\vspace{4pt}
+
+\begin{multicols}{2}
+
+% ==============================================================================
+% KARTU 1: TRANSFORMASI LAPLACE & PFE
+% ==============================================================================
+\begin{utscard}{1. Transformasi Laplace, Teorema Inti, dan Ekspansi Pecahan Parsial}
+\textbf{Definisi:} $F(s) = \laplace\{f(t)\} = \int_{0^-}^{\infty} f(t)e^{-st}\,dt$.
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Fungsi Waktu $f(t)$ ($t \ge 0$)} & \textbf{Transformasi Laplace $F(s)$} \\
+\midrule
+Impuls $\delta(t)$ \;/\; \textit{Unit step} $u(t)$ & $1$ \;/\; $\dfrac{1}{s}$ \\
+\textit{Ramp} $t\,u(t)$ \;/\; Polinomial $t^n u(t)$ & $\dfrac{1}{s^2}$ \;/\; $\dfrac{n!}{s^{n+1}}$ \\
+Eksponensial $e^{-at}$ \;/\; $t^n e^{-at}$ & $\dfrac{1}{s+a}$ \;/\; $\dfrac{n!}{(s+a)^{n+1}}$ \\
+$\sin(\omega t)$ \;/\; $\cos(\omega t)$ & $\dfrac{\omega}{s^2+\omega^2}$ \;/\; $\dfrac{s}{s^2+\omega^2}$ \\
+$e^{-at}\sin(\omega t)$ \;/\; $e^{-at}\cos(\omega t)$ & $\dfrac{\omega}{(s+a)^2+\omega^2}$ \;/\; $\dfrac{s+a}{(s+a)^2+\omega^2}$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Teorema Operasional Wajib:}
+\begin{itemize}
+  \item Turunan: $\laplace\{\dot{f}\} = sF(s)-f(0^-)$; $\laplace\{\ddot{f}\} = s^2F(s)-sf(0^-)-\dot{f}(0^-)$. Fungsi alih mensyaratkan seluruh kondisi awal nol.
+  \item Integral: $\laplace\left\{\int_0^t f(\tau)\,d\tau\right\} = \frac{F(s)}{s}$; Pergeseran waktu: $\laplace\{f(t-T)u(t-T)\} = e^{-Ts}F(s)$; Pergeseran frekuensi: $\laplace\{e^{-at}f(t)\} = F(s+a)$.
+  \item \textbf{Teorema Nilai Awal (IVT):} $f(0^+) = \lim_{s\to\infty} sF(s)$ (berlaku bila $F(s)$ \textit{strictly proper}).
+  \item \textbf{Teorema Nilai Akhir (FVT):} $f(\infty) = \lim_{s\to 0} sF(s)$ (\textbf{syarat mutlak:} seluruh pole $sF(s)$ berada ketat di LHP, yaitu $\Real(p_i)<0$; bila ada pole di RHP atau sumbu-$j\omega$, FVT tidak berlaku).
+\end{itemize}
+\textbf{Ekspansi Pecahan Parsial (PFE) untuk $F(s) = N(s)/D(s)$:}
+\begin{itemize}
+  \item Pole real tunggal $(s+p_k)$: $K_k = \left.(s+p_k)F(s)\right|_{s=-p_k}$.
+  \item Pole real berulang $(s+p)^r$: $K_{r-m} = \frac{1}{m!}\left.\frac{d^m}{ds^m}\left[(s+p)^r F(s)\right]\right|_{s=-p}$ ($m=0,\dots,r-1$).
+  \item Pole kompleks konjugat $(s+a)^2+\omega^2$: lengkapi kuadrat penyebut, lalu bentuk $\frac{A(s+a)+B\omega}{(s+a)^2+\omega^2} \leftrightarrow e^{-at}(A\cos\omega t + B\sin\omega t)$.
+\end{itemize}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 2A: PEMODELAN FISIK RLC, OP-AMP, MEKANIK
+% ==============================================================================
+\begin{utscard}{2A. Pemodelan Sistem Fisik: RLC, Op-Amp Aktif, dan Mekanik}
+\textbf{Tabel Impedansi Operasional Domain-$s$ (Kondisi Awal Nol):}
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}lXXX@{}}
+\toprule
+\textbf{Elemen} & \textbf{Elektrik $V/I$} & \textbf{Translasi $F/X$} & \textbf{Rotasi $T/\Theta$} \\
+\midrule
+Penyimpan energi 1 & $Ls$ (Induktor) & $Ms^2$ (Massa) & $Js^2$ (Inersia) \\
+Disipasi energi & $R$ (Resistor) & $f_v s$ (Redaman) & $Ds$ (Redaman) \\
+Penyimpan energi 2 & $\frac{1}{Cs}$ (Kapasitor) & $K$ (Pegas) & $K$ (Pegas torsi) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Pengendali Op-Amp Ideal ($i_+ = i_- = 0$, $v_+ = v_-$ saat umpan balik negatif):}
+\begin{itemize}
+  \item \textbf{\textit{Inverting}:} $G(s) = \frac{V_o(s)}{V_i(s)} = -\frac{Z_2(s)}{Z_1(s)}$. \quad \textbf{\textit{Non-inverting}:} $G(s) = 1 + \frac{Z_2(s)}{Z_1(s)}$.
+  \item \textbf{Pengendali PI Inverting} ($Z_1=R_1$, $Z_2 = R_2 + \frac{1}{C_2 s}$):
+  \[
+    \frac{V_o(s)}{V_i(s)} = -\frac{R_2 + 1/(C_2 s)}{R_1} = -\left(\frac{R_2}{R_1} + \frac{1}{R_1 C_2 s}\right).
+  \]
+  \item \textbf{Pengendali PD Inverting} ($Z_1 = R_1 \parallel \frac{1}{C_1 s} = \frac{R_1}{1+R_1 C_1 s}$, $Z_2 = R_2$):
+  \[
+    \frac{V_o(s)}{V_i(s)} = -\frac{R_2}{R_1}(1 + R_1 C_1 s).
+  \]
+  \item \textbf{Pengendali PID Inverting} ($Z_1 = R_1 \parallel C_1$, $Z_2 = R_2 + C_2$ seri):
+  \[
+    \frac{V_o(s)}{V_i(s)} = -\left[\left(\frac{R_2}{R_1}+\frac{C_1}{C_2}\right) + \frac{1}{R_1 C_2 s} + R_2 C_1 s\right].
+  \]
+  \item \textbf{Efek Pembebanan:} dua rangkaian RC kaskade \textbf{tidak} dapat langsung dikalikan $G_1(s)G_2(s)$ kecuali dipisahkan oleh \textit{voltage follower} (Op-Amp \textit{buffer} dengan $V_o = V_i$).
+\end{itemize}
+\begin{controlfig}
+  \begin{tikzpicture}[scale=0.68, transform shape]
+    \draw (0,0) node[left, font=\scriptsize] {$V_i(s)$} to[R, l_=\scriptsize $Z_1(s)$, o-*] (2.2,0) coordinate (nmin);
+    \node[op amp, anchor=-, scale=0.82] (op) at (3.6,0) {};
+    \draw (nmin) -- (op.-);
+    \draw (op.+) -- ++(-0.4,0) -- ++(0,-0.45) node[ground] {};
+    \draw (nmin) -- ++(0,1.15) to[R, l=\scriptsize $Z_2(s)$] ++(2.6,0) -| (op.out);
+    \draw (op.out) to[short, *-o] ++(0.7,0) node[right, font=\scriptsize] {$V_o(s)$};
+  \end{tikzpicture}
+  \caption{Topologi dasar pengendali Op-Amp aktif \textit{inverting} (umpan balik negatif ke terminal $-$).}
+\end{controlfig}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 2B: RODA GIGI & SERVOMOTOR DC
+% ==============================================================================
+\begin{utscard}{2B. Refleksi Roda Gigi dan Fungsi Alih Servomotor DC}
+\textbf{Sistem Roda Gigi Ideal ($N_1$ penggerak, $N_2$ beban):}
+\begin{align*}
+  \frac{\theta_2}{\theta_1} &= \frac{\omega_2}{\omega_1} = \frac{T_1}{T_2} = \frac{N_1}{N_2}, \\*
+  J_{\text{eq},1} &= J_1 + J_2\left(\frac{N_1}{N_2}\right)^2, \qquad
+  D_{\text{eq},1} = D_1 + D_2\left(\frac{N_1}{N_2}\right)^2.
+\end{align*}
+Aturan praktis refleksi: untuk memindahkan impedansi mekanik dari poros sumber ($N_{\text{asal}}$) ke poros tujuan ($N_{\text{tujuan}}$), kalikan dengan $\left(\frac{N_{\text{tujuan}}}{N_{\text{asal}}}\right)^2$.
+
+\textbf{Servomotor DC Kendali Jangkar (\textit{Armature-Controlled}):}
+\begin{itemize}
+  \item Persamaan elektrik jangkar: $R_a i_a + L_a \frac{di_a}{dt} + v_b = e_a(t)$, dengan GGL balik $v_b = K_b \dot{\theta}_m$.
+  \item Persamaan mekanik rotor (torka $T_m = K_t i_a$, dalam SI $K_t = K_b$): $J_m \ddot{\theta}_m + D_m \dot{\theta}_m = K_t i_a(t)$.
+  \item \textbf{Fungsi Alih Lengkap ($L_a \ne 0$):}
+  \begin{align*}
+    \frac{\Theta_m(s)}{E_a(s)} &= \frac{K_t}{s\left[(R_a + L_a s)(J_m s + D_m) + K_t K_b\right]}, \\*
+    \frac{\Omega_m(s)}{E_a(s)} &= s\,\frac{\Theta_m(s)}{E_a(s)}.
+  \end{align*}
+  \item \textbf{Pendekatan Induktansi Jangkar Diabaikan ($L_a \approx 0$):}
+  \[
+    \frac{\Theta_m(s)}{E_a(s)} = \frac{K_t / (R_a J_m)}{s\left[s + \frac{1}{J_m}\left(D_m + \frac{K_t K_b}{R_a}\right)\right]} = \frac{K_m}{s(\tau_m s + 1)}.
+  \]
+  Perhatikan bahwa resistansi jangkar menambah redaman efektif sebesar $K_t K_b / R_a$ dan bila motor menggerakkan beban lewat roda gigi $N_1/N_2$, substitusikan $J_m \leftarrow J_{\text{eq}}$ dan $D_m \leftarrow D_{\text{eq}}$, lalu $\Theta_L(s) = \frac{N_1}{N_2}\Theta_m(s)$.
+\end{itemize}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 3: STATE-SPACE & LINEARISASI
+% ==============================================================================
+\begin{utscard}{3. Representasi \textit{State-Space}, Bentuk Kanonik, dan Linearisasi}
+\textbf{Persamaan Keadaan LTI SISO:} $\dot{\mathbf{x}} = \mathbf{A}\mathbf{x} + \mathbf{B}u$, \quad $y = \mathbf{C}\mathbf{x} + Du$, dengan jumlah variabel keadaan $n$ sama dengan jumlah elemen penyimpan energi independen (orde sistem).
+
+\textbf{Bentuk Kanonik \textit{Phase-Variable} untuk $G(s) = \frac{b_m s^m + \dots + b_1 s + b_0}{s^n + a_{n-1}s^{n-1} + \dots + a_1 s + a_0}$ ($m < n$):}
+\begin{itemize}
+  \item Tetapkan $x_1 = q$, $x_2 = \dot{q}$, \dots, $x_n = q^{(n-1)}$ dengan $Q(s)/U(s) = 1/D(s)$ dan $Y(s) = N(s)Q(s)$:
+  \begin{align*}
+    \mathbf{A} &= \begin{bmatrix} 0 & 1 & \cdots & 0 \\ \vdots & \vdots & \ddots & \vdots \\ 0 & 0 & \cdots & 1 \\ -a_0 & -a_1 & \cdots & -a_{n-1} \end{bmatrix}, \quad
+    \mathbf{B} = \begin{bmatrix} 0 \\ \vdots \\ 0 \\ 1 \end{bmatrix}, \\*
+    \mathbf{C} &= \begin{bmatrix} b_0 & b_1 & \cdots & b_{n-1} \end{bmatrix}.
+  \end{align*}
+  \item Jika $m = n$ (\textit{proper} bukan \textit{strictly proper}), bagi polinomial dulu $G(s) = D + \frac{\tilde{N}(s)}{D(s)}$ sehingga $D \ne 0$.
+\end{itemize}
+\textbf{Konversi \textit{State-Space} ke Fungsi Alih:}
+\[
+  G(s) = \frac{Y(s)}{U(s)} = \mathbf{C}(s\mathbf{I}-\mathbf{A})^{-1}\mathbf{B} + D = \frac{\mathbf{C}\operatorname{adj}(s\mathbf{I}-\mathbf{A})\mathbf{B}}{\det(s\mathbf{I}-\mathbf{A})} + D.
+\]
+Nilai eigen $\det(s\mathbf{I}-\mathbf{A})=0$ merupakan pole sistem (kecuali terjadi pembatalan pole-zero).
+
+\textbf{Linearisasi Deret Taylor di Titik Ekuilibrium $(x_0, u_0)$:}
+Untuk sistem nonlinear $\dot{x} = f(x, u)$ dengan $f(x_0, u_0) = 0$, definisikan deviasi $\delta x = x - x_0$ dan $\delta u = u - u_0$, maka:
+\[
+  \delta\dot{x} \approx \left.\frac{\partial f}{\partial x}\right|_{(x_0,u_0)}\!\delta x + \left.\frac{\partial f}{\partial u}\right|_{(x_0,u_0)}\!\delta u.
+\]
+\end{utscard}
+
+% ==============================================================================
+% KARTU 4: DIAGRAM BLOK & RUMUS MASON
+% ==============================================================================
+\begin{utscard}{4. Reduksi Diagram Blok, \textit{Signal Flow Graph}, dan Rumus Mason}
+\textbf{Aturan Aljabar Reduksi Diagram Blok:}
+\begin{itemize}
+  \item Kaskade (seri): $G_1 G_2$. \quad Paralel: $G_1 \pm G_2$.
+  \item Umpan balik negatif: $T(s) = \frac{G(s)}{1 + G(s)H(s)}$. \quad Umpan balik positif: $T(s) = \frac{G(s)}{1 - G(s)H(s)}$.
+  \item Memindah \textit{pickoff point} ke \textbf{kanan} blok $G$: kalikan cabang baru dengan $1/G$; ke \textbf{kiri} blok $G$: kalikan cabang baru dengan $G$.
+  \item Memindah \textit{summing junction} ke \textbf{kanan} blok $G$: kalikan masukan sekunder dengan $G$; ke \textbf{kiri} blok $G$: kalikan masukan sekunder dengan $1/G$.
+\end{itemize}
+\begin{controlfig}
+  \begin{tikzpicture}[scale=0.68, transform shape]
+    \node[sumjunction] (sum) at (1.5,0) {};
+    \node[tfblock, minimum width=1.4cm, minimum height=0.72cm] (G) at (3.6,0) {$G(s)$};
+    \node[branchdot] (bp) at (5.3,0) {};
+    \node[tfblock, minimum width=1.4cm, minimum height=0.72cm] (H) at (3.6,-1.25) {$H(s)$};
+    \draw[sigarrow] (0,0) node[left, font=\scriptsize] {$R(s)$} -- (sum.west) node[above left=0pt and 2pt, font=\scriptsize] {$+$};
+    \draw[sigarrow] (sum.east) -- node[above=1pt, font=\scriptsize] {$E(s)$} (G.west);
+    \draw[sigarrow] (G.east) -- (6.3,0) node[right, font=\scriptsize] {$C(s)$};
+    \draw[sigarrow] (bp) |- (H.east);
+    \draw[sigarrow] (H.west) -| (sum.south) node[below right=1pt and 2pt, font=\scriptsize] {$-$};
+  \end{tikzpicture}
+  \caption{Arsitektur umpan balik negatif kanonik: $C(s)/R(s) = G(s)/[1+G(s)H(s)]$.}
+\end{controlfig}
+\textbf{Rumus Penguatan Mason (\textit{Signal Flow Graph}):}
+\begin{align*}
+  T(s) &= \frac{C(s)}{R(s)} = \frac{1}{\Delta}\sum_{k=1}^{N} P_k \Delta_k, \\*
+  \Delta &= 1 - \sum L_i + \sum L_i L_j - \sum L_i L_j L_k + \cdots
+\end{align*}
+\begin{enumerate}
+  \item \textbf{Lintasan maju $P_k$:} jalur dari simpul input ke output tanpa melewati simpul mana pun lebih dari sekali.
+  \item \textbf{Loop $L_i$:} jalur tertutup berawal dan berakhir di simpul sama tanpa mengulang simpul lain.
+  \item \textbf{Determinan $\Delta$:} $1 -$ (jumlah semua loop) $+$ (jumlah hasil kali semua pasangan 2 loop \textbf{tak bersentuhan} / tidak berbagi simpul) $-$ (trio loop tak bersentuhan) $+\dots$
+  \item \textbf{Kofaktor $\Delta_k$:} bentuk $\Delta$ dengan menghapus seluruh loop yang menyentuh lintasan $P_k$ (bila semua loop menyentuh $P_k$, maka $\Delta_k = 1$).
+\end{enumerate}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 5A: RESPONS WAKTU ORDE-1 & ORDE-2
+% ==============================================================================
+\begin{utscard}{5A. Analisis Respons Waktu Orde-1 dan Orde-2 Standar}
+\textbf{Sistem Orde-1:} $T(s) = \frac{a}{s+a} = \frac{1}{\tau s + 1}$, respons \textit{unit step} $c(t) = 1 - e^{-at}$.
+\begin{itemize}
+  \item Konstanta waktu $\tau = \frac{1}{a}$ ($c(\tau) = 63{,}2\%$); \textit{Rise time} ($10\%\text{--}90\%$): $T_r = \frac{\ln 9}{a} \approx \frac{2{,}2}{a}$; \textit{Settling time} ($2\%$): $T_s = \frac{4}{a} = 4\tau$.
+\end{itemize}
+\textbf{Sistem Orde-2 Standar:} $T(s) = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2}$, pole $s_{1,2} = -\zeta\omega_n \pm j\omega_n\sqrt{1-\zeta^2} = -\sigma_d \pm j\omega_d$.
+\begin{center}
+\renewcommand{\arraystretch}{1.1}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Rentang $\zeta$} & \textbf{Klasifikasi} & \textbf{Letak Pole \& Karakter Respons} \\
+\midrule
+$\zeta = 0$ & \textit{Undamped} & Imajiner murni $\pm j\omega_n$; osilasi tak teredam \\
+$0 < \zeta < 1$ & \textit{Underdamped} & Kompleks konjugat LHP; ada \textit{overshoot} \\
+$\zeta = 1$ & \textit{Critically damped} & Real kembar di $-\omega_n$; tercepat tanpa \textit{overshoot} \\
+$\zeta > 1$ & \textit{Overdamped} & Dua pole real berbeda di LHP; lambat tanpa \textit{overshoot} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Rumus Eksak Spesifikasi Transien \textit{Underdamped} ($0 < \zeta < 1$):}
+\begin{align*}
+  T_p &= \frac{\pi}{\omega_d} = \frac{\pi}{\omega_n\sqrt{1-\zeta^2}}, \qquad
+  \%OS = 100\,\exp\!\left(-\frac{\zeta\pi}{\sqrt{1-\zeta^2}}\right), \\*
+  \zeta &= \frac{-\ln(\%OS/100)}{\sqrt{\pi^2 + \ln^2(\%OS/100)}}, \\*
+  T_s(2\%) &\approx \frac{4}{\zeta\omega_n} = \frac{4}{\sigma_d}, \qquad
+  T_s(5\%) \approx \frac{3}{\zeta\omega_n}.
+\end{align*}
+\textbf{Angka Patokan Cepat UTS:} $\%OS = 4{,}32\% \leftrightarrow \zeta = 0{,}707$; $\%OS = 5\% \leftrightarrow \zeta = 0{,}690$; $\%OS = 10\% \leftrightarrow \zeta = 0{,}591$; $\%OS = 16{,}3\% \leftrightarrow \zeta = 0{,}500$; $\%OS = 20\% \leftrightarrow \zeta = 0{,}456$; $\%OS = 25\% \leftrightarrow \zeta = 0{,}404$.
+\end{utscard}
+
+% ==============================================================================
+% KARTU 5B: GEOMETRI BIDANG-S & VALIDITAS POLE DOMINAN
+% ==============================================================================
+\begin{utscard}{5B. Geometri Bidang-$s$ dan Validitas Pendekatan Pole Dominan}
+\begin{controlfig}
+  \begin{tikzpicture}[scale=0.72, transform shape]
+    \draw[sigarrow] (-3.8,0) -- (0.6,0) node[right, font=\scriptsize] {$\sigma$};
+    \draw[sigarrow] (0,-1.85) -- (0,1.95) node[above, font=\scriptsize] {$j\omega$};
+    \coordinate (p1) at (-2.1,1.35);
+    \coordinate (p2) at (-2.1,-1.35);
+    \draw[ControlPine, line width=0.95pt] (0,0) -- node[above right=-1pt and -1pt, font=\scriptsize, color=ControlPine] {$\omega_n$} (p1);
+    \draw[ControlSlate, dashed] (p1) -- (-2.1,0) node[below, font=\scriptsize] {$-\sigma_d = -\zeta\omega_n$};
+    \draw[ControlSlate, dashed] (p1) -- (0,1.35) node[right, font=\scriptsize] {$j\omega_d$};
+    \draw[ControlAccent, line width=0.8pt] (-0.85,0) arc[start angle=180, end angle=147.3, radius=0.85];
+    \node[acc label] at (-1.18,0.28) {$\theta$};
+    \draw[ControlDarkPine, line width=1.1pt] (p1) ++(-2.5pt,-2.5pt) -- ++(5pt,5pt) (p1) ++(-2.5pt,2.5pt) -- ++(5pt,-5pt);
+    \draw[ControlDarkPine, line width=1.1pt] (p2) ++(-2.5pt,-2.5pt) -- ++(5pt,5pt) (p2) ++(-2.5pt,2.5pt) -- ++(5pt,-5pt);
+    \node[pine label, align=left] at (-2.95,1.62) {$\cos\theta = \zeta$};
+  \end{tikzpicture}
+  \caption{Geometri pole kompleks konjugat dominan pada bidang-$s$: $\sigma_d = \zeta\omega_n$, $\omega_d = \omega_n\sqrt{1-\zeta^2}$, jarak radial $\omega_n$, dan sudut $\theta = \arccos\zeta$.}
+\end{controlfig}
+\textbf{Pengaruh Pole dan Zero Tambahan terhadap Sistem Orde-2:}
+\begin{itemize}
+  \item \textbf{Pole ke-3 di LHP ($s = -p_3$):} memperlambat respons ($T_r$ naik) dan mengurangi $\%OS$. Pendekatan orde-2 dominan \textbf{valid} bila rasio bagian real memenuhi $|p_3| \ge 5\sigma_d = 5\zeta\omega_n$ (residu pole ke-3 sangat kecil dan cepat meluruh).
+  \item \textbf{Zero di LHP ($s = -z$):} menambahkan komponen turunan sehingga mempercepat \textit{rise time} dan \textbf{memperbesar $\%OS$} secara tajam bila $|z|$ dekat dengan $\sigma_d$. Validitas orde-2 mensyaratkan $|z| \ge 5\sigma_d$ atau terjadi pembatalan dekat pole tambahan.
+  \item \textbf{Zero di RHP ($s = +z$, \textit{non-minimum-phase}):} menyebabkan \textit{undershoot} awal (respons bergerak berlawanan arah sesaat sebelum menuju nilai akhir).
+\end{itemize}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 6: KESTABILAN ROUTH-HURWITZ
+% ==============================================================================
+\begin{utscard}{6. Kriteria Kestabilan Routh-Hurwitz (Standar \& Kasus Khusus)}
+Untuk polinomial karakteristik $a_n s^n + a_{n-1}s^{n-1} + \dots + a_1 s + a_0 = 0$ ($a_n > 0$):
+\begin{itemize}
+  \item \textbf{Syarat Perlu:} seluruh koefisien $a_i$ harus ada (tidak nol) dan bertanda sama. Jika ada koefisien hilang atau negatif, sistem pasti \textbf{tidak stabil} (atau stabil marginal).
+  \item \textbf{Konstruksi Tabel:} baris $s^n$: $a_n, a_{n-2}, a_{n-4},\dots$; baris $s^{n-1}$: $a_{n-1}, a_{n-3}, a_{n-5},\dots$; elemen berikutnya $b_1 = \frac{a_{n-1}a_{n-2} - a_n a_{n-3}}{a_{n-1}}$, $b_2 = \frac{a_{n-1}a_{n-4} - a_n a_{n-5}}{a_{n-1}}$, dan seterusnya (baris boleh dibagi konstanta positif untuk menyederhanakan).
+  \item \textbf{Teorema:} jumlah pole di RHP ($\Real(s)>0$) sama dengan \textbf{jumlah perubahan tanda} pada kolom pertama tabel Routh. Sistem stabil BIBO jika dan hanya jika seluruh elemen kolom pertama bertanda positif (0 perubahan tanda).
+\end{itemize}
+\textbf{Dua Kasus Khusus Wajib Dikuasai di UTS:}
+\begin{enumerate}
+  \item \textbf{Kasus Khusus 1 (Elemen pertama nol, tetapi baris tidak seluruhnya nol):}
+  Ganti angka $0$ dengan $\epsilon > 0$ sangat kecil, lanjutkan tabel, lalu evaluasi tanda setiap elemen kolom pertama saat $\epsilon \to 0^+$. Alternatif cepat: balik urutan koefisien ($s \to 1/s$) lalu susun tabel ulang (jumlah pole RHP tetap sama).
+  \item \textbf{Kasus Khusus 2 (Satu baris penuh bernilai nol pada baris $s^k$):}
+  Menandakan keberadaan pasangan akar simetris terhadap titik asal (akar imajiner $\pm j\omega$, pasangan real $\pm\sigma$, atau kuadrupel kompleks $\pm\sigma \pm j\omega$).
+  \begin{itemize}
+    \item Bentuk \textbf{polinomial bantu genap} $P(s)$ dari baris tepat di atas baris nol (derajat $k+1$).
+    \item Turunkan $dP(s)/ds$ dan pakai koefisiennya untuk menggantikan baris nol, lalu teruskan tabel sampai $s^0$.
+    \item \textbf{Pencacahan akar:} perubahan tanda dari $P(s)$ ke bawah = jumlah akar RHP dari $P(s)$ (jumlah akar LHP dari $P(s)$ sama persis karena simetri, sisanya berada di sumbu-$j\omega$). Akar $P(s) = 0$ tepat memberikan perpotongan sumbu-$j\omega$ pada \textit{Root Locus} dan frekuensi osilasi kritis $\omega_{\text{cr}}$ pada Ziegler-Nichols.
+    \item \textbf{Catatan Stabil Marginal:} jika terdapat pole berulang di sumbu-$j\omega$ (misalnya $(s^2+\omega^2)^2$), respons bertumbuh seperti $t\sin\omega t$ sehingga sistem \textbf{tidak stabil}.
+  \end{itemize}
+\end{enumerate}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 7: STEADY-STATE ERROR, NON-UNITY FEEDBACK, GANGGUAN, SENSITIVITAS
+% ==============================================================================
+\begin{utscard}{7. \textit{Steady-State Error}, \textit{Non-Unity Feedback}, Gangguan, dan Sensitivitas}
+\textbf{Sistem \textit{Unity Feedback} ($H(s)=1$) yang Terbukti Stabil:}
+$E(s) = \frac{R(s)}{1+G(s)}$, \quad $e(\infty) = \lim_{s\to 0} \frac{s R(s)}{1 + G(s)}$.
+Tipe sistem $N$ adalah jumlah pole murni $s^N$ pada penyebut $G(s)$ di titik asal.
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\linewidth}{@{}l>{\centering\arraybackslash}Xccc@{}}
+\toprule
+\textbf{Input $r(t)$} & \textbf{Konstanta \textit{Error}} & \textbf{Tipe 0} & \textbf{Tipe 1} & \textbf{Tipe 2} \\
+\midrule
+\textit{Step} $A\,u(t)$ & $K_p = \lim_{s\to 0} G(s)$ & $\dfrac{A}{1+K_p}$ & $0$ & $0$ \\
+\textit{Ramp} $A t\,u(t)$ & $K_v = \lim_{s\to 0} sG(s)$ & $\infty$ & $\dfrac{A}{K_v}$ & $0$ \\
+Parabolik $\frac{1}{2}At^2 u(t)$ & $K_a = \lim_{s\to 0} s^2 G(s)$ & $\infty$ & $\infty$ & $\dfrac{A}{K_a}$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textit{Catatan:} untuk input $r(t) = B t^2 u(t)$ (tanpa faktor $1/2$), $R(s) = 2B/s^3$ sehingga $e(\infty) = 2B/K_a$.
+
+\textbf{Resep Sistem \textit{Non-Unity Feedback} ($H(s) \ne 1$):}
+Jangan pernah menghitung $K_p, K_v, K_a$ langsung dari $G(s)H(s)$ untuk \textit{tracking error} $e(t) = r(t) - c(t)$. Ubah terlebih dahulu menjadi \textit{unity feedback} ekuivalen:
+\begin{align*}
+  T(s) &= \frac{G(s)}{1 + G(s)H(s)} = \frac{G_e(s)}{1 + G_e(s)}, \\*
+  G_e(s) &= \frac{G(s)}{1 + G(s)\left[H(s) - 1\right]}.
+\end{align*}
+Atau hitung langsung $E(s) = R(s) - C(s) = R(s)\left[1 - T(s)\right]$, lalu terapkan FVT $e(\infty) = \lim_{s\to 0} s R(s)[1 - T(s)]$.
+
+\textbf{Penolakan Gangguan ($D(s)$ masuk antara $G_1$ dan $G_2$):}
+\begin{align*}
+  \left.\frac{C(s)}{D(s)}\right|_{R=0} &= \frac{G_2(s)}{1 + G_1(s)G_2(s)H(s)}, \\*
+  e_D(\infty) &= -\lim_{s\to 0} s\,\frac{G_2(s)D(s)}{1 + G_1(s)G_2(s)H(s)}.
+\end{align*}
+Penambahan integrator ($1/s$) di dalam $G_1(s)$ (sebelum titik gangguan) menolkan \textit{steady-state error} akibat gangguan \textit{step} konstan.
+
+\textbf{Sensitivitas Fungsi Alih Lup Tertutup $T(s)$ terhadap Parameter $P$:}
+\begin{align*}
+  S_P^T &= \frac{\partial T / T}{\partial P / P} = \frac{P}{T}\frac{\partial T}{\partial P}, \\*
+  S_G^T &= \frac{1}{1 + G(s)H(s)}, \qquad
+  S_H^T = \frac{-G(s)H(s)}{1 + G(s)H(s)}.
+\end{align*}
+Pada frekuensi rendah saat $|GH| \gg 1$, $|S_G^T| \approx 0$ (tahan variasi \textit{plant}), tetapi $|S_H^T| \approx 1$ (sensor harus akurat).
+\end{utscard}
+
+% ==============================================================================
+% KARTU 8: PID & ZIEGLER-NICHOLS
+% ==============================================================================
+\begin{utscard}{8. Pengendali PID dan Penalaan Ziegler-Nichols (Metode 1 \& 2)}
+\textbf{Bentuk Standar vs Paralel Pengendali PID:}
+\[
+  G_c(s) = K_p\!\left(1 + \frac{1}{T_i s} + T_d s\right) = K_p + \frac{K_i}{s} + K_d s = \frac{K_d s^2 + K_p s + K_i}{s},
+\]
+dengan $K_i = K_p/T_i$ dan $K_d = K_p T_d$.
+\begin{center}
+\renewcommand{\arraystretch}{1.1}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}l>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}
+\toprule
+\textbf{Aksi} & \textbf{$T_r$} & \textbf{$\%OS$} & \textbf{$T_s$} & \textbf{$e_{ss}$} \\
+\midrule
+Naikkan $K_p$ & Turun & Naik & Kecil & Turun \\
+Naikkan $K_i$ & Turun & Naik & Naik & Hilang ($+1$) \\
+Naikkan $K_d$ & Kecil & Turun & Turun & Tetap \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Ziegler-Nichols Metode 1 (Kurva Reaksi \textit{Open-Loop} Berbentuk-$S$):}
+Hanya berlaku untuk \textit{plant} tanpa integrator dan tanpa pole kompleks dominan: tarik garis singgung di titik belok kurva respons \textit{step} untuk memperoleh \textit{delay time} $L$ dan konstanta waktu $T$ (model $G_p(s) \approx \frac{K e^{-Ls}}{Ts+1}$; jika kurva respons untuk \textit{unit step} memiliki gain DC $K_0$, bagi $K_p$ dengan $K_0$).
+
+\textbf{Ziegler-Nichols Metode 2 (Batas Osilasi \textit{Closed-Loop} via Routh-Hurwitz):}
+Setel $T_i = \infty, T_d = 0$, cari penguatan kritis $K_{\text{cr}}$ yang membuat lup tertutup berosilasi konstan (baris nol tabel Routh), lalu hitung frekuensi kritis $\omega_{\text{cr}}$ dari polinomial bantu $P(s)=0$ dan periode kritis $P_{\text{cr}} = \frac{2\pi}{\omega_{\text{cr}}}$.
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}l|ccc|>{\centering\arraybackslash}Xcc@{}}
+\toprule
+ & \multicolumn{3}{c|}{\textbf{ZN Metode 1 ($L, T$)}} & \multicolumn{3}{c}{\textbf{ZN Metode 2 ($K_{\text{cr}}, P_{\text{cr}}$)}} \\
+\textbf{Tipe} & $K_p$ & $T_i$ & $T_d$ & $K_p$ & $T_i$ & $T_d$ \\
+\midrule
+\textbf{P} & $T/L$ & $\infty$ & $0$ & $0{,}5\,K_{\text{cr}}$ & $\infty$ & $0$ \\
+\textbf{PI} & $0{,}9\,T/L$ & $L/0{,}3$ & $0$ & $0{,}45\,K_{\text{cr}}$ & $P_{\text{cr}}/1{,}2$ & $0$ \\
+\textbf{PID} & $1{,}2\,T/L$ & $2L$ & $0{,}5L$ & $0{,}6\,K_{\text{cr}}$ & $0{,}5\,P_{\text{cr}}$ & $0{,}125\,P_{\text{cr}}$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Sifat Khusus ZN-2 PID:} $G_c(s) = 0{,}075\,K_{\text{cr}}P_{\text{cr}}\frac{(s + 4/P_{\text{cr}})^2}{s}$ selalu menempatkan \textbf{zero ganda} di $s = -4/P_{\text{cr}}$ dan menghasilkan rasio peluruhan $1/4$ ($\%OS$ awal sering $25\%\text{--}50\%$ sehingga perlu \textit{fine-tuning} bila spesifikasi $\%OS$ ketat).
+\begin{controlfig}
+  \begin{tikzpicture}[scale=0.72, transform shape]
+    \draw[sigarrow] (0,0) -- (6.2,0) node[right, font=\scriptsize] {$t$};
+    \draw[sigarrow] (0,0) -- (0,2.55) node[above, font=\scriptsize] {$c(t)$};
+    \draw[ControlSlate, dashed] (0,2.05) -- (5.8,2.05);
+    \node[left, font=\scriptsize, text=ControlSlate] at (0,2.05) {$K_0$};
+    \draw[ControlPine, line width=1.15pt] (0,0) .. controls (1.2,0.02) and (1.5,0.45) .. (2.3,1.02) .. controls (3.1,1.60) and (3.9,2.02) .. (5.7,2.05);
+    \draw[ControlAccent, line width=0.95pt, densely dashed] (0.95,0) -- (3.65,2.05);
+    \draw[ControlSlate, dotted] (3.65,2.05) -- (3.65,0);
+    \fill[ControlAccent] (2.3,1.02) circle (1.7pt);
+    \node[acc label, right=3pt] at (2.3,0.92) {Titik belok};
+    \draw[<->, ControlDarkPine, line width=0.7pt] (0,-0.28) -- node[below, font=\scriptsize] {$L$} (0.95,-0.28);
+    \draw[<->, ControlDarkPine, line width=0.7pt] (0.95,-0.28) -- node[below, font=\scriptsize] {$T$} (3.65,-0.28);
+  \end{tikzpicture}
+  \caption{Ekstraksi parameter \textit{delay time} $L$ dan konstanta waktu $T$ dari garis singgung titik belok kurva reaksi berbentuk-$S$ (Ziegler-Nichols Metode 1).}
+\end{controlfig}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 9: CHECKLIST 8 LANGKAH ROOT LOCUS
+% ==============================================================================
+\begin{utscard}{9. \textit{Checklist} 8 Langkah Sketsa dan Analisis \textit{Root Locus}}
+Persamaan karakteristik: $1 + K G(s)H(s) = 0 \iff G(s)H(s) = -1/K$ ($K \ge 0$).
+\begin{itemize}
+  \item \textbf{Syarat Sudut:} $\angle G(s)H(s) = \sum\angle(s-z_j) - \sum\angle(s-p_i) = (2k+1)180^\circ$ ($k\in\mathbb{Z}$).
+  \item \textbf{Syarat Magnituda:} $K = \frac{1}{|G(s)H(s)|} = \frac{\prod |s - p_i|}{\prod |s - z_j|}$.
+\end{itemize}
+\textbf{Prosedur Sistematis 8 Langkah Anti-Terlewat:}
+\begin{enumerate}
+  \item \textbf{Pole ($n$, $\times$) \& Zero ($m$, $\circ$):} gambar seluruh pole dan zero \textit{open-loop} pada bidang-$s$. Jumlah cabang $= \max(n,m)$, berawal di pole ($K=0$) dan berakhir di zero ($K\to\infty$, sebanyak $n-m$ cabang menuju $\infty$). Lokus simetris terhadap sumbu real.
+  \item \textbf{Segmen Sumbu Real:} suatu titik pada sumbu real termasuk \textit{Root Locus} jika dan hanya jika jumlah total pole dan zero real di \textbf{sebelah kanannya} bernilai \textbf{ganjil}. (Pasangan pole/zero kompleks selalu berjumlah genap sehingga tidak mengubah paritas).
+  \item \textbf{Asimtot (bila $n > m$):}
+  \begin{align*}
+    \sigma_a &= \frac{\sum_{i=1}^{n} p_i - \sum_{j=1}^{m} z_j}{n - m}, \\*
+    \theta_a &= \frac{(2k+1)180^\circ}{n - m}, \quad k = 0, 1, \dots, n-m-1.
+  \end{align*}
+  (Hanya bagian real yang tersisa karena bagian imajiner pasangan konjugat saling meniadakan).
+  \item \textbf{Titik \textit{Breakaway} \& \textit{Break-in}:} selesaikan $\frac{dK}{ds} = 0$ (dengan $K = -1/[G(s)H(s)]$) atau bentuk ekuivalen:
+  \[
+    \sum_{j=1}^{m} \frac{1}{\sigma - z_j} = \sum_{i=1}^{n} \frac{1}{\sigma - p_i}.
+  \]
+  \textbf{Wajib uji:} hanya akar real yang jatuh pada segmen valid Langkah 2 (atau menghasilkan $K > 0$) yang menjadi titik \textit{breakaway/break-in} untuk $K > 0$.
+  \item \textbf{Perpotongan Sumbu-$j\omega$:} susun Tabel Routh-Hurwitz untuk $1 + K G(s)H(s) = 0$, cari $K_{\text{cr}} > 0$ yang membuat satu baris bernilai nol, lalu selesaikan polinomial bantu $P(s) = 0$ untuk memperoleh $s = \pm j\omega_{\text{cr}}$.
+  \item \textbf{Sudut Keberangkatan (\textit{Departure}) \& Kedatangan (\textit{Arrival}):}
+  \begin{align*}
+    \theta_{d,p_k} &= 180^\circ - \sum_{i \ne k} \angle(p_k - p_i) + \sum_{j=1}^{m} \angle(p_k - z_j), \\*
+    \theta_{a,z_k} &= 180^\circ + \sum_{i=1}^{n} \angle(z_k - p_i) - \sum_{j \ne k} \angle(z_k - z_j).
+  \end{align*}
+  Ukur seluruh vektor dari pole/zero lain \textbf{menuju} titik uji $p_k$ (atau $z_k$) berlawanan arah jarum jam dari sumbu real positif.
+  \item \textbf{Menentukan $K$ pada Spesifikasi $\zeta$ atau $\omega_d$:} tarik garis radial dari titik asal bersudut $\theta = \arccos\zeta$ terhadap sumbu real negatif ($s = -\sigma + j\sigma\tan\theta$), cari titik potong dengan lokus menggunakan syarat sudut (atau substitusi ke polinomial karakteristik), lalu hitung $K = \frac{\prod |s-p_i|}{\prod |s-z_j|}$.
+  \item \textbf{Cek Pole ke-3 \& Validitas Orde-2:} bagi polinomial karakteristik dengan faktor kuadratik pole dominan $(s^2+2\zeta\omega_n s+\omega_n^2)$ untuk menemukan pole sisa $p_3$, lalu periksa apakah $|p_3| \ge 5\zeta\omega_n$ serta cek jarak zero tertutup.
+\end{enumerate}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 10: 10 JEBAKAN KLASIK UTS EL3015
+% ==============================================================================
+\begin{utscard}{10. Sepuluh Jebakan Klasik UTS EL3015 dan Cara Menghindarinya}
+\begin{enumerate}
+  \item \textbf{Menerapkan FVT pada sistem tidak stabil:} selalu cek kestabilan lup tertutup via Routh-Hurwitz sebelum menghitung $e(\infty) = \lim_{s\to 0} sE(s)$. Jika ada pole di RHP atau sumbu-$j\omega$, $e(\infty)$ divergen, bukan angka FVT.
+  \item \textbf{Memakai rumus $K_p, K_v, K_a$ langsung pada \textit{non-unity feedback}:} untuk $H(s) \ne 1$, \textit{actuating error} $E_a = R - HC$ berbeda dari \textit{tracking error} $E = R - C$. Wajib ubah ke $G_e(s) = \frac{G}{1+G(H-1)}$ atau hitung $E(s) = R(s)[1-T(s)]$.
+  \item \textbf{Lupa faktor $1/2$ pada input parabolik:} tabel $e(\infty) = A/K_a$ berlaku untuk $r(t) = \frac{1}{2}At^2 u(t)$ ($R(s)=A/s^3$). Jika soal memberi $r(t) = 5t^2 u(t)$, maka $R(s) = 10/s^3$ sehingga $e(\infty) = 10/K_a$.
+  \item \textbf{Salah polaritas terminal Op-Amp atau lupa efek pembebanan:} periksa apakah umpan balik masuk ke terminal ($-$) untuk umpan balik negatif atau terminal ($+$) untuk umpan balik positif, dan jangan mengalikan fungsi alih dua blok RC seri tanpa \textit{buffer} Op-Amp di antaranya.
+  \item \textbf{Rasio roda gigi kuadrat terbalik:} refleksi inersia/redaman selalu memakai $\left(N_{\text{tujuan}}/N_{\text{asal}}\right)^2$. Memindahkan beban besar ($N_2 > N_1$) ke poros motor ($N_1$) \textbf{mengecilkan} inersia ekuivalen dengan faktor $(N_1/N_2)^2 < 1$.
+  \item \textbf{Terlewat pasangan loop tak bersentuhan di Rumus Mason:} daftarkan simpul yang dilewati setiap loop dalam bentuk himpunan $\{x_1, x_2, \dots\}$ lalu uji irisan kosong ($L_i \cap L_j = \emptyset$) secara sistematis sebelum menulis $\Delta$ dan $\Delta_k$.
+  \item \textbf{Salah membedakan $T_i, T_d$ vs $K_i, K_d$ pada Ziegler-Nichols:} tabel ZN memberi $K_p, T_i, T_d$ dalam bentuk ideal $K_p(1 + \frac{1}{T_i s} + T_d s)$. Konversi ke bentuk paralel adalah $K_i = K_p/T_i$ dan $K_d = K_p T_d$ (bukan $K_i = T_i$).
+  \item \textbf{Mengambil akar $dK/ds = 0$ di luar segmen \textit{Root Locus}:} persamaan $dK/ds = 0$ juga menghasilkan titik \textit{breakaway} untuk \textit{complementary root locus} ($K < 0$). Hanya ambil akar yang memberi $K > 0$ pada segmen real yang valid.
+  \item \textbf{Salah arah vektor pada sudut keberangkatan (\textit{angle of departure}):} setiap sudut $\angle(p_k - p_i)$ diukur dari vektor berawal di $p_i$ menuju $p_k$ (bukan sebaliknya), memakai kuadran penuh $\operatorname{atan2}(\Delta\omega, \Delta\sigma) \in (-180^\circ, 180^\circ]$.
+  \item \textbf{Memakai rumus $\%OS$ dan $T_s$ orde-2 tanpa cek validitas pole dominan:} bila pole lup tertutup ke-3 lebih dekat dari $5\sigma_d$ atau terdapat zero lup tertutup dekat pole dominan (terutama zero RHP \textit{non-minimum-phase}), rumus orde-2 tidak akurat dan wajib dinyatakan dalam analisis validitas.
+\end{enumerate}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 11: PETA KEPUTUSAN CEPAT & STRATEGI WAKTU UTS
+% ==============================================================================
+\begin{utscard}{11. Peta Keputusan Cepat dan Manajemen Waktu UTS EL3015}
+\textbf{Alur Identifikasi Cepat Berdasarkan Jenis Soal UTS:}
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Ciri Soal} & \textbf{Metode Utama \& Pemeriksaan Wajib} \\
+\midrule
+Rangkaian RLC / Op-Amp / Motor DC & Gunakan impedansi domain-$s$; cek \textit{buffer} (pembebanan) dan polaritas terminal Op-Amp; refleksikan beban roda gigi dengan $(N_1/N_2)^2$. \\
+Diagram blok / SFG & Jika banyak \textit{loop} saling menyilang, ubah ke SFG lalu terapkan Rumus Mason; selalu daftar himpunan simpul per \textit{loop}. \\
+\textit{State-Space} $\leftrightarrow$ $G(s)$ & Pilih variabel energi ($v_C, i_L, \theta, \omega$); verifikasi $\det(s\mathbf{I}-\mathbf{A})$ cocok dengan penyebut $G(s)$. \\
+Kestabilan \& rentang $K$ & Susun Tabel Routh-Hurwitz; waspadai Kasus Khusus 1 ($\epsilon$) dan Kasus Khusus 2 ($P(s)$ genap $\to \omega_{\text{cr}}$). \\
+\textit{Steady-State Error} & Cek stabil dulu; cek apakah $H(s)=1$ atau \textit{non-unity} ($G_e$); cek amplitudo dan faktor $1/2$ pada input parabolik. \\
+PID Ziegler-Nichols & Jika fungsi alih diketahui dan memiliki batas osilasi, gunakan Metode 2 ($K_{\text{cr}}, P_{\text{cr}}$); konversikan $T_i, T_d$ ke $K_i, K_d$ bila diminta. \\
+Sketsa \textit{Root Locus} & Ikuti 8 langkah baku secara berurutan; hitung sudut keberangkatan bila ada pole kompleks; cek pole ke-3 untuk validitas orde-2. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Strategi Alokasi Waktu Ujian (100--120 Menit, 3--4 Soal):}
+\begin{itemize}
+  \item \textbf{5 menit pertama:} baca seluruh soal, tandai subbagian berpoin besar, dan identifikasi potensi jebakan (polaritas Op-Amp, \textit{non-unity feedback}, pole RHP).
+  \item \textbf{25--30 menit per soal:} tuliskan persamaan dasar simbolik terlebih dahulu sebelum memasukkan angka agar nilai parsial maksimal dan mudah diverifikasi.
+  \item \textbf{10 menit terakhir:} verifikasi silang dimensi satuan, uji titik batas ($s\to 0$ untuk gain DC, $K\to 0$ dan $K\to\infty$ untuk \textit{Root Locus}), serta cek ulang tanda aritmetika Tabel Routh.
+\end{itemize}
+\end{utscard}
+
+\end{multicols}
+\end{document}

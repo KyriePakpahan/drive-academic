@@ -1,0 +1,506 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3015-control}
+\usepackage{el3015-diagrams}
+\controlsetchapter{5}
+
+\begin{document}
+
+\makecontrolheader{MOD-05}{Bab 5 $\cdot$ Pengendali PID dan Root Locus}{Pengendali PID, Penalaan Ziegler-Nichols, dan Sketsa Root Locus}{Referensi Utama: Norman S.\ Nise (\textit{Control Systems Engineering}, Bab 8 \& Bab 9), Katsuhiko Ogata (\textit{Modern Control Engineering}, Bab 6 \& Bab 8), serta Silabus SIX 53272 dan Slide Kuliah EL3015 Sistem Kendali ITB.}
+
+% ==============================================================================
+% SEKSI 5.1: STRUKTUR DAN EFEK FISIS PENGENDALI PID
+% ==============================================================================
+\section{Struktur dan Efek Fisis Pengendali PID}
+
+Lebih dari $90\%$ lup pengendali industri (kendali suhu tungku, tekanan pipa, laju aliran, hingga servomotor robotika) menggunakan arsitektur \textbf{Proporsional-Integral-Derivatif (PID)}. Daya tarik utamanya terletak pada makna fisis langsung ketiga sukunya terhadap dinamika sinyal error $e(t) = r(t) - c(t)$: aksi proporsional bereaksi terhadap \emph{error saat ini}, aksi integral mengakumulasi \emph{riwayat error masa lalu}, dan aksi derivatif mengantisipasi \emph{kecenderungan error masa depan}.
+
+\subsection{Bentuk Paralel dan Bentuk Standar Industri}
+
+Hukum kendali PID dalam domain waktu dan fungsi alihnya dalam domain-$s$ dinyatakan dalam dua konvensi penulisan baku:
+\begin{align}
+  u(t) &= K_p\,e(t) + K_i\int_{0}^{t} e(\tau)\,d\tau + K_d\frac{de(t)}{dt}
+        = K_p\left[e(t) + \frac{1}{T_i}\int_{0}^{t} e(\tau)\,d\tau + T_d\frac{de(t)}{dt}\right], \label{eq:pid_time} \\
+  G_c(s) &= \frac{U(s)}{E(s)}
+          = K_p + \frac{K_i}{s} + K_d s
+          = K_p\left(1 + \frac{1}{T_i s} + T_d s\right)
+          = \frac{K_d s^2 + K_p s + K_i}{s}, \label{eq:pid_s}
+\end{align}
+dengan $K_p$ adalah penguatan proporsional (tanpa satuan bila $u$ dan $e$ sejenis), $K_i = K_p/T_i$ adalah penguatan integral ($\text{s}^{-1}$), $K_d = K_p T_d$ adalah penguatan derivatif ($\text{s}$), $T_i$ adalah \textbf{waktu integral} (\textit{reset time}, $\text{s}$), dan $T_d$ adalah \textbf{waktu derivatif} (\textit{rate time}, $\text{s}$). Pengendali PID menambahkan satu pole di titik asal ($s = 0$) dan dua zero terhingga (akar $K_d s^2 + K_p s + K_i = 0$) pada fungsi alih lup terbuka.
+
+\begin{controltable}
+\caption{Efek fisis peningkatan masing-masing parameter pengendali PID secara terpisah terhadap kinerja lup tertutup.}
+\label{tab:pid_effects}
+\small
+\begin{tabularx}{\linewidth}{@{}p{1.6cm} p{2.1cm} p{2.2cm} p{2.4cm} p{2.3cm} X@{}}
+\toprule
+\textbf{Aksi} & \textbf{\textit{Rise Time} $T_r$} & \textbf{\textit{Overshoot} $\%OS$} & \textbf{\textit{Settling Time} $T_s$} & \textbf{Error $e_{\text{step}}(\infty)$} & \textbf{Dampak Kestabilan \& Catatan Fisis} \\
+\midrule
+P ($K_p\uparrow$) & Menurun & Meningkat & Berubah sedikit & Menurun (tak nol Tipe 0) & Menurunkan margin redaman; terlalu besar memicu osilasi/ketidakstabilan. \\
+\addlinespace[3pt]
+I ($K_i\uparrow$) & Menurun & Meningkat & Meningkat & \textbf{Nol} (naik Tipe $+1$) & Menggeser pole ke kanan (mengurangi kestabilan relatif); rawan \textit{integrator windup}. \\
+\addlinespace[3pt]
+D ($K_d\uparrow$) & Berubah sedikit & Menurun & Menurun & Tidak berubah & Menambah redaman efektif (zero LHP); rentan memperkuat \textit{noise} frekuensi tinggi. \\
+\bottomrule
+\end{tabularx}
+\end{controltable}
+
+Dalam implementasi perangkat keras maupun perangkat lunak, suku derivatif ideal $K_d s$ bersifat tidak kausal secara ketat (\textit{improper}) dan memperkuat gangguan pengukuran (\textit{sensor noise}) pada frekuensi tinggi. Oleh sebab itu, bentuk praktis menyertakan filter lolos-rendah orde satu $K_d \frac{s}{1 + \tau_f s}$ dengan konstanta waktu filter $\tau_f = T_d/N$ ($N \approx 8\text{--}20$).
+
+Gambar~\ref{fig:m05_pid_compare} memperlihatkan simulasi eksak perbandingan aksi P ($K_p = 20$), PI ($K_p = 20, K_i = 12$), PD ($K_p = 20, K_d = 4$), dan PID ($K_p = 20, K_i = 12, K_d = 4$) pada \textit{plant} orde tiga $G_p(s) = \frac{1}{(s+1)(s+2)(s+5)}$ berumpan balik satuan. Terlihat jelas bahwa P dan PD menyisakan error \textit{steady-state} sebesar $e_{\text{step}}(\infty) = \frac{10}{10 + 20} = 0{,}3333$ ($y_{\text{ss}} = 0{,}6667$), sedangkan aksi integral pada PI menghapus error menjadi nol tetapi menghasilkan $\%OS = 14{,}24\%$; kombinasi penuh PID mencapai $e_{\text{step}}(\infty) = 0$ sekaligus meredam $\%OS$ hingga hanya $0{,}69\%$.
+
+\begin{controlfig}
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  legend columns=4,
+  width=0.86\linewidth,
+  height=5.6cm,
+  xlabel={Waktu $t$ ($\text{s}$)},
+  ylabel={Keluaran $c(t)$},
+  xmin=0, xmax=8.0,
+  ymin=0, ymax=1.32,
+  xtick={0,1,2,3,4,5,6,7,8},
+  ytick={0,0.25,0.5,0.75,1.0,1.2}
+]
+  \addplot[color=ControlSlate, dotted, line width=1.1pt, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.0181) (0.40,0.1001) (0.60,0.2363) (0.80,0.3942) (1.00,0.5432) (1.20,0.6628) (1.40,0.7436) (1.60,0.7852) (1.80,0.7939) (2.00,0.7790) (2.20,0.7509) (2.40,0.7184) (2.60,0.6882) (2.80,0.6645) (3.00,0.6489) (3.20,0.6414) (3.40,0.6404) (3.60,0.6440) (3.80,0.6501) (4.00,0.6569) (4.20,0.6630) (4.40,0.6677) (4.60,0.6707) (4.80,0.6720) (5.00,0.6721) (5.40,0.6699) (5.80,0.6673) (6.20,0.6658) (6.60,0.6656) (7.00,0.6660) (7.40,0.6666) (8.00,0.6669)
+  };
+  \addlegendentry{P ($e_{\text{ss}} = 0{,}33$)}
+
+  \addplot[curve accent, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.0187) (0.40,0.1071) (0.60,0.2627) (0.80,0.4564) (1.00,0.6562) (1.20,0.8360) (1.40,0.9786) (1.60,1.0762) (1.80,1.1288) (2.00,1.1423) (2.20,1.1261) (2.40,1.0911) (2.60,1.0475) (2.80,1.0040) (3.00,0.9669) (3.20,0.9398) (3.40,0.9241) (3.60,0.9192) (3.80,0.9233) (4.00,0.9336) (4.20,0.9475) (4.40,0.9623) (4.60,0.9761) (4.80,0.9875) (5.00,0.9959) (5.40,1.0033) (5.80,1.0017) (6.20,0.9968) (6.60,0.9929) (7.00,0.9917) (7.40,0.9930) (8.00,0.9965)
+  };
+  \addlegendentry{PI ($\%OS = 14{,}2\%$)}
+
+  \addplot[curve dark, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.0649) (0.40,0.2070) (0.60,0.3663) (0.80,0.5068) (1.00,0.6123) (1.20,0.6797) (1.40,0.7145) (1.60,0.7251) (1.80,0.7206) (2.00,0.7085) (2.20,0.6945) (2.40,0.6819) (2.60,0.6723) (2.80,0.6660) (3.00,0.6627) (3.20,0.6616) (3.40,0.6619) (3.60,0.6629) (3.80,0.6641) (4.00,0.6652) (4.40,0.6667) (4.80,0.6671) (5.40,0.6669) (6.00,0.6667) (7.00,0.6667) (8.00,0.6667)
+  };
+  \addlegendentry{PD ($\%OS = 8{,}8\%$)}
+
+  \addplot[curve primary, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.0655) (0.40,0.2137) (0.60,0.3910) (0.80,0.5633) (1.00,0.7115) (1.20,0.8273) (1.40,0.9099) (1.60,0.9631) (1.80,0.9927) (2.00,1.0052) (2.20,1.0065) (2.40,1.0016) (2.60,0.9941) (2.80,0.9866) (3.00,0.9804) (3.20,0.9762) (3.40,0.9741) (3.60,0.9738) (3.80,0.9748) (4.00,0.9768) (4.40,0.9820) (4.80,0.9870) (5.40,0.9922) (6.00,0.9949) (7.00,0.9971) (8.00,0.9983)
+  };
+  \addlegendentry{PID ($\%OS = 0{,}7\%$)}
+
+  \draw[dotted, color=ControlSlate, line width=0.95pt] (axis cs:0,1.0) -- (axis cs:8.0,1.0);
+\end{axis}
+\end{tikzpicture}
+\caption{Perbandingan respons tangga satuan eksak pengendali P, PI, PD, dan PID pada \textit{plant} $G_p(s) = \frac{1}{(s+1)(s+2)(s+5)}$ dengan $K_p = 20$, $K_i = 12$, dan $K_d = 4$.}
+\label{fig:m05_pid_compare}
+\end{controlfig}
+
+% ==============================================================================
+% SEKSI 5.2: PENALAAN PID EMPIRIS DENGAN METODE ZIEGLER-NICHOLS
+% ==============================================================================
+\section{Penalaan PID dengan Metode Ziegler-Nichols}
+
+Ketika model matematis rinci \textit{plant} rumit atau tidak diketahui secara analitis, John G.\ Ziegler dan Nathaniel B.\ Nichols merumuskan dua aturan penalaan empiris (1942) yang menjadi titik awal (\textit{baseline}) baku di industri untuk mencapai respons berasio peluruhan seperempat (\textit{quarter-decay ratio}, amplitudo puncak kedua $\approx 25\%$ puncak pertama).
+
+\subsection{Metode Ziegler-Nichols Pertama (Kurva Reaksi \textit{Open-Loop})}
+
+Metode pertama berlaku bagi \textit{plant} yang \textbf{tidak memiliki integrator} dan \textbf{tidak memiliki pasangan pole kompleks dominan} sehingga respons tangga lup terbukanya berbentuk kurva huruf-$S$ (\textit{S-shaped reaction curve}). Dengan menarik garis singgung tepat pada titik belok kurva (titik gradien maksimum $\ddot{y}(t_{\text{inf}}) = 0$), diperoleh dua parameter model orde satu bertunda waktu (\textit{First-Order Plus Dead-Time}, FOPDT) $G_p(s) \approx \frac{K e^{-Ls}}{Ts + 1}$:
+\begin{itemize}
+  \item \textbf{Waktu tunda (\textit{delay time}) $L$} ($\text{s}$): perpotongan garis singgung titik belok terhadap sumbu waktu ($y = 0$).
+  \item \textbf{Konstanta waktu $T$} ($\text{s}$): selang waktu dari $t = L$ hingga garis singgung memotong garis nilai akhir $y(\infty) = K$.
+\end{itemize}
+Apabila penguatan statis \textit{plant} bukan satu ($K \neq 1$), nilai $K_p$ pada Tabel~\ref{tab:zn_rules} dibagi dengan $K$ (ekuivalen memakai kemiringan ternormalisasi $a = K L / T$).
+
+\subsection{Metode Ziegler-Nichols Kedua (Batas Osilasi \textit{Closed-Loop})}
+
+Metode kedua berlaku pada \textit{plant} yang dapat dibawa menuju batas kestabilan marginal melalui pengendali proporsional murni ($T_i = \infty, T_d = 0$ sehingga $G_c(s) = K_p$). Naikkan $K_p$ dari nol hingga keluaran lup tertutup berosilasi berkelanjutan dengan amplitudo konstan. Catat \textbf{penguatan kritis} $K_{\text{cr}}$ (\textit{ultimate gain}) dan \textbf{periode kritis} $P_{\text{cr}} = 2\pi/\omega_{\text{cr}}$ ($\text{s}$). Secara analitis, apabila $G_p(s)$ diketahui, pasangan $(K_{\text{cr}}, \omega_{\text{cr}})$ diperoleh langsung dari Tabel Routh-Hurwitz (Kasus Khusus 2). Rumus kedua metode dirangkum pada Tabel~\ref{tab:zn_rules}.
+
+\begin{controltable}
+\caption{Aturan penalaan Ziegler-Nichols Metode 1 (kurva reaksi $L, T$ dengan $K = 1$) dan Metode 2 (batas osilasi $K_{\text{cr}}, P_{\text{cr}}$) untuk bentuk standar $G_c(s) = K_p\left(1 + \frac{1}{T_i s} + T_d s\right)$.}
+\label{tab:zn_rules}
+\small
+\begin{tabularx}{\linewidth}{@{}p{1.6cm} c c c c c c@{}}
+\toprule
+\textbf{Tipe} & \multicolumn{3}{c}{\textbf{Metode 1 (Kurva Reaksi $L, T$)}} & \multicolumn{3}{c}{\textbf{Metode 2 (Batas Osilasi $K_{\text{cr}}, P_{\text{cr}}$)}} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+ & $K_p$ & $T_i$ & $T_d$ & $K_p$ & $T_i$ & $T_d$ \\
+\midrule
+P   & $\dfrac{T}{L}$ & $\infty$ & $0$ & $0{,}5\,K_{\text{cr}}$ & $\infty$ & $0$ \\
+\addlinespace[4pt]
+PI  & $0{,}9\,\dfrac{T}{L}$ & $\dfrac{L}{0{,}3}$ & $0$ & $0{,}45\,K_{\text{cr}}$ & $\dfrac{P_{\text{cr}}}{1{,}2}$ & $0$ \\
+\addlinespace[4pt]
+PID & $1{,}2\,\dfrac{T}{L}$ & $2L$ & $0{,}5L$ & $0{,}6\,K_{\text{cr}}$ & $0{,}5\,P_{\text{cr}}$ & $0{,}125\,P_{\text{cr}}$ \\
+\bottomrule
+\end{tabularx}
+\end{controltable}
+
+\begin{controlexample}{5.1}{Penalaan PID dengan Ziegler-Nichols Metode 1 dan Metode 2}
+\textbf{(a) Metode 1 (Kurva Reaksi).} Tinjau \textit{plant} tanpa integrator $G_{p1}(s) = \dfrac{1}{(s + 1)^3}$ yang memiliki respons tangga eksak $y(t) = 1 - e^{-t}(1 + t + \frac{1}{2}t^2)$. Tentukan titik belok $t_{\text{inf}}$, parameter $L$ dan $T$ secara eksak, lalu hitung parameter PID Ziegler-Nichols Metode 1.
+\textbf{(b) Metode 2 (Batas Osilasi).} Tinjau \textit{plant} berintegrator $G_{p2}(s) = \dfrac{1}{s(s + 1)(s + 5)}$ dalam lup umpan balik satuan. Tentukan $K_{\text{cr}}$, $\omega_{\text{cr}}$, dan $P_{\text{cr}}$ melalui Tabel Routh-Hurwitz, lalu hitung parameter PID Ziegler-Nichols Metode 2 dan evaluasi perlu tidaknya penalaan halus (\textit{fine tuning}).
+
+\controlsolution
+\textbf{(a) Penalaan Metode 1 untuk $G_{p1}(s) = 1/(s + 1)^3$.}
+Turunan pertama dan kedua dari $y(t) = 1 - e^{-t}(1 + t + \frac{1}{2}t^2)$ adalah:
+\begin{align*}
+  \dot{y}(t) &= \frac{t^2}{2}e^{-t}, \\*
+  \ddot{y}(t) &= \left(t - \frac{t^2}{2}\right)e^{-t} = t\left(1 - \frac{t}{2}\right)e^{-t} = 0.
+\end{align*}
+Titik belok positif terjadi tepat di $t_{\text{inf}} = 2{,}0\text{ s}$. Pada titik ini, nilai kurva dan kemiringan maksimumnya adalah:
+\begin{align*}
+  y(2) &= 1 - 5e^{-2} = 0{,}3233, \qquad
+  m = \dot{y}(2) = 2e^{-2} = 0{,}2707\text{ s}^{-1}.
+\end{align*}
+Persamaan garis singgung titik belok adalah $y_{\text{tan}}(t) = y(2) + m(t - 2)$. Perpotongannya dengan $y = 0$ dan $y = 1$ (Gambar~\ref{fig:m05_zn_plots}(a)) memberikan:
+\begin{align*}
+  L &= 2 - \frac{y(2)}{m} = 2 - \frac{1 - 5e^{-2}}{2e^{-2}} = \frac{9 - e^2}{2} = 0{,}8055\text{ s}, \\*
+  T &= \frac{1}{m} = \frac{e^2}{2} = 3{,}6945\text{ s}.
+\end{align*}
+Dengan Tabel~\ref{tab:zn_rules} (karena $K = G_{p1}(0) = 1$), parameter pengendali PID Metode 1 adalah:
+\begin{align*}
+  K_p &= 1{,}2\frac{T}{L} = 1{,}2\left(\frac{3{,}6945}{0{,}8055}\right) = 5{,}5041, \qquad
+  T_i = 2L = 1{,}6109\text{ s}, \qquad
+  T_d = 0{,}5L = 0{,}4027\text{ s},
+\end{align*}
+atau dalam bentuk paralel: $K_i = K_p/T_i = 3{,}4167\text{ s}^{-1}$ dan $K_d = K_p T_d = 2{,}2167\text{ s}$.
+
+\textbf{(b) Penalaan Metode 2 untuk $G_{p2}(s) = \frac{1}{s(s+1)(s+5)}$.}
+Dengan pengendali proporsional murni $G_c(s) = K$, persamaan karakteristik lup tertutup adalah:
+\begin{equation*}
+  s(s + 1)(s + 5) + K = s^3 + 6s^2 + 5s + K = 0.
+\end{equation*}
+Tabel Routh menghasilkan baris $s^3: [1,\ 5]$, baris $s^2: [6,\ K]$, baris $s^1: \frac{30 - K}{6}$, dan baris $s^0: K$. Osilasi marginal terjadi saat baris $s^1$ nol, yakni $K_{\text{cr}} = 30{,}0$. Polinomial bantu dari baris $s^2$:
+\begin{equation*}
+  A(s) = 6s^2 + 30 = 0 \implies \omega_{\text{cr}} = \sqrt{5} = 2{,}2361\radps
+  \implies P_{\text{cr}} = \frac{2\pi}{\omega_{\text{cr}}} = 2{,}8099\text{ s}.
+\end{equation*}
+Substitusi ke Tabel~\ref{tab:zn_rules} memberikan parameter PID Ziegler-Nichols Metode 2:
+\begin{align*}
+  K_p &= 0{,}6(30) = 18{,}00, \qquad
+  T_i = 0{,}5(2{,}8099) = 1{,}4050\text{ s}, \qquad
+  T_d = 0{,}125(2{,}8099) = 0{,}3512\text{ s}, \\*
+  K_i &= \frac{18{,}00}{1{,}4050} = 12{,}8117\text{ s}^{-1}, \qquad
+  K_d = (18{,}00)(0{,}3512) = 6{,}3223\text{ s}.
+\end{align*}
+Hasil simulasi respons tangga pada Gambar~\ref{fig:m05_zn_plots}(b) menunjukkan bahwa penalaan ZN-2 langsung menghasilkan $\%OS = 61{,}82\%$ (cukup agresif, ciri khas aturan Ziegler-Nichols). Dengan melakukan penalaan halus menurunkan penguatan menjadi $K_p = 12$, $K_i = 4$, $K_d = 6$, lonjakan turun drastis hampir separuhnya menjadi $\%OS = 32{,}70\%$ sekaligus mempercepat \textit{settling time}.
+\end{controlexample}
+
+\begin{controlfig}
+\subcaptionbox{Kurva reaksi $S$-shaped $G_{p1}(s) = 1/(s+1)^3$ dengan garis singgung titik belok $t_{\text{inf}} = 2{,}0\text{ s}$.\label{fig:m05_zn1_curve}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  legend columns=2,
+  width=\linewidth,
+  height=5.2cm,
+  xlabel={Waktu $t$ ($\text{s}$)},
+  ylabel={Keluaran $y(t)$},
+  xmin=0, xmax=9.0,
+  ymin=0, ymax=1.18,
+  xtick={0,2,4,6,8},
+  ytick={0,0.2,0.4,0.6,0.8,1.0}
+]
+  \addplot[curve primary, smooth] coordinates {
+    (0.00,0.0000) (0.40,0.0079) (0.80,0.0474) (1.20,0.1205) (1.60,0.2166) (2.00,0.3233) (2.40,0.4303) (2.80,0.5305) (3.20,0.6201) (3.60,0.6973) (4.00,0.7619) (4.40,0.8149) (4.80,0.8575) (5.20,0.8912) (5.60,0.9176) (6.00,0.9380) (6.40,0.9537) (6.80,0.9656) (7.20,0.9745) (7.60,0.9812) (8.00,0.9862) (8.40,0.9900) (9.00,0.9938)
+  };
+  \addlegendentry{Kurva reaksi $y(t)$}
+
+  \addplot[curve accent] coordinates {(0.8055,0.0000) (2.0000,0.3233) (4.5000,1.0000)};
+  \addlegendentry{Garis singgung}
+
+  \draw[dotted, color=ControlSlate, line width=0.95pt] (axis cs:0,1.0) -- (axis cs:9.0,1.0);
+  \draw[dotted, color=ControlSlate, line width=0.75pt] (axis cs:4.5000,0) -- (axis cs:4.5000,1.0);
+  \addplot[only marks, mark=*, mark size=2.0pt, color=ControlDarkPine] coordinates {(2.0000,0.3233)};
+  \draw[<->, color=ControlAccent, line width=0.75pt] (axis cs:0,0.08) -- node[above=1pt, acc label, fill=white, inner sep=0.6pt] {$L$} (axis cs:0.8055,0.08);
+  \draw[<->, color=ControlPine, line width=0.75pt] (axis cs:0.8055,0.08) -- node[above=1pt, pine label, fill=white, inner sep=0.6pt] {$T = 3{,}69\text{ s}$} (axis cs:4.5000,0.08);
+\end{axis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Respons tangga PID ZN-2 awal dibandingkan PID tertala halus pada Contoh 5.1(b).\label{fig:m05_zn2_curve}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  legend columns=2,
+  width=0.95\linewidth,
+  height=5.2cm,
+  xlabel={Waktu $t$ ($\text{s}$)},
+  ylabel={Keluaran $c(t)$},
+  xmin=0, xmax=12.0,
+  ymin=0, ymax=1.88,
+  xtick={0,2,4,6,8,10,12},
+  ytick={0,0.4,0.8,1.0,1.4,1.8}
+]
+  \addplot[curve accent, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.1033) (0.40,0.3415) (0.60,0.6372) (0.80,0.9375) (1.00,1.2052) (1.20,1.4151) (1.40,1.5528) (1.60,1.6142) (1.80,1.6036) (2.00,1.5322) (2.20,1.4159) (2.40,1.2727) (2.60,1.1213) (2.80,0.9782) (3.00,0.8568) (3.20,0.7667) (3.40,0.7128) (3.60,0.6954) (3.80,0.7114) (4.00,0.7544) (4.40,0.8886) (4.80,1.0290) (5.20,1.1223) (5.60,1.1463) (6.00,1.1101) (6.60,1.0077) (7.20,0.9366) (7.80,0.9380) (8.60,1.0012) (9.40,1.0346) (10.40,1.0048) (11.40,0.9833) (12.00,0.9908)
+  };
+  \addlegendentry{ZN-2 ($\%OS = 61{,}8\%$)}
+
+  \addplot[curve primary, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.0928) (0.40,0.2912) (0.60,0.5202) (0.80,0.7403) (1.00,0.9314) (1.20,1.0846) (1.40,1.1976) (1.60,1.2725) (1.80,1.3137) (2.00,1.3269) (2.20,1.3184) (2.40,1.2941) (2.60,1.2597) (2.80,1.2200) (3.00,1.1787) (3.40,1.1027) (3.80,1.0453) (4.20,1.0098) (4.60,0.9931) (5.00,0.9894) (5.60,0.9957) (6.40,1.0060) (7.20,1.0089) (8.40,1.0048) (9.60,1.0014) (10.80,1.0006) (12.00,1.0005)
+  };
+  \addlegendentry{Tertala ($32{,}7\%$)}
+
+  \draw[dotted, color=ControlSlate, line width=0.95pt] (axis cs:0,1.0) -- (axis cs:12.0,1.0);
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Visualisasi Contoh 5.1: (a) ekstraksi parameter $L, T$ pada kurva reaksi ZN-1 dan (b) respons lup tertutup PID ZN-2 awal versus PID yang ditala halus.}
+\label{fig:m05_zn_plots}
+\end{controlfig}
+
+% ==============================================================================
+% SEKSI 5.3: KONSEP DASAR DAN ATURAN LENGKAP SKETSA ROOT LOCUS
+% ==============================================================================
+\section{Konsep Dasar dan Aturan Lengkap Sketsa \textit{Root Locus}}
+
+\textbf{Tempat Kedudukan Akar} (\textit{Root Locus}), diperkenalkan Walter R.\ Evans (1948), adalah peta lintasan seluruh pole lup tertutup pada bidang-$s$ ketika satu parameter penguatan $K$ divariasikan dari $0$ hingga $\infty$. Dengan satu gambar saja, perancang dapat langsung membaca rentang kestabilan $K$, pergeseran rasio redaman $\zeta$ dan frekuensi alami $\omega_n$, serta apakah spesifikasi transien target dapat dicapai hanya dengan mengatur $K$ atau memerlukan kompensator dinamis.
+
+\subsection{Syarat Sudut dan Syarat Magnitudo}
+
+Untuk sistem umpan balik negatif dengan persamaan karakteristik:
+\begin{equation}
+  1 + K\,G(s)H(s) = 0 \iff G(s)H(s) = -\frac{1}{K} \qquad (K \ge 0),
+  \label{eq:rl_char}
+\end{equation}
+dengan $G(s)H(s) = \frac{\prod_{j=1}^{m}(s - z_j)}{\prod_{i=1}^{n}(s - p_i)}$, sebuah titik uji $s_0$ pada bidang-$s$ berada tepat di atas \textit{Root Locus} jika dan hanya jika memenuhi dua syarat bilangan kompleks:
+\begin{align}
+  \text{\textbf{Syarat Sudut:}} &\quad
+    \angle G(s_0)H(s_0) = \sum_{j=1}^{m}\angle(s_0 - z_j) - \sum_{i=1}^{n}\angle(s_0 - p_i) = (2k + 1)180^\circ, \quad k \in \mathbb{Z}, \label{eq:rl_angle} \\
+  \text{\textbf{Syarat Magnitudo:}} &\quad
+    K = \frac{1}{|G(s_0)H(s_0)|} = \frac{\prod_{i=1}^{n} |s_0 - p_i|}{\prod_{j=1}^{m} |s_0 - z_j|}. \label{eq:rl_mag}
+\end{align}
+Syarat sudut~\eqref{eq:rl_angle} menentukan \emph{geometri lintasan} kurva, sedangkan syarat magnitudo~\eqref{eq:rl_mag} menentukan \emph{nilai $K$} pada sembarang titik yang telah dipastikan terletak di lintasan tersebut.
+
+\subsection{Tujuh Aturan Sistematis Sketsa \textit{Root Locus}}
+
+\begin{enumerate}
+  \item \textbf{Jumlah cabang dan simetri}: terdapat tepat $n$ cabang (sama dengan jumlah pole $G(s)H(s)$ untuk sistem \textit{proper} $n \ge m$), dan seluruh pola simetris terhadap sumbu real karena koefisien polinomial karakteristik bernilai real.
+  \item \textbf{Titik awal ($K = 0$) dan titik akhir ($K \to \infty$)}: setiap cabang bermula pada $n$ pole lup terbuka $p_i$ saat $K = 0$; sebanyak $m$ cabang berakhir pada zero terhingga $z_j$, sedangkan $n - m$ cabang sisanya menuju tak hingga sepanjang garis asimtot.
+  \item \textbf{Segmen pada sumbu real}: suatu titik pada sumbu real termasuk \textit{Root Locus} jika dan hanya jika jumlah total pole dan zero real di \emph{sebelah kanannya} berjumlah \textbf{ganjil}.
+  \item \textbf{Asimtot ($n - m$ buah)}: seluruh asimtot berpotongan pada satu titik pusat (\textit{centroid}) $\sigma_a$ di sumbu real dengan sudut $\theta_a$:
+  \begin{equation}
+    \sigma_a = \frac{\sum_{i=1}^{n} p_i - \sum_{j=1}^{m} z_j}{n - m}, \qquad
+    \theta_a = \frac{(2k + 1)180^\circ}{n - m}, \quad k = 0, 1, \ldots, n - m - 1.
+    \label{eq:rl_asymptotes}
+  \end{equation}
+  \item \textbf{Titik \textit{breakaway} dan \textit{break-in} pada sumbu real}: titik percabangan keluar dari sumbu real (\textit{breakaway}, maksimum lokal $K$) atau masuk kembali ke sumbu real (\textit{break-in}, minimum lokal $K$) memenuhi kondisi stasioner:
+  \begin{equation}
+    \frac{dK}{ds} = 0, \quad \text{dengan } K(s) = -\frac{1}{G(s)H(s)}
+    \iff \sum_{j=1}^{m}\frac{1}{\sigma - z_j} = \sum_{i=1}^{n}\frac{1}{\sigma - p_i}.
+    \label{eq:rl_breakaway}
+  \end{equation}
+  Hanya akar real $\sigma$ yang terletak di atas segmen sumbu real \textit{Root Locus} (dan menghasilkan $K(\sigma) > 0$) yang merupakan titik \textit{breakaway/break-in} valid.
+  \item \textbf{Perpotongan dengan sumbu imajiner $j\omega$}: dicari langsung dengan menyusun Tabel Routh-Hurwitz dari $1 + K G(s)H(s) = 0$, menetapkan baris $s^1$ (atau baris ganjil pembatas) bernilai nol untuk menemukan $K_{\text{cr}}$, lalu menyelesaikan polinomial bantu $A(s) = 0$ untuk memperoleh $s = \pm j\omega_{\text{cr}}$.
+  \item \textbf{Sudut keberangkatan (\textit{angle of departure}) dan sudut kedatangan (\textit{angle of arrival})}: untuk pole kompleks $p_c$ (tak berulang), tinjau titik uji sangat dekat di sekitar $p_c$ dan terapkan syarat sudut~\eqref{eq:rl_angle}:
+  \begin{align}
+    \theta_{\text{dep}}(p_c) &= 180^\circ + \sum_{j=1}^{m}\angle(p_c - z_j) - \sum_{i \neq c}\angle(p_c - p_i), \label{eq:rl_departure} \\
+    \theta_{\text{arr}}(z_c) &= 180^\circ - \sum_{j \neq c}\angle(z_c - z_j) + \sum_{i=1}^{n}\angle(z_c - p_i). \label{eq:rl_arrival}
+  \end{align}
+\end{enumerate}
+Konstruksi geometris titik uji berjarak $\epsilon \to 0$ di sekitar pole atau zero kompleks untuk menurunkan Persamaan~\eqref{eq:rl_departure}--\eqref{eq:rl_arrival} diilustrasikan pada Gambar~\ref{fig:m05_dep_arr_ref}.
+
+\begin{controlfig}
+\includegraphics[width=0.60\linewidth]{uts_m05_departure_arrival.png}
+\caption{Konstruksi geometris penjumlahan sudut vektor dari seluruh pole dan zero lup terbuka menuju titik uji berjarak $\epsilon$ untuk menentukan (a) sudut keberangkatan dari pole kompleks dan (b) sudut kedatangan menuju zero kompleks. Sumber: Norman S.\ Nise, \textit{Control Systems Engineering}, 7th Ed., Fig.~8.15(a)--(b), hlm.~401.}
+\label{fig:m05_dep_arr_ref}
+\end{controlfig}
+
+% ==============================================================================
+% SEKSI 5.4: ANALISIS KUANTITATIF DESAIN PENGUATAN K PADA ROOT LOCUS
+% ==============================================================================
+\section{Analisis Kuantitatif Desain Penguatan \texorpdfstring{$K$}{K} pada \textit{Root Locus}}
+
+\begin{controlexample}{5.2}{Sketsa Lengkap \textit{Root Locus} dan Penentuan $K$ untuk Rasio Redaman $\zeta = 0{,}5$}
+Diberikan sistem umpan balik satuan dengan $G(s)H(s) = \dfrac{K}{s(s + 2)(s + 6)}$.
+(a) Lakukan analisis 7 aturan \textit{Root Locus} secara lengkap (segmen sumbu real, asimtot, titik \textit{breakaway}, dan perpotongan sumbu-$j\omega$).
+(b) Tentukan nilai penguatan $K$ eksak agar pasangan pole lup tertutup dominan memiliki rasio redaman $\zeta = 0{,}50$, tentukan lokasi pole ketiga $p_3$, serta uji validitas pendekatan pole dominan orde dua menggunakan kriteria $5\times$.
+
+\controlsolution
+\textbf{(a) Tujuh aturan sketsa \textit{Root Locus}.}
+\begin{enumerate}
+  \item \textbf{Pole dan zero}: $n = 3$ pole di $p_1 = 0$, $p_2 = -2$, $p_3 = -6$; $m = 0$ zero terhingga. Terdapat 3 cabang yang seluruhnya menuju tak hingga.
+  \item \textbf{Segmen sumbu real}: sebelah kiri 1 pole pada $[-2,\ 0]$ dan sebelah kiri 3 pole pada $(-\infty,\ -6]$.
+  \item \textbf{Asimtot ($n - m = 3$)}:
+  \begin{equation*}
+    \sigma_a = \frac{0 + (-2) + (-6)}{3} = -\frac{8}{3} \approx -2{,}6667, \qquad
+    \theta_a = \frac{(2k + 1)180^\circ}{3} = +60^\circ,\ -60^\circ,\ 180^\circ.
+  \end{equation*}
+  \item \textbf{Titik \textit{breakaway}}: dari $K(s) = -(s^3 + 8s^2 + 12s)$, syarat $\frac{dK}{ds} = 0$ memberikan:
+  \begin{align*}
+    -(3s^2 + 16s + 12) &= 0 \\*
+    s &= \frac{-16 \pm \sqrt{256 - 144}}{6} = \frac{-8 \pm 2\sqrt{7}}{3}.
+  \end{align*}
+  Akar $s = -4{,}4305$ tidak valid karena tidak berada pada segmen sumbu real \textit{Root Locus}. Akar valid terletak di dalam $[-2,\ 0]$, yaitu $\sigma_b = \frac{-8 + 2\sqrt{7}}{3} = -0{,}9028$ dengan penguatan $K_b = -(s^3 + 8s^2 + 12s)\big|_{s=-0{,}9028} = 5{,}0490$.
+  \item \textbf{Perpotongan sumbu-$j\omega$}: persamaan karakteristik $s^3 + 8s^2 + 12s + K = 0$ menghasilkan Tabel Routh baris $s^1 = \frac{96 - K}{8}$. Baris $s^1 = 0 \implies K_{\text{cr}} = 96{,}0$, dan polinomial bantu $8s^2 + 96 = 0 \implies s = \pm j\sqrt{12} = \pm j3{,}4641\radps$.
+\end{enumerate}
+
+\textbf{(b) Penentuan nilai $K$ eksak untuk $\zeta = 0{,}50$ dan uji kriteria $5\times$.}
+Garis $\zeta = 0{,}50$ membentuk sudut $\theta = \arccos(0{,}5) = 60^\circ$ terhadap sumbu real negatif sehingga pole dominan berbentuk $s_d = -x + j\sqrt{3}\,x$ ($x > 0$). Penerapan syarat sudut~\eqref{eq:rl_angle}:
+\begin{equation*}
+  \angle(s_d) + \angle(s_d + 2) + \angle(s_d + 6) = 180^\circ.
+\end{equation*}
+Karena $\angle(s_d) = 180^\circ - 60^\circ = 120^\circ$, maka $\alpha + \beta = 60^\circ$ dengan $\tan\alpha = \frac{\sqrt{3}\,x}{2 - x}$ dan $\tan\beta = \frac{\sqrt{3}\,x}{6 - x}$. Menggunakan identitas $\tan(\alpha + \beta) = \frac{\tan\alpha + \tan\beta}{1 - \tan\alpha\tan\beta} = \sqrt{3}$:
+\begin{align*}
+  \frac{\dfrac{\sqrt{3}\,x}{2 - x} + \dfrac{\sqrt{3}\,x}{6 - x}}{1 - \dfrac{3x^2}{(2 - x)(6 - x)}} &= \sqrt{3} \\*
+  x(6 - x) + x(2 - x) &= (2 - x)(6 - x) - 3x^2 \\*
+  8x - 2x^2 &= 12 - 8x - 2x^2 \implies 16x = 12 \implies x = 0{,}7500.
+\end{align*}
+Dengan demikian, koordinat pole dominan eksak adalah $s_d = -0{,}7500 \pm j1{,}2990\radps$ ($\omega_n = |s_d| = 1{,}50\radps$). Karena jumlah seluruh akar polinomial $s^3 + 8s^2 + 12s + K = 0$ selalu sama dengan $-8$:
+\begin{equation*}
+  p_3 = -8 - 2(-0{,}7500) = -6{,}5000.
+\end{equation*}
+Penguatan $K$ dihitung dari syarat magnitudo (atau hasil kali negatif seluruh akar $K = |s_d|^2 |p_3|$):
+\begin{equation*}
+  K = (1{,}50)^2(6{,}50) = (2{,}25)(6{,}50) = 14{,}6250.
+\end{equation*}
+\textbf{Uji validitas pole dominan ($5\times$):}
+Rasio jarak pole ketiga terhadap bagian real pole dominan adalah $|p_3|/\sigma_d = 6{,}50/0{,}75 = 8{,}67 \ge 5$ sehingga pendekatan orde dua \textbf{sangat valid}. Memang, rumus orde dua memprediksi $\%OS = 16{,}30\%$ dan $T_s(2\%) \approx 4/0{,}75 = 5{,}33\text{ s}$, sangat dekat dengan simulasi orde tiga eksak $\%OS = 15{,}81\%$. Sketsa eksak \textit{Root Locus} ditunjukkan pada Gambar~\ref{fig:m05_rl_plots}(a).
+\end{controlexample}
+
+\begin{controlexample}{5.3}{\textit{Root Locus} dengan Pole Kompleks, Zero, dan Sudut Keberangkatan}
+Sketsalah \textit{Root Locus} untuk $G(s)H(s) = \dfrac{K(s + 4)}{(s + 1)(s^2 + 4s + 8)}$ secara lengkap, termasuk perhitungan sudut keberangkatan (\textit{angle of departure}) dari pole kompleks $p_2 = -2 + j2$, uji keberadaan titik \textit{breakaway/break-in}, serta analisis kestabilannya untuk seluruh $K > 0$.
+
+\controlsolution
+\begin{enumerate}
+  \item \textbf{Pole dan zero}: $n = 3$ pole di $p_1 = -1$ dan $p_{2,3} = -2 \pm j2$; $m = 1$ zero di $z_1 = -4$.
+  \item \textbf{Segmen sumbu real}: satu segmen tertutup $[-4,\ -1]$ (di sebelah kiri 1 pole real $p_1 = -1$).
+  \item \textbf{Asimtot ($n - m = 2$)}:
+  \begin{equation*}
+    \sigma_a = \frac{(-1) + (-2 + j2) + (-2 - j2) - (-4)}{3 - 1} = \frac{-5 + 4}{2} = -0{,}50, \qquad
+    \theta_a = \pm 90^\circ.
+  \end{equation*}
+  \item \textbf{Sudut keberangkatan dari $p_2 = -2 + j2$}:
+  Hitung sudut vektor dari setiap zero dan pole lain menuju $p_2 = -2 + j2$:
+  \begin{align*}
+    \theta_{z1} &= \angle\bigl((-2 + j2) - (-4)\bigr) = \angle(2 + j2) = 45{,}00^\circ, \\*
+    \theta_{p1} &= \angle\bigl((-2 + j2) - (-1)\bigr) = \angle(-1 + j2) = 180^\circ - \arctan(2) = 116{,}57^\circ, \\*
+    \theta_{p3} &= \angle\bigl((-2 + j2) - (-2 - j2)\bigr) = \angle(j4) = 90{,}00^\circ.
+  \end{align*}
+  Substitusi ke Persamaan~\eqref{eq:rl_departure}:
+  \begin{equation*}
+    \theta_{\text{dep}}(p_2) = 180^\circ + 45{,}00^\circ - (116{,}57^\circ + 90{,}00^\circ) = +18{,}43^\circ.
+  \end{equation*}
+  Akibat simetri, sudut keberangkatan dari $p_3 = -2 - j2$ adalah $-18{,}43^\circ$.
+  \item \textbf{Uji \textit{breakaway/break-in} dan kestabilan}:
+  Dari $K(s) = -\frac{s^3 + 5s^2 + 12s + 8}{s + 4}$, persamaan $\frac{dK}{ds} = 0$ menghasilkan $2s^3 + 17s^2 + 40s + 40 = 0$ yang akarnya adalah $s = -5{,}543$ dan $-1{,}479 \pm j1{,}192$; tidak ada akar real di dalam $[-4,\ -1]$ sehingga cabang real bergerak monoton dari $p_1 = -1$ menuju $z_1 = -4$. Sementara itu, persamaan karakteristik $s^3 + 5s^2 + (12 + K)s + (8 + 4K) = 0$ memiliki baris Routh $s^1 = \frac{5(12 + K) - (8 + 4K)}{5} = \frac{52 + K}{5} > 0$ dan $s^0 = 8 + 4K > 0$ untuk seluruh $K \ge 0$ sehingga sistem \textbf{stabil untuk semua $K > 0$} (Gambar~\ref{fig:m05_rl_plots}(b)).
+\end{enumerate}
+\end{controlexample}
+
+\begin{controlfig}
+\subcaptionbox{\textit{Root Locus} eksak Contoh 5.2: $G(s)H(s) = \frac{K}{s(s+2)(s+6)}$.\label{fig:m05_rl_ex52}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  legend columns=2,
+  width=\linewidth,
+  height=5.6cm,
+  xlabel={Sumbu real $\sigma$},
+  ylabel={Sumbu imajiner $j\omega$},
+  xmin=-7.5, xmax=1.5,
+  ymin=-5.4, ymax=5.4,
+  xtick={-6,-4,-2,0},
+  ytick={-4,-2,0,2,4}
+]
+  % Axes through origin
+  \draw[color=ControlSlate, line width=0.6pt] (axis cs:-7.5,0) -- (axis cs:1.5,0);
+  \draw[color=ControlSlate, line width=0.6pt] (axis cs:0,-5.4) -- (axis cs:0,5.4);
+
+  % Asymptotes from (-2.6667, 0) at +-60 deg
+  \addplot[asymptote line] coordinates {(-2.6667,0) (0.6,5.658)};
+  \addplot[asymptote line, forget plot] coordinates {(-2.6667,0) (0.6,-5.658)};
+  \addlegendentry{Asimtot ($\sigma_a = -2{,}67$)}
+
+  % Zeta = 0.5 ray (60 deg)
+  \addplot[color=ControlAccent, dotted, line width=0.9pt] coordinates {(0,0) (-2.8,4.8497)};
+  \addlegendentry{Sinar $\zeta = 0{,}5$}
+
+  % Real-axis segments
+  \addplot[curve primary, line width=1.4pt] coordinates {(0,0) (-2,0)};
+  \addplot[curve primary, line width=1.4pt, forget plot] coordinates {(-6,0) (-7.5,0)};
+  % Exact complex branches
+  \addplot[curve primary, smooth, forget plot] coordinates {
+    (-0.9028,0.0000) (-0.8955,0.2795) (-0.8810,0.4824) (-0.8668,0.6207) (-0.8529,0.7320) (-0.8393,0.8274) (-0.8259,0.9120) (-0.8128,0.9884) (-0.7999,1.0587) (-0.7873,1.1238) (-0.7748,1.1848) (-0.7626,1.2422) (-0.7500,1.2990) (-0.7305,1.3832) (-0.6421,1.7213) (-0.5624,1.9875) (-0.4894,2.2108) (-0.4219,2.4050) (-0.3588,2.5779) (-0.2995,2.7344) (-0.2435,2.8778) (-0.1903,3.0106) (-0.1396,3.1344) (-0.0912,3.2505) (-0.0447,3.3602) (0.0000,3.4641) (0.1716,3.8514) (0.3431,4.2240) (0.4955,4.5458) (0.6335,4.8311)
+  };
+  \addplot[curve primary, smooth, forget plot] coordinates {
+    (-0.9028,0.0000) (-0.8955,-0.2795) (-0.8810,-0.4824) (-0.8668,-0.6207) (-0.8529,-0.7320) (-0.8393,-0.8274) (-0.8259,-0.9120) (-0.8128,-0.9884) (-0.7999,-1.0587) (-0.7873,-1.1238) (-0.7748,-1.1848) (-0.7626,-1.2422) (-0.7500,-1.2990) (-0.7305,-1.3832) (-0.6421,-1.7213) (-0.5624,-1.9875) (-0.4894,-2.2108) (-0.4219,-2.4050) (-0.3588,-2.5779) (-0.2995,-2.7344) (-0.2435,-2.8778) (-0.1903,-3.0106) (-0.1396,-3.1344) (-0.0912,-3.2505) (-0.0447,-3.3602) (0.0000,-3.4641) (0.1716,-3.8514) (0.3431,-4.2240) (0.4955,-4.5458) (0.6335,-4.8311)
+  };
+  \addlegendentry{Cabang \textit{Root Locus}}
+
+  % Poles & Key design point
+  \addplot[polemark, forget plot] coordinates {(0,0) (-2,0) (-6,0)};
+  \addplot[clpolemark] coordinates {(-0.75,1.2990) (-0.75,-1.2990) (-6.5,0)};
+  \addlegendentry{Pole ($K = 14{,}63$)}
+
+  \node[slate label, fill=white, inner sep=0.8pt, anchor=west] at (axis cs:0.08,3.46) {$j3{,}46$};
+  \node[acc label, fill=white, inner sep=0.8pt, anchor=east] at (axis cs:-0.95,1.55) {$s_d$};
+\end{axis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{\textit{Root Locus} eksak Contoh 5.3: $G(s)H(s) = \frac{K(s+4)}{(s+1)(s^2+4s+8)}$.\label{fig:m05_rl_ex53}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  control plot,
+  control legend top,
+  legend columns=2,
+  width=\linewidth,
+  height=5.6cm,
+  xlabel={Sumbu real $\sigma$},
+  ylabel={Sumbu imajiner $j\omega$},
+  xmin=-5.0, xmax=0.8,
+  ymin=-8.8, ymax=8.8,
+  xtick={-4,-3,-2,-1,0},
+  ytick={-8,-4,0,4,8}
+]
+  \draw[color=ControlSlate, line width=0.6pt] (axis cs:-5.0,0) -- (axis cs:0.8,0);
+  \draw[color=ControlSlate, line width=0.6pt] (axis cs:0,-8.8) -- (axis cs:0,8.8);
+
+  % Vertical asymptotes at sigma_a = -0.5
+  \addplot[asymptote line] coordinates {(-0.5,-8.8) (-0.5,8.8)};
+  \addlegendentry{Asimtot ($\sigma_a = -0{,}5$)}
+
+  % Real-axis branch [-4, -1]
+  \addplot[curve primary, line width=1.4pt] coordinates {(-1,0) (-4,0)};
+  \addlegendentry{Cabang \textit{Root Locus}}
+
+  % Exact complex branches
+  \addplot[curve primary, smooth, forget plot] coordinates {
+    (-2.0000,2.0000) (-1.8794,2.0500) (-1.7637,2.1201) (-1.6606,2.2061) (-1.5731,2.3006) (-1.5000,2.3979) (-1.4388,2.4945) (-1.3870,2.5887) (-1.3424,2.6799) (-1.3036,2.7680) (-1.2694,2.8531) (-1.1435,3.2385) (-1.0605,3.5734) (-1.0000,3.8730) (-0.9532,4.1465) (-0.9156,4.3999) (-0.8845,4.6370) (-0.8582,4.8608) (-0.8356,5.0733) (-0.8160,5.2761) (-0.7987,5.4705) (-0.7833,5.6575) (-0.7696,5.8379) (-0.7572,6.0123) (-0.7096,6.8128) (-0.6774,7.5235) (-0.6540,8.1697)
+  };
+  \addplot[curve primary, smooth, forget plot] coordinates {
+    (-2.0000,-2.0000) (-1.8794,-2.0500) (-1.7637,-2.1201) (-1.6606,-2.2061) (-1.5731,-2.3006) (-1.5000,-2.3979) (-1.4388,-2.4945) (-1.3870,-2.5887) (-1.3424,-2.6799) (-1.3036,-2.7680) (-1.2694,-2.8531) (-1.1435,-3.2385) (-1.0605,-3.5734) (-1.0000,-3.8730) (-0.9532,-4.1465) (-0.9156,-4.3999) (-0.8845,-4.6370) (-0.8582,-4.8608) (-0.8356,-5.0733) (-0.8160,-5.2761) (-0.7987,-5.4705) (-0.7833,-5.6575) (-0.7696,-5.8379) (-0.7572,-6.0123) (-0.7096,-6.8128) (-0.6774,-7.5235) (-0.6540,-8.1697)
+  };
+
+  % Departure tangent indicator at (-2, 2) with +18.43 deg
+  \draw[sigarrow accent, line width=0.8pt] (axis cs:-2.0,2.0) -- (axis cs:-1.1,2.30);
+  \node[acc label, fill=white, inner sep=0.8pt, anchor=east] at (axis cs:-2.15,2.55) {$+18{,}4^\circ$};
+
+  % Poles & Zero
+  \addplot[polemark] coordinates {(-1,0) (-2,2) (-2,-2)};
+  \addlegendentry{Pole ($\times$)}
+  \addplot[zeromark] coordinates {(-4,0)};
+  \addlegendentry{Zero ($\circ$)}
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Plot \textit{Root Locus} eksak hasil komputasi numerik akar polinomial karakteristik untuk (a) Contoh 5.2 dan (b) Contoh 5.3.}
+\label{fig:m05_rl_plots}
+\end{controlfig}
+
+% ==============================================================================
+% LATIHAN TERSTRUKTUR BAB 5
+% ==============================================================================
+\section{Latihan Terstruktur}
+
+\begin{controlexercise}{5.1}
+Sebuah \textit{plant} orde tiga $G_p(s) = \dfrac{1}{(s + 1)(s + 2)(s + 4)}$ dikendalikan dalam lup umpan balik satuan. Tentukan penguatan kritis $K_{\text{cr}}$, frekuensi kritis $\omega_{\text{cr}}$, dan periode kritis $P_{\text{cr}}$ melalui Tabel Routh-Hurwitz, lalu hitung parameter pengendali PID ($K_p, T_i, T_d$) menurut Ziegler-Nichols Metode 2.
+\controlanswer{$K_{\text{cr}} = 90{,}0$; $\omega_{\text{cr}} = \sqrt{14} \approx 3{,}7417\radps$; $P_{\text{cr}} = 1{,}6793\text{ s}$; $K_p = 54{,}0$; $T_i = 0{,}8396\text{ s}$; $T_d = 0{,}2099\text{ s}$.}
+\end{controlexercise}
+
+\begin{controlexercise}{5.2}
+Untuk sistem lup terbuka $G(s)H(s) = \dfrac{K}{s(s + 4)(s + 5)}$, tentukan pusat asimtot $\sigma_a$, sudut asimtot $\theta_a$, titik \textit{breakaway} $\sigma_b$ (beserta $K_b$), serta nilai $K_{\text{cr}}$ dan $\omega_{\text{cr}}$ saat \textit{Root Locus} memotong sumbu-$j\omega$.
+\controlanswer{$\sigma_a = -3{,}00$; $\theta_a = \pm 60^\circ, 180^\circ$; $\sigma_b = -1{,}4725$ ($K_b = 13{,}1285$); $K_{\text{cr}} = 180{,}0$; $\omega_{\text{cr}} = \sqrt{20} \approx 4{,}4721\radps$.}
+\end{controlexercise}
+
+\begin{controlexercise}{5.3}
+Hitung sudut keberangkatan (\textit{angle of departure}) dari pole kompleks $p_2 = -3 + j3$ untuk sistem dengan $G(s)H(s) = \dfrac{K}{s(s^2 + 6s + 18)}$.
+\controlanswer{Sudut dari $p_1 = 0$ adalah $135^\circ$ dan dari $p_3 = -3 - j3$ adalah $90^\circ$ sehingga $\theta_{\text{dep}} = 180^\circ - (135^\circ + 90^\circ) = -45{,}0^\circ$.}
+\end{controlexercise}
+
+\end{document}

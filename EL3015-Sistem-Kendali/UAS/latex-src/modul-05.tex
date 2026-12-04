@@ -1,0 +1,495 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3015-control}
+\usepackage{el3015-diagrams}
+\controlsetchapter{5}
+
+\begin{document}
+
+\makecontrolheader{MOD-05}{Bab 5 $\cdot$ Kestabilan Diskrit \& PID Digital}{Kestabilan, Respons Transien Waktu-Diskrit, dan Pengendali PID Digital}{Referensi Utama: Norman S.\ Nise (\textit{Control Systems Engineering}, Ed.\ 7, Bab 13.6--13.9), Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (\textit{Lecture 13 \& Extra Digital Control}), Gene F.\ Franklin, J.\ D.\ Powell, \& M.\ Workman (\textit{Digital Control of Dynamic Systems}), dan Silabus EL3015 ITB}
+
+% ==============================================================================
+% SEKSI 5.1: PEMETAAN BIDANG-S KE BIDANG-Z DAN RESPONS TRANSIEN DISKRIT
+% ==============================================================================
+\section{Pemetaan Bidang-\texorpdfstring{$s$}{s} ke Bidang-\texorpdfstring{$z$}{z} dan Respons Transien Waktu-Diskrit}
+
+Seluruh intuisi perancangan sistem kendali kontinu bertumpu pada geometri lokasi pole pada bidang-$s$: kestabilan ditentukan oleh belahan kiri ($\sigma < 0$), waktu menetap oleh garis vertikal ($\sigma$ konstan), waktu puncak oleh garis horizontal ($\omega_d$ konstan), dan \textit{overshoot} oleh sinar radial ($\zeta$ konstan). Dalam sistem kendali digital, definisi variabel $z = e^{sT}$ memetakan seluruh geometri bidang-$s$ tersebut ke bidang-$z$ dengan bentuk kurva yang khas dan sangat intuitif begitu aturan transformasi eksponensialnya dipahami.
+
+\subsection{Geometri Pemetaan \texorpdfstring{$z = e^{sT}$}{z = exp(sT)}}
+
+Substitusikan $s = \sigma + j\omega$ ke dalam $z = e^{sT}$ untuk memisahkan magnituda $r = |z|$ dan sudut fasa $\theta = \angle z$ ($\text{rad}$):
+\begin{equation}
+  z = e^{(\sigma + j\omega)T} = \underbrace{e^{\sigma T}}_{r}\,\underbrace{e^{j\omega T}}_{e^{j\theta}}
+  = r(\cos\theta + j\sin\theta),
+  \qquad r = e^{\sigma T}, \quad \theta = \omega T.
+  \label{eq:m05_sz_map}
+\end{equation}
+Persamaan~\eqref{eq:m05_sz_map} menghasilkan pemetaan wilayah dan kontur utama berikut (Gambar~\ref{fig:m05_sz_stab} dan Gambar~\ref{fig:m05_zcontours}):
+\begin{itemize}
+  \item \textbf{Wilayah kestabilan (LHP $\to$ interior lingkaran satuan):} Karena $r = e^{\sigma T}$, maka $\sigma < 0 \iff 0 < r < 1$ (interior lingkaran satuan $|z| < 1$ adalah daerah stabil); $\sigma = 0 \iff r = 1$ (sumbu imajiner terpetakan ke keliling lingkaran satuan $|z| = 1$, tepatnya strip primer $-\omega_s/2 < \omega \le \omega_s/2$ memetakan sekali penuh ke $-\pi < \theta \le \pi$); dan $\sigma > 0 \iff r > 1$ (eksterior lingkaran satuan $|z| > 1$ adalah daerah tidak stabil).
+  \item \textbf{Garis $\sigma$ konstan ($T_s$ tetap) $\to$ lingkaran konsentris:} $s = -\sigma_d + j\omega$ memetakan ke lingkaran berjari-jari tetap $r = e^{-\sigma_d T} = e^{-4T/T_s}$. Makin dekat pole ke titik asal bidang-$z$ ($r \to 0$), makin cepat respons meluruh.
+  \item \textbf{Garis $\omega_d$ konstan ($T_p$ tetap) $\to$ sinar radial:} $s = \sigma \pm j\omega_d$ memetakan ke sinar lurus dari titik asal bersudut $\theta = \pm\omega_d T = \pm\pi T/T_p$.
+  \item \textbf{Sinar $\zeta$ konstan ($\%OS$ tetap) $\to$ spiral logaritmik:} Karena $\sigma = -\omega\,\dfrac{\zeta}{\sqrt{1-\zeta^2}}$, substitusi ke $r = e^{\sigma T}$ dengan $\theta = \omega T$ menghasilkan spiral logaritmik yang bermula di $(1, 0)$ saat $\theta = 0$ lalu melingkar masuk menuju titik asal:
+  \begin{equation}
+    r(\theta) = \exp\!\left(-\frac{\zeta}{\sqrt{1 - \zeta^2}}\,\theta\right), \qquad 0 \le \theta \le \pi.
+    \label{eq:m05_zeta_spiral}
+  \end{equation}
+\end{itemize}
+
+\begin{controlfig}
+\includegraphics[width=0.68\linewidth]{uas_m05_sz_stability_map.png}
+\caption{Pemetaan wilayah kestabilan $z = e^{sT}$: belahan kiri bidang-$s$ ($A$) terpetakan ke interior lingkaran satuan $|z| < 1$, sumbu imajiner ($B$) ke keliling lingkaran satuan $|z| = 1$, dan belahan kanan ($C$) ke eksterior $|z| > 1$. Sumber: Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (13, hlm.\ 4) / Nise Ed.\ 7 Gbr.\ 13.14.}
+\label{fig:m05_sz_stab}
+\end{controlfig}
+
+\begin{controlfig}
+\includegraphics[width=0.66\linewidth]{uas_m05_zplane_contours.png}
+\caption{Peta kontur performa transien pada bidang-$z$: lingkaran konsentris $T_s/T$ konstan, sinar radial $T_p/T$ konstan, dan spiral logaritmik rasio redaman $\zeta$ konstan. Sumber: Slide Kuliah EL3015 ITB Dr.\ Carmadi Machbub (13, hlm.\ 21) / Nise Ed.\ 7 Gbr.\ 13.18.}
+\label{fig:m05_zcontours}
+\end{controlfig}
+
+\subsection{Membaca Parameter Transien Kontinu Ekuivalen dari Pole Bidang-\texorpdfstring{$z$}{z}}
+
+Sebaliknya, apabila sepasang pole lup tertutup kompleks konjugat diskrit $z_{1,2} = r e^{\pm j\theta}$ ($0 < r < 1$, $\theta \in (0, \pi)$ rad) diketahui pada periode sampling $T$, parameter domain-$s$ ekuivalen diperoleh dengan membalik Persamaan~\eqref{eq:m05_sz_map}:
+\begin{equation}
+  \sigma_d = -\frac{\ln r}{T}, \qquad
+  \omega_d = \frac{\theta}{T}, \qquad
+  \omega_n = \frac{\sqrt{(\ln r)^2 + \theta^2}}{T}, \qquad
+  \zeta = \frac{-\ln r}{\sqrt{(\ln r)^2 + \theta^2}}.
+  \label{eq:m05_z_to_transient}
+\end{equation}
+Dari sini langsung diperoleh prediksi $T_s \approx 4/\sigma_d = -4T/\ln r$, $T_p = \pi/\omega_d = \pi T/\theta$, dan $\%OS = 100 e^{-\zeta\pi/\sqrt{1-\zeta^2}}$.
+
+\begin{controlexample}{5.1}{Analisis Respons Transien Diskrit dari Pole Bidang-$z$}
+Suatu sistem kendali digital dengan periode sampling $T = 0{,}1\text{ s}$ memiliki fungsi alih lup tertutup $T(z) = \dfrac{0{,}36\,z}{z^2 - 1{,}2\,z + 0{,}56}$. Tentukan lokasi pole dalam bentuk polar $(r, \theta)$, parameter transien ekuivalen $(\sigma_d, \omega_d, \omega_n, \zeta)$, prediksi $\%OS, T_s, T_p$, dan verifikasi lima sampel pertama respons undak $c[0..5]$.
+
+\controlsolution
+\textbf{Langkah 1: Hitung pole lup tertutup dan bentuk polarnya.}
+Akar persamaan karakteristik $z^2 - 1{,}2z + 0{,}56 = 0$ adalah:
+\[
+  z_{1,2} = \frac{1{,}2 \pm \sqrt{1{,}44 - 2{,}24}}{2} = 0{,}6000 \pm j\frac{\sqrt{0{,}80}}{2} = 0{,}6000 \pm j0{,}4472.
+\]
+Konversi ke koordinat polar $(r, \theta)$:
+\begin{align*}
+  r &= \sqrt{0{,}6000^2 + 0{,}4472^2} = \sqrt{0{,}5600} = 0{,}7483 < 1 \quad (\text{stabil}), \\
+  \theta &= \arctan\!\left(\frac{0{,}4472}{0{,}6000}\right) = 0{,}6405\text{ rad} \quad (36{,}70^\circ).
+\end{align*}
+
+\textbf{Langkah 2: Ekstrak $(\sigma_d, \omega_d, \omega_n, \zeta)$ dan spesifikasi transien.}
+Dengan $\ln r = \ln(0{,}74833) = -0{,}28991$ dan $T = 0{,}1\text{ s}$, Persamaan~\eqref{eq:m05_z_to_transient} memberi:
+\begin{align*}
+  \sigma_d &= -\frac{-0{,}28991}{0{,}1} = 2{,}8991\text{ s}^{-1}, \qquad
+  \omega_d = \frac{0{,}64052}{0{,}1} = 6{,}4052\radps, \\
+  \omega_n &= \sqrt{2{,}8991^2 + 6{,}4052^2} = 7{,}0308\radps, \qquad
+  \zeta = \frac{2{,}8991}{7{,}0308} = 0{,}4123.
+\end{align*}
+Prediksi performa transiennya adalah:
+\begin{align*}
+  \%OS &= 100\exp\!\left(-\frac{0{,}4123\,\pi}{\sqrt{1 - 0{,}4123^2}}\right) = 24{,}12\%, \\
+  T_s &= \frac{4}{2{,}8991} = 1{,}3797\text{ s}, \qquad T_p = \frac{\pi}{6{,}4052} = 0{,}4905\text{ s}.
+\end{align*}
+
+\textbf{Langkah 3: Verifikasi barisan undak $c[k]$.}
+Dari $T(z) = C(z)/R(z)$, persamaan bedanya adalah $c[k] = 1{,}2\,c[k-1] - 0{,}56\,c[k-2] + 0{,}36\,r[k-1]$. Untuk masukan undak $r[k] = 1$ ($k \ge 0$) dengan syarat awal nol:
+\begin{align*}
+  c[0] &= 0, \qquad c[1] = 0{,}36, \qquad c[2] = 1{,}2(0{,}36) + 0{,}36 = 0{,}7920, \\
+  c[3] &= 1{,}2(0{,}7920) - 0{,}56(0{,}36) + 0{,}36 = 1{,}1088, \\
+  c[4] &= 1{,}2(1{,}1088) - 0{,}56(0{,}7920) + 0{,}36 = 1{,}2470, \\
+  c[5] &= 1{,}2(1{,}2470) - 0{,}56(1{,}1088) + 0{,}36 = 1{,}2355.
+\end{align*}
+Puncak diskrit terjadi di $k = 4$ ($t = 0{,}4\text{ s}$, dekat $T_p = 0{,}49\text{ s}$) dengan nilai $1{,}2470$ ($\%OS_{\text{sampel}} = 24{,}70\%$, amat cocok dengan prediksi $24{,}12\%$).
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 5.2: UJI KESTABILAN DISKRIT (JURY & TRANSFORMASI BILINEAR + ROUTH)
+% ==============================================================================
+\section{Uji Kestabilan Lup Tertutup Diskrit: Uji Jury dan Transformasi Bilinear}
+
+Suatu sistem lup tertutup waktu-diskrit dengan persamaan karakteristik polinomial berkoefisien real:
+\begin{equation}
+  P(z) = a_n z^n + a_{n-1} z^{n-1} + \cdots + a_1 z + a_0 = 0, \qquad a_n > 0,
+  \label{eq:m05_char_z}
+\end{equation}
+bersifat stabil BIBO jika dan hanya jika seluruh $n$ akarnya berada ketat di dalam lingkaran satuan ($|z_i| < 1$). Karena mencari akar polinomial orde tinggi yang masih memuat parameter $K$ atau $T$ secara analitik tidak mungkin dilakukan, tersedia dua metode aljabar eksak tanpa faktorisasi akar: \textbf{Uji Kestabilan Jury} dan \textbf{Transformasi Bilinear + Tabel Routh-Hurwitz}.
+
+\subsection{Syarat Langsung Orde-1, Segitiga Kestabilan Jury Orde-2, dan Uji Jury Umum}
+
+\textbf{1. Orde-1 ($P(z) = a_1 z + a_0$, $a_1 > 0$):} akar $z_1 = -a_0/a_1$ memenuhi $|z_1| < 1 \iff |a_0| < a_1$.
+
+\textbf{2. Orde-2 (\textit{Jury Stability Triangle}, $P(z) = a_2 z^2 + a_1 z + a_0$, $a_2 > 0$):} perlu dan cukup memenuhi tiga ketaksamaan:
+\begin{equation}
+  P(1) > 0, \qquad P(-1) > 0, \qquad |a_0| < a_2.
+  \label{eq:m05_jury_2nd}
+\end{equation}
+Secara geometris, $P(1) = a_2 + a_1 + a_0 > 0$ mencegah akar real melewati $+1$, $P(-1) = a_2 - a_1 + a_0 > 0$ mencegah akar real melewati $-1$, dan $|a_0| < a_2$ (produk dua akar $|z_1 z_2| = |a_0/a_2| < 1$) mencegah pasangan akar kompleks keluar melintasi keliling lingkaran satuan.
+
+\textbf{3. Uji Kestabilan Jury Umum (orde $n \ge 3$):} Susun tabel Jury berisi $(2n - 3)$ baris. Baris pertama memuat koefisien dari $a_0$ ke $a_n$, baris kedua kebalikannya ($a_n$ ke $a_0$). Setiap pasangan baris berikutnya ($b_k, c_k, \dots$) dibentuk dari determinan $2\times 2$:
+\begin{equation}
+  b_k = \begin{vmatrix} a_0 & a_{n-k} \\ a_n & a_k \end{vmatrix} = a_0 a_k - a_n a_{n-k}
+  \quad (k = 0, 1, \dots, n-1),
+  \qquad
+  c_k = \begin{vmatrix} b_0 & b_{n-1-k} \\ b_{n-1} & b_k \end{vmatrix},
+  \label{eq:m05_jury_det}
+\end{equation}
+hingga baris terakhir menyisakan 3 elemen ($q_0, q_1, q_2$). Seluruh akar berada di dalam $|z| < 1$ jika dan hanya jika terpenuhi seluruh syarat berikut secara serempak:
+\begin{equation}
+  P(1) > 0, \qquad (-1)^n P(-1) > 0, \qquad |a_0| < a_n, \qquad |b_0| > |b_{n-1}|, \quad |c_0| > |c_{n-2}|, \;\dots,\; |q_0| > |q_2|.
+  \label{eq:m05_jury_conds}
+\end{equation}
+
+\subsection{Transformasi Bilinear (\texorpdfstring{Bidang-$z \to$ Bidang-$w$}{z-plane -> w-plane}) dan Tabel Routh-Hurwitz}
+
+Metode kedua memetakan interior lingkaran satuan $|z| < 1$ secara bijektif ke belahan kiri terbuka bidang-$w$ ($\Real(w) < 0$) melalui \textbf{Transformasi Bilinear}:
+\begin{equation}
+  z = \frac{1 + w}{1 - w} \iff w = \frac{z - 1}{z + 1}
+  \qquad \left(\text{atau bentuk terskala waktu: }\; z = \frac{1 + \frac{T}{2}w}{1 - \frac{T}{2}w}\right).
+  \label{eq:m05_bilinear}
+\end{equation}
+Untuk membuktikan sifat pemetaannya, periksa $|z|^2 < 1 \iff |1+w|^2 < |1-w|^2 \iff (1 + u)^2 + v^2 < (1 - u)^2 + v^2 \iff 4u < 0 \iff u = \Real(w) < 0$ (untuk $w = u + jv$). Setelah menyubstitusikan $z = \dfrac{1+w}{1-w}$ ke $P(z) = 0$ lalu mengalikan kedua ruas dengan $(1 - w)^n$, diperoleh polinomial karakteristik bidang-$w$:
+\begin{equation}
+  Q(w) = (1 - w)^n\,P\!\left(\frac{1 + w}{1 - w}\right) = c_n w^n + c_{n-1} w^{n-1} + \cdots + c_1 w + c_0 = 0,
+  \label{eq:m05_qw_poly}
+\end{equation}
+yang kestabilannya langsung diuji menggunakan \textbf{Tabel Routh-Hurwitz} standar (seluruh elemen kolom pertama bertanda sama tanpa perubahan tanda).
+
+\begin{controlexample}{5.2}{Rentang $K$ Stabil sebagai Fungsi Periode Sampling $T$ (Jury vs Bilinear-Routh)}
+Tinjau sistem kendali umpan balik satuan dengan ZOH dan plant $G_p(s) = \dfrac{K}{s(s+2)}$ ($K > 0$). Secara kontinu, persamaan karakteristik $s^2 + 2s + K = 0$ stabil untuk semua $K > 0$. Tentukan batas atas penguatan stabil $K_{\max}$ sistem digital untuk $T = 0{,}2\text{ s}$, $T = 0{,}5\text{ s}$, dan $T = 1{,}0\text{ s}$ menggunakan Segitiga Jury maupun Transformasi Bilinear + Routh-Hurwitz, lalu jelaskan perbedaan fisisnya terhadap sistem kontinu.
+
+\controlsolution
+\textbf{Langkah 1: Bentuk simbolik $G(z)$ dan $P(z)$ sebagai fungsi $T$.}
+Serupa dengan penurunan Contoh~4.3(a) (dengan $a = 2$ dan $p = e^{-2T}$):
+\[
+  G(z) = (1 - z^{-1})\ztrans\!\left\{\frac{K}{s^2(s+2)}\right\} = K\,\frac{b_1 z + b_0}{(z - 1)(z - p)},
+\]
+dengan:
+\[
+  b_1 = \frac{2T - 1 + e^{-2T}}{4}, \qquad b_0 = \frac{1 - e^{-2T} - 2T e^{-2T}}{4}, \qquad p = e^{-2T}.
+\]
+Persamaan karakteristik lup tertutup $1 + G(z) = 0$ berbentuk kuadratik:
+\[
+  P(z) = z^2 + \underbrace{(K b_1 - 1 - p)}_{a_1}z + \underbrace{(p + K b_0)}_{a_0} = 0.
+\]
+
+\textbf{Langkah 2: Penerapan Segitiga Jury Orde-2 dan pembuktian ekuivalensi Bilinear-Routh.}
+Ketiga syarat Jury Persamaan~\eqref{eq:m05_jury_2nd} adalah:
+\begin{enumerate}
+  \item $P(1) = 1 + (K b_1 - 1 - p) + (p + K b_0) = K(b_1 + b_0) > 0$. Karena $b_1 + b_0 = \frac{T}{2}(1 - p) > 0$, syarat ini memberi $K > 0$.
+  \item $|a_0| < 1$ (karena $p, b_0, K > 0$, cukup $a_0 < 1$): $p + K b_0 < 1 \implies K < \dfrac{1 - p}{b_0}$.
+  \item $P(-1) = 1 - (K b_1 - 1 - p) + (p + K b_0) = 2(1 + p) - K(b_1 - b_0) > 0 \implies K < \dfrac{2(1 + p)}{b_1 - b_0}$.
+\end{enumerate}
+\textit{Verifikasi Transformasi Bilinear $z = (1+w)/(1-w)$:}
+\begin{align*}
+  Q(w) &= (1+w)^2 + a_1(1+w)(1-w) + a_0(1-w)^2 \\*
+       &= (1 - a_1 + a_0)w^2 + 2(1 - a_0)w + (1 + a_1 + a_0) = P(-1)\,w^2 + 2(1 - a_0)\,w + P(1) = 0.
+\end{align*}
+Syarat Routh-Hurwitz orde-2 menuntut ketiga koefisien positif ($P(-1) > 0$, $1 - a_0 > 0$, dan $P(1) > 0$), yang \textbf{100\% identik} dengan ketiga ketaksamaan Segitiga Jury di atas.
+
+\textbf{Langkah 3: Evaluasi numerik untuk $T = 0{,}2\text{ s}$, $0{,}5\text{ s}$, dan $1{,}0\text{ s}$.}
+\begin{itemize}
+  \item \textbf{$T = 0{,}2\text{ s}$:} $p = e^{-0{,}4} = 0{,}6703$, $b_1 = 0{,}01758$, $b_0 = 0{,}01539$. Syarat $a_0 < 1 \implies K < \frac{0{,}3297}{0{,}01539} = 21{,}4245$; syarat $P(-1) > 0 \implies K < 1524{,}0$. Batas ketat: $0 < K < 21{,}4245$ (pada $K = K_{\max}$, pole tepat di lingkaran satuan $z = 0{,}6468 \pm j0{,}7626$, $|z| = 1$).
+  \item \textbf{$T = 0{,}5\text{ s}$:} $p = e^{-1} = 0{,}3679$, $b_1 = 0{,}09197$, $b_0 = 0{,}06606$. Syarat $a_0 < 1 \implies K < 9{,}5688$; syarat $P(-1) > 0 \implies K < 105{,}59$. Batas ketat: $0 < K < 9{,}5688$.
+  \item \textbf{$T = 1{,}0\text{ s}$:} $p = e^{-2} = 0{,}1353$, $b_1 = 0{,}28383$, $b_0 = 0{,}14850$. Syarat $a_0 < 1 \implies K < 5{,}8227$; syarat $P(-1) > 0 \implies K < 16{,}78$. Batas ketat: $0 < K < 5{,}8227$.
+\end{itemize}
+Kurva $K_{\max}(T)$ pada Gambar~\ref{fig:m05_kmax_vs_T} menegaskan perbedaan mendasar sistem digital versus analog: meskipun plant kontinu orde-2 stabil tanpa batas untuk semua $K > 0$, keberadaan ZOH dalam lup digital menyuntikkan \textit{phase lag} $-\omega T/2$ sehingga memunculkan batas atas $K_{\max}(T)$ berhingga yang anjlok drastis ketika $T$ diperbesar.
+\end{controlexample}
+
+\begin{controlfig}
+\begin{tikzpicture}
+\begin{axis}[
+  control plot, control legend top,
+  width=12.0cm, height=5.0cm,
+  xlabel={Periode Sampling $T$ ($\text{s}$)},
+  ylabel={Batas Stabil $K_{\max}(T)$},
+  xmin=0.0, xmax=2.05, ymin=0, ymax=58,
+  legend columns=2,
+  legend style={at={(0.5,1.08)}, anchor=south, font=\footnotesize, /tikz/every even column/.append style={column sep=8pt}}
+]
+  \addplot[curve primary, fill=ControlTint, fill opacity=0.45] coordinates {
+    (0.080,51.369) (0.100,41.378) (0.120,34.721) (0.140,29.968) (0.160,26.406) (0.180,23.637)
+    (0.200,21.425) (0.240,18.110) (0.280,15.748) (0.320,13.981) (0.360,12.612) (0.400,11.520)
+    (0.450,10.433) (0.500,9.569) (0.600,8.285) (0.700,7.383) (0.800,6.720) (0.900,6.216)
+    (1.000,5.823) (1.150,5.378) (1.300,5.054) (1.500,4.746) (1.700,4.532) (1.850,4.414)
+    (1.900,4.238) (1.950,4.042) (2.000,3.861)
+  } \closedcycle;
+  \addlegendentry{Batas Kestabilan $K_{\max}(T)$ (Daerah Stabil di Bawah Kurva)}
+  \addplot[only marks, mark=*, mark size=2.3pt, color=ControlAccent] coordinates {
+    (0.200,21.425) (0.500,9.569) (1.000,5.823)
+  };
+  \addlegendentry{Titik Evaluasi Contoh~5.2}
+  \node[acc label, anchor=south west, fill=white, inner sep=1pt] at (axis cs:0.23,22.2) {$(0{,}2;\;21{,}42)$};
+  \node[acc label, anchor=south west, fill=white, inner sep=1pt] at (axis cs:0.53,10.5) {$(0{,}5;\;9{,}57)$};
+  \node[acc label, anchor=south west, fill=white, inner sep=1pt] at (axis cs:1.03,7.2) {$(1{,}0;\;5{,}82)$};
+\end{axis}
+\end{tikzpicture}
+\caption{Penurunan batas kestabilan lup tertutup $K_{\max}(T)$ terhadap periode sampling $T$ untuk plant $G_p(s) = K/[s(s+2)]$ dengan ZOH (Contoh~5.2, perhitungan Python eksak). Pada $T > 1{,}85\text{ s}$, batas berubah dari syarat $|a_0| < 1$ menjadi syarat $P(-1) > 0$ sehingga tampak sudut patah halus.}
+\label{fig:m05_kmax_vs_T}
+\end{controlfig}
+
+\begin{controlexample}{5.3}{Uji Kestabilan Orde-3: Tabel Jury Lengkap vs Transformasi Bilinear + Routh-Hurwitz}
+Tentukan rentang nilai parameter real $K$ agar seluruh akar persamaan karakteristik orde-3 berikut terletak ketat di dalam lingkaran satuan $|z| < 1$:
+\[
+  P(z) = z^3 - 1{,}1\,z^2 + 0{,}40\,z + K = 0.
+\]
+Selesaikan menggunakan: (a) Tabel Jury umum, dan (b) Transformasi Bilinear $z = \dfrac{1+w}{1-w}$ beserta Tabel Routh-Hurwitz.
+
+\controlsolution
+Identifikasi koefisien: $a_3 = 1$, $a_2 = -1{,}1$, $a_1 = 0{,}40$, dan $a_0 = K$.
+
+\textbf{(a) Metode Tabel Jury ($n = 3$).}
+Periksa tiga syarat awal dari Persamaan~\eqref{eq:m05_jury_conds}:
+\begin{align*}
+  \text{1.}\quad & P(1) = 1 - 1{,}1 + 0{,}40 + K = 0{,}30 + K > 0 \implies K > -0{,}30. \\
+  \text{2.}\quad & (-1)^3 P(-1) = -(-1 - 1{,}1 - 0{,}40 + K) = 2{,}50 - K > 0 \implies K < 2{,}50. \\
+  \text{3.}\quad & |a_0| < a_3 \implies |K| < 1 \implies -1 < K < 1.
+\end{align*}
+Susun baris 1, baris 2, dan baris 3 ($b_0, b_1, b_2$) dengan rumus determinan Persamaan~\eqref{eq:m05_jury_det}:
+\begin{align*}
+  b_0 &= a_0^2 - a_3^2 = K^2 - 1, \\
+  b_1 &= a_0 a_1 - a_3 a_2 = 0{,}40 K - (1)(-1{,}1) = 0{,}40 K + 1{,}1, \\
+  b_2 &= a_0 a_2 - a_3 a_1 = -1{,}1 K - (1)(0{,}40) = -(1{,}1 K + 0{,}40).
+\end{align*}
+Syarat keempat menuntut $|b_0| > |b_2|$. Pada irisan sementara $-0{,}30 < K < 1$, berlaku $b_0 = K^2 - 1 < 0$ (sehingga $|b_0| = 1 - K^2$) dan $1{,}1 K + 0{,}40 > 0$ (sehingga $|b_2| = 1{,}1 K + 0{,}40$):
+\begin{align*}
+  1 - K^2 &> 1{,}1 K + 0{,}40 \iff K^2 + 1{,}1 K - 0{,}60 < 0 \\*
+          &\iff (K + 1{,}5)(K - 0{,}4) < 0 \iff -1{,}5 < K < 0{,}4.
+\end{align*}
+Irisan seluruh empat ketaksamaan menghasilkan rentang stabil eksak:
+\[
+  -0{,}30 < K < 0{,}40.
+\]
+
+\textbf{(b) Verifikasi melalui Transformasi Bilinear $z = (1+w)/(1-w)$ dan Tabel Routh-Hurwitz.}
+Substitusikan $z = (1+w)/(1-w)$ lalu kalikan dengan $(1-w)^3$:
+\begin{align*}
+  Q(w) &= (1+w)^3 - 1{,}1(1+w)^2(1-w) + 0{,}40(1+w)(1-w)^2 + K(1-w)^3 \\*
+       &= (2{,}5 - K)w^3 + (3{,}7 + 3K)w^2 + (1{,}5 - 3K)w + (0{,}3 + K) = 0.
+\end{align*}
+Tabel Routh-Hurwitz untuk $c_3 w^3 + c_2 w^2 + c_1 w + c_0 = 0$ mensyaratkan $c_3, c_2, c_1, c_0 > 0$ (memberikan $-0{,}3 < K < 0{,}5$) dan determinan baris-$w^1$ positif:
+\begin{align*}
+  c_2 c_1 - c_3 c_0 &= (3{,}7 + 3K)(1{,}5 - 3K) - (2{,}5 - K)(0{,}3 + K) \\*
+                    &= (5{,}55 - 6{,}6K - 9K^2) - (0{,}75 + 2{,}2K - K^2) \\*
+                    &= 4{,}80 - 8{,}8K - 8K^2 = -8(K + 1{,}5)(K - 0{,}4) > 0 \iff -1{,}5 < K < 0{,}4.
+\end{align*}
+Irisan syarat memberikan tepat $-0{,}30 < K < 0{,}40$ (pada $K = 0{,}40$, akar tepat menyentuh lingkaran satuan di $z = 0{,}7500 \pm j0{,}6614$ dengan $|z| = 1{,}0000$).
+\end{controlexample}
+
+\begin{controlexercise}{5.1}
+Sebuah plant $G_p(s) = \dfrac{K}{s(s+1)}$ ($K > 0$) dikendalikan secara digital dengan ZOH pada $T = 0{,}5\text{ s}$ dan umpan balik satuan. Tentukan rentang $K$ stabil menggunakan Segitiga Jury maupun Transformasi Bilinear.
+\controlanswer{Dengan $e^{-0{,}5} = 0{,}6065$, $b_1 = 0{,}1065$, dan $b_0 = 0{,}0902$, sistem stabil untuk $0 < K < 4{,}3620$.}
+\end{controlexercise}
+
+% ==============================================================================
+% SEKSI 5.3: ERROR STEADY-STATE SISTEM KENDALI DIGITAL
+% ==============================================================================
+\section{\textit{Error Steady-State} Sistem Kendali Digital}
+
+Untuk sistem umpan balik satuan diskrit yang \textbf{stabil} (seluruh pole lup tertutup di dalam $|z| < 1$), \textit{error steady-state} pada saat-saat sampling dihitung melalui Teorema Nilai Akhir:
+\begin{equation}
+  e^*(\infty) = \lim_{z \to 1} (1 - z^{-1})\,E(z) = \lim_{z \to 1} \frac{(z - 1)\,R(z)}{z\bigl[1 + G_{\text{ol}}(z)\bigr]},
+  \label{eq:m05_ess_fvt}
+\end{equation}
+dengan $G_{\text{ol}}(z) = D(z)G(z)$ adalah fungsi alih pulsa lup terbuka. Menyubstitusikan masukan standar $R(z) = \dfrac{z}{z-1}$ (undak), $R(z) = \dfrac{Tz}{(z-1)^2}$ (tanjakan), dan $R(z) = \dfrac{T^2 z(z+1)}{2(z-1)^3}$ (parabola) menghasilkan definisi konstanta \textit{error} diskrit yang sejajar dengan sistem kontinu:
+\begin{align}
+  K_p &= \lim_{z \to 1} G_{\text{ol}}(z), & e^*_{ss,\text{step}} &= \frac{1}{1 + K_p}, \label{eq:m05_kp_disc} \\
+  K_v &= \frac{1}{T}\lim_{z \to 1} (z - 1)\,G_{\text{ol}}(z), & e^*_{ss,\text{ramp}} &= \frac{1}{K_v}, \label{eq:m05_kv_disc} \\
+  K_a &= \frac{1}{T^2}\lim_{z \to 1} (z - 1)^2\,G_{\text{ol}}(z), & e^*_{ss,\text{parab}} &= \frac{1}{K_a}. \label{eq:m05_ka_disc}
+\end{align}
+Tipe sistem diskrit ditentukan oleh jumlah pole $G_{\text{ol}}(z)$ yang terletak tepat di $z = 1$ (bayangan dari $s = 0$ oleh $z = e^{sT}$).
+
+\textbf{Bukti Ketidakbergantungan $K_v$ terhadap $T$ untuk Plant Tipe-1 dengan ZOH:}
+Tinjau plant $G_p(s) = \dfrac{K}{s(s+a)}$ bersama ZOH seperti pada Contoh~5.2, dengan $G(z) = K\dfrac{b_1 z + b_0}{(z-1)(z - e^{-aT})}$ dan $b_1 + b_0 = \dfrac{T(1 - e^{-aT})}{a}$. Substitusi ke Persamaan~\eqref{eq:m05_kv_disc} memberikan:
+\begin{equation}
+  K_v = \frac{1}{T}\lim_{z \to 1} (z - 1)\,K\,\frac{b_1 z + b_0}{(z - 1)(z - e^{-aT})}
+      = \frac{K}{T}\,\frac{b_1 + b_0}{1 - e^{-aT}}
+      = \frac{K}{T}\,\frac{\tfrac{T}{a}(1 - e^{-aT})}{1 - e^{-aT}}
+      = \frac{K}{a}.
+  \label{eq:m05_kv_indep_T}
+\end{equation}
+Faktor $T$ dan $(1 - e^{-aT})$ saling meniadakan secara eksak sehingga $K_v = K/a$ dan $e^*_{ss,\text{ramp}} = a/K$ \textbf{tidak bergantung pada periode sampling $T$} (identik dengan sistem kontinu) selama sistem lup tertutup tetap stabil ($K < K_{\max}(T)$). Sebaliknya, pada struktur kaskade yang tidak diawali ZOH (misalnya dua blok dipisahkan \textit{sampler} tanpa penahan), faktor $T$ tidak selalu saling meniadakan sehingga $K_v$ dapat bergantung pada $T$.
+
+\begin{controlexample}{5.4}{Perhitungan $K_p, K_v, K_a$ Diskrit dan Syarat Validitas Teorema Nilai Akhir}
+Untuk sistem Contoh~5.2 ($G_p(s) = \dfrac{K}{s(s+2)}$ dengan ZOH) pada penguatan $K = 4$, hitung $K_p, K_v, K_a$ dan \textit{error steady-state} untuk masukan undak, tanjakan, dan parabola pada $T = 0{,}2\text{ s}$ dan $T = 1{,}0\text{ s}$. Jelaskan apa yang terjadi jika $K$ dinaikkan menjadi $K = 10$ pada kedua periode sampling tersebut.
+
+\controlsolution
+\textbf{Langkah 1: Periksa kestabilan untuk $K = 4$.}
+Dari Contoh~5.2, $K_{\max}(0{,}2) = 21{,}42$ dan $K_{\max}(1{,}0) = 5{,}82$. Karena $K = 4$ lebih kecil dari kedua batas tersebut, sistem stabil pada kedua $T$ dan Teorema Nilai Akhir sah digunakan.
+
+\textbf{Langkah 2: Evaluasi $K_p, K_v, K_a$ pada $T = 0{,}2\text{ s}$ dan $T = 1{,}0\text{ s}$.}
+Karena terdapat satu faktor $(z - 1)$ di penyebut $G(z)$, sistem bertipe 1 sehingga $K_p = \infty$ ($e^*_{ss,\text{step}} = 0$) dan $K_a = 0$ ($e^*_{ss,\text{parab}} = \infty$). Untuk masukan tanjakan:
+\begin{align*}
+  T = 0{,}2\text{ s}:\quad K_v &= \frac{4}{0{,}2}\,\frac{0{,}01758 + 0{,}01539}{1 - 0{,}67032} = 20\,\frac{0{,}03297}{0{,}32968} = 2{,}0000\text{ s}^{-1} \implies e^*_{ss,\text{ramp}} = 0{,}5000, \\
+  T = 1{,}0\text{ s}:\quad K_v &= \frac{4}{1{,}0}\,\frac{0{,}28383 + 0{,}14850}{1 - 0{,}13534} = 4\,\frac{0{,}43233}{0{,}86466} = 2{,}0000\text{ s}^{-1} \implies e^*_{ss,\text{ramp}} = 0{,}5000.
+\end{align*}
+Hasilnya tepat sama dengan $K/a = 4/2 = 2\text{ s}^{-1}$, independen dari $T$.
+
+\textbf{Langkah 3: Analisis ketika $K = 10$.}
+Pada $T = 0{,}2\text{ s}$, $K = 10 < 21{,}42$ tetap stabil sehingga $K_v = 10/2 = 5\text{ s}^{-1}$ dan $e^*_{ss,\text{ramp}} = 0{,}20$. Akan tetapi, pada $T = 1{,}0\text{ s}$, $K = 10 > K_{\max}(1{,}0) = 5{,}82$ membuat pole lup tertutup keluar dari lingkaran satuan ($|z| > 1$): sistem menjadi \textbf{tidak stabil} sehingga sinyal error membesar tak terbatas ($e^*(\infty)$ tidak eksis) dan rumus Teorema Nilai Akhir \textbf{tidak lagi berlaku}.
+\end{controlexample}
+
+% ==============================================================================
+% SEKSI 5.4: DISKRITISASI PENGENDALI ANALOG DAN DESAIN / IMPLEMENTASI PID DIGITAL
+% ==============================================================================
+\section{Diskritisasi Pengendali Analog dan Implementasi PID Digital}
+
+Terdapat dua jalur merancang pengendali digital $D(z)$: (1) \textbf{desain emulasi}, yakni merancang $D_c(s)$ terlebih dahulu pada domain-$s$ (memakai teknik Modul 01 atau Modul 03) lalu mendiskritisasikannya menjadi $D(z)$; dan (2) \textbf{desain langsung} pada domain-$z$ atau persamaan beda.
+
+\subsection{Empat Metode Ekuivalen Diskrit (\texorpdfstring{$D_c(s) \to D(z)$}{Dc(s) -> D(z)})}
+
+Tabel~\ref{tab:m05_discretization} merangkum empat metode baku mengubah fungsi alih pengendali kontinu $D_c(s)$ ke bentuk diskrit $D(z)$ pada periode sampling $T$.
+
+\begin{controltable}
+\caption{Perbandingan empat metode diskritisasi pengendali analog $D_c(s) \to D(z)$ pada periode sampling $T$.}
+\label{tab:m05_discretization}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.0cm} p{3.8cm} X@{}}
+\toprule
+\textbf{Metode} & \textbf{Aturan Pemetaan} & \textbf{Sifat Kestabilan dan Distorsi Frekuensi} \\
+\midrule
+\textit{Forward Rectangular} (Euler Maju) & $s \leftarrow \dfrac{z - 1}{T}$ & Paling sederhana, tetapi dapat memetakan pole stabil bidang-$s$ ke luar $|z| = 1$ jika $T$ terlalu besar. \\
+\addlinespace[3pt]
+\textit{Backward Rectangular} (Euler Mundur) & $s \leftarrow \dfrac{z - 1}{T z} = \dfrac{1 - z^{-1}}{T}$ & Selalu memetakan seluruh LHP ke dalam lingkaran berpusat di $(0{,}5;\; 0)$ berjari-jari $0{,}5$ (dijamin stabil), tetapi cukup mendistorsi fasa. \\
+\addlinespace[3pt]
+\textit{Bilinear / Tustin} (Trapezoidal) & $s \leftarrow \dfrac{2}{T}\,\dfrac{z - 1}{z + 1}$ & Pemetaan bijektif LHP $\leftrightarrow |z|<1$ dan paling akurat di frekuensi rendah; mengalami \textit{frequency warping} $\omega_a = \frac{2}{T}\tan(\omega_d T/2)$. \\
+\addlinespace[3pt]
+\textit{Tustin Prewarping} & $s \leftarrow \dfrac{\omega_0}{\tan(\omega_0 T/2)}\,\dfrac{z - 1}{z + 1}$ & Menghilangkan error frekuensi tepat pada frekuensi kritis $\omega_0$ (misalnya frekuensi silang $\omega_{gc}$ atau pojok filter). \\
+\addlinespace[3pt]
+\textit{Pole-Zero Matching} & $s + a \to z - e^{-aT}$ (+ zero di $z = -1$ bila perlu) & Memetakan eksak setiap pole dan zero kontinu ke $e^{s_i T}$; penguatan $K_d$ disesuaikan agar $D(1) = D_c(0)$. \\
+\bottomrule
+\end{tabularx}
+\end{controltable}
+
+\subsection{Fungsi Alih dan Persamaan Beda Pengendali PID Digital}
+
+Pengendali PID analog baku $D_c(s) = K_p + \dfrac{K_i}{s} + K_d s$ didiskritisasi dengan integrasi trapezoidal (Tustin) pada suku integral dan diferensiasi mundur (\textit{Backward Euler}) pada suku derivatif (untuk menjamin kausalitas dan kestabilan numerik):
+\begin{equation}
+  D(z) = \frac{U(z)}{E(z)}
+       = K_p + K_i\,\frac{T}{2}\,\frac{z + 1}{z - 1} + K_d\,\frac{z - 1}{T z}
+       = K_p + K_i\,\frac{T}{2}\,\frac{1 + z^{-1}}{1 - z^{-1}} + \frac{K_d}{T}\,(1 - z^{-1}).
+  \label{eq:m05_pid_dz}
+\end{equation}
+Menyamakan penyebutnya ke $(1 - z^{-1})$ menghasilkan bentuk rasional standar siap implementasi:
+\begin{equation}
+  D(z) = \frac{b_0 + b_1 z^{-1} + b_2 z^{-2}}{1 - z^{-1}},
+  \qquad
+  \left\{\begin{aligned}
+    b_0 &= K_p + \frac{K_i T}{2} + \frac{K_d}{T}, \\
+    b_1 &= -K_p + \frac{K_i T}{2} - \frac{2 K_d}{T}, \\
+    b_2 &= \frac{K_d}{T}.
+  \end{aligned}\right.
+  \label{eq:m05_pid_coeffs}
+\end{equation}
+Dari $U(z)(1 - z^{-1}) = (b_0 + b_1 z^{-1} + b_2 z^{-2})E(z)$, transformasi-$z$ balik langsung menghasilkan dua algoritma implementasi mikrokontroler:
+\begin{enumerate}
+  \item \textbf{Algoritma Bentuk Posisi (\textit{Positional Form}):} menghitung langsung nilai absolut sinyal kendali $u[k]$ dengan menyimpan akumulasi integral $I[k] = I[k-1] + \frac{K_i T}{2}(e[k] + e[k-1])$ sehingga:
+  \begin{equation}
+    u[k] = K_p\,e[k] + I[k] + \frac{K_d}{T}\bigl(e[k] - e[k-1]\bigr).
+    \label{eq:m05_pid_pos}
+  \end{equation}
+  Kelemahannya: bila aktuator mengalami saturasi ($u_{\min} \le u \le u_{\max}$), akumulator $I[k]$ terus membengkak (\textit{integrator windup}) jika tidak diberi mekanisme \textit{anti-windup} (\textit{clamping} atau \textit{back-calculation}).
+  \item \textbf{Algoritma Bentuk Kecepatan / Inkremental (\textit{Velocity Form}):} menghitung hanya perubahan sinyal kendali $\Delta u[k] = u[k] - u[k-1]$ langsung dari Persamaan~\eqref{eq:m05_pid_coeffs}:
+  \begin{equation}
+    \Delta u[k] = b_0\,e[k] + b_1\,e[k-1] + b_2\,e[k-2], \qquad u[k] = \operatorname{sat}\!\bigl(u[k-1] + \Delta u[k]\bigr).
+    \label{eq:m05_pid_vel}
+  \end{equation}
+  Keunggulan praktis bentuk kecepatan sangat menonjol di industri: karena tidak ada variabel akumulator integral terpisah yang tak terbatas, \textit{integrator windup} dicegah secara alami saat $u[k]$ dijepit pada batas saturasi, dan perpindahan mode manual ke otomatis berlangsung mulus tanpa lonjakan (\textit{bumpless transfer}).
+\end{enumerate}
+
+\begin{controlexample}{5.5}{Diskritisasi Kompensator \textit{Lead} dan Implementasi Persamaan Beda PID Digital}
+\begin{enumerate}[label=(\alph*)]
+  \item Diskritisasikan kompensator \textit{Lead} analog $D_c(s) = 4\,\dfrac{s+2}{s+8}$ pada $T = 0{,}05\text{ s}$ menggunakan: (i) \textit{Backward Euler}, (ii) \textit{Tustin}, dan (iii) \textit{Pole-Zero Matching}. Bandingkan pole, zero, dan penguatan DC ketiganya.
+  \item Turunkan $D(z)$ dan persamaan beda bentuk kecepatan untuk pengendali PID digital ($K_p = 3{,}0$, $K_i = 6{,}0\text{ s}^{-1}$, $K_d = 0{,}25\text{ s}$, $T = 0{,}1\text{ s}$). Hitung keluaran kendali $u[0..3]$ jika urutan error masukan adalah $e[0..3] = \{1{,}0;\; 0{,}8;\; 0{,}5;\; 0{,}2\}$ (syarat awal nol), lalu bandingkan respons lup tertutupnya pada plant $G_p(s) = \dfrac{1}{(s+1)(s+3)}$ terhadap PID kontinu dan PID digital dengan $T = 0{,}5\text{ s}$.
+\end{enumerate}
+
+\controlsolution
+\textbf{(a) Perbandingan tiga metode diskritisasi pada $D_c(s) = 4(s+2)/(s+8)$, $T = 0{,}05\text{ s}$.}
+Penguatan DC analognya adalah $D_c(0) = 4(2/8) = 1{,}0000$.
+\begin{itemize}
+  \item \textbf{(i) \textit{Backward Euler}} ($s = 20(1 - z^{-1}) = 20(z-1)/z$):
+  \[
+    D_{\text{BE}}(z) = 4\,\frac{20(z - 1) + 2z}{20(z - 1) + 8z} = 4\,\frac{22z - 20}{28z - 20}
+                     = 3{,}1429\,\frac{z - 0{,}9091}{z - 0{,}7143}.
+  \]
+  Pemeriksaan DC: $D_{\text{BE}}(1) = 3{,}1429(0{,}0909/0{,}2857) = 1{,}0000$.
+  \item \textbf{(ii) \textit{Tustin / Bilinear}} ($s = \frac{2}{0{,}05}\frac{z-1}{z+1} = 40\frac{z-1}{z+1}$):
+  \[
+    D_{\text{Tu}}(z) = 4\,\frac{40(z - 1) + 2(z + 1)}{40(z - 1) + 8(z + 1)} = 4\,\frac{42z - 38}{48z - 32}
+                     = 3{,}5000\,\frac{z - 0{,}9048}{z - 0{,}6667}.
+  \]
+  Pemeriksaan DC: $D_{\text{Tu}}(1) = 3{,}5000(0{,}0952/0{,}3333) = 1{,}0000$.
+  \item \textbf{(iii) \textit{Pole-Zero Matching}:} Zero dipetakan ke $z_0 = e^{-2(0{,}05)} = e^{-0{,}1} = 0{,}9048$ dan pole ke $p_0 = e^{-8(0{,}05)} = e^{-0{,}4} = 0{,}6703$. Agar penguatan DC sama dengan $1{,}0$, $K_{\text{PZ}} = \dfrac{1 - 0{,}6703}{1 - 0{,}9048} = 3{,}4644$:
+  \[
+    D_{\text{PZ}}(z) = 3{,}4644\,\frac{z - 0{,}9048}{z - 0{,}6703}.
+  \]
+\end{itemize}
+Tampak bahwa \textit{Tustin} ($z_0 = 0{,}9048, p_0 = 0{,}6667$) mendekati pemetaan eksponensial eksak \textit{Pole-Zero Matching} ($0{,}9048, 0{,}6703$) jauh lebih presisi daripada \textit{Backward Euler} ($0{,}9091, 0{,}7143$).
+
+\textbf{(b) Koefisien PID digital, persamaan beda, dan simulasi lup tertutup.}
+Substitusikan $K_p = 3{,}0$, $K_i = 6{,}0$, $K_d = 0{,}25$, dan $T = 0{,}1\text{ s}$ ke Persamaan~\eqref{eq:m05_pid_coeffs}:
+\begin{align*}
+  b_0 &= 3{,}0 + \frac{6{,}0 \times 0{,}1}{2} + \frac{0{,}25}{0{,}1} = 3{,}0 + 0{,}3 + 2{,}5 = 5{,}8000, \\
+  b_1 &= -3{,}0 + \frac{6{,}0 \times 0{,}1}{2} - \frac{2(0{,}25)}{0{,}1} = -3{,}0 + 0{,}3 - 5{,}0 = -7{,}7000, \\
+  b_2 &= \frac{0{,}25}{0{,}1} = 2{,}5000.
+\end{align*}
+Fungsi alih dan persamaan beda kecepatan PID digitalnya adalah:
+\[
+  D(z) = \frac{5{,}80 - 7{,}70\,z^{-1} + 2{,}50\,z^{-2}}{1 - z^{-1}}
+  \iff
+  u[k] = u[k-1] + 5{,}80\,e[k] - 7{,}70\,e[k-1] + 2{,}50\,e[k-2].
+\]
+Evaluasi empat sampel pertama untuk $e[0..3] = \{1{,}0;\; 0{,}8;\; 0{,}5;\; 0{,}2\}$ ($u[-1] = e[-1] = e[-2] = 0$):
+\begin{align*}
+  u[0] &= 0 + 5{,}80(1{,}0) = 5{,}8000, \\
+  u[1] &= 5{,}8000 + 5{,}80(0{,}8) - 7{,}70(1{,}0) = 5{,}80 + 4{,}64 - 7{,}70 = 2{,}7400, \\
+  u[2] &= 2{,}7400 + 5{,}80(0{,}5) - 7{,}70(0{,}8) + 2{,}50(1{,}0) = 2{,}74 + 2{,}90 - 6{,}16 + 2{,}50 = 1{,}9800, \\
+  u[3] &= 1{,}9800 + 5{,}80(0{,}2) - 7{,}70(0{,}5) + 2{,}50(0{,}8) = 1{,}98 + 1{,}16 - 3{,}85 + 2{,}00 = 1{,}2900.
+\end{align*}
+Saat diterapkan pada plant $G_p(s) = 1/[(s+1)(s+3)]$ (Gambar~\ref{fig:m05_pid_step}), PID kontinu memberikan $\%OS = 19{,}84\%$ ($T_s = 5{,}60\text{ s}$). PID digital dengan $T = 0{,}1\text{ s}$ mereplikasi respons kontinu secara akurat ($\%OS = 22{,}73\%$, $\max|z| = 0{,}9383 < 1$), sedangkan jika $T$ diperlambat menjadi $T = 0{,}5\text{ s}$, degradasi fasa ZOH membuat $\%OS$ melonjak menjadi $37{,}54\%$.
+\end{controlexample}
+
+\begin{controlfig}
+\begin{tikzpicture}
+\begin{axis}[
+  control plot, control legend top,
+  width=12.6cm, height=5.4cm,
+  xlabel={Waktu $t$ ($\text{s}$)},
+  ylabel={Keluaran $c(t)$ dan $c(kT)$},
+  xmin=0, xmax=6.0, ymin=0.0, ymax=1.56,
+  legend columns=3,
+  legend style={at={(0.5,1.05)}, anchor=south, font=\footnotesize, /tikz/every even column/.append style={column sep=7pt}}
+]
+  \addplot[curve ref, forget plot] coordinates {(0,1) (6,1)};
+  % Continuous PID (exact Python)
+  \addplot[curve primary] coordinates {
+    (0.000,0.0000) (0.160,0.0623) (0.320,0.1600) (0.480,0.2804) (0.640,0.4126) (0.810,0.5561)
+    (0.970,0.6862) (1.130,0.8062) (1.290,0.9122) (1.450,1.0017) (1.620,1.0777) (1.780,1.1312)
+    (1.940,1.1680) (2.100,1.1896) (2.270,1.1982) (2.430,1.1950) (2.670,1.1747) (2.910,1.1424)
+    (3.160,1.1031) (3.480,1.0535) (3.810,1.0113) (4.130,0.9830) (4.540,0.9652) (4.780,0.9630)
+    (5.180,0.9682) (5.590,0.9795) (6.000,0.9913)
+  };
+  \addlegendentry{PID Kontinu ($\%OS=19{,}8\%$)}
+  % Digital PID T = 0.1 s
+  \addplot[curve dark] coordinates {
+    (0.00,0.0000) (0.20,0.0806) (0.40,0.2241) (0.60,0.3934) (0.80,0.5697) (1.00,0.7382)
+    (1.20,0.8882) (1.40,1.0127) (1.60,1.1084) (1.80,1.1746) (2.00,1.2131) (2.20,1.2273)
+    (2.40,1.2216) (2.60,1.2010) (2.90,1.1525) (3.20,1.0959) (3.50,1.0425) (3.80,0.9995)
+    (4.10,0.9703) (4.50,0.9526) (4.70,0.9514) (5.10,0.9595) (5.50,0.9747) (6.00,0.9937)
+  };
+  \addlegendentry{PID Digital $T=0{,}1\text{ s}$ ($22{,}7\%$)}
+  % Digital PID T = 0.5 s (staircase + markers)
+  \addplot[const plot, curve accent, mark=*, mark size=1.8pt] coordinates {
+    (0.00,0.0000) (0.50,0.3363) (1.00,0.8435) (1.50,1.2218) (2.00,1.3754) (2.50,1.3275)
+    (3.00,1.1694) (3.50,1.0021) (4.00,0.8940) (4.50,0.8659) (5.00,0.9000) (5.50,0.9608)
+    (6.00,1.0150)
+  };
+  \addlegendentry{PID Digital $T=0{,}5\text{ s}$ ($37{,}5\%$)}
+\end{axis}
+\end{tikzpicture}
+\caption{Perbandingan respons undak lup tertutup eksak Contoh~5.5(b) pada $G_p(s) = 1/[(s+1)(s+3)]$: PID digital cepat ($T = 0{,}1\text{ s}$) mendekati PID kontinu, sedangkan periode sampling terlalu lambat ($T = 0{,}5\text{ s}$) meningkatkan \textit{overshoot} drastis.}
+\label{fig:m05_pid_step}
+\end{controlfig}
+
+\begin{controlexercise}{5.2}
+Sebuah pengendali PID digital memiliki parameter $K_p = 2{,}0$, $K_i = 4{,}0\text{ s}^{-1}$, $K_d = 0{,}1\text{ s}$, dan periode sampling $T = 0{,}05\text{ s}$ menggunakan skema Persamaan~\eqref{eq:m05_pid_dz}. Tentukan koefisien $(b_0, b_1, b_2)$ persamaan beda bentuk kecepatan serta hitung $u[0], u[1], u[2]$ untuk barisan error $e[0..2] = \{1{,}0;\; 0{,}8;\; 0{,}5\}$ dengan syarat awal nol.
+\controlanswer{$b_0 = 4{,}10$, $b_1 = -5{,}90$, $b_2 = 2{,}00$; $u[0] = 4{,}10$, $u[1] = 1{,}48$, dan $u[2] = 0{,}81$.}
+\end{controlexercise}
+
+\end{document}
