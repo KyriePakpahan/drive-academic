@@ -164,48 +164,14 @@ Perkembangan kebutuhan perangkat IoT nirkabel serta kendali waktu nyata mendoron
 SoC \textbf{ESP32} (varian inti papan Lolin32 Lite adalah \code{ESP32-D0WDQ6}) mengintegrasikan dua inti prosesor 32-bit \textbf{Xtensa LX6} berkecepatan hingga $240\text{ MHz}$ ($600\text{ MIPS}$), unit aritmetika \textit{floating-point} perangkat keras (\textbf{FPU}), instruksi DSP, serta \textbf{32 vektor interupsi} yang melayani sekitar 70 sumber interupsi perangkat keras. Seperti ditunjukkan pada Gambar~\ref{fig:esp32_arch}, seluruh blok komputasi, memori, radio nirkabel, manajemen daya, dan periferal dihubungkan melalui bus internal berkecepatan tinggi.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.77, transform shape]
-  % Outer SoC boundary
-  \draw[draw=SismikDarkIndigo, fill=SismikSubtle, line width=1.0pt, rounded corners=2pt] (-6.85,-3.75) rectangle (6.85,3.25);
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (-6.60, 2.95) {SoC ESP32 (\texttt{ESP32-D0WDQ6})};
-
-  % CPU Dual-Core block
-  \node[draw=SismikIndigo, fill=white, line width=0.8pt, minimum width=5.9cm, minimum height=1.70cm] (cpus) at (-3.45, 1.70) {};
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at (-3.45, 2.30) {Prosesor Utama: Dual-Core Xtensa LX6 ($240\text{ MHz}$)};
-  \node[draw=SismikIndigo, fill=SismikTint, font=\sffamily\scriptsize, minimum width=2.60cm, text width=2.45cm, minimum height=0.84cm, align=center] (c0) at (-4.88, 1.46) {\textbf{Core 0 (\texttt{PRO\_CPU})}\\Wi-Fi / BT / Protokol};
-  \node[draw=SismikAccent, fill=white, font=\sffamily\scriptsize, minimum width=2.60cm, text width=2.45cm, minimum height=0.84cm, align=center] (c1) at (-2.02, 1.46) {\textbf{Core 1 (\texttt{APP\_CPU})}\\Aplikasi / DSP / FPU};
-
-  % Memori Internal + QSPI
-  \node[draw=SismikIndigo, fill=white, line width=0.8pt, minimum width=5.9cm, minimum height=1.70cm] (mem) at (3.35, 1.70) {};
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at (3.35, 2.30) {Subsistem Memori \& Kripto};
-  \node[font=\sffamily\scriptsize, text=SismikInk, text width=5.6cm, align=center] at (3.35, 1.46) {ROM $448\text{ KB}$ $\cdot$ SRAM $520\text{ KB}$ $\cdot$ eFuse $1\text{ Kbit}$\\Akselerator Kripto (\texttt{AES, SHA, RSA, RNG})};
-
-  % System Bus horizontal
-  \draw[line width=2.2pt, color=SismikDarkIndigo] (-6.2, 0.35) -- (6.2, 0.35) node[midway, fill=SismikSubtle, font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, inner sep=2pt] {Bus Matriks Data / Instruksi / DMA};
-  \draw[bidi arrow] (cpus.south) -- (-3.45, 0.42);
-  \draw[bidi arrow] (mem.south) -- (3.35, 0.42);
-
-  % Bottom Row 1: Wireless, Periferal Digital, Periferal Analog/Timer
-  \node[draw=SismikIndigo, fill=SismikTint, line width=0.75pt, minimum width=3.85cm, text width=3.65cm, minimum height=1.60cm, align=center] (rf) at (-4.60, -1.00) {\sffamily\bfseries\scriptsize Subsistem Radio\\\mdseries Wi-Fi $802.11\text{b/g/n}$\\BT Classic / BLE 4.2\\RF Balun + MAC};
-  \node[draw=SismikIndigo, fill=white, line width=0.75pt, minimum width=4.55cm, text width=4.35cm, minimum height=1.60cm, align=center] (per) at (0.0, -1.00) {\sffamily\bfseries\scriptsize Periferal Digital \& Waktu\\\mdseries 3$\times$ UART $\cdot$ I2C $\cdot$ SPI $\cdot$ I2S $\cdot$ TWAI\\LED\_PWM (16 ch) $\cdot$ MCPWM\\4$\times$ Timer 64-bit $\cdot$ 3$\times$ WDT $\cdot$ PCNT};
-  \node[draw=SismikIndigo, fill=white, line width=0.75pt, minimum width=3.85cm, text width=3.65cm, minimum height=1.60cm, align=center] (ana) at (4.60, -1.00) {\sffamily\bfseries\scriptsize Antarmuka Analog \& I/O\\\mdseries 2$\times$ SAR ADC 12-bit (18 ch)\\2$\times$ DAC 8-bit (\texttt{GPIO25/26})\\Touch Sensor $\cdot$ GPIO Matrix};
-  \draw[bidi arrow] (rf.north) -- (-4.60, 0.28);
-  \draw[bidi arrow] (per.north) -- (0.0, 0.28);
-  \draw[bidi arrow] (ana.north) -- (4.60, 0.28);
-
-  % Bottom Row 2: ULP/RTC Subsystem & External Flash
-  \node[draw=SismikAccent, fill=SismikTint!55!white, dashed, line width=0.9pt, minimum width=8.2cm, text width=7.95cm, minimum height=1.20cm, align=center] (ulp) at (-2.25, -2.85) {\sffamily\bfseries\scriptsize Koprosesor ULP \& Subsistem RTC (Aktif saat \textit{Deep-Sleep})\\\mdseries PMU $\cdot$ RTC FAST SRAM $8\text{ KB}$ $\cdot$ RTC SLOW SRAM $8\text{ KB}$ $\cdot$ RTC Timer \& Wakeup};
-  \node[draw=SismikSlate, fill=white, line width=0.75pt, minimum width=4.15cm, text width=3.95cm, minimum height=1.20cm, align=center] (qspi) at (4.40, -2.85) {\sffamily\bfseries\scriptsize Memori Eksternal QSPI\\\mdseries Flash SPI ($4\text{ MB}$ \texttt{W25Q32FVSS})\\Opsional PSRAM s.d.\ $8\text{ MB}$};
-  \draw[acc arrow] (-2.25, -2.25) -- (-2.25, -1.80);
-  \draw[bidi arrow] (4.40, -2.25) -- (4.40, -1.80);
-\end{tikzpicture}
-\caption{Diagram blok arsitektur internal SoC ESP32: pemisahan \textit{dual-core} Xtensa LX6, matriks bus kecepatan tinggi, blok radio, periferal campuran analog-digital, serta koprosesor ULP yang tetap aktif saat inti utama tidur.}
+\includegraphics[width=0.72\linewidth]{m00_esp32_functional_block.png}
+\caption{Diagram blok fungsional arsitektur internal SoC ESP32: integrasi inti ganda Xtensa LX6, memori ROM/SRAM, subsistem radio Wi-Fi/Bluetooth, akselerator kriptografi, periferal digital/analog, serta unit RTC dan koprosesor ULP. Sumber: Espressif Systems, \textit{ESP32 Series Datasheet v5.3}, hal.~2.}
 \label{fig:esp32_arch}
 \end{sismikfig}
 
 Dua keputusan arsitektur inti pada ESP32 memiliki alasan rekayasa yang spesifik:
 \begin{enumerate}
-  \item \textbf{Mengapa ESP32 memiliki dua inti (\textit{Dual-Core})?} Tumpukan protokol komunikasi Wi-Fi dan Bluetooth menuntut penanganan paket berlatensi rendah secara terus-menerus. Dengan menyediakan dua inti terpisah, \textbf{Core 0 (\texttt{PRO\_CPU})} melayani tumpukan protokol nirkabel dan manajemen jaringan secara \textit{real-time}, sementara \textbf{Core 1 (\texttt{APP\_CPU})} bebas menjalankan program kendali, pembacaan ADC, atau pemrosesan filter digital milik pengguna tanpa terhenti oleh lonjakan aktivitas radio.
+  \item \textbf{Mengapa ESP32 memiliki dua inti (\textit{Dual-Core})?} \textit{Protocol stack} komunikasi Wi-Fi dan Bluetooth menuntut penanganan paket berlatensi rendah secara terus-menerus. Dengan menyediakan dua inti terpisah, \textbf{Core 0 (\texttt{PRO\_CPU})} melayani \textit{protocol stack} nirkabel dan manajemen jaringan secara \textit{real-time}, sementara \textbf{Core 1 (\texttt{APP\_CPU})} bebas menjalankan program kendali, pembacaan ADC, atau pemrosesan filter digital milik pengguna tanpa terhenti oleh lonjakan aktivitas radio.
   \item \textbf{Mengapa ESP32 menyertakan koprosesor ULP (\textit{Ultra Low Power})?} Kedua inti Xtensa LX6 bersama bus memorinya menyerap daya puluhan hingga ratusan miliwatt ketika aktif. Pada aplikasi sensor bertenaga baterai yang hanya perlu membaca suhu atau memantau ambang batas setiap beberapa menit, menyalakan CPU utama terlalu boros. Koprosesor ULP membaca sensor ADC atau I2C memakai program ringan di \textbf{RTC SLOW Memory ($8\text{ KB}$)} saat seluruh CPU utama dimatikan dalam mode \textbf{\textit{Deep-sleep}}, lalu hanya membangunkan CPU utama melalui interupsi ketika nilai sensor melewati ambang batas.
 \end{enumerate}
 
@@ -259,6 +225,35 @@ Meskipun sintaks dasarnya sama, penulisan program bahasa C pada ESP32 berbeda da
 Papan pengembangan \textbf{Lolin32 Lite} memadukan modul \code{ESP32-D0WDQ6} dengan Flash eksternal \code{W25Q32FVSS} ($4\text{ MB}$), jembatan USB-UART \code{CH340C} pada jalur \code{U0TXD/U0RXD}, regulator LDO \code{ME6211} $3{,}3\text{ V}$, pengisi daya Li-Ion \code{TP4054}, serta \textbf{LED internal pada \code{GPIO22} (aktif LOW)}. Header kiri (13 pin) mengekspor \code{VP, VN, EN, 34, 35, 32, 33, 25, 26, 27, 14, 12, GND}, sedangkan header kanan (13 pin) mengekspor \code{3V3, 22, 19, 23, 18, 5, 17, 16, 4, 0, 2, 15, 13}. Pin \code{GPIO21}, \code{GPIO1} (\code{TX0}), dan \code{GPIO3} (\code{RX0}) tidak tersedia pada header fisik Lolin32 Lite. Selain itu, tabel pin pada lembar referensi UAS 2024 mengandung salah ketik cetak pada pin paling bawah header kanan: pin fisik \code{13} (\code{ADC2:4 / TOUCH4 / HSPI MOSI}) keliru tercetak bernama \code{GPIO0} padahal seharusnya \textbf{\code{GPIO13}}.
 \end{auditnote}
 
+\subsection{Pinout ESP-WROOM-32, Papan DEVKIT V1, Alur \textit{Booting}, dan Antarmuka USB-UART}
+
+Pada level modul dan papan pengembangan, seluruh pin I/O SoC ESP32 dimultipleks oleh fungsi digital, analog, sentuh kapasitif (\textit{touch}), dan antarmuka Flash internal. Gambar~\ref{fig:wroom_pinout} menampilkan peta kaki modul standar \textbf{ESP-WROOM-32} (38 pin), termasuk peringatan penting bahwa pin \code{GPIO6}--\code{GPIO11} (\code{SDCLK}, \code{SDD0}--\code{SDD3}, \code{SDCMD}) terpakai langsung oleh bus SPI Flash internal sehingga tidak boleh digunakan untuk I/O eksternal, sedangkan \code{GPIO34}--\code{GPIO39} bersifat khusus masukan (\textit{input-only}) tanpa resistor \textit{pull-up}/\textit{pull-down} internal. Untuk papan prototipe umum di laboratorium seperti \textbf{DOIT ESP32 DEVKIT V1} (30 pin, Gambar~\ref{fig:devkit_pinout}), tersedia pin \code{GPIO21} (\code{I2C\_SDA}) dan \code{GPIO22} (\code{I2C\_SCL}) secara lengkap, berbeda dengan papan ringkas Lolin32 Lite yang menghilangkan \code{GPIO21}, \code{GPIO1}, dan \code{GPIO3} dari header fisiknya.
+
+\begin{sismikfig}
+\includegraphics[width=0.92\linewidth]{m00_esp32_wroom_pinout.png}
+\caption{Pemetaan pin lengkap modul ESP-WROOM-32 beserta kode fungsi periferal (ADC, DAC, Touch, VSPI/HSPI, UART, dan bus Flash internal \code{GPIO6}--\code{GPIO11}). Sumber: N.\ Kolban, \textit{Kolban's Book on ESP32}, hal.~64 (diagram \textit{bq} ver.~1 rev.~3).}
+\label{fig:wroom_pinout}
+\end{sismikfig}
+
+\begin{sismikfig}
+\includegraphics[width=0.94\linewidth]{m00_devkit_v1_pinout.png}
+\caption{Susunan pin papan pengembangan DOIT ESP32 DEVKIT V1 (30 pin) lengkap dengan tombol \code{EN} dan \code{BOOT}. Sumber: Slide Kuliah EL3012 ITB (\textit{EL3012-02-301-modul-ESP32}, hal.~19).}
+\label{fig:devkit_pinout}
+\end{sismikfig}
+
+Saat daya dinyalakan atau pin \code{EN} (\code{CHIP\_PU}) mengalami reset, ROM \textit{bootloader} ESP32 memeriksa penyebab reset dan membaca kondisi \textbf{\textit{strapping pins}} (\code{GPIO0} dan \code{GPIO2}) seperti alur Gambar~\ref{fig:boot_and_usb}(a). Apabila \code{GPIO0} berlogika \code{1} saat reset normal, ESP32 menyalin program dari Flash SPI ke RAM lalu mengeksekusinya; sebaliknya, apabila \code{GPIO0 = 0} dan \code{GPIO2 = 0}, keping masuk ke mode pengunduhan \textit{firmware} lewat UART0. Pada papan pengembangan modern seperti Lolin32 Lite, proses pergantian mode tersebut diotomatisasi oleh cip jembatan USB-UART \textbf{CH340C} (Gambar~\ref{fig:boot_and_usb}(b)) melalui sinyal kendali \code{RTS\#} dan \code{DTR\#} menuju jalur \code{U0TXD}/\code{U0RXD} (\code{GPIO1}/\code{GPIO3}) serta rangkaian auto-program \code{EN}/\code{GPIO0}.
+
+\begin{sismikfig}
+\subcaptionbox{Alur reset dan pemeriksaan \textit{strapping pins} (\code{GPIO0}/\code{GPIO2}) oleh ROM \textit{bootloader}.\label{fig:esp32_boot_flow}}[0.49\linewidth]{%
+\includegraphics[width=\linewidth]{m00_esp32_boot_flow.png}%
+}\hfill
+\subcaptionbox{Skema antarmuka jembatan USB-UART \code{CH340C} pada jalur \code{U0TXD}/\code{U0RXD}.\label{fig:ch340c_usb}}[0.45\linewidth]{%
+\includegraphics[width=\linewidth]{m00_ch340c_usb_uart.png}%
+}
+\caption{Mekanisme \textit{booting} dan pemrograman ESP32: (a) diagram alir pemilihan mode eksekusi Flash atau mode unduh UART; (b) konektor Micro-USB serta cip \code{CH340C} penyedia jalur serial dan sinyal kendali \code{RTS\#}/\code{DTR\#}. Sumber: (a) Espressif Systems, \textit{ESP32 Series Datasheet v5.3}, Fig.~3-2, hal.~24; (b) Slide Kuliah EL3012 ITB (\textit{EL3012-02-301-modul-ESP32}, hal.~16).}
+\label{fig:boot_and_usb}
+\end{sismikfig}
+
 \begin{sismikexample}{0.1}{Representasi \textit{Little-Endian} dan Anggaran Baterai Node Sensor ULP ESP32}
 Sebuah node sensor suhu berbasis Lolin32 Lite menyimpan kata penanda 32-bit \texttt{0x12345678} mulai dari alamat memori \texttt{0x3FFB0100}. Tentukan urutan byte di memori menurut arsitektur ESP32 (\textit{Little-Endian}). Selanjutnya, jika node ditenagai baterai Li-Ion $1000\text{ mAh}$ dengan siklus kerja tiap $60\text{ detik}$: aktif selama $1\text{ detik}$ pada arus rata-rata $120\text{ mA}$ dan tidur dalam mode \textit{Deep-sleep} ULP selama $59\text{ detik}$ pada arus $150\ \mu\text{A}$, hitung arus rata-rata dan estimasi masa pakai baterai.
 \sismiksolution
@@ -298,7 +293,13 @@ Pada ESP32 ($V_{DD} = 3{,}3\text{ V}$, rentang catu absolut $-0{,}3\text{ V}$ s.
   \item \textbf{Pendekatan Akses Register Langsung (\textit{Memory-Mapped Registers}):} Program menulis atau membaca langsung register perangkat keras melalui alamat memorinya. Pada ESP32 (\code{GPIO0}--\code{31}), register \code{GPIO\_ENABLE\_REG} menetapkan arah output, \code{GPIO\_OUT\_W1TS\_REG} (\code{0x3FF44008}, \textit{write 1 to set}) menyalakan pin dalam satu operasi atomik tanpa mengganggu bit lain, \code{GPIO\_OUT\_W1TC\_REG} (\code{0x3FF4400C}, \textit{write 1 to clear}) memadamkan pin secara atomik, dan \code{GPIO\_IN\_REG} (\code{0x3FF4403C}) membaca seluruh 32 pin sekaligus dalam beberapa siklus clock. Pada ATmega328P (UAS 2022 Soal 1), tiga register 8-bit berperan serupa: \code{DDRx} (arah: \code{1} = output, \code{0} = input), \code{PORTx} (data output, atau mengaktifkan \textit{pull-up} internal saat mode input apabila bit \code{PUD = 0}), serta \code{PINx} (membaca keadaan logika pin fisik).
 \end{enumerate}
 
-Listing~\ref{lst:esp32_reg_gpio} memperlihatkan pengendalian langsung register GPIO ESP32 untuk memantau sakelar pada \code{GPIO18} dan menyalakan/mematikan LED onboard \code{GPIO22} tanpa \textit{overhead} pustaka tingkat tinggi.
+Secara internal, keluaran tiap pin GPIO ESP32 melewati dua tingkat multiplekser seperti diperlihatkan pada Gambar~\ref{fig:gpio_matrix}. Pada tahap \textbf{GPIO Matrix}, pemilih \code{GPIO\_FUNCx\_OUT\_SEL} dapat mengarahkan salah satu dari $228$ sinyal periferal internal (seperti \code{UART TX}, \code{SPI MOSI}, atau \code{LEDC PWM}) ataupun bit register I/O umum \code{256 (0x100)} dari \code{GPIO\_OUT\_DATA} menuju jalur \code{GPIOx\_out}. Selanjutnya pada blok \textbf{IO\_MUX}, pemilih \code{MCU\_SEL} memilih mode fungsi langsung (nilai \code{0}/\code{1}) atau sinyal terpetakan dari GPIO Matrix (nilai \code{2}) sebelum dikeluarkan ke \code{I/O Pad x}. Listing~\ref{lst:esp32_reg_gpio} memperlihatkan pengendalian langsung register GPIO ESP32 untuk memantau sakelar pada \code{GPIO18} dan menyalakan/mematikan LED onboard \code{GPIO22} tanpa \textit{overhead} pustaka tingkat tinggi.
+
+\begin{sismikfig}
+\includegraphics[width=0.88\linewidth]{m00_gpio_matrix_output.png}
+\caption{Arsitektur perutean keluaran digital melalui \textit{GPIO Matrix} (\code{GPIO\_FUNCx\_OUT\_SEL}) dan \textit{IO\_MUX} (\code{MCU\_SEL}) menuju \textit{pad} fisik pin ESP32. Sumber: Slide Kuliah EL3012 ITB (\textit{EL3012-04-002-ESP32-GPIO-Register}, Fig.~6.3-1, hal.~6).}
+\label{fig:gpio_matrix}
+\end{sismikfig}
 
 \begin{lstlisting}[style=esp32c, label={lst:esp32_reg_gpio}, caption={Akses register atomik I/O digital pada ESP32 Lolin32 Lite (\texttt{GPIO18} input, \texttt{GPIO22} output).}]
 #include "soc/gpio_reg.h"
@@ -493,6 +494,13 @@ Pada \textbf{ESP32}, terdapat dua unit SAR ADC 12-bit (18 kanal) dengan laju hin
   \item \textbf{\code{ADC1} (8 kanal: \code{GPIO32}--\code{GPIO39}):} Dapat digunakan kapan saja termasuk ketika driver Wi-Fi dan Bluetooth aktif.
   \item \textbf{\code{ADC2} (10 kanal: \code{GPIO0}, \code{2}, \code{4}, \code{12}--\code{14}, \code{25}--\code{27}):} Dipakai bersama oleh subsistem radio Wi-Fi sehingga \textbf{tidak dapat dibaca bersamaan ketika Wi-Fi aktif}.
 \end{itemize}
+Gambar~\ref{fig:esp32_sar_adc_arch} memperlihatkan arsitektur lintas domain kedua unit SAR ADC ESP32: sinyal analog dari pin masukan melewati \textit{Low Noise Amplifier} (khusus \code{ADC1}) menuju konverter \code{SAR ADC1}/\code{SAR ADC2}, lalu hasilnya dapat dibaca oleh \textit{RTC Controller} saat mode hemat daya ataupun dialirkan langsung ke memori oleh \textit{Digital Controller} dan \code{DMA}. Perhatikan bahwa pada domain digital, \code{SAR ADC2} terhubung pula ke \textit{Power / Peak Detect Controller} milik subsistem radio, yang menjelaskan secara perangkat keras mengapa pembacaan \code{ADC2} bertabrakan saat Wi-Fi aktif.
+
+\begin{sismikfig}
+\includegraphics[width=0.84\linewidth]{m00_sar_adc_diagram.png}
+\caption{Arsitektur internal \code{SAR ADC1} dan \code{SAR ADC2} ESP32 lintas domain \textit{Analog}, \textit{RTC}, dan \textit{Digital} (\code{DMA} serta \textit{Power/Peak Detect Controller}). Sumber: Slide Kuliah EL3012 ITB (\textit{EL3012-02-300-Pengenalan-ESP32}, hal.~27).}
+\label{fig:esp32_sar_adc_arch}
+\end{sismikfig}
 Melalui perangkat lunak (API Arduino-ESP32 / ESP-IDF), pengguna dapat mengatur: (a) \textbf{peredam (\textit{attenuator}) internal} per pin lewat \code{analogSetPinAttenuation()} sesuai Tabel~\ref{tab:esp32_atten}, (b) \textbf{lebar bit resolusi} ($9\text{--}12\text{ bit}$) lewat \code{analogReadResolution()}, (c) \textbf{pembacaan terkalibrasi eFuse} dalam milivolt via \code{analogReadMilliVolts()}, serta (d) \textbf{mode DMA kontinu} via \code{analogContinuous()}. Untuk menjaga integritas sinyal dan keselamatan pin ADC ESP32 di dunia nyata, diperlukan komponen eksternal tambahan: \textbf{pengondisi sinyal op-amp} (pengatur skala dan geser offset DC ke $0\text{--}3{,}3\text{ V}$), \textbf{filter \textit{anti-aliasing} LPF analog}, \textbf{penyangga (\textit{buffer}) impedansi rendah}, serta \textbf{dioda penjepit (\textit{clamp diode} Schottky)} menuju rel $+3{,}3\text{ V}$ dan \code{GND} agar tegangan berlebih atau negatif tidak membakar pin.
 
 \begin{sismiktable}
@@ -555,7 +563,13 @@ Berdasarkan analisis ekuivalen Thevenin bertingkat pada jaringan tangga $R$-$2R$
   V_{\text{out}} = -\frac{R_f}{R}\,V_{\text{ref}}\sum_{k=0}^{N-1} \frac{D_k}{2^{N-k}}, \qquad
   V_{\text{DAC,ESP32}} = V_{DDA}\,\frac{\text{kode}}{255} \quad (\text{kode} \in [0, 255]). \label{eq:dac_eq}
 \end{equation}
-Subsistem \textbf{DAC internal ESP32} menyediakan dua kanal 8-bit sejati (\code{DAC\_CHANNEL\_1} pada \code{GPIO25} dan \code{DAC\_CHANNEL\_2} pada \code{GPIO26}) dengan resolusi langkah $3{,}3\text{ V} / 255 \approx 12{,}94\text{ mV}$ per tingkat (misalnya pemanggilan \code{dac\_output\_voltage(DAC\_CHANNEL\_1, 200)} menghasilkan $3{,}3 \times 200/255 \approx 2{,}59\text{ V}$). Perangkat lunak dapat mengatur nilai tegangan 8-bit langsung (\code{dacWrite()}), mengaktifkan atau mematikan kanal keluaran, menyetel \textit{Cosine Waveform Generator} internal, serta mendorong laju keluaran konstan via timer dan DMA. Apabila aplikasi menuntut resolusi lebih tinggi (12-bit) atau antarmuka eksternal, tersedia IC seperti \textbf{MCP4725} (12-bit I2C dengan \textit{settling time} $6\ \mu\text{s}$) maupun \textbf{DAC0800} (8-bit paralel sangat cepat berwaktu menetap $100\text{ ns}$).
+Subsistem \textbf{DAC internal ESP32} menyediakan dua kanal 8-bit sejati (\code{DAC\_CHANNEL\_1} pada \code{GPIO25} dan \code{DAC\_CHANNEL\_2} pada \code{GPIO26}) dengan resolusi langkah $3{,}3\text{ V} / 255 \approx 12{,}94\text{ mV}$ per tingkat (misalnya pemanggilan \code{dac\_output\_voltage(DAC\_CHANNEL\_1, 200)} menghasilkan $3{,}3 \times 200/255 \approx 2{,}59\text{ V}$). Perangkat lunak dapat mengatur nilai tegangan 8-bit langsung (\code{dacWrite()} via register \code{RTCIO\_PAD\_PDACn\_DAC[7:0]}), mengaktifkan atau mematikan kanal keluaran, menyetel \textit{Cosine Waveform Generator} (\code{CW generator}) internal, serta mendorong laju keluaran konstan via timer dan DMA melalui pemilih \code{SENS\_DAC\_DIG\_FORCE}, sebagaimana terlihat pada diagram blok Gambar~\ref{fig:esp32_dac_arch}. Apabila aplikasi menuntut resolusi lebih tinggi (12-bit) atau antarmuka eksternal, tersedia IC seperti \textbf{MCP4725} (12-bit I2C dengan \textit{settling time} $6\ \mu\text{s}$) maupun \textbf{DAC0800} (8-bit paralel sangat cepat berwaktu menetap $100\text{ ns}$).
+
+\begin{sismikfig}
+\includegraphics[width=0.80\linewidth]{m00_dac_diagram.png}
+\caption{Diagram blok internal subsistem DAC 8-bit ESP32: jalur multiplekser antara register RTC, generator gelombang kosinus (\code{CW generator}), \code{DMA}, dan kendali daya \code{SAR ADC FSM}. Sumber: Slide Kuliah EL3012 ITB (\textit{EL3012-02-300-Pengenalan-ESP32}, hal.~33).}
+\label{fig:esp32_dac_arch}
+\end{sismikfig}
 
 Kecepatan konversi maksimum DAC ditentukan oleh \textbf{\textit{settling time}} (waktu yang dibutuhkan keluaran untuk mencapai dan menetap di dalam pita kesalahan $\pm \frac{1}{2}\text{ LSB}$ setelah perubahan kode), \textbf{\textit{slew rate}} penguat op-amp keluaran (misal $0{,}55\text{ V/}\mu\text{s}$), kecepatan bus komunikasi (pada DAC eksternal SPI/I2C), serta kecepatan pembaruan data oleh timer atau DMA CPU. Karena keluaran DAC berbentuk tangga berundak (\textit{Zero-Order Hold}), antarmuka keluaran DAC ke dunia analog membutuhkan komponen eksternal berupa \textbf{\textit{Reconstruction Filter}} (LPF analog untuk menghaluskan tepi tangga frekuensi tinggi), \textbf{penguat/penggeser op-amp} (bila harus mengembalikan rentang unipolar $0\text{--}3{,}3\text{ V}$ ke bipolar $\pm 10\text{ V}$), serta penguat daya apabila beban membutuhkan arus besar.
 
@@ -677,7 +691,7 @@ Membaca tombol atau menunggu waktu tunda secara terus-menerus di dalam loop utam
 \textbf{Interupsi (\textit{interrupt})} adalah mekanisme perangkat keras yang menangguhkan sementara eksekusi aliran instruksi utama ketika terjadi sinyal kejadian (\textit{Interrupt Request}, IRQ) secara asinkron dari pin GPIO eksternal maupun dari periferal internal seperti timer atau UART. Begitu sinyal transisi terdeteksi pada pin GPIO (misalnya mode \code{RISING}, \code{FALLING}, \code{CHANGE}, \code{ONLOW}, atau \code{ONHIGH} lewat \code{attachInterrupt(pin, handler, mode)}), pengendali interupsi di CPU segera melakukan empat langkah berurutan:
 \begin{enumerate}
   \item Menyelesaikan instruksi mesin yang sedang berjalan lalu menyimpan konteks eksekusi saat itu (\textit{Program Counter} serta register status CPU) ke dalam \textit{stack}.
-  \item Menonaktifkan sementara atau memprioritaskan vektor IRQ agar tidak terjadi tabrakan tumpukan yang tidak terkendali.
+  \item Menonaktifkan sementara atau memprioritaskan vektor IRQ agar tidak terjadi tabrakan \textit{stack} interupsi yang tidak terkendali.
   \item Melompat ke alamat fungsi layanan interupsi atau \textbf{ISR (\textit{Interrupt Service Routine})} yang terdaftar di RAM instruksi (\code{IRAM\_ATTR}) lalu mengeksekusinya secara ringkas.
   \item Mengembalikan konteks register dan \textit{Program Counter} dari \textit{stack} lewat instruksi \code{RETI} (\textit{Return from Interrupt}) sehingga program utama melanjutkan tugasnya tepat di titik sebelum terhenti.
 \end{enumerate}
@@ -744,6 +758,14 @@ ESP32 menyediakan \textbf{4 buah General-Purpose Hardware Timer 64-bit} dengan p
   \item Mengukur frekuensi, periode, atau lebar pulsa eksternal (\textit{input capture} dan \textit{pulse counter}).
   \item Menjadwalkan pergantian keadaan \textit{Finite State Machine} (FSM), penyapuan tampilan 7-segmen \textit{multiplexing}, serta pengawasan sistem via \textit{Watchdog Timer}.
 \end{enumerate}
+
+Gambar~\ref{fig:timer_counter_blk} merangkum hubungan perangkat keras antara sumber detak internal maupun eksternal, pencacah \textit{Counter/Timer}, konfigurasi register oleh aplikasi, pembangkitan sinyal \code{PWM out}, serta penyalaan sinyal interupsi ke CPU.
+
+\begin{sismikfig}
+\includegraphics[width=0.78\linewidth]{m00_timer_counter_block.png}
+\caption{Prinsip blok \textit{Timer/Counter} pada mikrokontroler: pemilihan sumber detak (\textit{Clock internal} untuk mode Timer atau \textit{Event eksternal} untuk mode Counter), jalur interupsi CPU, keluaran PWM, serta akses register aplikasi. Sumber: Slide Kuliah EL3012 ITB (\textit{EL3012-07-Timer ESP32}, hal.~2).}
+\label{fig:timer_counter_blk}
+\end{sismikfig}
 
 Dengan frekuensi clock periferal $f_{\text{APB}} = 80\text{ MHz}$, periode pencacahan dan nilai pembanding \textit{alarm} ($N_{\text{alarm}}$) untuk menghasilkan periode interupsi $T_{\text{int}}$ memenuhi persamaan:
 \begin{equation}
@@ -854,6 +876,51 @@ Dengan mempertahankan $N_{\text{pre}} = 80$ ($T_{\text{tick}} = 1\ \mu\text{s}$)
 \]
 (Jika diinginkan resolusi penyetelan lebih halus, gunakan $N_{\text{pre}} = 2$ sehingga $f_{\text{cnt}} = 40\text{ MHz}$ dan $N_{\text{alarm},1} = 1000$). Pada laju $40\text{ kHz}$, seluruh ISR harus selesai jauh lebih cepat daripada $25\ \mu\text{s}$; menaruh \code{Serial.print()} di dalamnya memakan ratusan mikrodetik untuk antrean UART dan penguncian interupsi, yang segera melanggar batas waktu sampling sekaligus memicu \textit{Interrupt Watchdog Panic}.
 \end{sismikexample}
+
+\subsection{Periferal PWM (\code{LED\_PWM}, \code{MCPWM}), \textit{Pulse Counter} (\code{PCNT}), dan Kendali Motor DC}
+
+Di luar pencacah serbaguna 64-bit, ESP32 menyediakan subsistem periferal waktu khusus untuk pembangkitan sinyal modulasi lebar pulsa (\textit{Pulse Width Modulation}, PWM) serta pembacaan sinyal encoder motor secara perangkat keras tanpa membebani siklus CPU:
+\begin{enumerate}
+  \item \textbf{\code{LED\_PWM} (\code{LEDC}, Gambar~\ref{fig:led_pwm_arch}):} Menyediakan total 16 kanal independen yang terbagi menjadi 8 kanal kecepatan tinggi (\code{h\_ch0}--\code{h\_ch7}) dan 8 kanal kecepatan rendah (\code{l\_ch0}--\code{l\_ch7}). Setiap kelompok memiliki 4 buah timer (\code{timer0}--\code{timer3}) yang dapat dirutekan secara bebas ke masing-masing kanal melalui blok multiplekser (\code{Mux}) untuk mengatur frekuensi serta resolusi \textit{duty cycle} hingga 20 bit.
+  \item \textbf{\code{MCPWM} (\textit{Motor Control PWM}, Gambar~\ref{fig:mcpwm_arch}):} Dirancang khusus bagi pengendalian motor dan konverter daya menggunakan clock $160\text{ MHz}$ (\code{CLK\_160M}), \textit{clock prescaler}, 3 buah timer, dan 3 buah operator penghasil pasangan sinyal komplementer (\code{PWM0A/B}, \code{PWM1A/B}, \code{PWM2A/B}) lengkap dengan sisipan waktu mati (\textit{dead-time}), modul deteksi gangguan (\code{FAULT0..2}), dan masukan \textit{capture} (\code{CAP0..2}) melalui \textit{GPIO Matrix}.
+  \item \textbf{\code{PCNT} (\textit{Pulse Count Controller}, Gambar~\ref{fig:pcnt_arch}):} Berisi 8 unit pencacah bertanda 16-bit yang masing-masing memiliki dua kanal (\code{ch0} dan \code{ch1}) lengkap dengan filter \textit{glitch} terprogram (\code{PCNT\_FILTER\_THRES\_Un}), logika naik-turun (\code{inc\_dec}) bergantung pada tepi sinyal serta level sinyal kendali (\code{ctrl}), penjumlah \code{adder}, dan lima komparator pembanding batas/ambang (\code{H\_LIM}, \code{L\_LIM}, \code{THRES0}, \code{THRES1}, dan \code{ZERO}) yang membangkitkan interupsi otomatis.
+\end{enumerate}
+
+\begin{sismikfig}
+\includegraphics[width=0.84\linewidth]{m00_led_pwm_arch.png}
+\caption{Arsitektur internal periferal \code{LED\_PWM} ESP32 yang terdiri atas 8 kanal kecepatan tinggi dan 8 kanal kecepatan rendah yang masing-masing dipilih dari 4 sumber timer. Sumber: Slide Kuliah EL3012 ITB (\textit{EL3012-02-300-Pengenalan-ESP32}, hal.~21).}
+\label{fig:led_pwm_arch}
+\end{sismikfig}
+
+\begin{sismikfig}
+\subcaptionbox{Subsistem \code{MCPWM} dengan 3 timer, 3 operator \code{PWMxA/B}, deteksi \textit{fault}, dan blok \textit{capture}.\label{fig:mcpwm_arch}}[0.68\linewidth]{%
+\includegraphics[width=\linewidth]{m00_mcpwm_arch.png}%
+}\\[6pt]
+\subcaptionbox{Arsitektur satu unit \textit{Pulse Counter} (\code{PCNT}) dengan filter \textit{glitch} dan lima komparator ambang.\label{fig:pcnt_arch}}[0.78\linewidth]{%
+\includegraphics[width=\linewidth]{m00_pcnt_arch.png}%
+}
+\caption{Periferal kendali motor dan pencacah pulsa perangkat keras pada ESP32: (a) blok \code{MCPWM}; (b) unit \code{PCNT}. Sumber: Slide Kuliah EL3012 ITB (\textit{EL3012-02-300-Pengenalan-ESP32}, hal.~22--23).}
+\label{fig:mcpwm_pcnt_arch}
+\end{sismikfig}
+
+Pada aplikasi \textbf{kendali posisi motor DC} (Gambar~\ref{fig:motor_pos_ctrl}), mikrokontroler menerima acuan posisi (\textit{setpoint}), membandingkannya dengan posisi aktual dari \textbf{\textit{rotary encoder}} kuadratur, lalu menggerakkan motor melalui rangkaian penggerak daya \textbf{\textit{H-Bridge}}. Pengukuran arah putaran memanfaatkan dua sinyal kuadratur fasa \texttt{A} dan \texttt{B} yang terpaut sudut fasa $90^\circ$ (Gambar~\ref{fig:encoder_hbridge}(a)): saat motor berputar searah jarum jam (CW), tepi naik kanal \texttt{A} mendahului kanal \texttt{B} sehingga saat \texttt{A} naik, \texttt{B = 0}; sebaliknya saat berlawanan jarum jam (CCW), saat tepi naik \texttt{A} terjadi, kanal \texttt{B} sudah berada pada logika \texttt{1}. Dengan mengumpankan sinyal \texttt{A} dan \texttt{B} ke unit \code{PCNT}, perangkat keras ESP32 mencacah naik saat CW dan mencacah turun saat CCW tanpa kehilangan pulsa. Sementara itu, rangkaian \textit{H-Bridge} empat sakelar \code{S1}--\code{S4} (Gambar~\ref{fig:encoder_hbridge}(b)) membalik polaritas tegangan pada motor \code{M} dengan mengaktifkan pasangan diagonal (\code{S1} bersama \code{S4} untuk satu arah, atau \code{S2} bersama \code{S3} untuk arah berlawanan), dan melarang keras penutupan sepasang sakelar pada sisi vertikal yang sama (\code{S1}--\code{S2} atau \code{S3}--\code{S4}) karena menimbulkan hubung singkat langsung catu daya (\textit{shoot-through}).
+
+\begin{sismikfig}
+\includegraphics[width=0.82\linewidth]{m00_motor_pos_control.png}
+\caption{Diagram blok sistem kendali posisi motor DC loop tertutup menggunakan penggerak motor dan umpan balik \textit{rotary encoder}. Sumber: Slide Kuliah EL3012 ITB (\textit{EL3012-04-968-kendali-motor-digital-2021-04-08}, hal.~3).}
+\label{fig:motor_pos_ctrl}
+\end{sismikfig}
+
+\begin{sismikfig}
+\subcaptionbox{Gelombang kuadratur fasa \texttt{A} dan \texttt{B} pada putaran searah (CW) vs berlawanan jarum jam (CCW).\label{fig:encoder_cw_ccw}}[0.50\linewidth]{%
+\includegraphics[width=\linewidth, trim=0 22bp 0 0, clip]{m00_rotary_encoder_cw_ccw.png}%
+}\hfill
+\subcaptionbox{Prinsip pembalikan polaritas arus motor DC melalui pasangan sakelar diagonal \code{S1}--\code{S4} pada \textit{H-Bridge}.\label{fig:hbridge_princ}}[0.46\linewidth]{%
+\includegraphics[width=\linewidth]{m00_hbridge_principle.png}%
+}
+\caption{Umpan balik dan aktuasi motor DC dua arah: (a) deteksi arah putaran pada \textit{rotary encoder} kuadratur; (b) prinsip rangkaian \textit{H-Bridge}. Sumber: Slide Kuliah EL3012 ITB (\textit{EL3012-04-968-kendali-motor-digital-2021-04-08}, hal.~7--8).}
+\label{fig:encoder_hbridge}
+\end{sismikfig}
 
 % ==============================================================================
 % SEKSI 6: RANGKUMAN RUMUS, CONTOH INTEGRATIF, DAN LATIHAN MANDIRI

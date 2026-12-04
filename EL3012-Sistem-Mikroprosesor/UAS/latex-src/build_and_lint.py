@@ -6,9 +6,13 @@ Checks enforced before any target is marked PASS:
   1. Prose & Anti-Slop Linter: blocks AI/tutor framing ("Mari kita", "Alur berpikir",
      "Pada modul ini kita", "Bukan sekadar", conversational pronouns kita/kamu/Anda,
      em-dashes '—' or '---', narrative '!', non-standard KBBI forms, archaic purist
-     terms such as bati/mangkus/sangkil/piranti/tapis/peubah/tembolok/selaan,
-     mid-sentence ', namun', and leftover Markdown *...* or **...**).
-  2. Zero-Raster Gate: blocks \includegraphics across all documents.
+     terms (bati/mangkus/sangkil/piranti/tapis/peubah/tembolok/selaan/cuplik/derau/
+     galat/larik/tunak/luapan), awkward calque translations (bendera, tumpukan
+     protokol, arus tenggelam, dioda badan, pembalikan/pewarisan prioritas,
+     penunjuk/bingkai tumpukan), mid-sentence ', namun', ', sehingga', and leftover
+     Markdown *...* or **...**).
+  2. Verified Figure Assets: verifies every \includegraphics file exists on disk
+     (supporting figures/ search path).
   3. Clean compilation in isolated build directory (`build/`), copying verified PDFs
      to canonical output folders (uses latexmk/pdflatex when installed, or Tectonic).
   4. LaTeX log & PDF audit: 0 errors, 0 undefined references/citations, 0 package
@@ -28,6 +32,7 @@ from pathlib import Path
 SRC_DIR = Path(__file__).resolve().parent
 UAS_DIR = SRC_DIR.parent
 BUILD_DIR = SRC_DIR / "build"
+FIGURES_DIR = SRC_DIR / "figures"
 
 TARGETS = {
     "modul-00": ("modul-00.tex", UAS_DIR / "01-materi-uas/Modul-00_Fondasi-Sistem-ESP32_Antarmuka-GPIO-ADC-DAC_Interupsi-dan-Timer.pdf"),
@@ -48,7 +53,6 @@ INDEPENDENT_TARGETS = {"bank-soal-01", "bank-soal-02", "bank-soal-03", "simulasi
 # Patterns checked in ALL lines (including code blocks)
 UNIVERSAL_FORBIDDEN_REGEX = [
     (r"—|---", "Karakter em-dash ('—' atau '---') dilarang; gunakan koma, titik dua, tanda kurung, atau '--' rentang angka."),
-    (r"\\includegraphics\b", "Gambar raster (\\includegraphics) dilarang; seluruh figur wajib vektor TikZ/CircuiTikZ/PGFPlots."),
 ]
 
 # Patterns checked in prose and code comments (skipped inside raw C code lines of lstlisting)
@@ -119,6 +123,14 @@ FORBIDDEN_PROSE_REGEX = [
     (r"\btunak\b", "Diksi puris 'tunak' dilarang; gunakan 'steady-state'."),
     (r"\bluapan\b", "Diksi tidak lazim 'luapan' dilarang; gunakan 'overflow'."),
     (r"\bmengejawantahkan\b|\bkeniscayaan\b|\btataran\b", "Diksi puris/klise dilarang."),
+    # Awkward technical calques banned (use standard ITB Elektro terminology)
+    (r"\bbendera\b", "Diksi terjemahan kaku 'bendera' dilarang; gunakan '\\textit{flag}'."),
+    (r"\btumpukan\s+protokol\b", "Diksi terjemahan kaku 'tumpukan protokol' dilarang; gunakan '\\textit{protocol stack}'."),
+    (r"\b(?:arus\s+tenggelam|penenggelam\s+arus)\b", "Diksi terjemahan kaku 'arus tenggelam/penenggelam arus' dilarang; gunakan '\\textit{current sink}'."),
+    (r"\bdioda\s+badan\b", "Diksi terjemahan kaku 'dioda badan' dilarang; gunakan '\\textit{body diode}'."),
+    (r"\bpembalikan\s+prioritas\b", "Diksi terjemahan kaku 'pembalikan prioritas' dilarang; gunakan '\\textit{priority inversion}'."),
+    (r"\bpewarisan\s+prioritas\b", "Diksi terjemahan kaku 'pewarisan prioritas' dilarang; gunakan '\\textit{priority inheritance}'."),
+    (r"\b(?:penunjuk\s+tumpukan|bingkai\s+tumpukan)\b", "Diksi terjemahan kaku 'penunjuk/bingkai tumpukan' dilarang; gunakan '\\textit{stack pointer}' / '\\textit{stack frame}'."),
     # Conjunctions & leftover Markdown
     (r",\s+namun\b", "Konjungsi antarkalimat 'namun' jangan ditaruh setelah koma di tengah kalimat; gunakan ', tetapi'."),
     (r",\s+sehingga\b", "EYD V: hindari tanda koma sebelum anak kalimat 'sehingga' di belakang induk kalimat."),
@@ -133,6 +145,21 @@ INDEPENDENCE_REGEX = [
     (r"\bseperti pada (Soal|Problem|Nomor)\b", "Rujukan lintas soal dilarang."),
     (r"\blihat (Soal|Problem|Nomor|pembahasan sebelumnya)\b", "Rujukan lintas soal dilarang."),
 ]
+
+
+def resolve_figure_asset(ref: str) -> bool:
+    """Return True if an \\includegraphics reference resolves under SRC_DIR or FIGURES_DIR."""
+    clean = ref.strip()
+    if not clean:
+        return False
+    p_rel = Path(clean)
+    exts = [""] if p_rel.suffix else [".png", ".jpg", ".jpeg", ".pdf"]
+    for base in (SRC_DIR, FIGURES_DIR):
+        for ext in exts:
+            cand = base / f"{clean}{ext}"
+            if cand.is_file():
+                return True
+    return False
 
 
 def check_narrative_exclamation(line_text: str) -> bool:
@@ -207,6 +234,11 @@ def lint_tex_file(key: str, tex_path: Path) -> list[str]:
         if check_narrative_exclamation(line_for_prose):
             issues.append(f"{tex_path.name}:{idx}: Tanda seru naratif '!' dilarang -> {line_no_comment.strip()[:110]}")
 
+        for m_img in re.finditer(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", line_no_comment):
+            fig_ref = m_img.group(1)
+            if not resolve_figure_asset(fig_ref):
+                issues.append(f"{tex_path.name}:{idx}: File gambar \\includegraphics '{{{fig_ref}}}' tidak ditemukan di {SRC_DIR} atau {FIGURES_DIR}.")
+
     return issues
 
 
@@ -245,15 +277,17 @@ def compile_and_audit(key: str, strict: bool = True) -> dict:
 
     t_build = BUILD_DIR / key
     t_build.mkdir(parents=True, exist_ok=True)
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
     engine_kind, engine_bin = find_latex_compiler()
     env = os.environ.copy()
     common_dir = str(SRC_DIR / "common")
+    figures_dir = str(FIGURES_DIR)
 
     if engine_kind == "latexmk":
         bin_dir = str(Path(engine_bin).parent)
         env["PATH"] = f"{bin_dir}:{env.get('PATH', '')}"
-        env["TEXINPUTS"] = f"{common_dir}:{str(SRC_DIR)}:{env.get('TEXINPUTS', '')}"
+        env["TEXINPUTS"] = f"{common_dir}:{figures_dir}:{str(SRC_DIR)}:{env.get('TEXINPUTS', '')}"
         cmd = [
             engine_bin,
             "-pdf",
@@ -267,6 +301,7 @@ def compile_and_audit(key: str, strict: bool = True) -> dict:
             engine_bin,
             "--keep-logs",
             "-Z", f"search-path={common_dir}",
+            "-Z", f"search-path={figures_dir}",
             "-Z", f"search-path={SRC_DIR}",
             "-o", str(t_build),
             str(tex_path),
@@ -329,10 +364,12 @@ def compile_and_audit(key: str, strict: bool = True) -> dict:
 
     words = len(re.findall(r"\b\w+\b", raw_text))
     tex_src = tex_path.read_text(encoding="utf-8")
-    tikz_count = len(re.findall(r"\\begin\{tikzpicture\}", tex_src))
-    plot_count = len(re.findall(r"\\begin\{axis\}", tex_src))
-    circuit_count = len(re.findall(r"\\begin\{circuitikz\}", tex_src))
-    eq_envs = len(re.findall(r"\\begin\{(equation|align|gather|multline)\*?\}", tex_src)) + len(re.findall(r"\\\[", tex_src))
+    tex_active = "\n".join(re.sub(r"(?<!\\)%.*$", "", ln) for ln in tex_src.splitlines())
+    tikz_count = len(re.findall(r"\\begin\{tikzpicture\}", tex_active))
+    plot_count = len(re.findall(r"\\begin\{axis\}", tex_active))
+    circuit_count = len(re.findall(r"\\begin\{circuitikz\}", tex_active))
+    src_figs = len(re.findall(r"\\includegraphics(?:\[[^\]]*\])?\{[^}]+\}", tex_active))
+    eq_envs = len(re.findall(r"\\begin\{(equation|align|gather|multline)\*?\}", tex_active)) + len(re.findall(r"\\\[", tex_active))
 
     out_pdf.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(built_pdf, out_pdf)
@@ -346,13 +383,14 @@ def compile_and_audit(key: str, strict: bool = True) -> dict:
         "words": words,
         "tikz_figs": tikz_count,
         "circuit_figs": circuit_count,
+        "source_figs": src_figs,
         "plots": plot_count,
         "display_eq_blocks": eq_envs,
         "overfull_gt_3pt": len(overfulls) + len(overfull_vboxes),
     }
     print(
         f"  PASS {key:14s} ({engine_kind}) -> {out_pdf.name:62s} | {pages:2d} hal | {words:5d} kata | "
-        f"{tikz_count + circuit_count:2d} vektor | {plot_count:2d} plot"
+        f"{tikz_count + circuit_count:2d} vektor | {src_figs:2d} figur | {plot_count:2d} plot"
     )
     return stats
 
@@ -386,8 +424,9 @@ def main():
     tot_p = sum(r["pages"] for r in results)
     tot_w = sum(r["words"] for r in results)
     tot_t = sum(r["tikz_figs"] + r["circuit_figs"] for r in results)
+    tot_src = sum(r["source_figs"] for r in results)
     tot_pl = sum(r["plots"] for r in results)
-    print(f"\nSUMMARY ({len(results)} docs): {tot_p} pages | {tot_w} words | {tot_t} vector figs | {tot_pl} vector plots")
+    print(f"\nSUMMARY ({len(results)} docs): {tot_p} pages | {tot_w} words | {tot_t} vector figs | {tot_src} source figs | {tot_pl} vector plots")
 
 
 if __name__ == "__main__":

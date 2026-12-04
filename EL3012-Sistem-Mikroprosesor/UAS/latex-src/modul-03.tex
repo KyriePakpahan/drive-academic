@@ -35,7 +35,7 @@ Mengacu pada definisi formal Herman Kopetz (2011), suatu sistem komputer disebut
 Berdasarkan konsekuensi pelanggaran tenggat waktu $d_i$ (Kopetz, 1997; Stallings, 2018), sistem waktu nyata dikelompokkan menjadi tiga kategori:
 \begin{enumerate}
   \item \textbf{\textit{Hard Real-Time}:} Keterlambatan melewati tenggat waktu satu kali saja mengakibatkan kegagalan fatal sistem, kerusakan perangkat keras, atau bahaya keselamatan jiwa. Contohnya meliputi pengendali kantung udara (\textit{airbag}) kendaraan, alat pacu jantung, serta loop \textit{sampling} sistem kendali atau filter digital berfrekuensi tinggi yang menyebabkan ketidakstabilan bila sampel terlewat.
-  \item \textbf{\textit{Firm Real-Time}:} Hasil komputasi yang terlambat menjadi tidak berguna dan langsung dibuang tanpa manfaat, walaupun tidak menimbulkan bencana fisik selama kejadiannya jarang. Contohnya adalah dekoder bingkai video konferensi atau pembacaan paket telemetri berkala yang nilai lamanya segera tergantikan oleh sampel terbaru.
+  \item \textbf{\textit{Firm Real-Time}:} Hasil komputasi yang terlambat menjadi tidak berguna dan langsung dibuang tanpa manfaat, walaupun tidak menimbulkan bencana fisik selama kejadiannya jarang. Contohnya adalah dekoder \textit{frame} video konferensi atau pembacaan paket telemetri berkala yang nilai lamanya segera tergantikan oleh sampel terbaru.
   \item \textbf{\textit{Soft Real-Time}:} Nilai kegunaan hasil menurun secara bertahap setelah tenggat waktu terlewati, tetapi masih dapat diterima. Contohnya mencakup pembaruan layar antarmuka pengguna atau pencatatan log suhu ke kartu SD.
 \end{enumerate}
 
@@ -43,7 +43,7 @@ Istilah \textit{real-time} tidak berarti harus berkecepatan mikrodetik atau giga
 
 \subsection{Proses versus Thread, Lima Karakteristik RTOS, dan Keterbatasan}
 
-Pada sistem operasi umum, sebuah \textbf{proses} (\textit{process}) merupakan wadah isolasi program yang mencakup satu atau lebih alur eksekusi beserta ruang alamat dan sumber daya sistemnya. Sebaliknya, sebuah \textbf{\textit{thread}} (disebut \textbf{\textit{task}} di dalam ekosistem FreeRTOS) merupakan unit kerja terkecil yang dapat dijadwalkan oleh kernel CPU. Setiap \textit{task} memiliki konteks prosesor tersendiri berupa nilai \textit{Program Counter} (\texttt{PC}), \textit{Stack Pointer} (\texttt{SP}), register CPU, serta area memori \textbf{\textit{stack}} terpisah, sementara variabel global dan periferal dapat diakses bersama antar-\textit{task} di dalam satu ruang alamat mikrokontroler.
+Pada sistem operasi umum, sebuah \textbf{proses} (\textit{process}) merupakan wadah isolasi program yang mencakup satu atau lebih alur eksekusi beserta ruang alamat dan sumber daya sistemnya. Sebaliknya, sebuah \textbf{\textit{thread}} (disebut \textbf{\textit{task}} di dalam ekosistem FreeRTOS) merupakan unit kerja terkecil yang dapat dijadwalkan oleh kernel CPU. Setiap \textit{task} memiliki konteks prosesor tersendiri berupa nilai \textit{Program Counter} (\texttt{PC}), \textit{Stack Pointer} (\texttt{SP}), register CPU, serta \textit{stack frame} di dalam area memori \textbf{\textit{stack}} terpisah, sementara variabel global dan periferal dapat diakses bersama antar-\textit{task} di dalam satu ruang alamat mikrokontroler. Saat terjadi \textit{context switch}, kernel menyimpan register prosesor ke dalam \textit{stack frame} milik \textit{task} yang ditinggalkan lalu memindahkan \textit{stack pointer} ke konteks \textit{task} berikutnya.
 
 Secara formal, \textbf{RTOS} didefinisikan sebagai sistem operasi yang menyediakan mekanisme eksekusi kode secara \textbf{deterministik}. Berdasarkan rujukan Stallings (Bab 10.2) dan Morgan (1992), suatu RTOS yang andal memiliki lima karakteristik inti:
 \begin{enumerate}
@@ -79,7 +79,13 @@ Meskipun menawarkan struktur modular dan determinisme waktu, penggunaan RTOS pad
   \end{tabularx}
 \end{sismiktable}
 
-Tabel~\ref{tab:baremetal_vs_rtos} meringkas alasan praktis mengapa sistem berdaya komputasi rendah dan ber-RAM sempit sering bertahan dengan arsitektur \textit{superloop} plus interupsi, sedangkan ESP32 menjalankan FreeRTOS secara bawaan pada dua inti prosesornya untuk mengisolasi tumpukan protokol nirkabel dari tugas kendali pengguna.
+Tabel~\ref{tab:baremetal_vs_rtos} meringkas alasan praktis mengapa sistem berdaya komputasi rendah dan ber-RAM sempit sering bertahan dengan arsitektur \textit{superloop} plus interupsi, sedangkan ESP32 menjalankan FreeRTOS secara bawaan pada dua inti prosesornya untuk mengisolasi \textit{protocol stack} nirkabel dari tugas kendali pengguna. Secara struktural, Gambar~\ref{fig:freertos_kernel_arch} memperlihatkan posisi kernel FreeRTOS sebagai lapisan tipis (\textit{mini real-time kernel}) yang menyatukan komponen penjadwal (\textit{scheduler}) dan mekanisme komunikasi antar-\textit{task} di atas lapisan \textit{device driver} dan perangkat keras.
+
+\begin{sismikfig}
+  \includegraphics[width=0.78\linewidth]{m03_freertos_kernel_arch.png}
+  \caption{Arsitektur kernel mini FreeRTOS yang memisahkan lapisan perangkat lunak aplikasi (\textit{Task 1--4}), kernel (penjadwal dan komunikasi antar-\textit{task}), \textit{device driver}, serta perangkat keras mikrokontroler. Sumber: R.\ Barry (Slide EL3012 \textit{RTOS Intro}, hal.\ 14).}
+  \label{fig:freertos_kernel_arch}
+\end{sismikfig}
 
 % ==============================================================================
 % SEKSI 2: ARSITEKTUR TASK FREERTOS, STATE, DAN DELAY DETERMINISTIK
@@ -90,7 +96,15 @@ Di atas inti perangkat keras ESP32, kernel FreeRTOS membangkitkan detak waktu in
 
 \subsection{Diagram Alir Multithreading dan Empat State Task FreeRTOS}
 
-Berbeda dari program tunggal yang hanya memiliki satu jalur \code{while(1)}, arsitektur \textit{multithread} FreeRTOS pada Gambar~\ref{fig:rtos_multithread} memecah aplikasi menjadi beberapa \textit{task} independen yang dimulai oleh kernel setelah fase inisialisasi. Setiap \textit{task} memiliki inisialisasi lokal opsional sebelum memasuki loop tak berujung miliknya sendiri. Pada saat yang bersamaan, interupsi perangkat keras (ISR) tetap berjalan di tingkat perangkat keras dengan prioritas di atas seluruh \textit{task} perangkat lunak dan dapat membangunkan \textit{task} terkait melalui \textit{Queue} atau \textit{Semaphore}.
+Berbeda dari program tunggal yang hanya memiliki satu jalur \code{while(1)}, arsitektur \textit{multithread} FreeRTOS memecah aplikasi menjadi beberapa \textit{task} independen yang dimulai oleh kernel setelah fase inisialisasi. Pada prosesor berinti tunggal ($m = 1$), seluruh \textit{task} tampak seolah-olah berjalan paralel di mata perancang, padahal kernel melakukan \textit{time-slicing} dan \textit{preemption} cepat sehingga pada setiap sesaat hanya ada satu \textit{task} yang benar-benar mengeksekusi instruksi di CPU (Gambar~\ref{fig:freertos_multitasking}).
+
+\begin{sismikfig}
+  \includegraphics[width=0.80\linewidth]{m03_freertos_multitasking.png}
+  \caption{Ilustrasi konseptual \textit{multitasking}: persepsi eksekusi serentak seluruh \textit{task} (atas) versus eksekusi fisik bergantian satu \textit{task} per satuan waktu oleh penjadwal pada satu inti CPU (bawah). Sumber: Slide EL3012 \textit{RTOS Intro}, hal.\ 15.}
+  \label{fig:freertos_multitasking}
+\end{sismikfig}
+
+Pada implementasi ESP32 di Gambar~\ref{fig:rtos_multithread}, setiap \textit{task} memiliki inisialisasi lokal opsional sebelum memasuki loop tak berujung miliknya sendiri dengan fungsi tunda deterministik. Pada saat yang bersamaan, interupsi perangkat keras (ISR) tetap berjalan di tingkat perangkat keras dengan prioritas di atas seluruh \textit{task} perangkat lunak dan dapat membangunkan \textit{task} terkait melalui \textit{Queue} atau \textit{Semaphore}.
 
 \begin{sismikfig}
 \begin{tikzpicture}[scale=0.80, transform shape, node distance=0.42cm and 0.65cm]
@@ -143,54 +157,23 @@ Berbeda dari program tunggal yang hanya memiliki satu jalur \code{while(1)}, ars
 \label{fig:rtos_multithread}
 \end{sismikfig}
 
-Selama hidupnya di dalam kernel FreeRTOS, setiap \textit{task} selalu berada tepat pada salah satu dari empat keadaan (\textit{state}) yang ditunjukkan pada diagram transisi Gambar~\ref{fig:freertos_states}:
+Selama hidupnya di dalam kernel FreeRTOS, setiap \textit{task} selalu berada tepat pada salah satu dari empat \textit{state} utama yang ditunjukkan pada diagram transisi Gambar~\ref{fig:freertos_states} (dengan \textit{Ready}, \textit{Blocked}, dan \textit{Suspended} dikelompokkan sebagai \textit{super state Not Running}):
 \begin{enumerate}
-  \item \textbf{\textit{Running}:} Sedang mengeksekusi instruksi secara fisik di inti CPU. Pada satu inti CPU, paling banyak hanya satu \textit{task} yang dapat berada pada keadaan \textit{Running} di suatu saat (dua \textit{task} bila berjalan pada kedua inti ESP32 sekaligus).
-  \item \textbf{\textit{Ready}:} Siap dieksekusi karena tidak menunggu apa pun, tetapi sedang mengantre giliran sebab ada \textit{task} lain berprioritas lebih tinggi atau berprioritas setara yang sedang memakai CPU.
-  \item \textbf{\textit{Blocked}:} Berhenti sementara menunggu batas waktu berlalu (\code{vTaskDelay}, \code{vTaskDelayUntil}) atau menunggu kejadian sinkronisasi antar-\textit{task} maupun dari ISR (\code{xQueueReceive}, \code{xSemaphoreTake} dengan batas tunggu). Keunggulan terpenting keadaan \textit{Blocked} adalah \textbf{\textit{task} sama sekali tidak mengonsumsi siklus CPU} selama menunggu sehingga \textit{task} berprioritas lebih rendah atau \textit{Idle task} dapat langsung berjalan.
-  \item \textbf{\textit{Suspended}:} Dinonaktifkan secara eksplisit melalui panggilan \code{vTaskSuspend()}. \textit{Task} pada keadaan ini diabaikan oleh penjadwal sampai diaktifkan kembali secara manual melalui \code{vTaskResume()}.
+  \item \textbf{\textit{Running}:} Sedang mengeksekusi instruksi secara fisik di inti CPU. Pada satu inti CPU, paling banyak hanya satu \textit{task} yang dapat berada pada \textit{state} \textit{Running} di suatu saat (dua \textit{task} bila berjalan pada kedua inti ESP32 sekaligus).
+  \item \textbf{\textit{Ready}:} Siap dieksekusi karena tidak menunggu apa pun, tetapi sedang mengantre giliran sebab ada \textit{task} lain berprioritas lebih tinggi atau berprioritas setara yang sedang memakai CPU. Saat pertama kali diciptakan dengan \code{xTaskCreate()}, \textit{task} langsung masuk ke \textit{state} \textit{Ready}.
+  \item \textbf{\textit{Blocked}:} Berhenti sementara menunggu batas waktu berlalu (\code{vTaskDelay}, \code{vTaskDelayUntil}) atau menunggu kejadian sinkronisasi antar-\textit{task} maupun dari ISR (\code{xQueueReceive}, \code{xSemaphoreTake} dengan \textit{blocking API}). Keunggulan terpenting \textit{state} \textit{Blocked} adalah \textbf{\textit{task} sama sekali tidak mengonsumsi siklus CPU} selama menunggu sehingga \textit{task} berprioritas lebih rendah atau \textit{Idle task} dapat langsung berjalan.
+  \item \textbf{\textit{Suspended}:} Dinonaktifkan secara eksplisit melalui panggilan \code{vTaskSuspend()} dari \textit{Ready}, \textit{Running}, maupun \textit{Blocked}. \textit{Task} pada \textit{state} ini diabaikan oleh penjadwal sampai diaktifkan kembali secara manual melalui \code{vTaskResume()}.
 \end{enumerate}
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.90, transform shape, >=Stealth]
-  \tikzset{
-    fstate/.style={rectangle, rounded corners=6pt, draw=SismikIndigo, fill=SismikSubtle,
-                   line width=0.85pt, font=\sffamily\bfseries\small, text=SismikDarkIndigo,
-                   minimum width=2.45cm, minimum height=0.88cm, align=center},
-    factive/.style={fstate, draw=SismikDarkIndigo, fill=SismikIndigo, text=white},
-    ftrans/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.72pt, color=SismikInk},
-    flbl/.style={font=\scriptsize\sffamily, text=SismikSlate, align=center}
-  }
-  \node[fstate] (susp) at (0, 2.75) {Suspended};
-  \node[fstate] (ready) at (0, 0) {Ready};
-  \node[factive] (run) at (5.6, 0) {Running};
-  \node[fstate, draw=SismikAccent, fill=SismikTint] (blk) at (0, -2.75) {Blocked};
-
-  % Entry from xTaskCreate
-  \node[font=\ttfamily\scriptsize, text=SismikAccent] (crt) at (-2.75, 0) {xTaskCreate()};
-  \draw[ftrans, color=SismikAccent] (crt.east) -- (ready.west);
-
-  % Ready <-> Running
-  \draw[ftrans] ([yshift=4pt]ready.east) -- node[above=2pt, flbl]{Dipilih penjadwal (\textit{dispatch})} ([yshift=4pt]run.west);
-  \draw[ftrans] ([yshift=-4pt]run.west) -- node[below=2pt, flbl]{\textit{Preempted} / \textit{time-slice}} ([yshift=-4pt]ready.east);
-
-  % Running -> Blocked -> Ready
-  \draw[ftrans] (run.south) |- node[pos=0.25, right=4pt, flbl, align=left]{\code{vTaskDelayUntil()},\\\code{xQueueReceive()}, atau\\\code{xSemaphoreTake()} (tunggu)} (blk.east);
-  \draw[ftrans] (blk.north) -- node[right=3pt, flbl]{Waktu tunda habis /\\kejadian tiba} (ready.south);
-
-  % Suspended transitions
-  \draw[ftrans] ([xshift=-14pt]ready.north) -- node[left=3pt, flbl]{\code{vTaskSuspend()}} ([xshift=-14pt]susp.south);
-  \draw[ftrans] ([xshift=14pt]susp.south) -- node[right=3pt, flbl]{\code{vTaskResume()}} ([xshift=14pt]ready.north);
-  \draw[ftrans] (run.north) |- node[pos=0.75, above=2pt, flbl]{\code{vTaskSuspend(self)}} (susp.east);
-  \draw[ftrans, dashed, color=SismikSlate] (blk.west) -- (-4.15, -2.75) -- (-4.15, 2.75) node[pos=0.76, left=2pt, flbl]{\code{vTaskSuspend()}} -- (susp.west);
-\end{tikzpicture}
-\caption{Diagram transisi empat keadaan (\textit{state}) \textit{task} pada kernel FreeRTOS: hanya satu \textit{task} per inti yang berada pada keadaan \textit{Running}, sementara fungsi tunda atau sinkronisasi memindahkan \textit{task} ke keadaan \textit{Blocked} agar CPU tetap produktif.}
-\label{fig:freertos_states}
+  \includegraphics[width=0.56\linewidth]{m03_freertos_task_states.png}
+  \caption{Diagram transisi \textit{state} \textit{task} lengkap pada kernel FreeRTOS yang mengelompokkan \textit{Ready}, \textit{Blocked}, dan \textit{Suspended} di dalam \textit{super state Not Running}. Sumber: R.\ Barry, \textit{Mastering the FreeRTOS Real Time Kernel}, Fig.\ 7, hal.\ 20.}
+  \label{fig:freertos_states}
 \end{sismikfig}
 
 \subsection{Pembuatan Task pada ESP32 Dual-Core dan Konversi Tick}
 
-Pada kernel FreeRTOS standar, fungsi \code{xTaskCreate()} menciptakan \textit{task} baru dengan enam parameter: penunjuk fungsi \code{pvTaskCode}, nama teks \code{pcName}, ukuran \textit{stack} \code{usStackDepth}, argumen \code{pvParameters}, nilai prioritas \code{uxPriority} (dengan \code{0} sebagai prioritas terendah milik \textit{Idle task} dan \code{configMAX\_PRIORITIES - 1} sebagai prioritas tertinggi, lazimnya $24$ pada ESP32), serta penunjuk \textit{handle} opsional \code{pxCreatedTask}.
+Pada kernel FreeRTOS standar, fungsi \code{xTaskCreate()} menciptakan \textit{task} baru dengan enam parameter: \textit{function pointer} \code{pvTaskCode}, nama teks \code{pcName}, ukuran \textit{stack} \code{usStackDepth}, argumen \code{pvParameters}, nilai prioritas \code{uxPriority} (dengan \code{0} sebagai prioritas terendah milik \textit{Idle task} dan \code{configMAX\_PRIORITIES - 1} sebagai prioritas tertinggi, lazimnya $24$ pada ESP32), serta \textit{pointer handle} opsional \code{pxCreatedTask}.
 
 Pada ESP32 yang memiliki dua inti Xtensa LX6 (\textbf{Core 0 / \code{PRO\_CPU}} untuk protokol Wi-Fi/Bluetooth dan \textbf{Core 1 / \code{APP\_CPU}} untuk kode Arduino \code{loop()} serta tugas aplikasi), pustaka ESP-IDF dan Arduino-ESP32 menyediakan varian \code{xTaskCreatePinnedToCore(..., xCoreID)} agar perancang dapat mengikat \textit{task} deterministik ke Core 1 tanpa terganggu interupsi jaringan Core 0. Perlu diperhatikan satu perbedaan penting implementasi: pada FreeRTOS hulu (misalnya di ATmega328 atau STM32), argumen \code{usStackDepth} dinyatakan dalam satuan \textbf{\textit{word}} ($1\text{ word} = 4\text{ byte}$ pada CPU 32-bit), sedangkan pada ESP-IDF dan Arduino-ESP32 argumen \code{usStackDepth} dinyatakan langsung dalam satuan \textbf{\textit{byte}}. Untuk mengonversi waktu milidetik menjadi satuan \textit{tick} kernel, digunakan makro \code{pdMS\_TO\_TICKS(ms)} atau ekspresi \code{(ms / portTICK\_PERIOD\_MS)}.
 
@@ -328,9 +311,9 @@ Pada \code{vTaskDelayUntil()}, seluruh waktu eksekusi memenuhi $\max(t_1) = 9\te
 \end{sismikexample}
 
 % ==============================================================================
-% SEKSI 3: PROTEKSI SUMBER DAYA BERSAMA DAN PRIORITY INHERITANCE
+% SEKSI 3: PROTEKSI SUMBER DAYA BERSAMA, SINKRONISASI, DAN PRIORITY INHERITANCE
 % ==============================================================================
-\section{Proteksi Sumber Daya Bersama dan \textit{Priority Inheritance}}
+\section{Proteksi Sumber Daya Bersama, Sinkronisasi, dan \textit{Priority Inheritance}}
 
 Keuntungan eksekusi bersamaan di dalam RTOS memunculkan risiko serius apabila dua \textit{task} (atau sebuah \textit{task} dan sebuah ISR) mengakses satu sumber daya yang sama tanpa koordinasi. Sumber daya bersama tersebut meliputi variabel global atau \code{static}, fungsi yang tidak aman terhadap pemanggilan ulang (\textit{non-reentrant}), serta periferal perangkat keras seperti port serial UART atau bus SPI.
 
@@ -346,71 +329,72 @@ Untuk melindungi bagian kode kritis (\textit{critical section}), FreeRTOS menyed
 \begin{itemize}
   \item \textbf{Menonaktifkan Interupsi (\code{taskENTER\_CRITICAL} / \code{taskEXIT\_CRITICAL}):} Menghentikan sementara penyelaan ISR maupun perpindahan \textit{task} (pada ESP32 dua inti, fungsi ini memakai variabel pengunci \code{portMUX\_TYPE} sebagai \textit{spinlock} lintas inti). Teknik ini wajib sangat singkat, hanya untuk menyalin atau mengubah beberapa variabel atomik.
   \item \textbf{Menonaktifkan Penjadwal (\code{vTaskSuspendAll} / \code{xTaskResumeAll}):} Mencegah perpindahan konteks antar-\textit{task} sambil membiarkan interupsi perangkat keras tetap dilayani secara normal.
-  \item \textbf{Mutex (\textit{Mutual Exclusion}) dan Queue:} Mutex (\code{xSemaphoreCreateMutex()}) bertindak sebagai kunci kepemilikan bersama. Bila Task B mencoba mengambil mutex yang sedang dipegang Task A melalui \code{xSemaphoreTake(xMutex, portMAX\_DELAY)}, Task B masuk ke keadaan \textit{Blocked} (tanpa membuang waktu CPU) hingga Task A memanggil \code{xSemaphoreGive(xMutex)}. Untuk pengiriman data dari ISR maupun antar-\textit{task}, antrean FIFO bebas balapan menggunakan \textbf{\textit{Queue}} (\code{xQueueSend}, \code{xQueueSendFromISR}, \code{xQueueReceive}) merupakan pilihan paling aman.
+  \item \textbf{Primitif Komunikasi dan Penguncian Kernel (\textit{Queue}, \textit{Semaphore}, \textit{Event Flag}, dan \textit{Mutex}):} Menyediakan transfer data bebas \textit{race condition}, pensinyalan kejadian dari ISR ke \textit{task}, serta kepemilikan eksklusif periferal tanpa menyibukkan CPU dengan \textit{polling}.
 \end{itemize}
+
+\subsection{Komunikasi dan Sinkronisasi Antar-Task: Queue, Semaphore, Event Flag, dan Mutex}
+
+Untuk mengalirkan data maupun menyelaraskan waktu antar-\textit{task} tanpa korupsi memori, FreeRTOS menyediakan empat primitif utama dengan karakteristik kepemilikan dan kapasitas data masing-masing.
+
+\subsubsection*{1. \textit{Queue} FIFO (\code{xQueueCreate}, \code{xQueueSend}, \code{xQueueReceive})}
+\textit{Queue} bekerja memakai semantik \textbf{\textit{copy-by-value}}, yakni menyalin nilai data ke dalam penyangga FIFO milik kernel agar pengirim bebas mengubah variabel lokalnya sesudah pengiriman. Seperti ditunjukkan pada Gambar~\ref{fig:freertos_queue_rw}, \textit{Task A} menulis salinan \code{10} lalu \code{20} ke bagian belakang \textit{queue} berkapasitas 5 elemen, sedangkan \textit{Task B} membaca nilai paling depan (\code{10}) terlebih dahulu secara aman. Varian \code{xQueueSendFromISR()} dipakai khusus saat pengirimnya adalah rutin interupsi perangkat keras.
+
+\begin{sismikfig}
+  \includegraphics[width=0.56\linewidth]{m03_freertos_queue_rw.png}
+  \caption{Mekanisme tulis-baca \textit{Queue} FIFO berkapasitas 5 elemen secara \textit{copy-by-value} antara \textit{Task A} (pengirim) dan \textit{Task B} (penerima). Sumber: R.\ Barry, \textit{Mastering the FreeRTOS Real Time Kernel}, Fig.\ 19, hal.\ 48.}
+  \label{fig:freertos_queue_rw}
+\end{sismikfig}
+
+\subsubsection*{2. \textit{Binary Semaphore} untuk Sinkronisasi ISR ke Task}
+Berbeda dari \textit{Queue} yang membawa muatan data, \textit{Binary Semaphore} berfungsi sebagai token pensinyalan kejadian berkapasitas $1$. Pada pola \textit{deferred interrupt processing} di Gambar~\ref{fig:freertos_binary_sem}, \textit{task} pemroses menunggu pada \code{xSemaphoreTake()} dalam \textit{state} \textit{Blocked} (konsumsi CPU $0\%$) sampai perangkat keras memicu interupsi dan ISR memanggil \code{xSemaphoreGiveFromISR()} lalu langsung keluar; \textit{task} segera bangkit ke \textit{Running} untuk mengambil token dan menuntaskan pengolahan berat.
+
+\begin{sismikfig}
+  \includegraphics[width=0.54\linewidth]{m03_freertos_binary_sem_isr.png}
+  \caption{Pola sinkronisasi ISR ke \textit{task} menggunakan \textit{Binary Semaphore}: \textit{task} tidur di \textit{state} \textit{Blocked} hingga interupsi memberikan token via \code{xSemaphoreGiveFromISR()}. Sumber: R.\ Barry, \textit{Mastering the FreeRTOS Real Time Kernel}, Fig.\ 27, hal.\ 71.}
+  \label{fig:freertos_binary_sem}
+\end{sismikfig}
+
+\subsubsection*{3. \textit{Counting Semaphore} dan \textit{Event Flag}}
+Apabila laju interupsi lebih cepat daripada waktu proses \textit{task}, \textit{Binary Semaphore} hanya mampu mencatat satu kejadian tertunda dan membuang pulsa susulan. \textbf{\textit{Counting Semaphore}} (\code{xSemaphoreCreateCounting()}, Gambar~\ref{fig:freertos_counting_sem}) mengakumulasi seluruh kejadian (\textit{latching}) hingga batas maksimumnya agar tidak satu pun sinyal hilang. Untuk sinkronisasi kondisi majemuk berbasis bit status (misalnya menunggu sensor A \textit{dan} koneksi Wi-Fi siap bersamaan tanpa menyalin data), FreeRTOS juga menyediakan \textbf{\textit{Event Group}} yang bekerja sebagai himpunan \textbf{\textit{event flag}} 24-bit (\code{xEventGroupSetBits()} / \code{xEventGroupWaitBits()}).
+
+\begin{sismikfig}
+  \includegraphics[width=0.54\linewidth, trim=0 0 0 15bp, clip]{m03_freertos_counting_sem.png}
+  \caption{Operasi \textit{Counting Semaphore} untuk menampung beberapa kejadian interupsi berurutan tanpa kehilangan pulsa saat \textit{task} masih memproses kejadian pertama. Sumber: R.\ Barry, \textit{Mastering the FreeRTOS Real Time Kernel}, Fig.\ 31, hal.\ 82.}
+  \label{fig:freertos_counting_sem}
+\end{sismikfig}
+
+\subsubsection*{4. \textit{Mutex} (\textit{Mutual Exclusion})}
+\textit{Mutex} (\code{xSemaphoreCreateMutex()}) adalah token penguncian khusus untuk melindungi sumber daya bersama (misalnya port UART atau bus I2C/SPI) seperti diperlihatkan pada Gambar~\ref{fig:freertos_mutex_protect}. Apabila \textit{Task A} sudah memegang token \textit{mutex}, \textit{Task B} yang memanggil \code{xSemaphoreTake()} gagal mengakses sumber daya dan masuk ke \textit{state} \textit{Blocked} sampai \textit{Task A} memanggil \code{xSemaphoreGive()}. Berbeda dari \textit{Binary Semaphore}, pemegang \textit{mutex} wajib mengembalikannya sendiri setelah selesai dan \textit{mutex} tidak boleh digunakan di dalam ISR.
+
+\begin{sismikfig}
+  \includegraphics[width=0.45\linewidth]{m03_freertos_mutex_protect.png}
+  \caption{Mekanisme \textit{mutual exclusion} memakai \textit{Mutex}: hanya \textit{task} pemegang token \textit{mutex} yang diizinkan mengakses sumber daya terlindung sementara \textit{task} lain menunggu dalam \textit{state} \textit{Blocked}. Sumber: R.\ Barry, \textit{Mastering the FreeRTOS Real Time Kernel}, Fig.\ 36, hal.\ 106.}
+  \label{fig:freertos_mutex_protect}
+\end{sismikfig}
 
 \subsection{Masalah \textit{Priority Inversion} dan Solusi \textit{Priority Inheritance}}
 
-Penggunaan mekanisme pengunci seperti \textit{Binary Semaphore} biasa pada sistem \textit{real-time} berprioritas memunculkan cacat jadwal berbahaya bernama \textbf{\textit{Priority Inversion}}, seperti digambarkan pada Gambar~\ref{fig:priority_inheritance}(a).
+Penggunaan mekanisme pengunci biasa tanpa mekanisme pengangkatan prioritas (seperti memakai \textit{Binary Semaphore} sebagai pengganti \textit{mutex}) pada sistem \textit{real-time} berprioritas memunculkan cacat jadwal berbahaya bernama \textbf{\textit{Priority Inversion}}, seperti digambarkan pada Gambar~\ref{fig:priority_inheritance}(a).
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.84, transform shape, >=Stealth]
-  % Panel (a): Priority Inversion
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (-0.2, 4.15) {(a) \textit{Priority Inversion} (tanpa \textit{Priority Inheritance})};
-  \draw[->, line width=0.7pt, color=SismikInk] (0.5, 1.35) -- (7.4, 1.35) node[right, font=\scriptsize\sffamily]{$t$};
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=east] at (0.45, 3.35) {HP (Tinggi)};
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikSlate, anchor=east] at (0.45, 2.55) {MP (Sedang)};
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikIndigo, anchor=east] at (0.45, 1.75) {LP (Rendah)};
-
-  % LP ambil mutex [0.8, 1.6]
-  \fill[SismikIndigo!75] (0.8, 1.55) rectangle (1.6, 1.95);
-  \node[font=\tiny\sffamily, text=white] at (1.2, 1.75) {Ambil};
-  % HP preempt [1.6, 2.2] lalu blocked minta mutex
-  \fill[SismikAccent!80] (1.6, 3.15) rectangle (2.2, 3.55);
-  \draw[->, color=SismikAccent, line width=0.65pt] (2.2, 3.15) -- (2.2, 1.95);
-  % LP lanjut sebentar [2.2, 2.6]
-  \fill[SismikIndigo!75] (2.2, 1.55) rectangle (2.6, 1.95);
-  % MP masuk preempt LP [2.6, 4.8] -> HP tertunda parah!
-  \fill[SismikSlate!70] (2.6, 2.35) rectangle (4.8, 2.75);
-  \node[font=\tiny\sffamily, text=white] at (3.7, 2.55) {MP menyela LP};
-  % LP selesai & lepas mutex [4.8, 5.4]
-  \fill[SismikIndigo!75] (4.8, 1.55) rectangle (5.4, 1.95);
-  \draw[->, color=SismikDarkIndigo, line width=0.65pt] (5.4, 1.95) -- (5.4, 3.15);
-  % HP baru jalan [5.4, 6.2]
-  \fill[SismikAccent!80] (5.4, 3.15) rectangle (6.2, 3.55);
-  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikAccent, line width=0.65pt] (2.2, 3.72) -- (5.4, 3.72) node[midway, above=1pt, font=\tiny\sffamily]{HP tertunda lama oleh MP};
-
-  % Panel (b): Priority Inheritance
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (8.1, 4.15) {(b) \textit{Priority Inheritance} (Mutex FreeRTOS)};
-  \draw[->, line width=0.7pt, color=SismikInk] (8.8, 1.35) -- (15.7, 1.35) node[right, font=\scriptsize\sffamily]{$t$};
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=east] at (8.75, 3.35) {HP};
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikSlate, anchor=east] at (8.75, 2.55) {MP};
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikIndigo, anchor=east] at (8.75, 1.75) {LP};
-
-  % LP ambil mutex [9.1, 9.9]
-  \fill[SismikIndigo!75] (9.1, 1.55) rectangle (9.9, 1.95);
-  % HP preempt [9.9, 10.5] lalu minta mutex -> LP mewarisi prio HP!
-  \fill[SismikAccent!80] (9.9, 3.15) rectangle (10.5, 3.55);
-  \draw[->, color=SismikAccent, line width=0.65pt] (10.5, 3.15) -- (10.5, 1.95);
-  % LP jalan pada prioritas warisan HP [10.5, 11.5] (MP tertunda!)
-  \fill[SismikIndigo!75] (10.5, 1.55) rectangle (11.5, 1.95);
-  \draw[dashed, color=SismikAccent, line width=0.75pt] (10.5, 3.15) rectangle (11.5, 3.55);
-  \node[font=\tiny\sffamily\bfseries, text=SismikAccent] at (11.0, 3.35) {LP=HP};
-  \node[font=\tiny\sffamily, text=SismikAccent] at (11.0, 3.72) {Warisan Prio};
-  \draw[->, color=SismikDarkIndigo, line width=0.65pt] (11.5, 1.95) -- (11.5, 3.15);
-  % HP langsung selesai [11.5, 12.3]
-  \fill[SismikAccent!80] (11.5, 3.15) rectangle (12.3, 3.55);
-  % Baru setelah HP selesai, MP berjalan [12.3, 14.5]
-  \fill[SismikSlate!70] (12.3, 2.35) rectangle (14.5, 2.75);
-  \node[font=\tiny\sffamily, text=white] at (13.4, 2.55) {MP berjalan terakhir};
-\end{tikzpicture}
-\caption{Perbandingan mekanisme sinkronisasi: (a) tanpa \textit{priority inheritance}, \textit{task} berprioritas sedang (\texttt{MP}) menyela \texttt{LP} dan menunda \texttt{HP} tanpa batas; (b) dengan Mutex FreeRTOS, \texttt{LP} mewarisi prioritas \texttt{HP} sementara hingga mutex dikembalikan sehingga \texttt{MP} tidak dapat menyela.}
-\label{fig:priority_inheritance}
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[width=0.74\linewidth]{m03_freertos_priority_inversion.png}
+    \caption{\textit{Priority inversion} (tanpa \textit{priority inheritance}): \texttt{MP} menyela \texttt{LP} sehingga menunda \texttt{HP} tanpa batas.}
+  \end{subfigure}
+  \par\vspace{6pt}
+  \begin{subfigure}{\linewidth}
+    \centering
+    \includegraphics[width=0.74\linewidth]{m03_freertos_priority_inheritance.png}
+    \caption{\textit{Priority inheritance} pada \textit{Mutex} FreeRTOS: \texttt{LP} mewarisi prioritas \texttt{HP} sementara hingga \textit{mutex} dikembalikan.}
+  \end{subfigure}
+  \caption{Perbandingan skenario tiga \textit{task} (\texttt{LP}, \texttt{MP}, \texttt{HP}): (a) \textit{priority inversion} menyebabkan \texttt{HP} tertahan oleh \texttt{MP} yang tidak memakai \textit{mutex}; (b) \textit{priority inheritance} menaikkan prioritas \texttt{LP} sementara sehingga \texttt{MP} tidak dapat menyela. Sumber: R.\ Barry, \textit{Mastering the FreeRTOS Real Time Kernel}, Fig.\ 39--40, hal.\ 112--113.}
+  \label{fig:priority_inheritance}
 \end{sismikfig}
 
-Pada Gambar~\ref{fig:priority_inheritance}(a), \textit{task} berprioritas rendah (\texttt{LP}) mengambil mutex terlebih dahulu, lalu disela oleh \textit{task} berprioritas tinggi (\texttt{HP}). Ketika \texttt{HP} mencoba mengambil mutex yang sama, \texttt{HP} masuk ke keadaan \textit{Blocked} menunggu \texttt{LP}. Saat \texttt{LP} melanjutkan eksekusi untuk segera melepaskan mutex, \textit{task} berprioritas sedang (\texttt{MP}) yang sama sekali tidak memerlukan mutex tiba dan langsung menyela \texttt{LP}. Akibatnya, \texttt{HP} yang paling kritis justru tertahan menunggu \texttt{MP} selesai terlebih dahulu.
+Pada Gambar~\ref{fig:priority_inheritance}(a), \textit{task} berprioritas rendah (\texttt{LP}) mengambil \textit{mutex} terlebih dahulu, lalu disela oleh \textit{task} berprioritas tinggi (\texttt{HP}). Ketika \texttt{HP} mencoba mengambil \textit{mutex} yang sama, \texttt{HP} masuk ke \textit{state} \textit{Blocked} menunggu \texttt{LP}. Saat \texttt{LP} melanjutkan eksekusi untuk segera melepaskan \textit{mutex}, \textit{task} berprioritas sedang (\texttt{MP}) yang sama sekali tidak memerlukan \textit{mutex} tiba dan langsung menyela \texttt{LP}. Akibatnya, \texttt{HP} yang paling kritis justru tertahan menunggu \texttt{MP} selesai terlebih dahulu.
 
-Berbeda dari \textit{Binary Semaphore}, tipe \textbf{Mutex} di dalam FreeRTOS (\code{xSemaphoreCreateMutex()}) menerapkan mekanisme \textbf{\textit{Priority Inheritance}} secara otomatis seperti pada Gambar~\ref{fig:priority_inheritance}(b). Begitu \texttt{HP} terblokir saat meminta mutex yang dipegang \texttt{LP}, kernel menaikkan prioritas \texttt{LP} sementara menyamai prioritas \texttt{HP} sehingga \texttt{MP} tidak mampu menyela \texttt{LP}. Setelah \texttt{LP} selesai dan memanggil \code{xSemaphoreGive()}, prioritas \texttt{LP} diturunkan kembali ke nilai asalnya dan \texttt{HP} langsung dieksekusi.
+Berbeda dari \textit{Binary Semaphore}, tipe \textbf{\textit{Mutex}} di dalam FreeRTOS (\code{xSemaphoreCreateMutex()}) menerapkan mekanisme \textbf{\textit{Priority Inheritance}} secara otomatis seperti pada Gambar~\ref{fig:priority_inheritance}(b). Begitu \texttt{HP} terblokir saat meminta \textit{mutex} yang dipegang \texttt{LP}, kernel menaikkan prioritas \texttt{LP} sementara menyamai prioritas \texttt{HP} sehingga \texttt{MP} tidak mampu menyela \texttt{LP}. Setelah \texttt{LP} selesai dan memanggil \code{xSemaphoreGive()}, prioritas \texttt{LP} diturunkan kembali ke nilai asalnya dan \texttt{HP} langsung dieksekusi.
 
 \begin{lstlisting}[style=freertosc, caption={Proteksi port serial memakai Mutex dan pengiriman data antar-\textit{task} memakai \textit{Queue}.}]
 #include <Arduino.h>
@@ -449,7 +433,7 @@ void setup() {
 void loop() { vTaskDelete(NULL); }
 \end{lstlisting}
 
-\textbf{Listing~2} memisahkan mekanisme transfer data (\code{xSampleQueue}) dari mekanisme penguncian periferal (\code{xSerialMutex}). Pada baris 10, \code{taskAcquire} memasukkan sampel ADC 16-bit secara langsung ke antrean FIFO berkapasitas 16 elemen dengan waktu tunggu nol agar \textit{sampling} $10\text{ ms}$ tidak pernah terhenti oleh pengirim serial yang lambat. Sebaliknya, \code{taskLogger} tidur di keadaan \textit{Blocked} pada baris 18 sampai data tersedia, lalu mengunci \code{xSerialMutex} sebelum memanggil \code{Serial.printf()} dan wajib melepaskannya kembali pada baris 21.
+\textbf{Listing~2} memisahkan mekanisme transfer data (\code{xSampleQueue}) dari mekanisme penguncian periferal (\code{xSerialMutex}). Pada baris 10, \code{taskAcquire} memasukkan sampel ADC 16-bit secara langsung ke \textit{queue} FIFO berkapasitas 16 elemen dengan waktu tunggu nol agar \textit{sampling} $10\text{ ms}$ tidak pernah terhenti oleh pengirim serial yang lambat. Sebaliknya, \code{taskLogger} tidur di keadaan \textit{Blocked} pada baris 18 sampai data tersedia, lalu mengunci \code{xSerialMutex} sebelum memanggil \code{Serial.printf()} dan wajib melepaskannya kembali pada baris 21.
 
 \begin{sismikexample}{3.2}{Dampak Kuantitatif \textit{Priority Inversion} terhadap Waktu Tunda Task Kritis}
 Sebuah sistem tertanam menjalankan tiga \textit{task}: \texttt{LP} (prioritas $1$, memegang mutex I2C selama $3\text{ ms}$), \texttt{MP} (prioritas $2$, komputasi antarmuka tanpa mutex selama $8\text{ ms}$), dan \texttt{HP} (prioritas $3$, kendali darurat dengan tenggat waktu $10\text{ ms}$). Pada $t = 0$, \texttt{LP} mengambil mutex, kemudian \texttt{HP} menyela dan langsung meminta mutex yang sama, tepat diikuti kedatangan \texttt{MP} sesaat kemudian. Bandingkan waktu tunggu maksimum \texttt{HP} jika memakai \textit{Binary Semaphore} biasa versus \textit{Mutex} berfitur \textit{Priority Inheritance}.
@@ -476,11 +460,11 @@ Ketika beberapa \textit{task} periodik berbagi satu inti CPU yang sama, perancan
 
 Dalam analisis penjadwalan sistem waktu nyata (Marwedel, Bab 6; Slide EL3012), setiap tugas $\tau_i$ didefinisikan oleh parameter waktu baku:
 \begin{itemize}
-  \item \textbf{\textit{Periodic Task} dan \textit{Job}:} Tugas yang dilepas secara teratur setiap selang waktu tetap $p_i$ (atau $T_i$, disebut \textbf{perioda}). Setiap eksekusi tunggal dari tugas tersebut disebut sebuah \textbf{\textit{job}}.
+  \item \textbf{\textit{Periodic Task} dan \textit{Job}:} Tugas yang dilepas secara teratur setiap selang waktu tetap $p_i$ (atau $T_i$, disebut \textbf{periode}). Setiap eksekusi tunggal dari tugas tersebut disebut sebuah \textbf{\textit{job}}.
   \item \textbf{\textit{Sporadic Task} dan \textit{Aperiodic Task}:} Tugas \textit{sporadic} tiba pada waktu acak tetapi dijamin memiliki jarak kedatangan minimum $T_i$ antarpelepasan, sedangkan tugas \textit{aperiodic} tidak teratur dan tanpa batas jarak minimum.
   \item \textbf{Waktu Eksekusi (\textit{BCET} dan \textit{WCET}):} \textit{Best-Case Execution Time} (\textbf{BCET}) adalah durasi tercepat dan \textit{Worst-Case Execution Time} (\textbf{WCET}, dilambangkan $c_i$) adalah durasi terlama yang mungkin ditempuh satu \textit{job} tanpa penyelaan. Analisis keamanan selalu menggunakan nilai $c_i = \text{WCET}$.
   \item \textbf{Tenggat Waktu ($d_i$) dan \textit{Laxity} / \textit{Slack} ($\ell_i$):} $d_i$ adalah batas selang waktu sejak \textit{job} dilepas hingga harus selesai dieksekusi, dengan kelonggaran $\ell_i = d_i - c_i$.
-  \item \textbf{\textit{Hyperperiod} ($H$):} Kelipatan Persekutuan Terkecil (KPK / LCM) dari seluruh perioda tugas:
+  \item \textbf{\textit{Hyperperiod} ($H$):} Kelipatan Persekutuan Terkecil (KPK / LCM) dari seluruh periode tugas:
   \begin{equation}
     H = \operatorname{LCM}(p_1, p_2, \dots, p_n). \label{eq:hyperperiod}
   \end{equation}
@@ -495,9 +479,9 @@ Mengacu pada Persamaan~\eqref{eq:necessary_util}, apabila $\mu > 1$ pada satu in
 
 \subsection{Kebijakan Rate Monotonic dan Batas Cukup Liu dan Layland}
 
-Algoritma \textbf{Rate Monotonic (RM)} adalah penjadwal \textbf{prioritas statis \textit{preemptive}} yang menetapkan prioritas sebagai fungsi turun monotonik dari perioda: \textbf{semakin kecil perioda $p_i$ (semakin tinggi frekuensi kerja), semakin tinggi prioritas tetapnya}. Pada setiap saat, prosesor langsung mengeksekusi \textit{task} berprioritas tertinggi di antara semua \textit{task} yang sedang berada pada keadaan \textit{Ready}.
+Algoritma \textbf{Rate Monotonic (RM)} adalah penjadwal \textbf{prioritas statis \textit{preemptive}} yang menetapkan prioritas sebagai fungsi turun monotonik dari periode: \textbf{semakin kecil periode $p_i$ (semakin tinggi frekuensi kerja), semakin tinggi prioritas tetapnya}. Pada setiap saat, prosesor langsung mengeksekusi \textit{task} berprioritas tertinggi di antara semua \textit{task} yang sedang berada pada \textit{state} \textit{Ready}.
 
-Teorema Liu dan Layland berlaku di bawah lima asumsi dasar: (1) seluruh tugas ber-tenggat \textit{hard} dan bersifat periodik, (2) seluruh tugas saling independen tanpa ketergantungan mutex maupun presedensi, (3) tenggat sama dengan perioda ($d_i = p_i$), (4) waktu eksekusi terburuk $c_i$ tetap dan diketahui, serta (5) waktu \textit{context switch} diabaikan. Apabila seluruh asumsi terpenuhi pada satu prosesor, himpunan $n$ tugas dijamin 100\% dapat dijadwalkan dengan RM apabila memenuhi \textbf{batas utilisasi cukup} (\textit{sufficient bound}):
+Teorema Liu dan Layland berlaku di bawah lima asumsi dasar: (1) seluruh tugas bertenggat \textit{hard} dan bersifat periodik, (2) seluruh tugas saling independen tanpa ketergantungan \textit{mutex} maupun presedensi, (3) tenggat sama dengan periode ($d_i = p_i$), (4) waktu eksekusi terburuk $c_i$ tetap dan diketahui, serta (5) waktu \textit{context switch} diabaikan. Apabila seluruh asumsi terpenuhi pada satu prosesor, himpunan $n$ tugas dijamin 100\% dapat dijadwalkan dengan RM apabila memenuhi \textbf{batas utilisasi cukup} (\textit{sufficient bound}):
 \begin{equation}
   \mu = \sum_{i=1}^{n} \frac{c_i}{p_i} \le U_{\text{RM}}(n) = n\left(2^{1/n} - 1\right), \qquad \lim_{n \to \infty} n\left(2^{1/n} - 1\right) = \ln(2) \approx 0{,}6931. \label{eq:liu_layland}
 \end{equation}
@@ -640,7 +624,7 @@ Total utilisasi CPU kedua \textit{task} bernilai:
 Nilai $\mu = 0{,}9167 \le 1{,}0$ memenuhi syarat perlu. Namun, $\mu = 0{,}9167$ lebih besar daripada batas cukup Liu dan Layland pada Persamaan~\eqref{eq:liu_layland} untuk $n = 2$ yaitu $U_{\text{RM}}(2) = 2(\sqrt{2}-1) \approx 0{,}8284$. Uji Liu dan Layland hanya berstatus syarat cukup sehingga hasil ini \textbf{belum konklusif}; analisis wajib dilanjutkan ke uji RTA dan simulasi satu \textit{hyperperiod} (Persamaan~\eqref{eq:hyperperiod}) sebesar $H = \operatorname{LCM}(4, 3) = 12\text{ s}$.
 
 \noindent\textbf{Langkah 2 (Penetapan Prioritas RM dan Uji RTA):}
-Menurut kebijakan RM, \textbf{Task 2} mendapat prioritas tertinggi karena periodanya lebih kecil ($p_2 = 3\text{ s} < p_1 = 4\text{ s}$). Menggunakan Persamaan~\eqref{eq:rta_formula}:
+Menurut kebijakan RM, \textbf{Task 2} mendapat prioritas tertinggi karena periodenya lebih kecil ($p_2 = 3\text{ s} < p_1 = 4\text{ s}$). Menggunakan Persamaan~\eqref{eq:rta_formula}:
 \begin{itemize}
   \item Waktu respons Task 2: $R_2 = c_2 = 2\text{ s} \le d_2 = 3\text{ s}$ (memenuhi).
   \item Waktu respons Task 1: $R_1^{(0)} = 1$, lalu $R_1^{(1)} = 1 + \lceil 1/3 \rceil \cdot 2 = 3\text{ s}$, dan $R_1^{(2)} = 1 + \lceil 3/3 \rceil \cdot 2 = 3\text{ s}$ (konvergen). Karena $R_1 = 3\text{ s} \le d_1 = 4\text{ s}$, kedua \textit{task} \textbf{terbukti 100\% dapat dijadwalkan} oleh RM.
@@ -686,7 +670,7 @@ Hasil penelusuran detik demi detik dirangkum pada Gambar~\ref{fig:uas2023_rm_20s
 Sebuah node kendali ESP32 menjalankan tiga \textit{task} pada Core 1: $\tau_1$ kendali PID ($p_1 = 10\text{ ms}$, $c_1 = 2\text{ ms}$), $\tau_2$ telemetri RS-485 ($p_2 = 20\text{ ms}$, $c_2 = 5\text{ ms}$), dan $\tau_3$ pencatatan data NVS ($p_3 = 50\text{ ms}$, $c_3 = 10\text{ ms}$). Tentukan prioritas \code{uxPriority} yang sesuai aturan RM dan verifikasi batas waktu respons terburuk tiap \textit{task}.
 \sismiksolution
 \textbf{Langkah 1 (Penetapan Prioritas dan Cek Batas Liu dan Layland):}
-Karena $p_1 < p_2 < p_3$, prioritas RM ditetapkan terbalik terhadap perioda, misalnya \code{uxPriority = 3} untuk $\tau_1$, \code{2} untuk $\tau_2$, dan \code{1} untuk $\tau_3$. Total utilisasinya:
+Karena $p_1 < p_2 < p_3$, prioritas RM ditetapkan terbalik terhadap periode, misalnya \code{uxPriority = 3} untuk $\tau_1$, \code{2} untuk $\tau_2$, dan \code{1} untuk $\tau_3$. Total utilisasinya:
 \[
   \mu = \frac{2}{10} + \frac{5}{20} + \frac{10}{50} = 0{,}20 + 0{,}25 + 0{,}20 = 0{,}65 \le U_{\text{RM}}(3) = 0{,}7798,
 \]
@@ -740,7 +724,7 @@ Sebuah rancangan aplikasi membutuhkan $4$ \textit{task} FreeRTOS, masing-masing 
 \end{sismikexercise}
 
 \begin{sismikexercise}{3.3 (Analisis \textit{Priority Inversion} dan \textit{Priority Inheritance})}
-Tiga \textit{task} (\texttt{LP}, \texttt{MP}, \texttt{HP}) berjalan pada satu inti CPU: \texttt{LP} memegang kunci bus SPI selama $3\text{ ms}$, \texttt{MP} menghitung FFT selama $8\text{ ms}$ tanpa menyentuh bus SPI, dan \texttt{HP} memerlukan bus SPI dengan tenggat $6\text{ ms}$. Bandingkan keterlambatan \texttt{HP} saat memakai \textit{Binary Semaphore} biasa versus \textit{Mutex} FreeRTOS apabila \texttt{MP} siap berjalan ketika \texttt{HP} sedang memblokir menunggu \texttt{LP}.
+Tiga \textit{task} (\texttt{LP}, \texttt{MP}, \texttt{HP}) berjalan pada satu inti CPU: \texttt{LP} memegang kunci bus SPI selama $3\text{ ms}$, \texttt{MP} menghitung FFT selama $8\text{ ms}$ tanpa menyentuh bus SPI, dan \texttt{HP} memerlukan bus SPI dengan tenggat $6\text{ ms}$. Bandingkan keterlambatan \texttt{HP} saat memakai \textit{Binary Semaphore} biasa versus \textit{Mutex} FreeRTOS apabila \texttt{MP} siap berjalan ketika \texttt{HP} sedang terblokir menunggu \texttt{LP}.
 \sismikanswer{Dengan \textit{Binary Semaphore}, \texttt{MP} menyela \texttt{LP} sehingga \texttt{HP} tertunda $3 + 8 = 11\text{ ms}$ dan melanggar tenggat $6\text{ ms}$. Dengan \textit{Mutex} FreeRTOS berfitur \textit{priority inheritance}, prioritas \texttt{LP} dinaikkan menyamai \texttt{HP} selama memegang kunci sehingga \texttt{MP} tidak menyela dan waktu tunggu \texttt{HP} turun menjadi $3\text{ ms} < 6\text{ ms}$.}
 \end{sismikexercise}
 

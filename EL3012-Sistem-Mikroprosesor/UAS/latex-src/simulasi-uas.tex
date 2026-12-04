@@ -28,6 +28,11 @@
   \end{tabularx}
 \end{sismiktable}
 
+\begin{sismikfig}
+\includegraphics[width=0.92\linewidth]{uas2024_lolin32_pinout.png}
+\caption{Diagram pinout resmi papan ESP32 LOLIN32 Lite sebagai lembaran referensi peserta ujian simulasi (\textit{Sumber: Naskah Asli UAS EL3012 Tahun 2024, hal. 3}; rincian fungsi terangkum pada Tabel~\ref{tab:sim_lolin_ref}).}\label{fig:sim_lolin_pinout}
+\end{sismikfig}
+
 \begin{examproblem}{Soal 1 (25 Poin)}{Sistem PSD Filter Digital FIR pada ESP32 ($\pm 10\text{ V}$)}
 Sebuah sistem pengolahan sinyal digital berbasis \textbf{ESP32 LOLIN32 Lite} menerapkan filter FIR orde-3 dengan persamaan beda:
 \[
@@ -138,7 +143,7 @@ Tabel~\ref{tab:sim_rubric} memecah bobot penilaian tepat $100\text{ poin}$ pada 
     \textbf{Soal 4} & a--b & 10 & Pembagi $10\text{k}/18\text{k} \to 3{,}214\text{ V}$; aturan kuadratur CW/CCW + $1800\text{ RPM}$ tepat. \\
     (20 Poin) & c--d & 10 & Penjelasan LEDC $20\text{ kHz}$ + NVS \code{Preferences}; diagram blok + flowchart terintegrasi. \\
     \midrule
-    \textbf{Soal 5} & a--b & 8 & $R_{B,\max} = 1{,}24\text{ k}\Omega \to 1{,}2\text{ k}\Omega$, skematik relay + flyback + $22\text{k}/10\text{k}$; bandingkan 3 metode pulsa. \\
+    \textbf{Soal 5} & a--b & 8 & $R_{B,\max} = 1{,}24\text{ k}\Omega \to 1{,}2\text{ k}\Omega$, skematik relay + \textit{flyback} + $22\text{k}/10\text{k}$; bandingkan 3 metode pulsa. \\
     (15 Poin) & c--d & 7 & FSM \code{switch-case} 3 status (\code{SIAGA/BUKA/TUTUP\_TUNDA}) + isolasi Core 0/1 \& \code{ADC1}. \\
     \bottomrule
   \end{tabularx}
@@ -153,7 +158,12 @@ Dengan frekuensi maksimum sinyal $f_{\max} = 5\text{ kHz}$, syarat mutlak Nyquis
 \[
   f_s = \mathbf{25\text{ kHz}} \implies T_s = \frac{1}{25000} = \mathbf{40{,}0\ \mu\text{s}}, \qquad f_{\text{Nyquist}} = \frac{f_s}{2} = 12{,}5\text{ kHz}.
 \]
-Dengan memilih $\mathbf{f_{c,\text{AAF}} = f_{c,\text{RCF}} = 7{,}5\text{ kHz}}$ (rentang aman $6\text{--}8\text{ kHz}$), seluruh spektrum berguna $0\text{--}5\text{ kHz}$ lolos rata, sementara frekuensi bayangan pertama $f_s - f_{\max} = 20\text{ kHz}$ sudah berada di luar dua setengah kali $f_c$ (redaman $> 17\text{ dB}$ pada orde-2 dan $> 34\text{ dB}$ pada orde-4) sekaligus meredam anak tangga \textit{Zero-Order Hold} DAC pada kelipatan $25\text{ kHz}$.
+Dengan memilih $\mathbf{f_{c,\text{AAF}} = f_{c,\text{RCF}} = 7{,}5\text{ kHz}}$ (rentang aman $6\text{--}8\text{ kHz}$), seluruh spektrum berguna $0\text{--}5\text{ kHz}$ lolos rata, sementara frekuensi bayangan pertama $f_s - f_{\max} = 20\text{ kHz}$ sudah berada di luar dua setengah kali $f_c$ (redaman $> 17\text{ dB}$ pada orde-2 dan $> 34\text{ dB}$ pada orde-4) sekaligus meredam anak tangga \textit{Zero-Order Hold} DAC pada kelipatan $25\text{ kHz}$ (Gambar~\ref{fig:sim_p1_dsp_chain}).
+
+\begin{sismikfig}
+\includegraphics[width=0.84\linewidth]{m05_dsp_system_arch.png}
+\caption{Transformasi bentuk sinyal domain waktu sepanjang rantai pengolah sinyal digital AAF--ADC--DSP--DAC--RCF (\textit{Sumber: Steven W. Smith, The Scientist and Engineer's Guide to Digital Signal Processing, Bab 3 / Slide EL3012}).}\label{fig:sim_p1_dsp_chain}
+\end{sismikfig}
 
 \paragraph{(b) Diagram Blok 7 Bagian dan Skematik Pengondisian $\pm 10\text{ V} \leftrightarrow 0\text{--}3{,}3\text{ V}$.}
 Gambar~\ref{fig:sim_p1_blk} memetakan arsitektur lengkap sistem PSD dengan pemisahan catu daya analog dan digital, sementara Gambar~\ref{fig:sim_p1_sch} menampilkan rangkaian pengondisian sinyal presisi berbasis nilai standar E24:
@@ -210,7 +220,7 @@ Dipilih \textbf{\code{GPIO34} (\code{ADC1\_CH6})} sebagai masukan analog karena 
 \begin{sismikfig}
 \begin{tikzpicture}[scale=0.72, transform shape]
   \node[fc start] (st) at (0,0) {Init \code{GPIO34} (ADC1), \code{GPIO25} (DAC1),\\Timer Hardware ($T_s = 40\ \mu\text{s}$)};
-  \node[fc process] (lp) at (0,-1.80) {Loop Utama:\\Idle / telemetri non-kritis};
+  \node[fc process] (lp) at (0,-1.80) {Loop Utama:\\\textit{Idle} / telemetri non-kritis};
   \node[fc isr, minimum width=4.4cm] (is) at (7.0,-1.0) {\textbf{ISR Timer (\code{IRAM\_ATTR}, $40\ \mu\text{s}$):}\\1. Baca \code{x} dari \code{GPIO34}\\2. Hitung \code{y = filter(x)}\\3. Tulis \code{y} ke \code{GPIO25} (\code{DAC1}) \& keluar};
   \draw[fc arrow] (st) -- (lp);
   \draw[fc arrow] (lp.south) -- ++(0,-0.4) -| ($(lp.west)+(-0.45,0)$) |- (lp.west);
@@ -295,7 +305,17 @@ Sesuai Gambar~\ref{fig:sim_p2_rms}, seluruh instansi rampung tepat waktu ($0$ pe
 \end{sismikfig}
 
 \paragraph{(d) \code{vTaskDelayUntil()} vs \code{vTaskDelay()} dan \textit{Priority Inheritance}.}
-\code{vTaskDelay(T)} menghitung jeda relatif sejak saat fungsi dipanggil sehingga durasi eksekusi serta penyelaan menambah waktu siklus total menjadi $T_{\text{aktual}} = T + C + \text{interferensi}$ (\textit{drift} perioda). Sebaliknya, \code{vTaskDelayUntil(\&xLast, T)} mengunci waktu bangun pada titik absolut $t_0 + k T$ sehingga perioda sampling kendali tetap tepat. Bila Task A (prioritas tinggi) menunggu \textit{Mutex} yang sedang dipegang Task C (prioritas rendah), Task B berprioritas menengah berisiko memblokir Task C dan menimbulkan \textit{priority inversion} tak terbatas. Dengan mekanisme \textbf{\textit{priority inheritance}} pada Mutex FreeRTOS (\code{xSemaphoreCreateMutex()}), prioritas Task C dinaikkan sementara menyamai Task A hingga kunci dilepaskan sehingga Task B tidak bisa menunda penyelesaian bagian kritis tersebut.
+\code{vTaskDelay(T)} menghitung jeda relatif sejak saat fungsi dipanggil sehingga durasi eksekusi serta penyelaan menambah waktu siklus total menjadi $T_{\text{aktual}} = T + C + \text{interferensi}$ (\textit{drift} perioda). Sebaliknya, \code{vTaskDelayUntil(\&xLast, T)} mengunci waktu bangun pada titik absolut $t_0 + k T$ sehingga perioda sampling kendali tetap tepat. Bila Task A (prioritas tinggi) menunggu \textit{Mutex} yang sedang dipegang Task C (prioritas rendah), Task B berprioritas menengah berisiko memblokir Task C dan menimbulkan \textit{priority inversion} tak terbatas. Dengan mekanisme \textbf{\textit{priority inheritance}} pada Mutex FreeRTOS (\code{xSemaphoreCreateMutex()}), prioritas Task C dinaikkan sementara menyamai Task A hingga kunci dilepaskan sehingga Task B tidak bisa menunda penyelesaian bagian kritis tersebut (Gambar~\ref{fig:sim_p2_pi}).
+
+\begin{sismikfig}
+\subcaptionbox{Skenario \textit{priority inversion}.\label{fig:sim_p2_pi_inv}}[0.48\linewidth]{%
+  \includegraphics[width=\linewidth]{m03_freertos_priority_inversion.png}%
+}\hfill
+\subcaptionbox{Penyelesaian melalui \textit{priority inheritance}.\label{fig:sim_p2_pi_inh}}[0.48\linewidth]{%
+  \includegraphics[width=\linewidth]{m03_freertos_priority_inheritance.png}%
+}
+\caption{Mekanisme pencegahan \textit{priority inversion} oleh Mutex dengan fitur \textit{priority inheritance} pada Simulasi UAS Soal 2d (\textit{Sumber: Richard Barry, Mastering the FreeRTOS Real Time Kernel, Fig. 39--40}).}\label{fig:sim_p2_pi}
+\end{sismikfig}
 
 \section{Pembahasan Soal 3 (20 Poin): Multi-Protokol ESP32 LOLIN32 Lite}
 
@@ -304,7 +324,7 @@ Sesuai Gambar~\ref{fig:sim_p2_rms}, seluruh instansi rampung tepat waktu ($0$ pe
   R_{p,\min} &= \frac{3{,}3 - 0{,}4}{0{,}003} = \mathbf{966{,}7\ \Omega},\qquad
   R_{p,\max} = \frac{300\times 10^{-9}}{0{,}8473 \times 120\times 10^{-12}} = \mathbf{2{,}95\text{ k}\Omega}.
 \end{aligned}\]
-Dipilih nilai standar E24 $\mathbf{R_p = 2{,}2\text{ k}\Omega}$ (berada nyaman di tengah $[0{,}97,\ 2{,}95]\text{ k}\Omega$), menghasilkan waktu naik aktual $t_r = 0{,}8473 \times 2200 \times 120\times 10^{-12} = \mathbf{223{,}7\text{ ns}} < 300\text{ ns}$. Rangkaian pengubah level dua arah memakai dua MOSFET kanal-N \code{BSS138} (\code{SDA} dan \code{SCL}, Gambar~\ref{fig:sim_p3_net}(a)): gate terhubung tetap ke $+3{,}3\text{ V}$, sisi $3{,}3\text{ V}$ ke \textit{Source} dengan pull-up $2{,}2\text{ k}\Omega$, dan sisi LCD $5\text{ V}$ ke \textit{Drain} dengan pull-up $2{,}2\text{ k}\Omega$ ke $+5\text{ V}$.
+Dipilih nilai standar E24 $\mathbf{R_p = 2{,}2\text{ k}\Omega}$ (berada nyaman di tengah $[0{,}97,\ 2{,}95]\text{ k}\Omega$), menghasilkan waktu naik aktual $t_r = 0{,}8473 \times 2200 \times 120\times 10^{-12} = \mathbf{223{,}7\text{ ns}} < 300\text{ ns}$. Rangkaian pengubah level dua arah memakai dua MOSFET kanal-N \code{BSS138} (\code{SDA} dan \code{SCL}, Gambar~\ref{fig:sim_p3_net}(a)): \textit{gate} terhubung tetap ke $+3{,}3\text{ V}$, sisi $3{,}3\text{ V}$ ke \textit{Source} dengan \textit{pull-up} $2{,}2\text{ k}\Omega$, dan sisi LCD $5\text{ V}$ ke \textit{Drain} dengan \textit{pull-up} $2{,}2\text{ k}\Omega$ ke $+5\text{ V}$.
 
 \paragraph{(b) Waktu Transaksi dan Throughput Efektif VSPI $8\text{ MHz}$.}
 Satu bit membutuhkan $T_{\text{SCK}} = 1/8\text{ MHz} = 0{,}125\ \mu\text{s}$. Untuk total $1 + 4 = 5\text{ byte} = 40\text{ bit}$:
@@ -370,11 +390,16 @@ Menggunakan resistor standar E24 seri $\mathbf{R_1 = 10\text{ k}\Omega}$ (dari k
 Nilai ini memenuhi syarat aman mutlak $V_{\text{GPIO}} \le 3{,}3\text{ V}$ serta memiliki margin noise tinggi di atas ambang $V_{IH,\min} = 2{,}475\text{ V}$.
 
 \paragraph{(b) Deteksi Arah CW/CCW dan Perhitungan Kecepatan (RPM).}
-Pada tepi naik (\textit{rising edge}) Kanal A di ISR \code{GPIO32}, logika Kanal B di \code{GPIO33} diperiksa: jika \code{B == LOW} (A mendahului B $90^\circ$), motor berputar \textbf{CW} (\code{count++}); jika \code{B == HIGH}, motor berputar \textbf{CCW} (\code{count--}). Untuk $1500\text{ pulsa}$ selama $T_s = 100\text{ ms} = 0{,}1\text{ s}$ pada encoder $500\text{ PPR}$:
+Pada tepi naik (\textit{rising edge}) Kanal A di ISR \code{GPIO32}, logika Kanal B di \code{GPIO33} diperiksa (Gambar~\ref{fig:sim_p4_enc}): jika \code{B == LOW} (A mendahului B $90^\circ$), motor berputar \textbf{CW} (\code{count++}); jika \code{B == HIGH}, motor berputar \textbf{CCW} (\code{count--}). Untuk $1500\text{ pulsa}$ selama $T_s = 100\text{ ms} = 0{,}1\text{ s}$ pada encoder $500\text{ PPR}$:
 \[
   f_{\text{pulsa}} = \frac{1500}{0{,}1\text{ s}} = 15.000\text{ Hz},\qquad
   \omega_{\text{RPM}} = \frac{15.000 \times 60}{500} = \mathbf{1800\text{ RPM}}.
 \]
+
+\begin{sismikfig}
+\includegraphics[width=0.72\linewidth, trim=0 22bp 0 0, clip]{m00_rotary_encoder_cw_ccw.png}
+\caption{Perbedaan fasa kuadratur Kanal A dan Kanal B pada putaran CW dan CCW untuk penentuan arah motor DC (\textit{Sumber: Slide Kuliah EL3012 ITB}).}\label{fig:sim_p4_enc}
+\end{sismikfig}
 
 \paragraph{(c)--(d) LEDC PWM $20\text{ kHz}$, Penyimpanan NVS, Diagram Blok \& Flowchart.}
 Sinyal PWM dua arah dibangkitkan periferal perangkat keras LEDC pada \code{GPIO16} (\code{IN\_A}) dan \code{GPIO17} (\code{IN\_B}) berfrekuensi $20\text{ kHz}$ (tak terdengar telinga manusia, resolusi 10-bit $0\text{--}1023$) menuju driver H-Bridge MOSFET $+12\text{ V}$ lengkap dengan 4 dioda \textit{flyback} (rel daya $+12\text{ V}$ / \code{PGND} disatukan melalui satu titik \textit{star ground} ke regulasi logika $+3{,}3\text{ V}$). Konstanta $K_p, K_i, K_d$ dimuat saat \textit{boot} memakai \code{Preferences prefs; prefs.begin("pid", false); kp = prefs.getFloat("kp", 1.0f);} dan ditulis ulang ke partisi NVS Flash hanya ketika ada perintah UART yang sah. Diagram blok sistem dan diagram alir terpadu diperlihatkan pada Gambar~\ref{fig:sim_p4_blk} dan Gambar~\ref{fig:sim_p4_flow}.
@@ -418,7 +443,7 @@ Dengan $I_C = 70\text{ mA}$ dan $\beta = 100$, arus basis minimum adalah $I_{B,\
 \[
   R_{B,\max} = \frac{3{,}3 - 0{,}7}{2{,}10\times 10^{-3}} = \mathbf{1238\ \Omega} \implies \text{pilih nilai E24 }\mathbf{R_B = 1{,}2\text{ k}\Omega}\text{ (}I_B = 2{,}17\text{ mA} \ll 12\text{ mA}\text{)}.
 \]
-Pada skematik Gambar~\ref{fig:sim_p5_io}(a), dioda \textit{flyback} \code{1N4148} (atau \code{1N4007}) wajib dipasang anti-paralel pada kumparan relay $5\text{ V}$ guna membuang energi magnetik saat transistor mati; masukan loop $10\text{ V}$ (Gambar~\ref{fig:sim_p5_io}(b)) melewati pembagi $22\text{ k}\Omega / 10\text{ k}\Omega$ menghasilkan $3{,}125\text{ V} > V_{IH,\min}$ plus dioda clamp ke $+3{,}3\text{ V}$.
+Pada skematik Gambar~\ref{fig:sim_p5_io}(a), dioda \textit{flyback} \code{1N4148} (atau \code{1N4007}) wajib dipasang anti-paralel pada kumparan relay $5\text{ V}$ guna membuang energi magnetik saat transistor mati; masukan loop $10\text{ V}$ (Gambar~\ref{fig:sim_p5_io}(b)) melewati pembagi $22\text{ k}\Omega / 10\text{ k}\Omega$ menghasilkan $3{,}125\text{ V} > V_{IH,\min}$ plus dioda \textit{clamp} ke $+3{,}3\text{ V}$.
 
 \begin{sismikfig}
 \subcaptionbox{Driver NPN relay $5\text{ V}$ + \textit{flyback} \code{1N4148}.\label{fig:sim_p5_rel}}[0.48\linewidth]{%
@@ -443,7 +468,12 @@ Pada skematik Gambar~\ref{fig:sim_p5_io}(a), dioda \textit{flyback} \code{1N4148
 \end{sismikfig}
 
 \paragraph{(b)--(c) Perbandingan 3 Metode Cacah Pulsa dan Extended FSM Gerbang Parkir.}
-Metode (1) \textit{polling} rentan kehilangan pulsa singkat selama tugas Wi-Fi aktif; (2) \code{attachInterrupt} merespons cepat di mikrodetik tetapi membutuhkan \textit{debouncing} dan terkena \textit{overhead} ISR per tepi; (3) unit \textbf{\code{PCNT} perangkat keras ESP32} mencacah pulsa lengkap beserta filter \textit{glitch} digital di tingkat silikon tanpa membebani CPU. Gambar~\ref{fig:sim_p5_fsm} dan Listing~\ref{lst:sim_p5_fsm} mengimplementasikan FSM tiga status non-pemblokir berbasis \textit{tick} periodik $100\text{ ms}$.
+Metode (1) \textit{polling} rentan kehilangan pulsa singkat selama tugas Wi-Fi aktif; (2) \code{attachInterrupt} merespons cepat di mikrodetik tetapi membutuhkan \textit{debouncing} dan terkena \textit{overhead} ISR per tepi; (3) unit \textbf{\code{PCNT} perangkat keras ESP32} mencacah pulsa lengkap beserta filter \textit{glitch} digital di tingkat silikon tanpa membebani CPU (Gambar~\ref{fig:sim_p5_pcnt}). Gambar~\ref{fig:sim_p5_fsm} dan Listing~\ref{lst:sim_p5_fsm} mengimplementasikan FSM tiga status non-pemblokir berbasis \textit{tick} periodik $100\text{ ms}$.
+
+\begin{sismikfig}
+\includegraphics[width=0.46\linewidth]{m05_esp32_pcnt_unit.png}
+\caption{Arsitektur unit penghitung pulsa perangkat keras (\code{PCNT}) ESP32 beserta tabel aturan cacah tepi naik dan turun (\textit{Sumber: Kolban's Book on ESP32, hal. 897}).}\label{fig:sim_p5_pcnt}
+\end{sismikfig}
 
 \begin{sismikfig}
 \begin{tikzpicture}[scale=0.68, transform shape]

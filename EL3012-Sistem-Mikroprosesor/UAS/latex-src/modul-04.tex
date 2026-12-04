@@ -32,70 +32,18 @@ Dalam rekayasa sistem mikroprosesor (mengacu materi kuliah EL3012), terdapat tig
   \item \textbf{\textit{RTOS Multithread}:} Kernel RTOS menjalankan setiap subsistem sebagai \textit{task} terpisah dengan \textit{stack} dan prioritasnya sendiri. Fungsi tunda \code{vTaskDelayUntil()} memindahkan \textit{task} ke keadaan \textit{Blocked} tanpa menyita CPU, sementara interupsi perangkat keras tetap menangani kejadian berlatensi mikrodetik.
 \end{enumerate}
 
-Gambar~\ref{fig:three_sw_arch} memperlihatkan perbedaan struktur diagram alir ketiga arsitektur inti secara berdampingan. Pada panel (b), blok ISR ditempatkan terpisah secara asinkron di samping loop utama agar jelas bahwa interupsi bukan dipanggil secara berurutan setelah inisialisasi, melainkan dipicu oleh perangkat keras kapan saja.
+Gambar~\ref{fig:sw_superloop_vs_isr} dan Gambar~\ref{fig:sw_rtos_multithread} memperlihatkan evolusi struktur diagram alir dari materi kuliah EL3012. Pada Gambar~\ref{fig:sw_superloop_vs_isr}, blok ISR ditempatkan terpisah secara asinkron di sebelah kanan loop utama dan berakhir dengan \texttt{RETI} agar jelas bahwa interupsi dipicu oleh perangkat keras kapan saja. Pada Gambar~\ref{fig:sw_rtos_multithread}, sebuah \textit{real-time kernel} berbasis interupsi timer mengatur penjadwalan berbagai \textit{thread} aplikasi yang masing-masing berbentuk loop terisolasi, sementara interupsi perangkat keras tetap dapat menyela untuk tugas berlatensi sangat rendah.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.72, transform shape, node distance=0.45cm and 0.65cm]
-  % Panel (a): Superloop
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (0, 0.72) {(a) \textit{Superloop}};
-  \node[fc start, minimum width=2.2cm] (a_st) at (0, 0) {\texttt{START}};
-  \node[fc process, minimum width=2.2cm] (a_in) at (0, -1.25) {Inisialisasi};
-  \node[fc process, minimum width=2.2cm] (a_pr) at (0, -2.55) {Proses 1\\(\code{delay}/\code{millis})};
-  \draw[fc arrow] (a_st) -- (a_in);
-  \draw[fc arrow] (a_in) -- (a_pr);
-  \draw[fc arrow] (a_pr.south) -- ++(0,-0.45) -- ++(-1.55,0) |- ($(a_pr.north)+(0,0.32)$);
+  \includegraphics[width=0.84\linewidth]{m04_sw_superloop_vs_isr.png}
+  \caption{Perbandingan diagram alir kendali kedip LED antara arsitektur \textit{superloop} memakai \code{delay()} (kiri) dan arsitektur interupsi timer asinkron berujung \texttt{RETI} (kanan). Sumber: Slide EL3012 \textit{Arsitektur Perangkat Lunak Model Flowchart}, hal.\ 9.}
+  \label{fig:sw_superloop_vs_isr}
+\end{sismikfig}
 
-  % Separator 1
-  \draw[dashed, color=SismikRule, line width=0.75pt] (2.15, 0.90) -- (2.15, -4.10);
-
-  % Panel (b): Superloop + Interupsi
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (5.75, 0.72) {(b) \textit{Superloop} + Interupsi};
-  \node[fc start, minimum width=2.1cm] (b_st) at (3.9, 0) {\texttt{START}};
-  \node[fc process, minimum width=2.1cm] (b_in) at (3.9, -1.25) {Inisialisasi};
-  \node[fc process, minimum width=2.1cm] (b_pr) at (3.9, -2.55) {Proses 1\\(Loop Utama)};
-  \draw[fc arrow] (b_st) -- (b_in);
-  \draw[fc arrow] (b_in) -- (b_pr);
-  \draw[fc arrow] (b_pr.south) -- ++(0,-0.45) -- ++(-1.45,0) |- ($(b_pr.north)+(0,0.32)$);
-
-  \node[fc isr, minimum width=2.3cm] (b_i1) at (7.3, 0) {\textbf{ISR Timer}\\(Asinkron)};
-  \node[fc process, minimum width=2.3cm] (b_p2) at (7.3, -1.35) {Proses 2 /\\Set \textit{flag}};
-  \node[fc start, minimum width=1.8cm] (b_rt) at (7.3, -2.65) {\texttt{RETI}};
-  \draw[fc acc arrow] (b_i1) -- (b_p2);
-  \draw[fc arrow] (b_p2) -- (b_rt);
-  \draw[fc acc arrow, dashed] (b_p2.west) -- ++(-0.58,0) coordinate (flagbend) |- (b_pr.east);
-  \node[font=\tiny\sffamily, text=SismikAccent, left=1pt] at ($(flagbend)!0.5!(flagbend |- b_pr.east)$) {\textit{flag}};
-
-  % Separator 2
-  \draw[dashed, color=SismikRule, line width=0.75pt] (9.25, 0.90) -- (9.25, -4.10);
-
-  % Panel (c): RTOS Multithread
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (13.9, 0.72) {(c) RTOS \textit{Multithread}};
-  \node[fc start, minimum width=2.0cm] (c_st) at (10.8, 0) {\texttt{START}};
-  \node[fc process, minimum width=2.0cm] (c_in) at (10.8, -1.25) {Init \& Start\\Scheduler};
-  \node[fc process, minimum width=2.0cm] (c_lp) at (10.8, -2.55) {Idle / Loop\\(\textit{Opsional})};
-  \draw[fc arrow] (c_st) -- (c_in);
-  \draw[fc arrow] (c_in) -- (c_lp);
-  \draw[fc arrow] (c_lp.south) -- ++(0,-0.45) -- ++(-1.35,0) |- ($(c_lp.north)+(0,0.32)$);
-
-  \node[fc start, minimum width=2.0cm] (t1h) at (13.8, 0) {Task 1};
-  \node[fc process, minimum width=2.0cm] (t1b) at (13.8, -1.25) {Proses Task 1};
-  \node[fc io, minimum width=2.0cm] (t1d) at (13.8, -2.55) {\code{DelayUntil}};
-  \draw[fc arrow] (t1h) -- (t1b);
-  \draw[fc arrow] (t1b) -- (t1d);
-  \draw[fc arrow] (t1d.south) -- ++(0,-0.45) -- ++(-1.35,0) |- ($(t1b.north)+(0,0.32)$);
-
-  \node[fc start, minimum width=2.0cm] (t2h) at (16.8, 0) {Task 2};
-  \node[fc process, minimum width=2.0cm] (t2b) at (16.8, -1.25) {Proses Task 2};
-  \node[fc io, minimum width=2.0cm] (t2d) at (16.8, -2.55) {\code{DelayUntil}};
-  \draw[fc arrow] (t2h) -- (t2b);
-  \draw[fc arrow] (t2b) -- (t2d);
-  \draw[fc arrow] (t2d.south) -- ++(0,-0.45) -- ++(-1.35,0) |- ($(t2b.north)+(0,0.32)$);
-
-  \draw[fc acc arrow, dashed] (c_in.north) -- ++(0,0.32) -| (t1h.north);
-  \draw[fc acc arrow, dashed] (c_in.north) -- ++(0,0.32) -| (t2h.north);
-\end{tikzpicture}
-\caption{Perbandingan struktur diagram alir tiga arsitektur perangkat lunak mikrokontroler: (a) \textit{superloop} tunggal berurutan, (b) \textit{superloop} dengan blok ISR asinkron, dan (c) \textit{multithread} RTOS dengan \textit{task} terisolasi.}
-\label{fig:three_sw_arch}
+\begin{sismikfig}
+  \includegraphics[width=0.84\linewidth]{m04_sw_rtos_multithread.png}
+  \caption{Struktur arsitektur perangkat lunak RTOS \textit{multithread}: interupsi timer menggerakkan \textit{real-time kernel} secara implisit untuk menjadwalkan \textit{Thread 1} dan \textit{Thread 2} bersama rutin interupsi eksternal. Sumber: Slide EL3012 \textit{RTOS Intro}, hal.\ 18.}
+  \label{fig:sw_rtos_multithread}
 \end{sismikfig}
 
 \subsection{Perbandingan Kuantitatif Kinerja dan Sumber Daya}
@@ -338,7 +286,7 @@ Jika program memakai \code{delay(1000)} di dalam \textit{superloop}, penekanan t
 % ==============================================================================
 \section{Perancangan Sistematis Finite State Machine (FSM) dan Implementasi C}
 
-Ketika logika kendali memiliki banyak kondisi historis (misalnya urutan tekan-tahan-lepas tombol, menu pengaturan, atau pola kedip asimetris), penulisan kode menggunakan tumpukan variabel bendera \code{if-else} sering menghasilkan kesalahan logika pada kombinasi kondisi yang tidak terduga. Metode rekayasa yang sistematis adalah memodelkan perilaku tersebut sebagai \textbf{\textit{Finite State Machine}} (\textbf{FSM}), yakni model matematika dengan sejumlah berhingga keadaan (\textit{state}) yang berpindah secara deterministik berdasarkan kondisi masukan atau detak waktu.
+Ketika logika kendali memiliki banyak kondisi historis (misalnya urutan tekan-tahan-lepas tombol, menu pengaturan, atau pola kedip asimetris), penulisan kode menggunakan deretan variabel \textit{flag} \code{if-else} sering menghasilkan kesalahan logika pada kombinasi kondisi yang tidak terduga. Metode rekayasa yang sistematis adalah memodelkan perilaku tersebut sebagai \textbf{\textit{Finite State Machine}} (\textbf{FSM}), yakni model matematika dengan sejumlah berhingga \textit{state} yang berpindah secara deterministik berdasarkan kondisi masukan atau detak waktu.
 
 \subsection{FSM Klasik versus Extended FSM (EFSM)}
 
@@ -348,57 +296,15 @@ Dalam perancangan perangkat lunak tertanam, terdapat dua tipe utama keluaran FSM
   \item \textbf{Mesin Mealy:} Keluaran bergantung pada \textit{state} saat ini sekaligus nilai masukan saat transisi berlangsung sehingga mampu bereaksi pada tepi transisi yang sama.
 \end{itemize}
 
-Ketika waktu tunda antarperubahan cukup panjang, FSM murni mengalami ledakan jumlah \textit{state}. Sebagai contoh pada Gambar~\ref{fig:efsm_10pct}(a), lampu kedip dengan siklus kerja (\textit{duty cycle}) $10\%$ (menyala $1\text{ tick}$ dan mati $9\text{ tick}$, total periode $10\text{ tick}$) memerlukan sepuluh \textit{state} terpisah (\code{ON}, \code{OFF\_1}, \dots, \code{OFF\_9}).
+Ketika waktu tunda antarperubahan cukup panjang, FSM murni mengalami ledakan jumlah \textit{state}. Sebagai contoh, lampu kedip dengan siklus kerja (\textit{duty cycle}) sekitar $10\%$ (menyala $1\text{ tick}$ dan mati $9\text{ tick}$, total periode $10\text{ tick}$) memerlukan sepuluh \textit{state} terpisah (\code{ON}, \code{OFF\_1}, \dots, \code{OFF\_9}) apabila dimodelkan sebagai FSM standar. Dengan memperkenalkan satu variabel penyimpan internal bernama \code{count}, model \textbf{\textit{Extended FSM}} (\textbf{EFSM}) pada Gambar~\ref{fig:efsm_10pct} meringkas ledakan \textit{state} tersebut menjadi hanya dua \textit{state} (\code{ON} dan \code{OFF}).
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.84, transform shape, >=Stealth]
-  % Panel (a): 10-state FSM
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 2.35) {(a) FSM Standar $10\%$ Duty Cycle ($10$ \textit{state})};
-  \tikzset{
-    snode/.style={circle, draw=SismikIndigo, fill=SismikSubtle, line width=0.75pt,
-                  font=\sffamily\bfseries\tiny, text=SismikDarkIndigo, minimum size=0.88cm, inner sep=1pt}
-  }
-  \node[snode, fill=SismikAccent!25, draw=SismikAccent] (s0) at (0.6, 1.35) {\texttt{ON}};
-  \node[snode] (s1) at (2.4, 1.35) {\texttt{OFF\_1}};
-  \node[snode] (s2) at (4.2, 1.35) {\texttt{OFF\_2}};
-  \node[snode] (s3) at (6.0, 1.35) {\texttt{OFF\_3}};
-  \node[snode] (s4) at (7.8, 1.35) {\texttt{OFF\_4}};
-  \node[snode] (s5) at (7.8, -0.05) {\texttt{OFF\_5}};
-  \node[snode] (s6) at (6.0, -0.05) {\texttt{OFF\_6}};
-  \node[snode] (s7) at (4.2, -0.05) {\texttt{OFF\_7}};
-  \node[snode] (s8) at (2.4, -0.05) {\texttt{OFF\_8}};
-  \node[snode] (s9) at (0.6, -0.05) {\texttt{OFF\_9}};
-  \draw[->, line width=0.65pt] (s0) -- (s1);
-  \draw[->, line width=0.65pt] (s1) -- (s2);
-  \draw[->, line width=0.65pt] (s2) -- (s3);
-  \draw[->, line width=0.65pt] (s3) -- (s4);
-  \draw[->, line width=0.65pt] (s4) -- (s5);
-  \draw[->, line width=0.65pt] (s5) -- (s6);
-  \draw[->, line width=0.65pt] (s6) -- (s7);
-  \draw[->, line width=0.65pt] (s7) -- (s8);
-  \draw[->, line width=0.65pt] (s8) -- (s9);
-  \draw[->, line width=0.65pt, color=SismikAccent] (s9) -- node[left=1pt, font=\tiny\sffamily]{$\text{out}=1$} (s0);
-
-  % Separator
-  \draw[dashed, color=SismikRule, line width=0.75pt] (9.15, 2.55) -- (9.15, -0.95);
-
-  % Panel (b): Extended FSM (Moore 2 state + count)
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (9.55, 2.35) {(b) \textit{Extended FSM} (EFSM): $2$ \textit{state} + \code{count}};
-  \node[circle, draw=SismikAccent, fill=SismikAccent!22, line width=0.85pt,
-        font=\sffamily\bfseries\scriptsize, text=SismikInk, minimum size=1.18cm, align=center] (eon) at (11.6, 1.35) {\texttt{ON}\\$\text{out}=1$};
-  \node[circle, draw=SismikIndigo, fill=SismikTint, line width=0.85pt,
-        font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, minimum size=1.18cm, align=center] (eoff) at (11.6, -0.15) {\texttt{OFF}\\$\text{out}=0$};
-  \draw[->, line width=0.7pt] (9.9, 1.35) -- node[above=1pt, font=\tiny\sffamily]{init} (eon.west);
-  \draw[->, line width=0.7pt] (eon.east) to[bend left=45] node[right=2pt, font=\tiny\sffamily, align=left]{setiap tick /\\\code{count = 0}} (eoff.east);
-  \draw[->, line width=0.7pt, color=SismikAccent] (eoff.west) to[bend left=45] node[left=2pt, font=\tiny\sffamily, align=right]{\code{count >= 8}} (eon.west);
-  \draw[->, line width=0.7pt] (eoff.south east) arc (-35:-145:0.42cm);
-  \node[font=\tiny\sffamily, text=SismikSlate, anchor=north] at (11.6, -0.88) {\code{count < 8} / \code{count++}};
-\end{tikzpicture}
-\caption{Penyederhanaan model siklus kerja $10\%$ ($1\text{ tick}$ ON dan $9\text{ tick}$ OFF): (a) FSM klasik memerlukan $10$ \textit{state}; (b) \textit{Extended FSM} Moore meringkasnya menjadi $2$ \textit{state} dan satu variabel pencacah internal \code{count}.}
-\label{fig:efsm_10pct}
+  \includegraphics[width=0.48\linewidth]{m04_fsm_extended_blink.png}
+  \caption{Model \textit{Extended FSM} (EFSM) Mealy lampu kedip ber-variabel pencacah \code{count} untuk menggantikan deretan panjang \textit{state} \texttt{OFF\_1..\_9}. Sumber: Slide EL3012 \textit{FSM Intro}, hal.\ 6.}
+  \label{fig:efsm_10pct}
 \end{sismikfig}
 
-Dengan memperkenalkan satu variabel penyimpan internal bernama \code{count}, model \textbf{\textit{Extended FSM}} (\textbf{EFSM}) pada Gambar~\ref{fig:efsm_10pct}(b) meringkas sepuluh \textit{state} menjadi hanya dua \textit{state} (\code{ON} dan \code{OFF}). Perhatikan batas pencacah secara saksama agar bebas dari kesalahan geser satu hitungan (\textit{off-by-one}): pada saat \textit{state} berada di \code{ON} (keluaran $= 1$ selama $1\text{ tick}$), ia mereset \code{count = 0} dan berpindah ke \code{OFF}. Selama berada di \code{OFF}, pencacah diuji dengan syarat \code{count < 8} (berjalan saat \code{count} $= 0, 1, \dots, 7$ lalu dinaikkan, dan sekali lagi pada \code{count = 8} bernilai salah sehingga kembali ke \code{ON} pada tick berikutnya), menghasilkan tepat $1\text{ tick ON} + 9\text{ tick OFF} = 10\text{ tick}$ ($10{,}0\%$ tepat; syarat \code{count < 9} dengan \code{count = 0} akan menghasilkan $11\text{ tick}$ atau $9{,}09\%$).
+Perhatikan batas pencacah pada Gambar~\ref{fig:efsm_10pct} secara saksama agar bebas dari kesalahan geser satu hitungan (\textit{off-by-one}): pada model Mealy di slide kuliah tersebut, inisialisasi \code{count = 0} saat transisi \code{ON -> OFF} diikuti perulangan \code{Count < 9} (\code{count = 0..8}) dan transisi balik \code{count >= 9} menghasilkan $1 + 9 + 1 = 11\text{ tick}$ per siklus ($9{,}09\%$). Untuk memperoleh siklus kerja tepat $10{,}0\%$ ($1\text{ tick ON} + 9\text{ tick OFF} = 10\text{ tick}$) memakai model Moore atau dengan \code{count = 0} saat memasuki \code{OFF}, syarat perulangan pada \code{OFF} harus memakai \code{count < 8} (menghitung \code{0..7} lalu satu tick terakhir pada \code{count = 8} kembali ke \code{ON}).
 
 \subsection{FSM Tombol \textit{Toggle} 4-State dan Implementasi Bahasa C dengan Interupsi Timer}
 
@@ -536,6 +442,24 @@ void updateWarnEFSM(int *state, uint8_t *cnt, int *out) {
 
 Parameter operasi seperti tetapan kendali PID ($K_p, K_i, K_d$), koefisien filter digital, alamat simpul RS-485, maupun kredensial Wi-Fi tidak layak ditanam permanen (\textit{hardcoded}) di dalam kode sumber karena pengguna harus mengompilasi ulang setiap kali mengubah setelan dan kode sumber berisiko terbongkar. Dalam materi perkuliahan EL3012 (Bab 11 Kisi-kisi), masukan perubahan parameter oleh pengguna dapat diterima melalui sakelar \textit{jumper}/DIP (\code{74HC165}/\code{PCF8574}), tombol plus layar lokal berbasis menu FSM (seperti pengendali suhu industri \textbf{REX-C100}), kartu SD, port serial USB/RS-485 Modbus (seperti HMI \textbf{Weintek MT8071iP}), atau antarmuka web server Wi-Fi (seperti \textbf{Tasmota} dan \textbf{Sonoff}). Agar seluruh setelan baru tersebut tidak hilang ketika listrik padam, mikrokontroler wajib menyimpannya ke memori \textbf{non-volatil} yang dapat ditulis ulang oleh perangkat lunak.
 
+\subsection{Studi Kasus Arsitektur Konfigurasi: Pengendali Suhu Industri REX-C100}
+
+Pengendali suhu industri \textbf{RKC REX-C100} merupakan contoh klasik integrasi langsung antara algoritma kendali waktu nyata, menu pengaturan berbasis FSM, dan memori parameter non-volatil di dalam satu mikrokontroler. Seperti terlihat pada diagram blok Gambar~\ref{fig:rexc100_block}, mikrokontroler secara paralel menjalankan \textbf{Pengendali PID} dari pembacaan sensor termokopel menuju relai pemanas/alarm serta \textbf{FSM \textit{Setting} \& \textit{Display}} yang melayani penekanan tombol panel depan dan layar 7-segmen, sementara blok \textbf{Parameter} di memori non-volatil menjadi jembatan penghubung keduanya.
+
+\begin{sismikfig}
+  \includegraphics[width=0.78\linewidth]{m04_rexc100_block_diagram.png}
+  \caption{Diagram blok pengendali suhu REX-C100: modul \textit{FSM Setting \& Display} memperbarui blok Parameter non-volatil yang dibaca secara kontinu oleh algoritma \textit{Pengendali PID}. Sumber: Slide EL3012 \textit{Konfigurasi Sistem Mikroprosesor}, hal.\ 21.}
+  \label{fig:rexc100_block}
+\end{sismikfig}
+
+Alur navigasi antar-menu pengaturan REX-C100 dirancang sebagai FSM hierarkis seperti pada Gambar~\ref{fig:rexc100_menu_fsm}: setelah fase \textit{Power ON} dan tampilan tipe masukan selama $4\text{ detik}$, sistem masuk ke \textit{PV/SV Display Mode}. Penekanan singkat tombol \texttt{SET} memindahkan \textit{state} ke \textit{SV Setting Mode}, sedangkan penahanan tombol \texttt{SET} selama $2\text{ detik}$ masuk ke \textit{Parameter Setting Mode} untuk menyusuri parameter alarm, pita proporsional ($P$), waktu integral ($I$), waktu derivatif ($D$), hingga kunci data (\texttt{LCK}). Fitur keamanan penting dalam FSM ini adalah transisi batas waktu otomatis (\textit{inactivity timeout}) selama $1\text{ menit}$ tanpa penekanan tombol yang mengembalikan sistem ke \textit{PV/SV Display Mode} agar operator tidak tertinggal di dalam menu.
+
+\begin{sismikfig}
+  \includegraphics[width=0.96\linewidth]{m04_rexc100_menu_fsm.png}
+  \caption{Diagram alir dan FSM menu operasi pengendali suhu REX-C100 (\textit{PV/SV Display}, \textit{SV Setting}, dan \textit{Parameter Setting Mode} lengkap dengan \textit{timeout} kembali otomatis $1\text{ menit}$). Sumber: Dokumentasi RKC REX-C100 (Slide EL3012 \textit{Konfigurasi Sistem Mikroprosesor}, hal.\ 19).}
+  \label{fig:rexc100_menu_fsm}
+\end{sismikfig}
+
 \subsection{Perbedaan EEPROM ATmega328 dan Partisi NVS Flash ESP32}
 
 Dari sisi perangkat keras memori, terdapat perbedaan mendasar antara mikrokontroler klasik AVR dan ESP32:
@@ -665,7 +589,7 @@ Tabel~\ref{tab:m04_summary} merangkum kaidah penentuan arsitektur perangkat luna
     FSM vs Extended FSM & \textit{State} + variabel \code{count} & EFSM memangkas jumlah \textit{state} pada siklus panjang sambil menjaga keluaran deterministik. \\
     Tombol \textit{Toggle} FSM & 4 \textit{state} + tick $10\text{--}20\text{ ms}$ & Mencegah pengulangan saat tombol ditahan sekaligus berfungsi sebagai \textit{debouncing}. \\
     EEPROM vs Flash & $1\text{ B}$ tulis vs $4096\text{ B}$ hapus sektor & ATmega328 memakai \code{EEPROM.update()}; ESP32 wajib memakai NVS \code{Preferences.h}. \\
-    Kapasitas Halaman NVS & $32 + 32 + 126\times 32 = 4096\text{ B}$ & \textit{Log-structured append} + halaman cadangan memperpanjang umur hingga puluhan juta kali. \\
+    Kapasitas Halaman NVS & $32 + 32 + 126\times 32 = 4096\text{ B}$ & \textit{Log-structured append} + halaman cadangan memperpanjang usia pakai hingga puluhan juta kali. \\
     \bottomrule
   \end{tabularx}
 \end{sismiktable}

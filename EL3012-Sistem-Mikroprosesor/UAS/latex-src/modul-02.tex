@@ -102,9 +102,26 @@ Dalam banyak sistem mikrokontroler jarak dekat, tautan kabel USB-UART sering kal
 
 Sebaliknya, \textbf{Bluetooth Low Energy (BLE)} dirancang khusus untuk pertukaran pesan ringkas secara periodik demi menghemat energi baterai hingga bertahun-tahun. Komunikasi BLE bekerja dalam dua lapisan peran seperti diperlihatkan pada Gambar~\ref{fig:ble_arch}:
 \begin{enumerate}
-  \item \textbf{GAP (\textit{Generic Access Profile}, Fase Penyiaran):} Perangkat sensor (\textbf{\textit{Peripheral}}, misalnya ESP32) menyiarkan paket iklan pendek (\textit{advertising packets}) pada tiga kanal khusus ($37, 38, 39$ agar bebas bentrokan kanal utama Wi-Fi $1, 6, 11$), lalu tidur di antara interval siaran. Perangkat pemindai (\textbf{\textit{Central}}, misalnya ponsel) membaca nama perangkat dan UUID layanan sebelum memulai koneksi atau menerima data siaran satu arah (\textit{beacon}).
-  \item \textbf{GATT (\textit{Generic Attribute Profile}, Fase Koneksi Terstruktur):} Setelah terhubung, ESP32 bertindak sebagai \textbf{\textit{GATT Server}} yang menyimpan hierarki data: satu atau lebih \textbf{\textit{Service}} (diidentifikasi UUID 16-bit atau 128-bit) yang masing-masing menaungi beberapa \textbf{\textit{Characteristic}} (nilai besaran terukur seperti suhu atau perintah sakelar) beserta \textbf{\textit{Descriptor}} (misal CCCD \code{0x2902} untuk mengaktifkan notifikasi otomatis). Ponsel (\textit{GATT Client}) dapat melakukan operasi \code{READ}, \code{WRITE}, maupun berlangganan \code{NOTIFY} sehingga ESP32 mengirim paket seketika saat data baru tersedia tanpa polling terus-menerus.
+  \item \textbf{GAP (\textit{Generic Access Profile}, Fase Penyiaran):} Perangkat sensor (\textbf{\textit{Peripheral}}, misalnya ESP32) menyiarkan paket iklan pendek (\textit{advertising packets}, struktur level rendah Gambar~\ref{fig:ble_adv_pkt}) pada tiga kanal khusus ($37, 38, 39$ agar bebas bentrokan kanal utama Wi-Fi $1, 6, 11$), lalu tidur di antara interval siaran. Perangkat pemindai (\textbf{\textit{Central}}, misalnya ponsel) membaca nama perangkat dan UUID layanan sebelum memulai koneksi atau menerima data siaran satu arah (\textit{beacon}).
+  \item \textbf{GATT (\textit{Generic Attribute Profile}, Fase Koneksi Terstruktur):} Setelah terhubung, ESP32 bertindak sebagai \textbf{\textit{GATT Server}} yang menyimpan hierarki data (Gambar~\ref{fig:ble_gatt_kolban}(a)): satu atau lebih \textbf{\textit{Service}} (diidentifikasi UUID 16-bit atau 128-bit) yang masing-masing menaungi beberapa \textbf{\textit{Characteristic}} (nilai besaran terukur seperti suhu atau perintah sakelar) beserta \textbf{\textit{Descriptor}} (misal CCCD \code{0x2902} untuk mengaktifkan notifikasi otomatis). Ponsel (\textit{GATT Client}) terhubung lalu melakukan penemuan layanan serta operasi \code{READ}, \code{WRITE}, maupun berlangganan \code{NOTIFY} sesuai sekuens Gambar~\ref{fig:ble_gatt_kolban}(b) sehingga ESP32 mengirim paket seketika saat data baru tersedia tanpa polling terus-menerus.
 \end{enumerate}
+
+\begin{sismikfig}
+\includegraphics[width=0.58\linewidth]{m02_ble_adv_packet.png}
+\caption{Format paket \textit{advertising} BLE tingkat rendah (\textit{Preamble}, \textit{Address}, \textit{Header}, \textit{Length}, \textit{Data}, dan \textit{CRC}). Sumber: N.\ Kolban, \textit{Kolban's Book on ESP32}, hal.~204.}
+\label{fig:ble_adv_pkt}
+\end{sismikfig}
+
+\begin{sismikfig}
+\subcaptionbox{Hierarki objek GATT: \textit{Profile}, \textit{Service}, \textit{Characteristic}, dan \textit{Descriptor}.\label{fig:ble_gatt_hier}}[0.32\linewidth]{%
+\includegraphics[width=\linewidth]{m02_ble_gatt_hierarchy.png}%
+}\hfill
+\subcaptionbox{Sekuens koneksi dan penemuan layanan oleh \textit{GATT Client}.\label{fig:ble_gatt_cli}}[0.64\linewidth]{%
+\includegraphics[width=\linewidth]{m02_ble_gatt_client_seq.png}%
+}
+\caption{Model data dan interaksi layanan BLE GATT: (a) struktur hierarkis atribut pada \textit{GATT Server}; (b) urutan pemanggilan \code{gatt.connect}, \code{getPrimaryService}, dan \code{getCharacteristics} dari sisi klien. Sumber: N.\ Kolban, \textit{Kolban's Book on ESP32}, hal.~214 dan~248.}
+\label{fig:ble_gatt_kolban}
+\end{sismikfig}
 
 \begin{sismikfig}
 \subcaptionbox{Bluetooth Classic (SPP): koneksi kontinu aliran byte mirip kabel UART.\label{fig:bt_spp}}[0.45\linewidth]{%
@@ -166,7 +183,13 @@ void loop() {
 }
 \end{lstlisting}
 
-Pada baris 20 Listing~\ref{lst:esp32_ble}, penambahan deskriptor \code{BLE2902} (\textit{Client Characteristic Configuration Descriptor}) bersifat wajib apabila \textit{GATT Client} ingin berlangganan notifikasi otomatis. Selain itu, karena tumpukan Bluetooth Classic, BLE, dan Wi-Fi berbagi memori SRAM $520\text{ KB}$ serta antena $2{,}4\text{ GHz}$ yang sama lewat mekanisme \textit{time-division multiplexing}, mengaktifkan Wi-Fi dan Bluetooth Classic secara bersamaan sangat menguras RAM; oleh karena itu, papan berbasis BLE+Wi-Fi umumnya melepaskan Bluetooth setelah proses provisi selesai.
+Pada baris 20 Listing~\ref{lst:esp32_ble}, penambahan deskriptor \code{BLE2902} (\textit{Client Characteristic Configuration Descriptor}) bersifat wajib apabila \textit{GATT Client} ingin berlangganan notifikasi otomatis. Di balik pustaka pembungkus Arduino-ESP32 tersebut, \textit{protocol stack} BLE ESP-IDF menjalankan mesin status berbasis event asinkron seperti urutan Gambar~\ref{fig:ble_gatts_seq} (\code{esp\_ble\_gatts\_app\_register} memicu \code{ESP\_GATTS\_REG\_EVT}, diikuti pembuatan layanan, penyalaan layanan, dan penambahan karakteristik). Selain itu, karena \textit{protocol stack} Bluetooth Classic, BLE, dan Wi-Fi berbagi memori SRAM $520\text{ KB}$ serta antena $2{,}4\text{ GHz}$ yang sama lewat mekanisme \textit{time-division multiplexing}, mengaktifkan Wi-Fi dan Bluetooth Classic secara bersamaan sangat menguras RAM; oleh karena itu, papan berbasis BLE+Wi-Fi umumnya melepaskan Bluetooth setelah proses provisi selesai.
+
+\begin{sismikfig}
+\includegraphics[width=0.43\linewidth]{m02_ble_gatts_esp_idf_seq.png}
+\caption{Diagram urutan event asinkron registrasi layanan dan karakteristik \textit{GATT Server} pada lapisan ESP-IDF (\code{esp\_ble\_gatts\_*}). Sumber: N.\ Kolban, \textit{Kolban's Book on ESP32}, hal.~221.}
+\label{fig:ble_gatts_seq}
+\end{sismikfig}
 
 \begin{sismikexample}{2.1}{Perhitungan Payload Efektif BLE GATT dan Pemilihan Mode Bluetooth}
 Sebuah sistem pemantau denyut jantung mengirimkan data paket $40\text{ byte}$ setiap $100\text{ ms}$ menggunakan BLE 4.0 tanpa \textit{Data Length Extension} ($\text{MTU} = 23\text{ byte}$, payload maksimal $20\text{ byte}$ per paket, \textit{Connection Interval} $= 50\text{ ms}$). Tentukan berapa kali transaksi \code{NOTIFY} yang dibutuhkan untuk tiap pembacaan $40\text{ byte}$ serta bandingkan kasus pemakaian BLE versus Bluetooth Classic SPP apabila pengirim ditenagai baterai koin kecil.
@@ -222,7 +245,7 @@ Saat radio Wi-Fi diaktifkan, perancang perangkat keras dan perangkat lunak wajib
 \begin{itemize}
   \item \textbf{Wajib Memakai \code{ADC1} (\code{GPIO32}--\code{39}):} Pengendali radio Wi-Fi mengambil kendali internal atas rangkaian \code{ADC2} (\code{GPIO0}, \code{2}, \code{4}, \code{12}--\code{14}, \code{25}--\code{27}) untuk kalibrasi daya RF. Pembacaan analog pada pin \code{ADC2} ketika Wi-Fi aktif akan gagal atau mengembalikan nilai salah; oleh karena itu, sensor analog IoT wajib dihubungkan ke \code{ADC1}.
   \item \textbf{Kapasitas Catu Daya Arus Puncak ($240\text{ mA}$):} Ketika memancarkan paket $802{,}11\text{b}$ pada daya $+19{,}5\text{ dBm}$, ESP32 menyedot pulsa arus sesaat hingga $240\text{ mA}$. Regulator $3{,}3\text{ V}$ wajib sanggup memasok $\ge 500\text{ mA}$ disertai kapasitor elektrolit atau tantalum $100\text{--}470\ \mu\text{F}$ berdekatan dengan pin \code{3V3} agar tegangan tidak merosot sejenak dan memicu \textit{Brownout Detector Reset}.
-  \item \textbf{Pembagian Tugas pada \textit{Dual-Core}:} Tumpukan Wi-Fi dan LwIP TCP/IP berjalan otomatis pada \textbf{Core 0 (\texttt{PRO\_CPU})}, sedangkan \code{loop()} aplikasi pengguna berjalan pada \textbf{Core 1 (\texttt{APP\_CPU})} sehingga akuisisi sensor berkecepatan tinggi tetap terisolasi dari gangguan paket jaringan.
+  \item \textbf{Pembagian Tugas pada \textit{Dual-Core}:} \textit{Protocol stack} Wi-Fi dan LwIP TCP/IP berjalan otomatis pada \textbf{Core 0 (\texttt{PRO\_CPU})}, sedangkan \code{loop()} aplikasi pengguna berjalan pada \textbf{Core 1 (\texttt{APP\_CPU})} sehingga akuisisi sensor berkecepatan tinggi tetap terisolasi dari gangguan paket jaringan.
 \end{itemize}
 
 % ==============================================================================
@@ -275,6 +298,14 @@ Dalam arsitektur \textit{Client--Server}, pihak yang meminta layanan membuka sam
     \bottomrule
   \end{tabularx}
 \end{sismiktable}
+
+Gambar~\ref{fig:http_tcpip_mon} memperlihatkan tangkapan nyata lalu lintas HTTP pada \textit{TCP/IP Monitor} ketika klien mengakses server web ESP32 dengan baris permintaan \code{GET /goodbye HTTP/1.1} dan menerima header balasan \code{HTTP/1.0 200 OK} beserta muatan HTML.
+
+\begin{sismikfig}
+\includegraphics[width=0.84\linewidth]{m02_http_tcpip_monitor.png}
+\caption{Tangkapan \textit{TCP/IP Monitor} transaksi \code{HTTP/1.1 GET} dari klien menuju ESP32 beserta header balasan \code{200 OK} dan muatan HTML. Sumber: N.\ Kolban, \textit{Kolban's Book on ESP32}, hal.~136.}
+\label{fig:http_tcpip_mon}
+\end{sismikfig}
 
 \subsection{Implementasi Web Server Asinkron (\code{ESPAsyncWebServer}) dan Payload JSON}
 
@@ -652,7 +683,7 @@ Hitung waktu di udara (\textit{Time-on-Air}) untuk paket $L_{\text{PL}} = 12\tex
 
 \begin{sismikexercise}{2.5 (Peran ISR \code{IRAM\_ATTR} dan Konflik Akses HTTP pada Node IoT)}
 Mengapa fungsi \code{postTelemetry()} yang memanggil \code{HTTPClient::POST()} tidak boleh diletakkan langsung di dalam fungsi \code{IRAM\_ATTR onAlarmEdge()} yang terikat ke \code{attachInterrupt}, dan pola apa yang seharusnya diterapkan seperti pada Listing~\ref{lst:esp32_iot_irq}.
-\sismikanswer{Fungsi \code{HTTPClient::POST()} membuka soket TCP, memblokir eksekusi hingga puluhan atau ratusan milidetik menunggu balasan jaringan, serta mengakses tumpukan memori Flash/Wi-Fi. Menjalankannya di dalam ISR melumpuhkan seluruh interupsi lain, memicu kekacauan memori, dan menyebabkan \textit{Interrupt Watchdog Timer panic}. Pola yang benar adalah membuat ISR sesingkat mungkin (hanya menaikkan pencacah \code{volatile} dan menyetel flag), lalu menjalankan transaksi HTTP di dalam \code{loop()} atau \textit{task} FreeRTOS terpisah.}
+\sismikanswer{Fungsi \code{HTTPClient::POST()} membuka soket TCP, memblokir eksekusi hingga puluhan atau ratusan milidetik menunggu balasan jaringan, serta mengakses memori Flash dan \textit{protocol stack} Wi-Fi. Menjalankannya di dalam ISR melumpuhkan seluruh interupsi lain, memicu kekacauan memori, dan menyebabkan \textit{Interrupt Watchdog Timer panic}. Pola yang benar adalah membuat ISR sesingkat mungkin (hanya menaikkan pencacah \code{volatile} dan menyetel \textit{flag}), lalu menjalankan transaksi HTTP di dalam \code{loop()} atau \textit{task} FreeRTOS terpisah.}
 \end{sismikexercise}
 
 \end{document}

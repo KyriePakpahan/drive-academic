@@ -14,7 +14,12 @@
 \section*{1. UAS EL3014 Sistem Mikroprosesor \& Lab (Selasa, 24 Mei 2022, 09:15--11:30, \textit{Closed Book})}
 
 \begin{examproblem}{Soal 1 (UAS 2022)}{Input Output Digital}
-Berikut ini adalah konfigurasi pin dari Atmega328 (Arduino Nano/UNO) pada kemasan 28-pin PDIP: \code{PC6} (pin 1, \activlow{RESET}), \code{PD0..PD4} (pin 2--6), \code{VCC/GND} (pin 7--8), \code{PB6..PB7} (pin 9--10, \code{XTAL1/2}), \code{PD5..PD7} (pin 11--13), \code{PB0..PB5} (pin 14--19), \code{AVCC/AREF/GND} (pin 20--22), dan \code{PC0..PC5} (pin 23--28, \code{ADC0..ADC5}).
+Berikut ini adalah konfigurasi pin dari Atmega328 (Arduino Nano/UNO) pada kemasan 28-pin PDIP (Gambar~\ref{fig:bs02_2022_pinout}): \code{PC6} (pin 1, \activlow{RESET}), \code{PD0..PD4} (pin 2--6), \code{VCC/GND} (pin 7--8), \code{PB6..PB7} (pin 9--10, \code{XTAL1/2}), \code{PD5..PD7} (pin 11--13), \code{PB0..PB5} (pin 14--19), \code{AVCC/AREF/GND} (pin 20--22), dan \code{PC0..PC5} (pin 23--28, \code{ADC0..ADC5}).
+
+\begin{sismikfig}
+\includegraphics[width=0.64\linewidth]{uas2016_atmega328_pinout.png}
+\caption{Referensi konfigurasi pin ATmega328 kemasan 28-pin PDIP pada UAS 2022 Soal 1 (\textit{Sumber: Naskah Asli UAS EL3014 Tahun 2016/2022}).}\label{fig:bs02_2022_pinout}
+\end{sismikfig}
 
 Konfigurasi pin pada PORT C dapat diatur dengan register \textit{Data Direction} (\code{DDxn}) dan \code{PORT} (\code{PORTxn}). Status pin dibaca dari register \code{PINxn}. Diketahui tabel kebenaran konfigurasi input output adalah sebagai berikut (Tabel~\ref{tab:bs02_2022_port}):
 
@@ -62,23 +67,8 @@ int SakelarBacaPC0 (){
 Sebuah motor DC 12 volt dikendalikan dengan sebuah mikrokontroler Atmega328. Tegangan pada motor DC umumnya diberikan dalam bentuk digital dengan bentuk PWM (\textit{Pulse Width Modulation}). Selain PWM, tegangan motor ini dapat juga diberikan dalam bentuk tegangan analog yang dihasilkan dari DAC yang kemudian diperkuat oleh penguat daya (Gambar~\ref{fig:bs02_2022_s2_blk}).
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.84, transform shape]
-  % Jalur 1
-  \node[ic body, minimum width=2.1cm, minimum height=0.75cm] (m1) at (0,1.2) {\sffamily\scriptsize ATmega328};
-  \node[ic body, minimum width=2.2cm, minimum height=0.75cm] (drv) at (3.2,1.2) {\sffamily\scriptsize Motor Driver};
-  \node[ic body, minimum width=2.4cm, minimum height=0.75cm] (mt1) at (6.6,1.2) {\sffamily\scriptsize Motor DC (12 volt)};
-  \draw[sig arrow] (m1.east) -- (drv.west);
-  \draw[sig arrow] (drv.east) -- (mt1.west);
-  % Jalur 2
-  \node[ic body, minimum width=2.1cm, minimum height=0.75cm] (m2) at (0,0.0) {\sffamily\scriptsize ATmega328};
-  \node[ic body, minimum width=1.6cm, minimum height=0.75cm] (dac) at (2.7,0.0) {\sffamily\scriptsize DAC};
-  \node[ic body, minimum width=1.9cm, minimum height=0.75cm] (amp) at (5.1,0.0) {\sffamily\scriptsize Amplifier};
-  \node[ic body, minimum width=2.4cm, minimum height=0.75cm] (mt2) at (7.9,0.0) {\sffamily\scriptsize Motor DC (12 volt)};
-  \draw[sig arrow] (m2.east) -- (dac.west);
-  \draw[sig arrow] (dac.east) -- (amp.west);
-  \draw[sig arrow] (amp.east) -- (mt2.west);
-\end{tikzpicture}
-\caption{Perbandingan dua arsitektur kendali tegangan motor DC 12 V pada UAS 2022 Soal 2.}\label{fig:bs02_2022_s2_blk}
+\includegraphics[width=0.78\linewidth]{uas2022_motor_driver_blk.png}
+\caption{Perbandingan dua arsitektur kendali tegangan motor DC 12 V pada UAS 2022 Soal 2 (\textit{Sumber: Naskah Asli UAS EL3014 Tahun 2022, hal. 2}).}\label{fig:bs02_2022_s2_blk}
 \end{sismikfig}
 
 \noindent Pertanyaan:
@@ -92,18 +82,8 @@ Sebuah motor DC 12 volt dikendalikan dengan sebuah mikrokontroler Atmega328. Teg
 Blok diagram sistem adalah sebagai berikut (Gambar~\ref{fig:bs02_2022_s3_blk}):
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.84, transform shape]
-  \node[ic body, minimum width=2.0cm, minimum height=0.75cm] (ia) at (0,0) {\sffamily\scriptsize Input Analog};
-  \node[ic body, minimum width=2.1cm, minimum height=0.75cm] (ra) at (2.6,0) {\sffamily\scriptsize Rangkaian A};
-  \node[ic body, minimum width=2.2cm, minimum height=0.75cm] (mc) at (5.3,0) {\sffamily\scriptsize Mikrokontroler};
-  \node[ic body, minimum width=2.1cm, minimum height=0.75cm] (rb) at (8.0,0) {\sffamily\scriptsize Rangkaian B};
-  \node[ic body, minimum width=2.1cm, minimum height=0.75cm] (oa) at (10.7,0) {\sffamily\scriptsize Output Analog};
-  \draw[sig arrow] (ia.east) -- (ra.west);
-  \draw[sig arrow] (ra.east) -- (mc.west);
-  \draw[sig arrow] (mc.east) -- (rb.west);
-  \draw[sig arrow] (rb.east) -- (oa.west);
-\end{tikzpicture}
-\caption{Diagram blok sistem pengolahan sinyal digital pada UAS 2022 Soal 3.}\label{fig:bs02_2022_s3_blk}
+\includegraphics[width=0.88\linewidth]{uas2022_psd_blk.png}
+\caption{Diagram blok sistem pengolahan sinyal digital pada UAS 2022 Soal 3 (\textit{Sumber: Naskah Asli UAS EL3014 Tahun 2022, hal. 2}).}\label{fig:bs02_2022_s3_blk}
 \end{sismikfig}
 
 \noindent Diketahui sumber sinyal analog sebagai berikut: suatu sumber sinyal frekuensi dengan jangkauan $100\text{ Hz}$ sampai dengan $10\text{ kHz}$; tegangan output sinyal adalah $1\text{ volt peak-to-peak}$; impedansi sumber sinyal $50\ \Omega$. Sinyal ini diolah dengan filter digital pada sebuah mikroprosesor: sumber sinyal dihubungkan sebagai input analog; mikroprosesor memiliki periferal ADC dan DAC \textit{built-in}; rentang tegangan input ADC adalah $0\text{ volt}$ sampai $2{,}5\text{ volt}$; rentang tegangan output DAC adalah $0\text{ volt}$ sampai $2{,}5\text{ volt}$; output analog memiliki rentang tegangan $2\text{ volt peak-to-peak}$; frekuensi sampling $40\text{ kHz}$; sumber daya menggunakan jala-jala $220\text{ volt AC}$.
@@ -127,28 +107,8 @@ Diinginkan membuat suatu alat penghitung frekuensi berbasis mikrokontroler ATmeg
 Display menggunakan rangkaian pada Gambar~\ref{fig:bs02_2022_s4_disp} dengan transistor PNP, arus kolektor maksimum $200\text{ mA}$, arus maksimum pada setiap LED adalah $20\text{ mA}$, dan penguatan arus pada transistor adalah $100$.
 
 \begin{sismikfig}
-\begin{circuitikz}[scale=0.68, transform shape]
-  % Rel +5V atas
-  \draw (8.8, 3.2) node[vcc, font=\scriptsize]{$+5\text{ V}$};
-  \draw (2.5, 2.9) -- (8.8, 2.9);
-  \draw (8.8, 2.9) -- (8.8, 3.2);
-  % 4 Transistor PNP untuk 4 digit Common Anode
-  \foreach \k/\xpos in {1/2.5, 2/4.4, 3/6.3, 4/8.2} {
-    \node[pnp, scale=0.75] (t\k) at (\xpos, 1.95) {};
-    \draw (\xpos, 2.9) -- (t\k.E);
-    \draw (t\k.B) to[R, l_={\tiny $R_b$}] (\xpos-0.95, 1.95) -- (-1.6, 1.95 + 0.35*\k);
-    \node[ic body, minimum width=1.45cm, minimum height=1.85cm] (d\k) at (\xpos, -0.55) {\sffamily\bfseries\Large 8.};
-    \draw (t\k.C) -- (d\k.north);
-  }
-  % Bus 8 segmen paralel (a..dp) dengan 8 resistor Rs
-  \foreach \j/\sname in {0/a, 1/b, 2/c, 3/d, 4/e, 5/f, 6/g, 7/dp} {
-    \pgfmathsetmacro{\yy}{0.25 - \j*0.30}
-    \draw (-1.6, \yy) to[R, l={\tiny $R_s$}] (0.6, \yy) -- (8.9, \yy);
-    \node[left=2pt, font=\tiny\ttfamily] at (-1.6, \yy) {\sname};
-  }
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at (5.3, -2.2) {4 \textit{Common Anode Seven Segment LED Displays}};
-\end{circuitikz}
-\caption{Rangkaian antarmuka 4 digit 7-segmen \textit{Common Anode} pada UAS 2022 Soal 4.}\label{fig:bs02_2022_s4_disp}
+\includegraphics[width=0.72\linewidth]{uas2022_7seg_mux.png}
+\caption{Rangkaian antarmuka 4 digit 7-segmen \textit{Common Anode} pada UAS 2022 Soal 4 (\textit{Sumber: Naskah Asli UAS EL3014 Tahun 2022, hal. 3}).}\label{fig:bs02_2022_s4_disp}
 \end{sismikfig}
 
 \noindent Pertanyaan:
@@ -167,26 +127,8 @@ Display menggunakan rangkaian pada Gambar~\ref{fig:bs02_2022_s4_disp} dengan tra
 Sebuah sistem kendali posisi berbasis mikrokontroler ditunjukkan pada Gambar~\ref{fig:bs02_2022_s5_blk}.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.80, transform shape]
-  \node[ic body, minimum width=2.2cm, minimum height=0.82cm, align=center] (pc) at (0,1.6) {\sffamily\scriptsize Personal\\Computer};
-  \node[ic body, minimum width=2.3cm, minimum height=0.82cm, align=center] (ser) at (3.6,1.6) {\sffamily\scriptsize Komunikasi\\Serial};
-  \node[ic body, minimum width=1.9cm, minimum height=0.90cm, align=center] (pin) at (0,0) {\sffamily\scriptsize Potensiometer\\input};
-  \node[ic body, minimum width=2.3cm, minimum height=0.90cm, align=center] (mc) at (3.6,0) {\sffamily\scriptsize Sistem\\Mikrokontroler};
-  \node[ic body, minimum width=1.4cm, minimum height=0.82cm] (dr) at (6.4,0) {\sffamily\scriptsize Driver};
-  \node[ic body, minimum width=1.6cm, minimum height=0.82cm, align=center] (mt) at (8.7,0) {\sffamily\scriptsize Motor\\DC};
-  \node[font=\scriptsize\sffamily, align=center] (out) at (10.9,0) {Output\\Posisi};
-  \node[ic body, minimum width=2.3cm, minimum height=0.82cm, align=center] (pfb) at (5.6,-1.45) {\sffamily\scriptsize Potensiometer\\(\textit{feedback})};
-
-  \draw[bidi arrow] (pc.east) -- (ser.west);
-  \draw[bidi arrow] (ser.south) -- (mc.north);
-  \draw[sig arrow] (pin.east) -- (mc.west);
-  \draw[sig arrow] (mc.east) -- (dr.west);
-  \draw[sig arrow] (dr.east) -- (mt.west);
-  \draw[sig arrow] (mt.east) -- (out.west);
-  \draw[bus wire] (9.9,0) node[node dot]{} |- (pfb.east);
-  \draw[sig arrow] (pfb.west) -| (mc.south);
-\end{tikzpicture}
-\caption{Diagram blok sistem kendali posisi berbasis mikrokontroler pada UAS 2022 Soal 5.}\label{fig:bs02_2022_s5_blk}
+\includegraphics[width=0.78\linewidth]{uas2022_kendali_digital_blk.png}
+\caption{Diagram blok sistem kendali posisi berbasis mikrokontroler pada UAS 2022 Soal 5 (\textit{Sumber: Naskah Asli UAS EL3014 Tahun 2022, hal. 4}).}\label{fig:bs02_2022_s5_blk}
 \end{sismikfig}
 
 \noindent Diketahui: prosesor dengan ATmega328 (Arduino UNO/Nano); input posisi menggunakan potensiometer yang menghasilkan tegangan analog $0$ sampai $+5\text{ volt}$; posisi poros diukur dengan potensiometer \textit{feedback}; sistem motor dianggap \verbatimexam{linier} dan \textit{time invariant} (LTI); motor DC memiliki tegangan kerja $12\text{ volt}$; tegangan output potensiometer adalah $0$ sampai $5\text{ volt}$; frekuensi sampling $1\text{ kHz}$; pengendalian dengan PID (\textit{Proportional Integral Derivative}); parameter kendali ($K_p\ K_i\ K_d$) dapat diubah oleh pengguna melalui port komunikasi serial; parameter kendali dikirim sebagai string, misal \code{"Kp=2 Ki=5.4 Kd=0.2"}; parameter kendali tidak boleh hilang kalau listrik dari jala-jala dimatikan; sumber daya sistem menggunakan jala-jala listrik $220\text{ volt}$.
@@ -253,45 +195,13 @@ Suatu sistem PSD memiliki input analog, output analog. Proses filter menggunakan
 Sebuah motor DC digunakan untuk memutar suatu benda yang memiliki momen inersia sudut tertentu. Yang dikendalikan adalah sudut benda tersebut. Sensor posisi benda menggunakan potensiometer. \textit{Set point} posisi diberikan dari potensiometer. Algoritma kendali menggunakan PID (\textit{Proportional, Integral Derivative}). Konstanta kendali: $K_p, K_i, K_d$ dapat diubah oleh pemakai tanpa harus mengubah \textit{source code}. Motor digerakkan menggunakan rangkaian transistor dengan konfigurasi jembatan H (Gambar~\ref{fig:bs02_2023_s4}).
 
 \begin{sismikfig}
-\subcaptionbox{Blok diagram sistem kendali posisi sederhana (Gambar~1).\label{fig:bs02_2023_g1}}[0.56\linewidth]{%
-\begin{tikzpicture}[scale=0.72, transform shape]
-  \node[ic body, minimum width=1.9cm, minimum height=0.80cm, align=center] (sp) at (0,0) {\sffamily\scriptsize Potensiometer\\Set point};
-  \node[ic body, minimum width=1.8cm, minimum height=0.80cm] (mc) at (2.5,0) {\sffamily\scriptsize Mikrokontroler};
-  \node[ic body, minimum width=1.3cm, minimum height=0.80cm] (hb) at (4.7,0) {\sffamily\scriptsize H Bridge};
-  \node[ic body, minimum width=1.3cm, minimum height=0.80cm] (mt) at (6.6,0) {\sffamily\scriptsize Motor DC};
-  \node[ic body, minimum width=1.5cm, minimum height=0.80cm, align=center] (mi) at (8.5,0) {\sffamily\scriptsize Momen\\inersia};
-  \node[ic body, minimum width=2.1cm, minimum height=0.80cm, align=center] (fb) at (5.0,-1.45) {\sffamily\scriptsize Potensiometer\\Sensor posisi};
-  \draw[sig arrow] (sp.east) -- (mc.west);
-  \draw[sig arrow] (mc.east) -- (hb.west);
-  \draw[sig arrow] (hb.east) -- (mt.west);
-  \draw[sig arrow] (mt.east) -- (mi.west);
-  \draw[bus wire] (mi.south) |- (fb.east);
-  \draw[sig arrow] (fb.west) -| (mc.south);
-\end{tikzpicture}%
+\subcaptionbox{Blok diagram sistem kendali posisi sederhana (Gambar~1).\label{fig:bs02_2023_g1}}[0.62\linewidth]{%
+  \includegraphics[width=\linewidth]{uas2023_pos_ctrl_blk.png}%
 }\hfill
-\subcaptionbox{Rangkaian jembatan H (Gambar~2).\label{fig:bs02_2023_g2}}[0.40\linewidth]{%
-\begin{circuitikz}[scale=0.66, transform shape]
-  \draw (2.5, 2.8) node[above, font=\scriptsize\sffamily]{VM};
-  \draw (0.5, 2.5) -- (4.5, 2.5);
-  \node[pfet, scale=0.80] (q1) at (0.5, 1.6) {};
-  \node[nfet, scale=0.80] (q3) at (0.5, -1.0) {};
-  \draw (0.5,2.5) -- (q1.S); \draw (q1.D) -- (0.5,0.3) node[node dot]{} -- (q3.D);
-  \node[pfet, xscale=-1, scale=0.80] (q2) at (4.5, 1.6) {};
-  \node[nfet, xscale=-1, scale=0.80] (q4) at (4.5, -1.0) {};
-  \draw (4.5,2.5) -- (q2.S); \draw (q2.D) -- (4.5,0.3) node[node dot]{} -- (q4.D);
-  \draw (q3.S) -- (0.5,-1.9) -- (4.5,-1.9) -- (q4.S);
-  \node[below, font=\scriptsize\sffamily] at (2.5,-2.0) {PGND};
-  % Freewheeling diodes
-  \draw (1.2,0.65) to[D*] (1.2,2.35); \draw (1.2,2.35) -- (0.5,2.35); \draw (1.2,0.65) -- (0.5,0.65);
-  \draw (1.2,-1.75) to[D*] (1.2,-0.05); \draw (1.2,-1.75) -- (0.5,-1.75); \draw (1.2,-0.05) -- (0.5,-0.05);
-  \draw (3.8,0.65) to[D*] (3.8,2.35); \draw (3.8,2.35) -- (4.5,2.35); \draw (3.8,0.65) -- (4.5,0.65);
-  \draw (3.8,-1.75) to[D*] (3.8,-0.05); \draw (3.8,-1.75) -- (4.5,-1.75); \draw (3.8,-0.05) -- (4.5,-0.05);
-  % Output terminals O1 O2
-  \draw (0.5,0.3) -- (1.9,0.3) node[term dot]{} node[above=2pt, font=\scriptsize]{O1};
-  \draw (4.5,0.3) -- (3.1,0.3) node[term dot]{} node[above=2pt, font=\scriptsize]{O2};
-\end{circuitikz}%
+\subcaptionbox{Rangkaian jembatan H (Gambar~2).\label{fig:bs02_2023_g2}}[0.34\linewidth]{%
+  \includegraphics[width=0.78\linewidth]{uas2023_hbridge.png}%
 }
-\caption{Diagram blok dan rangkaian H-Bridge MOSFET pada UAS 2023 Soal 4.}\label{fig:bs02_2023_s4}
+\caption{Diagram blok dan rangkaian H-Bridge MOSFET pada UAS 2023 Soal 4 (\textit{Sumber: Naskah Asli UAS EL3014 Tahun 2023, hal. 2}).}\label{fig:bs02_2023_s4}
 \end{sismikfig}
 
 \noindent Pertanyaan:
@@ -428,7 +338,7 @@ Sinyal masukan memiliki frekuensi $100\text{ Hz}\text{--}10\text{ kHz}$, amplitu
 \paragraph{(b) Rangkaian B (Pengondisi Keluaran dan \textit{Reconstruction Filter}).}
 Keluaran DAC berupa sinyal bertangga ($0\text{--}2{,}5\text{ V}$), sedangkan beban membutuhkan sinyal AC $2\text{ V}_{\text{pp}}$ ($\pm 1{,}0\text{ V}$ tanpa komponen DC). Rangkaian B pada Gambar~\ref{fig:bs02_2022_s3_cond}(b) terdiri atas:
 \begin{enumerate}
-  \item \textbf{Pengurang \textit{Offset} DC dan Pelemah $0{,}8\times$:} Menerapkan transformasi $V_{\text{out}} = 0{,}8\,(V_{\text{DAC}} - 1{,}25\text{ V})$. Dengan Op-Amp diferensial ber-resistor $R_1 = R_3 = 20\text{ k}\Omega$ dan $R_f = R_4 = 16\text{ k}\Omega$ serta referensi $+1{,}25\text{ V}$ pada masukan pembalik, keluaran menjadi $V_{\text{out}} = 0{,}8\,V_{\text{DAC}} - 1{,}0\text{ V}$ (uji: $0\text{ V} \to -1{,}0\text{ V}$ dan $2{,}5\text{ V} \to +1{,}0\text{ V}$, yakni $2\text{ V}_{\text{pp}}$).
+  \item \textbf{Pengurang \textit{Offset} DC dan Pelemah $0{,}8\times$:} Menerapkan transformasi $V_{\text{out}} = 0{,}8\,(V_{\text{DAC}} - 1{,}25\text{ V})$. Dengan Op-Amp diferensial dengan resistor $R_1 = R_3 = 20\text{ k}\Omega$ dan $R_f = R_4 = 16\text{ k}\Omega$ serta referensi $+1{,}25\text{ V}$ pada masukan pembalik, keluaran menjadi $V_{\text{out}} = 0{,}8\,V_{\text{DAC}} - 1{,}0\text{ V}$ (uji: $0\text{ V} \to -1{,}0\text{ V}$ dan $2{,}5\text{ V} \to +1{,}0\text{ V}$, yakni $2\text{ V}_{\text{pp}}$).
   \item \textbf{\textit{Reconstruction Filter} (LPF Orde-2, $f_c = 12\text{ kHz}$):} Menghaluskan anak tangga \textit{Zero-Order Hold} DAC dengan membuang komponen bayangan spektrum di sekitar kelipatan $40\text{ kHz}$ (dapat pula ditambah kapasitor kopling seri bila beban mengizinkan pemblokiran DC secara pasif pada $f_{\text{HPF}} \approx 10\text{ Hz} \ll 100\text{ Hz}$).
 \end{enumerate}
 
@@ -629,13 +539,13 @@ Gambar~\ref{fig:bs02_2022_s5_flow} menjalankan kalang kendali PID $1\text{ kHz}$
   \node[fc process] (prs) at (0,-3.75) {Parse \code{Kp, Ki, Kd}, perbarui variabel\\(proteksi atomik), tulis ke EEPROM};
 
   \node[fc isr, minimum width=3.8cm] (it) at (6.5,-0.80) {\textbf{ISR Timer $1\text{ kHz}$ ($T_s = 1\text{ ms}$):}\\Baca \code{ADC0} (input) \& \code{ADC1} (\textit{feedback}),\\hitung PID $\to$ tulis duty PWM H-Bridge, \code{RETI}};
-  \node[fc isr, minimum width=3.8cm] (iu) at (6.5,-3.20) {\textbf{ISR UART RX:}\\Simpan karakter ke buffer RX;\\Jika \code{'\textbackslash n'} set flag string siap, \code{RETI}};
+  \node[fc isr, minimum width=3.8cm] (iu) at (6.5,-3.20) {\textbf{ISR UART RX:}\\Simpan karakter ke buffer RX;\\Jika \code{'\textbackslash n'} set \textit{flag} string siap, \code{RETI}};
 
   \draw[fc arrow] (init) -- (cmd);
   \draw[fc arrow] (cmd) -- node[fc yes, left=2pt]{Ya} (prs);
   \draw[fc arrow] (cmd.west) -- ++(-1.05,0) |- node[fc no, pos=0.25, above=1pt]{Tidak} ($(cmd.north)+(0,0.35)$);
   \draw[fc arrow] (prs.west) -- ++(-1.40,0) |- ($(cmd.north)+(0,0.35)$);
-  \draw[fc acc arrow, dashed] (iu.west) -- ++(-0.8,0) |- node[below=2pt, pos=0.75, font=\tiny\sffamily, text=SismikAccent]{Set flag RX} (cmd.east);
+  \draw[fc acc arrow, dashed] (iu.west) -- ++(-0.8,0) |- node[below=2pt, pos=0.75, font=\tiny\sffamily, text=SismikAccent]{Set \textit{flag} RX} (cmd.east);
 \end{tikzpicture}
 \caption{Diagram alir perangkat lunak sistem kendali posisi berbasis interupsi ganda pada UAS 2022 Soal 5h.}\label{fig:bs02_2022_s5_flow}
 \end{sismikfig}
@@ -857,13 +767,13 @@ Mikrokontroler menjalankan lima proses utama: (1) menginisialisasi ADC, PWM, UAR
   \node[fc decision] (ch) at (0,-1.85) {Ada perintah ubah\\$K_p, K_i, K_d$ via UART?};
   \node[fc process] (up) at (0,-3.90) {Parse parameter baru,\\perbarui RAM \& simpan ke EEPROM};
   \node[fc isr, minimum width=3.9cm] (it) at (6.4,-1.05) {\textbf{ISR Timer Periodik ($T_s$):}\\Baca ADC \textit{set point} \& posisi,\\hitung $e(k)$ dan sinyal PID $u(k)$,\\atur arah \& duty PWM H-Bridge, \code{RETI}};
-  \node[fc isr, minimum width=3.4cm] (iu) at (6.4,-3.40) {\textbf{ISR UART RX:}\\Masukkan byte ke buffer,\\set flag saat baris lengkap, \code{RETI}};
+  \node[fc isr, minimum width=3.4cm] (iu) at (6.4,-3.40) {\textbf{ISR UART RX:}\\Masukkan byte ke buffer,\\set \textit{flag} saat baris lengkap, \code{RETI}};
 
   \draw[fc arrow] (st) -- (ch);
   \draw[fc arrow] (ch) -- node[fc yes, pos=0.45, left=3pt]{Ya} (up);
   \draw[fc arrow] (ch.west) -- ++(-1.05,0) |- node[fc no, pos=0.25, above=1pt]{Tidak} ($(ch.north)+(0,0.35)$);
   \draw[fc arrow] (up.west) -- ++(-1.40,0) |- ($(ch.north)+(0,0.35)$);
-  \draw[fc acc arrow, dashed] (iu.west) -- ++(-0.8,0) |- node[below=2pt, pos=0.75, font=\tiny\sffamily, text=SismikAccent]{Set flag RX} (ch.east);
+  \draw[fc acc arrow, dashed] (iu.west) -- ++(-0.8,0) |- node[below=2pt, pos=0.75, font=\tiny\sffamily, text=SismikAccent]{Set \textit{flag} RX} (ch.east);
 \end{tikzpicture}
 \caption{Diagram alir perangkat lunak kendali posisi motor DC secara keseluruhan pada UAS 2023 Soal 4d.}\label{fig:bs02_2023_s4_flow}
 \end{sismikfig}

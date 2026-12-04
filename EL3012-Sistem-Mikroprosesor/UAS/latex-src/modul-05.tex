@@ -30,7 +30,7 @@ Penghitungan jumlah pulsa dari sakelar, sensor aliran cairan, atau \textit{rotar
 Untuk menghitung jumlah pulsa masuk pada satu pin digital mikrokontroler, terdapat tiga alternatif desain perangkat lunak dan perangkat keras seperti dirangkum dalam diagram alir Gambar~\ref{fig:pulse_counter_flows}:
 \begin{enumerate}
   \item \textbf{\textit{GPIO Polling} Tanpa Interupsi:} Sesuai Gambar~\ref{fig:pulse_counter_flows}(a), loop utama membaca status pin lewat \code{digitalRead()} dan membandingkannya dengan kondisi lama (\code{pin == LOW} dan \code{prev == HIGH} untuk tombol aktif-LOW). Jika CPU sempat tertahan oleh tugas lain seperti penulisan LCD atau \code{delay()}, transisi naik-turun pulsa yang terjadi di tengah penundaan akan terlewat seluruhnya.
-  \item \textbf{Interupsi Eksternal (Gambar~\ref{fig:pulse_counter_flows}(b)):} Pin dihubungkan ke pemicu tepi perangkat keras via fungsi \code{attachInterrupt()} pada mode \code{FALLING}. Setiap tepi jatuh langsung memanggil rutin \code{IRAM\_ATTR isrPulse()} yang hanya menaikkan pencacah bertipe \code{volatile uint32\_t} dan menyetel bendera \code{flag = 1}, lalu segera keluar (\texttt{RETI}). Pembaruan tampilan Serial atau LCD tetap dijalankan di dalam \code{loop()} utama untuk mencegah pelanggaran \textit{Interrupt Watchdog Timer}.
+  \item \textbf{Interupsi Eksternal (Gambar~\ref{fig:pulse_counter_flows}(b)):} Pin dihubungkan ke pemicu tepi perangkat keras via fungsi \code{attachInterrupt()} pada mode \code{FALLING}. Setiap tepi jatuh langsung memanggil rutin \code{IRAM\_ATTR isrPulse()} yang hanya menaikkan pencacah bertipe \code{volatile uint32\_t} dan menyetel \textit{flag} (\code{flag = 1}), lalu segera keluar (\texttt{RETI}). Pembaruan tampilan Serial atau LCD tetap dijalankan di dalam \code{loop()} utama untuk mencegah pelanggaran \textit{Interrupt Watchdog Timer}.
   \item \textbf{Pencacah Periferal Hardware Timer / \code{PCNT} (Gambar~\ref{fig:pulse_counter_flows}(c)):} Pada ESP32, subsistem \textbf{\textit{Pulse Counter}} (\textbf{\code{PCNT}}) menyediakan $8$ unit pencacah bertanda 16-bit berbasis perangkat keras (dan pada ATmega328 tersedia pin clock eksternal \code{T0/T1}). Sinyal pulsa langsung menggerakkan register pencacah internal tanpa mengeksekusi satu instruksi CPU pun per pulsa, sementara sebuah \textit{Timer ISR} periodik (misalnya $1\text{ s}$) cukup membaca nilai register terakumulasi dan meresetnya kembali ke nol untuk menghasilkan pembacaan frekuensi ($\text{Hz}$).
 \end{enumerate}
 
@@ -131,9 +131,31 @@ Perbedaan kapasitas ketiga metode tampak mencolok ketika dihitung secara kuantit
   \end{tabularx}
 \end{sismiktable}
 
-Tabel~\ref{tab:pulse_counter_cmp} mengonfirmasi mengapa rancangan pengukur frekuensi atau \textit{encoder} cepat wajib memanfaatkan pencacah perangkat keras. Listing berikut memperlihatkan cara mengonfigurasi \code{PCNT} Unit 0 pada pin \code{GPIO19} ESP32 dengan filter \textit{glitch} terintegrasi dan pembacaan jendela $1\text{ s}$ via Timer.
+Tabel~\ref{tab:pulse_counter_cmp} mengonfirmasi mengapa rancangan pengukur frekuensi atau \textit{encoder} cepat wajib memanfaatkan pencacah perangkat keras. Pada tingkat blok paling dasar, Gambar~\ref{fig:esp32_pcnt_unit} (Kolban, hal.\ 897) memperlihatkan aturan konfigurasi tepi naik (\textit{positive edge}) dan tepi turun (\textit{negative edge}) tiap unit \code{PCNT} untuk menaikkan (\code{+1}), menurunkan (\code{-1}), atau menonaktifkan hitungan (\code{=}). Di dalam perangkat keras ESP32 (Gambar~\ref{fig:pcnt_internal_arch}), setiap unit \code{PCNT} memuat dua kanal independen (\code{ch0} dan \code{ch1}) lengkap dengan \textit{glitch filter} digital (\code{PCNT\_FILTER\_THRES\_Un}), sinyal kendali (\code{ctrl\_ch0\_un}), sinyal pulsa (\code{sig\_ch0\_un}), penjumlah bertanda 16-bit, serta lima pembanding ambang batas otomatis (\code{H\_LIM}, \code{L\_LIM}, \code{THRES0}, \code{THRES1}, dan \code{ZERO}) yang membangkitkan interupsi \code{thr\_event}.
 
-\needspace{16\baselineskip}
+\begin{sismikfig}
+  \includegraphics[width=0.52\linewidth]{m05_esp32_pcnt_unit.png}
+  \caption{Model fungsional unit \code{Pulse Counter} (\code{PCNT}) ESP32 beserta tabel aturan respons tepi naik dan tepi turun sinyal masukan. Sumber: N.\ Kolban, \textit{Kolban's Book on ESP32}, hal.\ 897.}
+  \label{fig:esp32_pcnt_unit}
+\end{sismikfig}
+
+\begin{sismikfig}
+  \includegraphics[width=0.80\linewidth]{m00_pcnt_arch.png}
+  \caption{Arsitektur internal satu unit \code{PCNT} ESP32 (\code{ch0} dan \code{ch1}): mencakup filter \textit{glitch} terprogram, logika naik/turun \code{inc\_dec}, penjumlah 16-bit, dan komparator ambang pemicu \code{thr\_event}. Sumber: Espressif Systems (Slide EL3012 \textit{Pengenalan ESP32}, hal.\ 23).}
+  \label{fig:pcnt_internal_arch}
+\end{sismikfig}
+
+Keberadaan pin kendali (\code{ctrl\_gpio\_num}) pada setiap kanal \code{PCNT} memungkinkan pengukuran posisi dan arah putaran \textit{rotary encoder} kuadratur dua fasa (A dan B) tanpa beban CPU. Seperti ditunjukkan pada Gambar~\ref{fig:rotary_encoder_cw_ccw}, ketika poros berputar searah jarum jam (\textit{clockwise}, CW), tepi naik kanal A terjadi saat kanal B bernilai LOW, sedangkan pada putaran berlawanan arah jarum jam (\textit{counter-clockwise}, CCW) tepi naik kanal A terjadi saat kanal B bernilai HIGH. Dengan menghubungkan fasa A ke \code{sig\_gpio\_num} dan fasa B ke \code{ctrl\_gpio\_num} melalui konfigurasi \code{lctrl\_mode} serta \code{hctrl\_mode}, unit \code{PCNT} langsung mencacah maju saat CW dan mencacah mundur saat CCW secara otomatis di perangkat keras.
+
+\begin{sismikfig}
+  \includegraphics[width=0.78\linewidth, trim=0 22bp 0 0, clip]{m00_rotary_encoder_cw_ccw.png}
+  \caption{Bentuk gelombang kuadratur fasa A dan fasa B pada \textit{rotary encoder} untuk menentukan arah putaran searah jarum jam (CW, kiri) dan berlawanan jarum jam (CCW, kanan). Sumber: Slide EL3012 \textit{Kendali Motor Digital}, hal.\ 7.}
+  \label{fig:rotary_encoder_cw_ccw}
+\end{sismikfig}
+
+Listing berikut memperlihatkan cara mengonfigurasi \code{PCNT} Unit 0 pada pin \code{GPIO19} ESP32 dengan filter \textit{glitch} terintegrasi dan pembacaan jendela $1\text{ s}$ via Timer untuk mode pengukur frekuensi satu kanal.
+
+\needspace{8\baselineskip}
 \begin{lstlisting}[style=capstonec, caption={Penghitung frekuensi berbasis \textit{hardware} \texttt{PCNT} ESP32 dan jendela ukur $1\text{ detik}$.}]
 #include <Arduino.h>
 #include "driver/pcnt.h"
@@ -210,7 +232,15 @@ Pengolahan Sinyal Digital (\textbf{PSD}) waktu nyata pada mikrokontroler memaduk
 
 \subsection{Rantai Perangkat Keras PSD, Isolasi Catu Daya, dan Pengondisi \texorpdfstring{$\pm 10\text{ V}$}{+/- 10 V}}
 
-Gambar~\ref{fig:psd_block_chain} memperlihatkan diagram blok lengkap sistem PSD berbasis ESP32. Sinyal masukan $\pm 10\text{ V}$ terlebih dahulu melewati \textbf{\textit{Anti-Aliasing Filter}} (LPF analog) untuk membuang komponen frekuensi di atas $f_s/2$, lalu diskalakan dan digeser oleh \textbf{Pengondisi Sinyal Op-Amp + Dioda Clamp} agar masuk aman ke rentang ADC unipolar ($0\text{--}3{,}3\text{ V}$ ESP32), ditahan oleh \textbf{\textit{Sample \& Hold}} internal ADC1, diolah oleh filter digital (IIR atau FIR) di inti CPU, diubah kembali ke tegangan oleh \textbf{DAC} (atau DAC eksternal 12-bit SPI/I2C seperti MCP4725), dinaikkan kembali ke rentang $\pm 10\text{ V}$, dan akhirnya dihaluskan oleh \textbf{\textit{Reconstruction Filter}} untuk membuang komponen undakan \textit{Zero-Order Hold} (ZOH).
+Pada tingkat konseptual (Gambar~\ref{fig:dsp_system_arch}), rantai pengolahan sinyal digital menurut Steven W.\ Smith terdiri atas lima tahap berurutan: \textit{antialias filter} analog untuk membuang komponen frekuensi di atas $f_s/2$, ADC untuk mengubah tegangan kontinu menjadi deretan sampel diskrit, pemroses digital (\textit{Digital Processing}) pada inti CPU, DAC yang menghasilkan tegangan berundak (\textit{sample-and-hold}), serta \textit{reconstruction filter} analog untuk menghaluskan kembali gelombang keluaran.
+
+\begin{sismikfig}
+  \includegraphics[width=0.88\linewidth]{m05_dsp_system_arch.png}
+  \caption{Arsitektur umum rantai pengolahan sinyal digital dan transformasi bentuk gelombang dari masukan analog hingga keluaran analog hasil rekonstruksi. Sumber: S.\ W.\ Smith, \textit{The Scientist and Engineer's Guide to DSP}, Bab 3 (Slide EL3012 \textit{Pengolahan Sinyal Digital}, hal.\ 2).}
+  \label{fig:dsp_system_arch}
+\end{sismikfig}
+
+Untuk merealisasikan rantai konseptual tersebut pada rentang sinyal industri $\pm 10\text{ V}$ di atas mikrokontroler ESP32 ($0\text{--}3{,}3\text{ V}$), Gambar~\ref{fig:psd_block_chain} memperlihatkan diagram blok lengkap sistem PSD berbasis ESP32. Sinyal masukan $\pm 10\text{ V}$ terlebih dahulu melewati \textbf{\textit{Anti-Aliasing Filter}} (LPF analog), lalu diskalakan dan digeser oleh \textbf{Pengondisi Sinyal Op-Amp + Dioda Clamp} agar masuk aman ke rentang ADC unipolar ($0\text{--}3{,}3\text{ V}$ ESP32), ditahan oleh \textbf{\textit{Sample \& Hold}} internal ADC1, diolah oleh filter digital (IIR atau FIR) di inti CPU, diubah kembali ke tegangan oleh \textbf{DAC} (atau DAC eksternal 12-bit SPI/I2C seperti MCP4725), dinaikkan kembali ke rentang $\pm 10\text{ V}$, dan akhirnya dihaluskan oleh \textbf{\textit{Reconstruction Filter}} untuk membuang komponen undakan \textit{Zero-Order Hold} (ZOH).
 
 \begin{sismikfig}
 \begin{tikzpicture}[scale=0.73, transform shape, >=Stealth]
@@ -329,14 +359,14 @@ Berdasarkan teorema \textit{sampling} Nyquist--Shannon, sinyal pita dasar dengan
   \item \textbf{Cut-off Reconstruction Filter:} Ditetapkan pula pada $f_{c,\text{rec}} \approx 10\text{ kHz}$ di belakang DAC untuk menghapus replika spektrum mulai $f_s - f_{\max} = 30\text{ kHz}$ akibat undakan ZOH (dengan pelemahan alami fungsi $\operatorname{sinc}(f/f_s)$ pada $10\text{ kHz}$ sebesar $20\log_{10}|\operatorname{sinc}(0{,}25)| = -0{,}91\text{ dB}$).
 \end{itemize}
 
-Gambar~\ref{fig:aa_bode_plot} memperlihatkan perbandingan magnitudo atenuasi antara filter RC orde-1 dan Butterworth orde-4 pada daerah pelipatan $f \ge 30\text{ kHz}$.
+Gambar~\ref{fig:aa_bode_plot} memperlihatkan perbandingan magnitudo atenuasi antara filter RC orde-1 dan Butterworth orde-4 pada daerah \textit{aliasing} $f \ge 30\text{ kHz}$. Sementara itu, pengaruh pemilihan topologi filter dalam domain waktu diperlihatkan secara langsung pada Gambar~\ref{fig:antialias_filter_comp}: tanpa filter analog (panel d), pulsa \textit{noise} berfrekuensi tinggi di sekitar sampel ke-50 terlipat (\textit{aliased}) ke pita dasar, filter Chebyshev (panel b) meredam \textit{noise} tersebut tetapi menimbulkan osilasi tepi (\textit{overshoot/ringing}) pada gelombang undak, sedangkan filter Bessel (panel c) mempertahankan bentuk undak dengan bersih berkat fasa linearnya. Di sisi keluaran, Gambar~\ref{fig:dac_zoh_spectrum} menjelaskan mengapa sinyal tangga \textit{Zero-Order Hold} (ZOH) pada DAC mengalikan spektrum impuls ideal dengan selubung $\operatorname{sinc}(f/f_s)$ sehingga \textit{reconstruction filter} ideal perlu memotong frekuensi di atas $f_s/2$ sekaligus mengompensasi pelemahan $\operatorname{sinc}$ di pita lolos.
 
 \begin{sismikfig}
 \begin{tikzpicture}
   \begin{axis}[
     sismik plot,
     xmode=log,
-    width=0.86\linewidth, height=4.6cm,
+    width=0.86\linewidth, height=4.5cm,
     xmin=1e3, xmax=1e5, ymin=-65, ymax=3,
     xlabel={Frekuensi $f$ (Hz) [skala log]},
     ylabel={Penguatan $|H(j2\pi f)|$ (dB)},
@@ -358,6 +388,18 @@ Gambar~\ref{fig:aa_bode_plot} memperlihatkan perbandingan magnitudo atenuasi ant
 \label{fig:aa_bode_plot}
 \end{sismikfig}
 
+\begin{sismikfig}
+  \includegraphics[width=0.76\linewidth]{m05_antialias_filter_comp.png}
+  \caption{Perbandingan hasil \textit{sampling} sinyal undak ber-\textit{noise} frekuensi tinggi: (a) sinyal analog asli, (b) dengan filter Chebyshev (\textit{ringing}), (c) dengan filter Bessel (fasa linear bersih), dan (d) tanpa filter analog (\textit{aliasing}). Sumber: S.\ W.\ Smith (Slide EL3012 \textit{Pengolahan Sinyal Digital}, hal.\ 15).}
+  \label{fig:antialias_filter_comp}
+\end{sismikfig}
+
+\begin{sismikfig}
+  \includegraphics[width=0.68\linewidth]{m05_dac_zoh_spectrum.png}
+  \caption{Analisis konversi digital-ke-analog (DAC) dalam domain waktu (kiri) dan domain frekuensi (kanan): efek undakan \textit{Zero-Order Hold} (ZOH) membobot spektrum dengan fungsi $\operatorname{sinc}$ sebelum dihaluskan oleh filter rekonstruksi. Sumber: S.\ W.\ Smith, Fig.\ 3-6 (Slide EL3012 \textit{Pengolahan Sinyal Digital}, hal.\ 23).}
+  \label{fig:dac_zoh_spectrum}
+\end{sismikfig}
+
 \subsection{Penurunan Transformasi Bilinear dan Circular Buffer FIR dalam ISR Timer}
 
 Untuk mengubah fungsi alih analog domain Laplace menjadi kode bahasa C mikrokontroler, diterapkan \textbf{Transformasi Bilinear}. Tinjau filter \textit{low-pass} orde-1 (dari bahan kuliah EL3012) dengan tetapan waktu $\tau = 0{,}1\text{ s}$ pada periode sampling $T_s = 0{,}01\text{ s}$ ($f_s = 100\text{ Hz}$):
@@ -371,7 +413,7 @@ Untuk mengubah fungsi alih analog domain Laplace menjadi kode bahasa C mikrokont
 \begin{equation}
   y(n) = 0{,}0476\,x(n) + 0{,}0476\,x(n-1) + 0{,}9048\,y(n-1). \label{eq:bilinear_diff}
 \end{equation}
-Gambar~\ref{fig:bilinear_step_plot} memverifikasi respons undak satuan Persamaan~\eqref{eq:bilinear_diff} terhadap respons kontinu eksak $1 - e^{-10t}$: pada $\tau = 0{,}10\text{ s}$ ($n = 10$), nilai kontinu mencapai $0{,}6321$ dan keluaran diskrit bernilai $0{,}6499$, sementara penguatan sinusoidal pada $\omega_c = 10\text{ rad/s}$ terukur $-3\text{ dB}$ ($0{,}7068$) dengan geser fasa $-45^\circ$.
+Gambar~\ref{fig:bilinear_step_plot} memverifikasi respons undak satuan (\textit{unit step response}) Persamaan~\eqref{eq:bilinear_diff} terhadap respons kontinu eksak $1 - e^{-10t}$: pada $\tau = 0{,}10\text{ s}$ ($n = 10$), nilai kontinu mencapai $0{,}6321$ dan keluaran diskrit bernilai $0{,}6499$, sementara penguatan sinusoidal pada $\omega_c = 10\text{ rad/s}$ terukur $-3\text{ dB}$ ($0{,}7068$) dengan geser fasa $-45^\circ$.
 
 \begin{sismikfig}
 \begin{tikzpicture}
@@ -490,7 +532,7 @@ void setup() {
 void loop() {}
 \end{lstlisting}
 
-Pada baris 15, operasi \code{(headIdx - k) \& (BUF\_SIZE - 1)} memanfaatkan aturan aritmetika biner komplemen-2 untuk pangkat dua (\code{BUF\_SIZE = 4}) sehingga indeks melingkar tanpa biaya instruksi pembagian modulo. Pada laju sampling cepat $f_s = 40\text{ kHz}$ ($T_s = 25\ \mu\text{s}$), perhatikan bahwa fungsi \code{analogRead()} Arduino standar masih memiliki \textit{overhead} kalibrasi beberapa mikrodetik; untuk laju di atas $20\text{--}40\text{ kHz}$ pada produksi nyata, digunakan driver \textbf{I2S-ADC DMA} atau pembacaan register SAR langsung agar $T_{\text{exec}} \ll T_s$ tetap terpenuhi.
+Pada baris 15, operasi \code{(headIdx - k) \& (BUF\_SIZE - 1)} memanfaatkan aturan aritmetika biner komplemen-2 untuk pangkat dua (\code{BUF\_SIZE = 4}) sehingga indeks berputar (\textit{wrap-around}) tanpa biaya instruksi pembagian modulo. Pada laju sampling cepat $f_s = 40\text{ kHz}$ ($T_s = 25\ \mu\text{s}$), perhatikan bahwa fungsi \code{analogRead()} Arduino standar masih memiliki \textit{overhead} kalibrasi beberapa mikrodetik; untuk laju di atas $20\text{--}40\text{ kHz}$ pada produksi nyata, digunakan driver \textbf{I2S-ADC DMA} atau pembacaan register SAR langsung agar $T_{\text{exec}} \ll T_s$ tetap terpenuhi.
 
 \needspace{18\baselineskip}
 \begin{sismikexample}{5.2}{Anggaran Waktu Eksekusi $T_{\text{exec}} < T_s$ dan Batas Orde FIR pada ESP32}
@@ -518,7 +560,7 @@ Dengan aturan rekayasa menjaga beban ISR $\le 20\%$ ($T_{\text{exec}} \le 5{,}0\
 
 Aplikasi Bab 12.3 menyatukan konsep FSM ber-pencacah dengan penjadwalan interupsi timer untuk mengendalikan proses sekuensial berwaktu pasti, misalnya pengendali lampu lalu lintas simpang dengan tombol penyeberangan pejalan kaki, sistem pengisian tangki bertahap, atau urutan mesin cuci. Kunci keandalannya adalah menggunakan satu tick timer dasar (misalnya $100\text{ ms}$) untuk menggerakkan variabel waktu internal di dalam \textit{Extended FSM} tanpa pernah memanggil \code{delay()}.
 
-Gambar~\ref{fig:traffic_fsm} memodelkan pengendali lampu lalu lintas jalan utama yang dilengkapi tombol permintaan penyeberangan (bendera \code{gPedReq}, diaktifkan oleh interupsi eksternal \textit{debounced}). Selama tidak ada permintaan atau durasi minimum hijau belum tercapai ($5\text{ s} = 50\text{ tick}$), sistem bertahan di \code{S\_MAIN\_GREEN}. Begitu \code{gPedReq == 1} dan waktu minimum hijau terpenuhi, sistem mengalir melewati \code{S\_MAIN\_YELLOW} ($2\text{ s} = 20\text{ tick}$), \code{S\_PED\_WALK} ($4\text{ s} = 40\text{ tick}$), lalu \code{S\_ALL\_RED} ($1\text{ s} = 10\text{ tick}$ sebagai pengaman jeda) sebelum kembali ke hijau utama.
+Gambar~\ref{fig:traffic_fsm} memodelkan pengendali lampu lalu lintas jalan utama yang dilengkapi tombol permintaan penyeberangan (\textit{flag} \code{gPedReq}, diaktifkan oleh interupsi eksternal \textit{debounced}). Selama tidak ada permintaan atau durasi minimum hijau belum tercapai ($5\text{ s} = 50\text{ tick}$), sistem bertahan di \code{S\_MAIN\_GREEN}. Begitu \code{gPedReq == 1} dan waktu minimum hijau terpenuhi, sistem mengalir melewati \code{S\_MAIN\_YELLOW} ($2\text{ s} = 20\text{ tick}$), \code{S\_PED\_WALK} ($4\text{ s} = 40\text{ tick}$), lalu \code{S\_ALL\_RED} ($1\text{ s} = 10\text{ tick}$ sebagai pengaman jeda) sebelum kembali ke hijau utama.
 
 \begin{sismikfig}
 \begin{tikzpicture}[scale=0.84, transform shape, >=Stealth]
@@ -581,7 +623,7 @@ Pada baris 16, sistem tetap mengunci status lampu hijau utama minimal $50 \times
 % ==============================================================================
 \section{Aplikasi 4: Node IoT Terpadu (Sensor, Interupsi, Wi-Fi, dan NVS)}
 
-Aplikasi terpadu keempat menyatukan akuisisi sensor analog, penangkapan kejadian cepat melalui interupsi eksternal, pengiriman data nirkabel melalui Wi-Fi (\code{HTTP POST JSON}), serta penyimpanan parameter ambang di NVS pada satu keping ESP32 Lolin32 Lite. Rancangan terpadu ini menuntut kepatuhan ketat terhadap batasan perangkat keras ESP32 agar subsistem nirkabel dan subsistem waktu nyata tidak saling menjatuhkan.
+Aplikasi terpadu keempat menyatukan akuisisi sensor analog, penangkapan kejadian cepat melalui interupsi eksternal, pengiriman data nirkabel melalui Wi-Fi (\code{HTTP POST JSON}), serta penyimpanan parameter ambang di NVS pada satu keping ESP32 Lolin32 Lite. Rancangan terpadu ini menuntut kepatuhan ketat terhadap batasan perangkat keras ESP32 agar subsistem nirkabel dan subsistem waktu nyata tidak saling mengganggu.
 
 \subsection{Arsitektur Dua Inti, Pemetaan Pin Lolin32 Lite, dan Kendala ADC2}
 
