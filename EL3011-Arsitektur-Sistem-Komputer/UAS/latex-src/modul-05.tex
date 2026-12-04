@@ -1,0 +1,434 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3011-riscv}
+\usepackage{el3011-datapath}
+\arsksetchapterseq{5}
+
+\begin{document}
+
+\makearskheader{MOD-05}{Bab 5 $\cdot$ Virtual Memory \& TLB}{Virtual Memory: Tabel Halaman, TLB, dan Integrasi Cache}{Referensi Utama: Materi Kuliah EL3011 ITB (Modul 15), R.\ E.\ Bryant \& D.\ R.\ O'Hallaron (\textit{CS:APP3e}), serta D.\ A.\ Patterson \& J.\ L.\ Hennessy (\textit{COD RISC-V})}
+
+% ==============================================================================
+% SEKSI 1: MOTIVASI VIRTUAL MEMORY DAN TIGA PERAN UTAMA
+% ==============================================================================
+\section{Motivasi \textit{Virtual Memory} dan Tiga Peran Utama}
+
+Pada sistem mikrokontroler sederhana, alamat yang dibangkitkan CPU langsung menunjuk lokasi byte nyata pada memori fisik (\textit{physical addressing}). Namun, pada komputer serbaguna dan sistem operasi modern yang menjalankan banyak proses secara bersamaan, pengalamatan fisik langsung memunculkan tiga persoalan serius: (1) beberapa proses yang dikompilasi untuk alamat awal yang sama akan saling menimpa isi memori satu sama lain; (2) ukuran program dan data dibatasi ketat oleh kapasitas RAM fisik yang terpasang; serta (3) program pengguna yang cacat atau berbahaya bebas menimpa kode program lain maupun memori inti sistem operasi (\textit{kernel}).
+
+Untuk mengatasi ketiga kendala tersebut tanpa membebani pemrogram, prosesor dan sistem operasi bekerja sama membangun lapisan abstraksi bernama \textbf{\textit{Virtual Memory}} (VM). Seperti digambarkan pada Gambar~\ref{fig:vm_overview}, CPU mengeksekusi instruksi di dalam \textbf{ruang alamat virtual} (\textit{Virtual Address Space}) berukuran $N = 2^n$ byte yang bersih dan berurutan bagi setiap proses, lalu unit perangkat keras khusus bernama \textbf{MMU} (\textit{Memory Management Unit}) menerjemahkan setiap alamat virtual (VA) menjadi alamat fisik (PA) di dalam memori utama DRAM berukuran $M = 2^m$ byte secara otomatis di setiap akses memori.
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.84, transform shape]
+  % Process 1 Virtual Space
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskPrimary] at (0.8, 3.70) {Ruang VA Proses 1};
+  \rvfield{0.0}{2.80}{1.6}{0.55}{ArskSubtle}{\scriptsize \texttt{VP 0} (Kode)}
+  \rvfield{0.0}{2.25}{1.6}{0.55}{ArskPrimary!14}{\scriptsize \texttt{VP 1} (Data)}
+  \rvfield{0.0}{1.70}{1.6}{0.55}{ArskTint}{\scriptsize \texttt{VP 2} (Lib)}
+
+  % Process 2 Virtual Space
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskAccent] at (0.8, 0.90) {Ruang VA Proses 2};
+  \rvfield{0.0}{0.00}{1.6}{0.55}{ArskSubtle}{\scriptsize \texttt{VP 0} (Kode)}
+  \rvfield{0.0}{-0.55}{1.6}{0.55}{ArskAccent!16}{\scriptsize \texttt{VP 1} (Data)}
+  \rvfield{0.0}{-1.10}{1.6}{0.55}{ArskTint}{\scriptsize \texttt{VP 2} (Lib)}
+
+  % MMU + Page Tables in middle
+  \node[active block, minimum width=2.7cm, minimum height=1.55cm, align=center, font=\sffamily\bfseries\footnotesize]
+    (mmu) at (5.3, 1.35) {MMU\\(\textit{Address Translation}\\+ Cek Izin \texttt{R/W/X})};
+  \node[font=\sffamily\scriptsize, text=ArskSlate, align=center] at (5.3, 0.15) {Page Table Proses 1\\\& Proses 2 di DRAM};
+
+  % Physical Memory DRAM on right (widened to 2.65cm so PP 3 Pustaka fits comfortably)
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark] at (10.82, 3.70) {Memori Fisik (DRAM)};
+  \rvfield{9.5}{2.80}{2.65}{0.55}{ArskPrimary!14}{\scriptsize \texttt{PP 1}: P1 Data}
+  \rvfield{9.5}{2.25}{2.65}{0.55}{white}{\scriptsize \texttt{PP 2}: Kosong}
+  \rvfield{9.5}{1.70}{2.65}{0.55}{ArskTint}{\scriptsize \texttt{PP 3}: Pustaka (\textit{Shared})}
+  \rvfield{9.5}{1.15}{2.65}{0.55}{ArskSubtle}{\scriptsize \texttt{PP 4}: P2 Kode}
+  \rvfield{9.5}{0.60}{2.65}{0.55}{ArskSubtle}{\scriptsize \texttt{PP 5}: P1 Kode}
+  \rvfield{9.5}{0.05}{2.65}{0.55}{ArskAccent!16}{\scriptsize \texttt{PP 6}: P2 Data}
+  \rvfield{9.5}{-0.50}{2.65}{0.55}{ArskRule!25}{\scriptsize \texttt{PP 7}: Kernel OS}
+
+  % Disk below
+  \node[std block, minimum width=2.55cm, minimum height=0.72cm, font=\sffamily\bfseries\scriptsize, align=center]
+    (disk) at (10.82, -1.35) {Disk / Swap Storage};
+
+  % Arrows anchored cleanly to MMU node borders
+  \draw[active wire] (1.6, 2.52) -- ($(mmu.west)+(0, 0.38)$);
+  \draw[active ctrl] (1.6, -0.28) -- ($(mmu.west)+(0, -0.38)$);
+  \draw[active wire] ($(mmu.east)+(0, 0.40)$) -- (9.5, 3.08);
+  \draw[std wire] ($(mmu.east)+(0, 0.12)$) -- (9.5, 1.98);
+  \draw[active ctrl] ($(mmu.east)+(0, -0.35)$) -- (9.5, 0.32);
+  \draw[ctrl wire] (10.82, -0.50) -- (disk.north) node[midway, right=2pt, font=\scriptsize\sffamily, text=ArskSlate]{\textit{Page Fault}};
+\end{tikzpicture}
+\caption{Tiga fungsi utama \textit{Virtual Memory}: MMU memetakan \textit{Virtual Page} (\texttt{VP}) setiap proses ke \textit{Physical Page} (\texttt{PP}) yang tersebar di DRAM atau disk, memungkinkan berbagi pustaka (\texttt{PP 3}), sekaligus mengisolasi data antarproses.}
+\label{fig:vm_overview}
+\end{arskfig}
+
+Sistem \textit{Virtual Memory} menjalankan tiga peran terpadu secara serempak:
+\begin{enumerate}
+  \item \textbf{Perangkat \textit{Caching} (DRAM sebagai Cache bagi Disk):} Ruang virtual dianggap tersimpan di disk dalam unit blok besar bernama \textbf{\textit{page}} berukuran $P = 2^p$ byte (lazimnya $4\text{ KiB}$). Karena disk sekitar $10^4$ hingga $10^5\times$ lebih lambat daripada DRAM, penalti kegagalan (\textit{page fault}) sangat mahal. Oleh sebab itu, cache DRAM dirancang bertipe \textbf{\textit{fully associative}} (setiap \textit{virtual page} boleh ditaruh di \textit{physical page} mana pun), memakai kebijakan \textbf{\textit{write-back}} (dengan \textit{dirty bit}), menerapkan \textbf{\textit{demand paging}} (halaman baru dimuat dari disk ke DRAM saat pertama kali diakses dan gagal), serta memakai algoritme penggantian canggih berbasis perangkat lunak sistem operasi. Selama himpunan halaman aktif (\textit{working set}) proses muat di DRAM, eksekusi berjalan secepat DRAM; sebaliknya, apabila $\sum \text{Working Set} > \text{Kapasitas DRAM}$, sistem mengalami \textbf{\textit{thrashing}}, yakni kondisi saat halaman terus-menerus ditukar masuk-keluar disk sehingga kinerja runtuh.
+  \item \textbf{Perangkat Manajemen Memori:} Setiap proses melihat ruang alamat virtual linear privat mulai dari \rvhex{0x0} tanpa perlu peduli lokasi fisik penempatan bagian programnya. Sistem operasi dapat menaruh halaman-halaman yang berurutan secara virtual ke bingkai fisik DRAM yang terpencar, menunda alokasi fisik hingga memori benar-benar dipakai, serta memetakan \textit{virtual page} beberapa proses berbeda ke satu \textit{physical page} yang sama (\texttt{PP 3} pada Gambar~\ref{fig:vm_overview}) untuk berbagi kode pustaka sistem seperti \code{libc} secara hemat memori.
+  \item \textbf{Perangkat Proteksi Memori:} Setiap entri pemetaan menyertakan bit-bit izin perangkat keras, yakni \texttt{Valid} (\texttt{V}), \texttt{Read} (\texttt{R}), \texttt{Write} (\texttt{W}), \texttt{Execute} (\texttt{X}), dan \texttt{User}/\texttt{Supervisor} (\texttt{U/S}). Pada setiap akses memori, MMU memverifikasi hak akses tersebut: percobaan menulis ke halaman kode \textit{read-only} atau membaca ruang alamat yang tidak dialokasikan memicu pengecualian proteksi (\textit{segmentation fault} / \textit{access fault}) dan langsung menghentikan proses pelanggar.
+\end{enumerate}
+
+% ==============================================================================
+% SEKSI 2: TRANSLASI ALAMAT VA -> PA DAN MULTI-LEVEL PAGE TABLE
+% ==============================================================================
+\section{Translasi Alamat \texttt{VA} \texorpdfstring{$\to$}{ke} \texttt{PA}, \textit{Page Table}, dan \textit{Multi-Level Page Table}}
+
+Karena ukuran \textit{virtual page} dan \textit{physical page} dibuat sama persis sebesar $P = 2^p$ byte, posisi byte di dalam satu halaman tidak ikut berubah selama proses penerjemahan. MMU cukup memecah alamat virtual $n$-bit menjadi dua komponen:
+\begin{equation}
+  \text{VA ($n$ bit)} = \big[\underbrace{\;\text{VPN}\;}_{n - p\text{ bit}} \;\big|\; \underbrace{\;\text{VPO}\;}_{p\text{ bit}}\big]
+  \quad \xrightarrow{\;\text{Translasi MMU}\;} \quad
+  \text{PA ($m$ bit)} = \big[\underbrace{\;\text{PPN}\;}_{m - p\text{ bit}} \;\big|\; \underbrace{\;\text{PPO = VPO}\;}_{p\text{ bit}}\big], \label{eq:va_to_pa}
+\end{equation}
+dengan \texttt{VPN} (\textit{Virtual Page Number}) berjumlah $n - p$ bit menunjuk indeks halaman virtual, \texttt{PPN} (\textit{Physical Page Number}) berjumlah $m - p$ bit menunjuk indeks bingkai halaman fisik di DRAM, dan \texttt{PPO} (\textit{Physical Page Offset}) selebar $p = \log_2 P$ bit disalin utuh langsung dari \texttt{VPO}.
+
+\subsection{Tabel Halaman Datar (\textit{Single-Level Page Table}) dan Masalah Ukurannya}
+
+Struktur data inti yang memetakan \texttt{VPN} ke \texttt{PPN} disebut \textbf{\textit{Page Table}}, berupa array entri (\textit{Page Table Entry}, \textbf{PTE}) milik tiap proses yang tersimpan di DRAM dan alamat dasarnya dipegang oleh register \textbf{PTBR} (\textit{Page Table Base Register}, bernama \code{satp} pada RISC-V atau \code{CR3} pada x86-64). Pada tabel halaman datar satu tingkat, setiap \texttt{VPN} mengindeks langsung satu PTE di dalam tabel sehingga total ukuran tabel per proses memenuhi:
+\begin{equation}
+  \text{Ukuran Page Table Datar} = 2^{n - p} \times \text{sizeof(PTE)}. \label{eq:flat_pt_size}
+\end{equation}
+
+Menggunakan Persamaan~\eqref{eq:va_to_pa} dan \eqref{eq:flat_pt_size}, untuk sistem 32-bit ($n = 32$) dengan halaman $P = 4\text{ KiB}$ ($p = 12$) dan ukuran PTE $4\text{ byte}$, terdapat $2^{32-12} = 2^{20} = 1048576$ entri sehingga satu proses membutuhkan tabel datar kontigu sebesar $2^{20} \times 4\text{ B} = \mathbf{4\text{ MiB}}$ di DRAM. Jika ratusan proses berjalan serempak, ratusan megabita DRAM terbuang sia-sia hanya untuk menyimpan entri \texttt{null} dari alamat virtual yang kosong. Pada arsitektur 64-bit berruang alamat virtual $48\text{ bit}$ ($n = 48$, $P = 4\text{ KiB}$, PTE $8\text{ byte}$), kebutuhannya bahkan membengkak menjadi $2^{36} \times 8\text{ B} = \mathbf{512\text{ GiB}}$ per proses, mustahil ditampung di DRAM mana pun.
+
+\subsection{\textit{Multi-Level Page Table} (2-Level RV32 Sv32 dan 4-Level 48-Bit)}
+
+Solusi baku untuk memangkas pemborosan memori tabel halaman adalah memecah array datar menjadi pohon hierarkis \textbf{\textit{multi-level page table}}. Pada arsitektur 32-bit (seperti skema \textbf{Sv32} pada RISC-V dengan $4\text{ KiB}$ halaman dan PTE $4\text{ B}$), bidang \texttt{VPN} selebar $20\text{ bit}$ dibelah menjadi dua tingkat berlebar masing-masing $10\text{ bit}$:
+\[
+  \text{VA 32-bit} = \big[\underbrace{\;\texttt{VPN[1]}\;}_{10\text{ bit}} \;\big|\; \underbrace{\;\texttt{VPN[0]}\;}_{10\text{ bit}} \;\big|\; \underbrace{\;\texttt{VPO}\;}_{12\text{ bit}}\big].
+\]
+Seperti diperlihatkan pada Gambar~\ref{fig:multilevel_pt}, setiap tabel Tingkat 1 (\textit{Page Directory}) maupun Tingkat 2 berisi $2^{10} = 1024$ entri berukuran $4\text{ B}$ sehingga ukurannya tepat $4\text{ KiB}$ (sama dengan satu halaman fisik). Keuntungan besarnya adalah \textbf{hanya tabel Tingkat 1 ($4\text{ KiB}$) yang wajib selalu berada di DRAM}: apabila suatu entri di Tingkat 1 bernilai \texttt{null} (\texttt{Valid = 0}) karena wilayah virtual $4\text{ MiB}$ yang diwakilinya tidak dialokasikan program, tabel Tingkat 2 untuk cabang itu tidak perlu dibuat sama sekali.
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.84, transform shape]
+  % VA box at top
+  \node[font=\sffamily\bfseries\small, text=ArskDark, anchor=east] at (-0.15, 3.85) {VA 32-bit:};
+  \addrfield{0.0}{3.55}{2.30}{0.60}{ArskPrimary!16}{\texttt{VPN[1]} ($10$ bit)}{$31 \dots 22$}
+  \addrfield{2.30}{3.55}{2.30}{0.60}{ArskAccent!18}{\texttt{VPN[0]} ($10$ bit)}{$21 \dots 12$}
+  \addrfield{4.60}{3.55}{2.30}{0.60}{ArskTint}{\texttt{VPO} ($12$ bit)}{$11 \dots 0$}
+
+  % PTBR
+  \node[active block, minimum width=1.9cm, minimum height=0.72cm, align=center, font=\sffamily\bfseries\scriptsize]
+    (ptbr) at (0.8, 1.85) {\texttt{PTBR} (\code{satp})\\Akar L1 PT};
+
+  % L1 Page Table
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskDark] at (4.1, 2.55) {L1 Page Table ($4\text{ KiB}$)};
+  \draw[std block] (3.1, 0.35) rectangle (5.1, 2.30);
+  \fill[ArskPrimary!18] (3.1, 1.45) rectangle (5.1, 1.82);
+  \draw[line width=0.7pt, color=ArskPrimary] (3.1, 1.45) rectangle (5.1, 1.82);
+  \node[font=\sffamily\scriptsize\bfseries, text=ArskPrimary] at (4.1, 1.63) {L1 PTE};
+  \fill[ArskRule!35] (3.1, 0.70) rectangle (5.1, 1.05);
+  \node[font=\sffamily\scriptsize, text=ArskSlate] at (4.1, 0.87) {\texttt{null (V=0)}};
+
+  % L2 Page Table
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskDark] at (7.8, 2.55) {L2 Page Table ($4\text{ KiB}$)};
+  \draw[std block] (6.8, 0.35) rectangle (8.8, 2.30);
+  \fill[ArskAccent!20] (6.8, 1.05) rectangle (8.8, 1.42);
+  \draw[line width=0.7pt, color=ArskAccent] (6.8, 1.05) rectangle (8.8, 1.42);
+  \node[font=\sffamily\scriptsize\bfseries, text=ArskInk] at (7.8, 1.23) {L2 PTE $\to$ \texttt{PPN}};
+
+  % Physical Address at bottom right
+  \node[font=\sffamily\bfseries\small, text=ArskDark] at (11.55, 2.25) {PA Terbentuk:};
+  \addrfield{9.75}{1.15}{1.85}{0.60}{ArskPrimary!18}{\texttt{PPN}}{$m-1 \dots 12$}
+  \addrfield{11.60}{1.15}{1.80}{0.60}{ArskTint}{\texttt{PPO=VPO}}{$11 \dots 0$}
+
+  % Cleanly routed wires with zero text crossings:
+  % PTBR -> L1 top-left corner (y=2.12); VPN[1] -> L1 PTE left edge; L1 PTE -> L2 top-left (y=2.05)
+  \draw[active wire] (ptbr.east) -- (2.35, 1.85) |- (3.1, 2.12);
+  \draw[active wire] (1.15, 3.55) -- (1.15, 3.00) -- (2.55, 3.00) |- (3.1, 1.63);
+  \draw[active wire] (5.1, 1.63) -- (5.95, 1.63) |- (6.8, 2.05);
+  % VPN[0] -> L2 PTE left edge via gap x=6.25
+  \draw[active ctrl] (3.45, 3.55) -- (3.45, 3.00) -- (6.25, 3.00) |- (6.8, 1.23);
+  % L2 PTE -> PPN bottom
+  \draw[active wire] (8.8, 1.23) -- (9.35, 1.23) |- (10.67, 0.85) -- (10.67, 1.15);
+  % VPO -> PPO=VPO routed cleanly over right side outside "PA Terbentuk:" text (x=13.70)
+  \draw[std wire] (5.75, 3.55) -- (5.75, 3.22) -- (13.75, 3.22) |- (13.40, 1.45);
+\end{tikzpicture}
+\caption{Translasi \textit{Two-Level Page Table} pada arsitektur 32-bit ($4\text{ KiB}$ halaman, $4\text{ B}$ PTE): hanya tabel L2 untuk wilayah alamat virtual yang benar-benar dialokasikan yang perlu dibuat di DRAM.}
+\label{fig:multilevel_pt}
+\end{arskfig}
+
+Jika sebuah proses hanya mengalokasikan ruang kode/data kecil ($< 4\text{ MiB}$, cukup $1$ tabel L2) dan satu segmen stack kecil ($1$ tabel L2), total memori tabel halaman yang dibutuhkan hanyalah $1\text{ tabel L1} + 2\text{ tabel L2} = 3 \times 4\text{ KiB} = \mathbf{12\text{ KiB}}$, menghemat $99{,}71\%$ dibandingkan $4096\text{ KiB}$ pada tabel datar. Pada arsitektur 64-bit berruang alamat virtual $48\text{ bit}$ dengan $4\text{ KiB}$ halaman dan PTE $8\text{ B}$, skema ini diperluas menjadi empat tingkat (\texttt{VPN1 | VPN2 | VPN3 | VPN4 | VPO} masing-masing $9|9|9|9|12$ bit) sehingga setiap sub-tabel menampung tepat $2^9 = 512\text{ entri} \times 8\text{ B} = 4\text{ KiB}$.
+
+% ==============================================================================
+% SEKSI 3: PAGE FAULT, SWAP PENALTY, DAN DAMPAK KINERJA
+% ==============================================================================
+\section{Penanganan \textit{Page Fault}, Penalti \textit{Swap}, dan Dampak Kinerja}
+
+Selama translasi di MMU, status keberadaan halaman di DRAM ditentukan oleh bit \texttt{Valid} pada PTE daun terakhir:
+\begin{itemize}
+  \item \textbf{\textit{Page Hit} (\texttt{Valid = 1}):} Halaman virtual yang diminta sudah berada di DRAM. MMU langsung menggabungkan \texttt{PPN} dari PTE dengan \texttt{VPO} untuk memperoleh \texttt{PA}, lalu mengirimkannya ke subsistem cache/memori untuk mengambil data.
+  \item \textbf{\textit{Page Fault} (\texttt{Valid = 0}):} Halaman virtual tidak berada di DRAM (masih tersimpan di disk atau belum dialokasikan). MMU membangkitkan pengecualian perangkat keras (\textit{page fault exception}) dan mengalihkan kendali ke \textit{page fault handler} milik sistem operasi melalui lima langkah berurutan: (1) memeriksa apakah akses ilegal terhadap wilayah tak terpetakan atau melanggar izin \texttt{R/W/X} (jika ya, kirim \textit{segmentation fault}); (2) memilih satu halaman fisik korban (\textit{victim page}) di DRAM menggunakan algoritme penggantian; (3) jika halaman korban berstatus kotor (\texttt{Dirty = 1}), menulisnya kembali (\textit{page out / swap out}) ke disk; (4) menyalin halaman baru yang dibutuhkan dari disk ke bingkai DRAM tersebut (\textit{page in}) dan memperbarui PTE menjadi \texttt{Valid = 1}; serta (5) kembali ke proses asli dan \textbf{mengulang instruksi pemicu} yang kini menghasilkan \textit{page hit}.
+\end{itemize}
+
+Karena satu kali \textit{page fault} memaksa akses disk jutaan kali lebih lambat daripada DRAM, laju \textit{page fault} ($p_{\text{fault}}$) harus ditekan serendah mungkin agar waktu akses efektif tidak anjlok:
+\begin{equation}
+  \text{EAT}_{\text{VM}} = (1 - p_{\text{fault}})\cdot t_{\text{DRAM}} + p_{\text{fault}}\cdot t_{\text{page fault}}. \label{eq:eat_vm}
+\end{equation}
+
+\begin{arskexample}{5.1}{Sensitivitas Waktu Akses Efektif terhadap Laju \textit{Page Fault}}
+Misalkan waktu akses memori utama DRAM (termasuk cache) adalah $t_{\text{DRAM}} = 100\text{ ns}$ dan penalti pelayanan satu kali \textit{page fault} dari disk adalah $t_{\text{page fault}} = 10\text{ ms} = 10^7\text{ ns}$. Hitung waktu akses efektif apabila $p_{\text{fault}} = 10^{-4}$ ($0{,}01\%$), serta tentukan batas maksimum $p_{\text{fault}}$ agar perlambatan sistem tetap di bawah $10\%$ ($\text{EAT}_{\text{VM}} \le 110\text{ ns}$).
+\arsksolution
+\textbf{Langkah 1 (Evaluasi pada $p_{\text{fault}} = 10^{-4}$):}
+Dengan Persamaan~\eqref{eq:eat_vm}:
+\[
+  \text{EAT}_{\text{VM}} = (1 - 10^{-4}) \times 100 + 10^{-4} \times 10^7 \approx 100 + 1000 = \mathbf{1100\text{ ns}}.
+\]
+Hanya $1$ kesalahan halaman per $10000$ akses memori sudah cukup melambatkan sistem sebesar $11\times$.
+
+\noindent\textbf{Langkah 2 (Batas Maksimum untuk Perlambatan $< 10\%$):}
+Agar $\text{EAT}_{\text{VM}} \le 110\text{ ns}$:
+\[
+  100 + p_{\text{fault}}(10^7 - 100) \le 110 \implies p_{\text{fault}} \le \frac{10}{9\,999\,900} \approx \mathbf{1{,}00 \times 10^{-6}}.
+\]
+Artinya, sistem operasi dan perancang program wajib menjaga agar rata-rata terjadi kurang dari \textbf{1 kali \textit{page fault} dalam satu juta akses memori}.
+\end{arskexample}
+
+% ==============================================================================
+% SEKSI 4: TRANSLATION LOOKASIDE BUFFER (TLB) DAN ALUR HIT/MISS
+% ==============================================================================
+\section{\textit{Translation Lookaside Buffer} (TLB) dan Alur Hit/Miss}
+
+Meskipun tabel halaman memecahkan pemetaan ruang alamat, penelusuran tabel halaman bertingkat (\textit{page table walk}) tetap membutuhkan $1$ hingga $4$ kali pembacaan tambahan di memori utama untuk setiap satu kali instruksi membaca/menulis data. Jika dibiarkan tanpa percepatan, kinerja CPU akan turun dua hingga lima kali lipat bahkan ketika seluruh halaman sudah berada di DRAM.
+
+Untuk memangkas latensi translasi menjadi nol siklus tambahan pada kasus umum, MMU dilengkapi cache perangkat keras berukuran kecil tetapi supercepat khusus menyimpan entri PTE yang baru saja dipakai, bernama \textbf{TLB} (\textit{Translation Lookaside Buffer}). Karena TLB cukup kecil (umumnya $16$ hingga $512$ entri, $4$-\textit{way} atau \textit{fully associative}), pencarian entri berlangsung dalam $1$ siklus clock paralel sebelum atau berbarengan dengan akses cache L1. Seperti diperlihatkan pada Persamaan~\eqref{eq:tlb_fields}, MMU memecah bidang \texttt{VPN} dari alamat virtual menjadi tag dan indeks khusus TLB untuk $T = 2^t$ set:
+\begin{equation}
+  \texttt{VPN ($n-p$ bit)} = \big[\underbrace{\;\text{TLB Tag (\texttt{TLBT})}\;}_{n - p - t\text{ bit}} \;\big|\; \underbrace{\;\text{TLB Index (\texttt{TLBI})}\;}_{t = \log_2 T\text{ bit}}\big]. \label{eq:tlb_fields}
+\end{equation}
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.80, transform shape, node distance=0.45cm and 0.8cm]
+  \node[fc start] (va) at (0, 0) {CPU kirim \texttt{VA}\\Pecah \texttt{VPN | VPO}};
+  \node[fc process, right=0.85cm of va] (tlb) {Cari \texttt{VPN} di TLB\\(\texttt{TLBI} $\to$ cek \texttt{TLBT})};
+  \node[fc decision, right=0.85cm of tlb] (tlbhit) {\texttt{TLB Hit}?};
+
+  % Hit branch (top)
+  \node[fc process, above right=0.55cm and 0.95cm of tlbhit, fill=ArskTint] (pa_ok) {Bentuk \texttt{PA = PPN | VPO}\\Akses L1 Cache};
+  \node[fc decision, right=0.85cm of pa_ok] (chit) {L1 \texttt{Hit}?};
+  \node[fc start, above right=0.35cm and 0.75cm of chit] (ret_c) {Kirim data\\dari L1};
+  \node[fc process, below right=0.35cm and 0.75cm of chit] (dram) {Ambil blok\\dari L2/DRAM};
+
+  % Miss branch (bottom)
+  \node[fc process, below=1.15cm of tlbhit] (ptwalk) {\textit{Page Table Walk}\\di L1/DRAM via \texttt{PTBR}};
+  \node[fc decision, right=0.95cm of ptwalk] (ptval) {PTE \texttt{V=1}?};
+  \node[fc process, right=0.95cm of ptval, fill=ArskAccent!15] (pf) {\textbf{Page Fault Exception}\\OS muat halaman dari Disk};
+
+  % Wiring
+  \draw[fc arrow] (va) -- (tlb);
+  \draw[fc arrow] (tlb) -- (tlbhit);
+  \draw[fc arrow] (tlbhit.north) |- node[fc yes, above=2pt, pos=0.65]{Ya} (pa_ok.west);
+  \draw[fc arrow] (tlbhit.south) -- node[fc no, left=2pt]{Tidak} (ptwalk.north);
+  \draw[fc arrow] (ptwalk) -- (ptval);
+  \draw[fc arrow] (ptval.north) -- ++(0,0.45) -| node[fc yes, left=2pt, pos=0.75]{Ya (isi TLB)} (pa_ok.south);
+  \draw[fc arrow] (ptval.east) -- node[fc no, above=2pt]{Tidak} (pf.west);
+  \draw[fc arrow] (pa_ok) -- (chit);
+  \draw[fc arrow] (chit.north) |- node[fc yes, above=2pt, pos=0.65]{Ya} (ret_c.west);
+  \draw[fc arrow] (chit.south) |- node[fc no, below=2pt, pos=0.65]{Tidak} (dram.west);
+\end{tikzpicture}
+\caption{Diagram alur terpadu \texttt{CPU $\to$ TLB $\to$ Page Table $\to$ L1 Cache $\to$ DRAM / Disk}: saat \textit{TLB Hit}, seluruh akses memori untuk membaca tabel halaman dihilangkan sepenuhnya.}
+\label{fig:tlb_flow}
+\end{arskfig}
+
+Gambar~\ref{fig:tlb_flow} merangkum alur lengkap pencarian alamat di MMU. Ketika terjadi \textit{TLB Hit}, alamat fisik \texttt{PA} langsung terbentuk tanpa menyentuh tabel halaman di DRAM. Ketika terjadi \textit{TLB Miss}, MMU menelusuri tabel halaman (menggunakan \texttt{PTBR}): bila \texttt{Valid = 1}, PTE disalin ke TLB (menggantikan satu entri lama) dan translasi diteruskan ke cache; bila \texttt{Valid = 0}, dipicu \textit{Page Fault}. Pada saat terjadi pergantian proses (\textit{context switch}), pemetaan \texttt{VPN} milik proses lama tidak lagi berlaku bagi proses baru sehingga sistem operasi harus mengosongkan TLB (\textit{TLB flush}) atau menandai setiap entri TLB dengan pengenal proses \textbf{ASID} (\textit{Address Space Identifier}) agar entri berbagai proses dapat berdampingan aman di TLB.
+
+% ==============================================================================
+% SEKSI 5: INTEGRASI VM DENGAN CACHE (PIPT VS VIPT) DAN TRACE LENGKAP
+% ==============================================================================
+\section{Integrasi \textit{Virtual Memory} dengan \textit{Cache}: \texttt{PIPT} vs \texttt{VIPT} dan Trace \mbox{Lengkap}}
+
+Di dalam prosesor nyata, MMU dan L1 Cache berinteraksi erat pada setiap siklus pengambilan instruksi dan akses data. Bergantung pada apakah cache diindeks dan ditandai memakai alamat fisik atau alamat virtual, terdapat tiga arsitektur integrasi:
+\begin{enumerate}
+  \item \textbf{PIPT (\textit{Physically Indexed, Physically Tagged}):} MMU harus menuntaskan translasi $\texttt{VA} \to \texttt{PA}$ melalui TLB terlebih dahulu sebelum bit \texttt{CI} dan \texttt{CT} dapat dikirim ke L1 Cache. Keunggulannya adalah bebas masalah duplikasi alamat (\textit{aliasing}), tetapi latensi akses TLB dan L1 Cache menumpuk secara serial.
+  \item \textbf{VIVT (\textit{Virtually Indexed, Virtually Tagged}):} L1 Cache memakai langsung bit-bit \texttt{VA} tanpa menunggu TLB. Meskipun sangat cepat saat hit, desain ini memicu dua masalah pelik: \textit{homonym} (dua proses memakai \texttt{VA} sama untuk data berbeda sehingga cache harus di-flush setiap \textit{context switch}) dan \textit{synonym/aliasing} (dua \texttt{VA} berbeda menunjuk satu \texttt{PA} fisik yang sama sehingga muncul dua salinan blok tidak konsisten di cache).
+  \item \textbf{VIPT (\textit{Virtually Indexed, Physically Tagged}, \textit{Cute Trick}):} Menggabungkan kecepatan paralel VIVT dengan kebersihan koherensi PIPT. Seperti diilustrasikan pada Gambar~\ref{fig:vipt_arch}, pengindeksan set cache L1 dilakukan memakai bit-bit bawah alamat virtual \textbf{secara paralel bersamaan dengan lookup TLB}, lalu keluaran \texttt{PPN} dari TLB dipakai pada tahap pembandingan tag (\texttt{CT}) yang sudah selesai satu siklus kemudian.
+\end{enumerate}
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.78, transform shape]
+  % VA on left
+  \node[font=\sffamily\bfseries\small, text=ArskDark, anchor=east] at (-0.15, 2.25) {VA ($n$ bit):};
+  \addrfield{0.0}{1.95}{3.40}{0.60}{ArskPrimary!16}{\texttt{VPN} ($n-p$ bit)}{$n-1 \dots p$}
+  \addrfield{3.40}{1.95}{3.00}{0.60}{ArskTint}{\texttt{VPO} ($p$ bit) = \texttt{PPO}}{$p-1 \dots 0$}
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, color=ArskAccent, line width=0.75pt]
+    (3.42, 1.85) -- (6.38, 1.85) node[midway, below=5pt, font=\sffamily\scriptsize\bfseries, text=ArskAccent, align=center]{Memuat \texttt{CI} ($s$)\\+ \texttt{CO} ($b$), $s + b \le p$};
+
+  % Parallel blocks shifted right so Indeks Paralel label fits cleanly without touching borders
+  \node[active block, minimum width=3.1cm, minimum height=1.25cm, align=center, font=\sffamily\bfseries\footnotesize]
+    (tlb) at (10.95, 2.95) {TLB Lookup\\(\texttt{VPN} $\to$ \texttt{PPN})};
+  \node[std block, minimum width=3.1cm, minimum height=1.35cm, align=center, font=\sffamily\bfseries\footnotesize]
+    (l1) at (10.95, 0.35) {L1 Cache Array\\Baca Set \texttt{CI} $\to$ \texttt{Tag} + Data};
+
+  % Tag comparator on far right
+  \node[active block, minimum width=2.65cm, minimum height=1.15cm, align=center, font=\sffamily\bfseries\scriptsize]
+    (cmp) at (15.10, 1.55) {Pembanding \texttt{Tag}\\(\texttt{CT = PPN [+ atas PPO]})\\+ Pilih \texttt{CO}};
+
+  % Parallel arrows: VPN exits top-right clear of n-1..p label; VPO exits right edge clear of brace text
+  \draw[active wire] (3.05, 2.55) -- (3.05, 3.12) -- (tlb.west |- 0,3.12);
+  \draw[active ctrl] (6.40, 2.25) -- (6.72, 2.25) -- (6.72, 0.35) -- (l1.west) node[midway, above=2pt, font=\sffamily\scriptsize\bfseries, text=ArskAccent]{Indeks Paralel};
+  \draw[active wire] (tlb.east) -| (cmp.north) node[pos=0.3, above=2pt, font=\ttfamily\scriptsize, text=ArskPrimary]{\texttt{PPN} (\texttt{CT})};
+  \draw[std wire] (l1.east) -| (cmp.south) node[pos=0.35, below=2pt, font=\ttfamily\scriptsize]{\texttt{Tag} way + Blok};
+  \draw[active wire] (cmp.east) -- ++(0.75,0) node[right=2pt, font=\sffamily\bfseries\scriptsize, text=ArskPrimary]{Hit / Data};
+\end{tikzpicture}
+\caption{Arsitektur paralel \textbf{VIPT}: selama syarat $s + b \le p$ dipenuhi, bit indeks \texttt{CI} sepenuhnya berada di dalam \texttt{VPO = PPO} sehingga L1 Cache membaca baris kandidat secara bersamaan dengan translasi TLB.}
+\label{fig:vipt_arch}
+\end{arskfig}
+
+Syarat matematis mutlak agar pengindeksan VIPT identik dengan PIPT dan bebas masalah \textit{aliasing} tanpa pewarnaan halaman perangkat lunak adalah seluruh bit \texttt{CI} ($s$ bit) dan \texttt{CO} ($b$ bit) wajib muat di dalam bidang offset halaman \texttt{VPO} ($p$ bit):
+\begin{equation}
+  s + b \le p \quad \Longleftrightarrow \quad 2^{s + b} \le 2^p \quad \Longleftrightarrow \quad S \cdot B = \frac{C}{E} \le P. \label{eq:vipt_cond}
+\end{equation}
+Dengan kata lain, \textbf{kapasitas satu \textit{way} cache ($C/E$) tidak boleh melebihi ukuran satu halaman ($P$)}. Pada prosesor Intel Core i7 dengan ukuran halaman $P = 4\text{ KiB}$ ($p = 12$) serta L1 cache $C = 32\text{ KiB}$, $E = 8$-\textit{way}, $B = 64\text{ B}$, diperoleh $b = 6$, $S = 64$ ($s = 6$) sehingga $s + b = 6 + 6 = 12 = p$ dan $C/E = 32\text{ KiB}/8 = 4\text{ KiB} = P$, memenuhi Persamaan~\eqref{eq:vipt_cond} dengan tepat. Apabila kapasitas L1 ingin digandakan menjadi $64\text{ KiB}$ dengan tetap mempertahankan $P = 4\text{ KiB}$ dan VIPT paralel, arsitek harus menaikkan asosiatif menjadi $E = 16$-\textit{way} agar $64\text{ KiB}/16 = 4\text{ KiB} \le P$.
+
+\subsection{\textit{Walkthrough} End-to-End: \texorpdfstring{\texttt{CPU $\to$ TLB $\to$ Page Table $\to$ Cache $\to$ DRAM}}{CPU -> TLB -> Page Table -> Cache -> DRAM}}
+
+Untuk menguasai proses translasi secara menyeluruh dari alamat virtual hingga memperoleh byte data di cache atau DRAM, perhatikan \textbf{\textit{Simple Memory System}} standar perkuliahan berarsitektur berikut:
+\begin{itemize}
+  \item Alamat Virtual (\texttt{VA}): $n = 14\text{ bit}$; Alamat Fisik (\texttt{PA}): $m = 12\text{ bit}$; Ukuran halaman: $P = 64\text{ byte}$ ($p = 6\text{ bit}$ untuk \texttt{VPO} = \texttt{PPO}) sehingga \texttt{VPN} $= 14 - 6 = 8\text{ bit}$ dan \texttt{PPN} $= 12 - 6 = 6\text{ bit}$.
+  \item \textbf{TLB}: $16\text{ entri}$, $4$-\textit{way set-associative} ($T = 4\text{ set} \Rightarrow t = 2\text{ bit}$ untuk \texttt{TLBI}, $6\text{ bit}$ untuk \texttt{TLBT}).
+  \item \textbf{L1 Cache}: \textit{Direct-Mapped} ($E = 1$), $16\text{ baris}$ ($S = 16 \Rightarrow s = 4\text{ bit}$ \texttt{CI}), ukuran blok $B = 4\text{ B}$ ($b = 2\text{ bit}$ \texttt{CO}), dan $t_{\text{cache}} = 12 - 4 - 2 = 6\text{ bit}$ \texttt{CT} (kebetulan sama lebar dengan \texttt{PPN}).
+\end{itemize}
+
+Tabel~\ref{tab:sms_tables} memuat isi penuh TLB, 16 entri pertama \textit{Page Table} (\texttt{VPN 0x00}--\texttt{0x0F}), dan seluruh 16 set L1 Cache (\texttt{Idx 0x0}--\texttt{0xF}) dari sistem tersebut (seluruh nilai dalam heksadesimal kecuali bit \texttt{V}).
+
+\begin{arsktable}
+  \caption{Keadaan penuh TLB, Page Table (\texttt{0x00}--\texttt{0x0F}), dan L1 Cache pada \textit{Simple Memory System} ($14$-bit VA, $12$-bit PA).}
+  \label{tab:sms_tables}
+  \scriptsize
+  \setlength{\tabcolsep}{3.0pt}
+  \textbf{(a) Translation Lookaside Buffer (TLB: 4 Set $\times$ 4 Way)}\\[2pt]
+  \begin{tabularx}{\linewidth}{@{}c|ccc|ccc|ccc|ccc@{}}
+    \toprule
+    \textbf{Set} & \textbf{Tag} & \textbf{PPN} & \textbf{V} & \textbf{Tag} & \textbf{PPN} & \textbf{V} & \textbf{Tag} & \textbf{PPN} & \textbf{V} & \textbf{Tag} & \textbf{PPN} & \textbf{V} \\
+    \midrule
+    \texttt{0} & \texttt{03} & - & 0 & \texttt{09} & \texttt{0D} & 1 & \texttt{00} & - & 0 & \texttt{07} & \texttt{02} & 1 \\
+    \texttt{1} & \texttt{03} & \texttt{2D} & 1 & \texttt{02} & - & 0 & \texttt{04} & - & 0 & \texttt{0A} & - & 0 \\
+    \texttt{2} & \texttt{02} & - & 0 & \texttt{08} & - & 0 & \texttt{06} & - & 0 & \texttt{03} & - & 0 \\
+    \texttt{3} & \texttt{07} & - & 0 & \texttt{03} & \texttt{0D} & 1 & \texttt{0A} & \texttt{34} & 1 & \texttt{02} & - & 0 \\
+    \bottomrule
+  \end{tabularx}
+
+  \vspace{5pt}
+  \noindent\begin{minipage}[t]{0.34\linewidth}
+    \centering
+    {\bfseries (b) Page Table (16 Entri Pertama)}\\[3pt]
+    \begin{tabular}{@{}ccc|ccc@{}}
+      \toprule
+      \textbf{VPN} & \textbf{PPN} & \textbf{V} & \textbf{VPN} & \textbf{PPN} & \textbf{V} \\
+      \midrule
+      \texttt{00} & \texttt{28} & 1 & \texttt{08} & \texttt{13} & 1 \\
+      \texttt{01} & - & 0 & \texttt{09} & \texttt{17} & 1 \\
+      \texttt{02} & \texttt{33} & 1 & \texttt{0A} & \texttt{09} & 1 \\
+      \texttt{03} & \texttt{02} & 1 & \texttt{0B} & - & 0 \\
+      \texttt{04} & - & 0 & \texttt{0C} & - & 0 \\
+      \texttt{05} & \texttt{16} & 1 & \texttt{0D} & \texttt{2D} & 1 \\
+      \texttt{06} & - & 0 & \texttt{0E} & \texttt{11} & 1 \\
+      \texttt{07} & - & 0 & \texttt{0F} & \texttt{0D} & 1 \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.64\linewidth}
+    \centering
+    {\bfseries (c) L1 Cache Direct-Mapped (16 Baris, 4 Byte/Blok)}\\[3pt]
+    \begin{tabular}{@{}ccccccc|ccccccc@{}}
+      \toprule
+      \textbf{Idx} & \textbf{Tag} & \textbf{V} & \textbf{B0} & \textbf{B1} & \textbf{B2} & \textbf{B3} & \textbf{Idx} & \textbf{Tag} & \textbf{V} & \textbf{B0} & \textbf{B1} & \textbf{B2} & \textbf{B3} \\
+      \midrule
+      \texttt{0} & \texttt{19} & 1 & \texttt{99} & \texttt{11} & \texttt{23} & \texttt{11} & \texttt{8} & \texttt{24} & 1 & \texttt{3A} & \texttt{00} & \texttt{51} & \texttt{89} \\
+      \texttt{1} & \texttt{15} & 0 & - & - & - & - & \texttt{9} & \texttt{2D} & 0 & - & - & - & - \\
+      \texttt{2} & \texttt{1B} & 1 & \texttt{00} & \texttt{02} & \texttt{04} & \texttt{08} & \texttt{A} & \texttt{2D} & 1 & \texttt{93} & \texttt{15} & \texttt{DA} & \texttt{3B} \\
+      \texttt{3} & \texttt{36} & 0 & - & - & - & - & \texttt{B} & \texttt{0B} & 0 & - & - & - & - \\
+      \texttt{4} & \texttt{32} & 1 & \texttt{43} & \texttt{6D} & \texttt{8F} & \texttt{09} & \texttt{C} & \texttt{12} & 0 & - & - & - & - \\
+      \texttt{5} & \texttt{0D} & 1 & \texttt{36} & \texttt{72} & \texttt{F0} & \texttt{1D} & \texttt{D} & \texttt{16} & 1 & \texttt{04} & \texttt{96} & \texttt{34} & \texttt{15} \\
+      \texttt{6} & \texttt{31} & 0 & - & - & - & - & \texttt{E} & \texttt{13} & 1 & \texttt{83} & \texttt{77} & \texttt{1B} & \texttt{D3} \\
+      \texttt{7} & \texttt{16} & 1 & \texttt{11} & \texttt{C2} & \texttt{DF} & \texttt{03} & \texttt{F} & \texttt{14} & 0 & - & - & - & - \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}
+\end{arsktable}
+
+\begin{arskexample}{5.2}{Translasi Penuh Empat Alamat Virtual pada \textit{Simple Memory System}}
+Dengan menggunakan keadaan Tabel~\ref{tab:sms_tables}, telusuri pembacaan satu byte untuk empat alamat virtual berikut secara berurutan (asumsikan tiap pembacaan dimulai dari keadaan awal tabel yang sama):
+(a) \rvhex{0x03D4}, (b) \rvhex{0x0369}, (c) \rvhex{0x0020}, dan (d) \rvhex{0x0058}.
+Tentukan \texttt{VPN}, \texttt{TLBI}, \texttt{TLBT}, status \textit{TLB Hit}, status \textit{Page Fault}, \texttt{PA}, \texttt{CT}, \texttt{CI}, \texttt{CO}, status \textit{Cache Hit}, dan nilai byte akhir (atau tindakan sistem).
+\arsksolution
+\textbf{Kasus (a) \rvhex{VA = 0x03D4} (TLB Hit + Cache Hit):}
+Dalam biner $14\text{ bit}$, $\rvhex{0x03D4} = \code{00\_0011\_11\;|\;01\_0100}_2$. Pemecahan bidang VA menghasilkan $\texttt{VPO} = \code{010100}_2 = \rvhex{0x14}$ dan $\texttt{VPN} = \code{00001111}_2 = \rvhex{0x0F}$, yang terpecah lagi menjadi $\texttt{TLBI} = \code{11}_2 = \rvhex{0x3}$ dan $\texttt{TLBT} = \code{000011}_2 = \rvhex{0x03}$. Pemeriksaan TLB Set \texttt{3} menemukan tag \texttt{03} berstatus $\texttt{V = 1}$ dengan $\texttt{PPN} = \rvhex{0x0D}$ (\textbf{TLB Hit}, bebas \textit{Page Fault}). Penggabungan dengan $\texttt{PPO} = \code{010100}_2$ menghasilkan $\texttt{PA} = \code{001101\_010100}_2 = \rvhex{0x354}$, dengan bidang cache $\texttt{CT} = \rvhex{0x0D}$, $\texttt{CI} = \code{0101}_2 = \rvhex{0x5}$, dan $\texttt{CO} = \code{00}_2 = 0$. Pada L1 Cache indeks \texttt{5}, tag tercatat \texttt{0D} dengan $\texttt{V = 1}$ (\textbf{Cache Hit}) dan byte \texttt{B0} bernilai \textbf{\rvhex{0x36}}.
+
+\noindent\textbf{Kasus (b) \rvhex{VA = 0x0369} (TLB Hit + Cache Hit):}
+Dalam biner $14\text{ bit}$, $\rvhex{0x0369} = \code{00\_0011\_01\;|\;10\_1001}_2$. Diperoleh $\texttt{VPO} = \code{101001}_2 = \rvhex{0x29}$ dan $\texttt{VPN} = \rvhex{0x0D}$ ($\texttt{TLBI} = \rvhex{0x1}$, $\texttt{TLBT} = \rvhex{0x03}$). TLB Set \texttt{1} memiliki entri tag \texttt{03} ($\texttt{V = 1}$) dengan $\texttt{PPN} = \rvhex{0x2D}$ (\textbf{TLB Hit}). Alamat fisik menjadi $\texttt{PA} = \code{101101\_101001}_2 = \rvhex{0xB69}$ ($\texttt{CT} = \rvhex{0x2D}$, $\texttt{CI} = \rvhex{0xA}$, $\texttt{CO} = 1$). Pada Cache indeks \texttt{A}, tag cocok \texttt{2D} ($\texttt{V = 1}$, \textbf{Cache Hit}) sehingga byte \texttt{B1} dikembalikan bernilai \textbf{\rvhex{0x15}}.
+
+\noindent\textbf{Kasus (c) \rvhex{VA = 0x0020} (TLB Miss + Page Table Hit + Cache Miss):}
+Dalam biner $14\text{ bit}$, $\rvhex{0x0020} = \code{00\_0000\_00\;|\;10\_0000}_2$, menghasilkan $\texttt{VPO} = \rvhex{0x20}$ dan $\texttt{VPN} = \rvhex{0x00}$ ($\texttt{TLBI} = \rvhex{0x0}$, $\texttt{TLBT} = \rvhex{0x00}$). TLB Set \texttt{0} memang memuat tag \texttt{00}, tetapi berstatus $\texttt{V = 0}$ sehingga terjadi \textbf{TLB Miss}. MMU lalu mengakses \textit{Page Table} indeks \texttt{VPN = 00} dan mendapati $\texttt{V = 1}$ dengan $\texttt{PPN} = \rvhex{0x28}$ (bukan \textit{Page Fault}). Penggabungan menghasilkan $\texttt{PA} = \code{101000\_100000}_2 = \rvhex{0xA20}$ ($\texttt{CT} = \rvhex{0x28}$, $\texttt{CI} = \rvhex{0x8}$, $\texttt{CO} = 0$). Namun, pada L1 Cache indeks \texttt{8}, tag yang terpasang adalah \texttt{24} ($\neq \texttt{28}$) sehingga terjadi \textbf{Cache Miss} dan blok \rvhex{0xA20}--\rvhex{0xA23} harus diambil dari \textbf{DRAM} (lalu mengisi Cache indeks \texttt{8} dan memperbarui TLB).
+
+\noindent\textbf{Kasus (d) \rvhex{VA = 0x0058} (TLB Miss + Page Fault):}
+Dalam biner $14\text{ bit}$, $\rvhex{0x0058} = \code{00\_0000\_01\;|\;01\_1000}_2$ ($\texttt{VPN} = \rvhex{0x01}$, $\texttt{TLBI} = \rvhex{0x1}$, $\texttt{TLBT} = \rvhex{0x00}$). TLB Set \texttt{1} tidak memuat tag \texttt{00} (\textbf{TLB Miss}). Penelusuran \textit{Page Table} pada entri \texttt{VPN = 01} mendapati bit $\texttt{V = 0}$ sehingga memicu \textbf{Page Fault}: eksekusi instruksi dihentikan sementara, \textit{page fault handler} sistem operasi memuat halaman dari \textbf{Disk} ke bingkai kosong DRAM, memperbarui PTE serta TLB, lalu mengulang instruksi dari awal.
+\end{arskexample}
+
+\begin{arskexample}{5.3}{Integrasi RV32I \textit{Sv32} ($32$-Bit) dengan L1 Cache VIPT}
+Sebuah sistem RV32I memakai pengalamatan virtual $32\text{ bit}$ dengan skema 2-level \textit{Sv32} ($P = 4\text{ KiB}$), TLB berkapasitas $64\text{ entri}$ $4$-\textit{way}, serta L1 Cache \textbf{VIPT} berkapasitas $16\text{ KiB}$, $4$-\textit{way}, ukuran blok $64\text{ B}$. Jika prosesor membaca alamat virtual \rvhex{VA = 0x80402114}, buktikan apakah L1 Cache memenuhi syarat paralel VIPT, lalu tentukan nilai heksadesimal \texttt{VPN[1]}, \texttt{VPN[0]}, \texttt{TLBI}, \texttt{TLBT}, \texttt{CI}, dan \texttt{CO} yang langsung dikirim sebelum hasil TLB tiba.
+\arsksolution
+\textbf{Langkah 1 (Verifikasi Syarat VIPT):}
+Halaman $P = 4\text{ KiB} = 4096\text{ B}$ memberi $p = 12\text{ bit}$. Pada L1 Cache $C = 16\text{ KiB}$, $E = 4$, $B = 64\text{ B}$: jumlah set $S = 16384/(4 \times 64) = 64$ ($s = 6$) dan $b = 6$ sehingga $s + b = 12 \le p$ (kapasitas per \textit{way} $C/E = 4\text{ KiB} = P$). Dengan demikian, L1 Cache \textbf{sah diindeks secara VIPT paralel} bersama lookup TLB.
+
+\noindent\textbf{Langkah 2 (Ekstraksi Medan dari \rvhex{VA = 0x80402114}):}
+Dua belas bit terbawah adalah $\texttt{VPO} = \rvhex{0x114} = \code{0001\_0001\_0100}_2$ dan $20$ bit atas adalah $\texttt{VPN} = \rvhex{0x80402}$:
+\begin{itemize}
+  \item Untuk \textit{Page Table Walk} 2-level (\texttt{10|10|12}): $\texttt{VPN[1]} = (\rvhex{0x80402} \gg 10) = \mathbf{\rvhex{0x201}}$ ($513$) dan $\texttt{VPN[0]} = \rvhex{0x80402} \mathbin{\&} \rvhex{0x3FF} = \mathbf{\rvhex{0x002}}$ ($2$).
+  \item Untuk TLB ($64 / 4 = 16$ set, $t = 4$ bit): $\texttt{TLBI} = \rvhex{0x80402} \mathbin{\&} \rvhex{0xF} = \mathbf{\rvhex{0x2}}$ dan $\texttt{TLBT} = \mathbf{\rvhex{0x8040}}$.
+  \item Untuk L1 Cache VIPT paralel (memakai \texttt{VPO = 0x114}): $\texttt{CI} = (\rvhex{0x114} \gg 6) \mathbin{\&} \rvhex{0x3F} = \mathbf{\rvhex{0x04}}$ dan $\texttt{CO} = \rvhex{0x114} \mathbin{\&} \rvhex{0x3F} = \mathbf{\rvhex{0x14}}$.
+\end{itemize}
+Begitu TLB mengembalikan \texttt{PPN}, pembanding L1 pada Set \texttt{0x04} tinggal mencocokkan tag seluruh 4 \textit{way} tanpa mengulang pembacaan array SRAM.
+\end{arskexample}
+
+% ==============================================================================
+% SEKSI 6: RANGKUMAN RUMUS DAN LATIHAN MANDIRI
+% ==============================================================================
+\section{Rangkuman Persamaan Virtual Memory dan Latihan Mandiri}
+
+Tabel~\ref{tab:m05_summary} merangkum seluruh persamaan translasi alamat, struktur tabel halaman bertingkat, syarat paralelisme VIPT, serta waktu akses efektif pada sistem memori virtual.
+
+\begin{arsktable}
+  \caption{Rangkuman persamaan inti Virtual Memory, TLB, dan integrasi Cache VIPT.}
+  \label{tab:m05_summary}
+  \small
+  \renewcommand{\arraystretch}{1.48}
+  \begin{tabularx}{\linewidth}{@{}llX@{}}
+    \toprule
+    \textbf{Konsep} & \textbf{Persamaan Baku} & \textbf{Keterangan Parameter} \\
+    \midrule
+    Bidang VA \& PA & $\text{VPN} = n - p,\quad \text{PPN} = m - p,\quad \text{PPO} = \text{VPO}$ & $p = \log_2 P$ bit offset tidak ikut berubah saat translasi. \\
+    Page Table Datar & $\text{Size} = 2^{n-p}\times \text{sizeof(PTE)}$ & Terlalu besar pada 32/48-bit sehingga perlu multi-level. \\
+    Pemecahan TLB & $\text{TLBI} = \log_2 T,\quad \text{TLBT} = (n - p) - t$ & $T = (\text{Jumlah Entri}) / E_{\text{TLB}}$ adalah jumlah set TLB. \\
+    Syarat VIPT Paralel & $s + b \le p \;\Longleftrightarrow\; \dfrac{C}{E} \le P$ & Seluruh \texttt{CI} dan \texttt{CO} berada di dalam \texttt{VPO = PPO}. \\
+    EAT Page Fault & $\text{EAT} = (1-p_f)t_{\text{DRAM}} + p_f t_{\text{fault}}$ & $p_f$ harus $\lesssim 10^{-6}$ agar penalti disk tidak dominan. \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+\subsection*{Latihan Mandiri}
+
+\begin{arskexercise}{5.1 (Ukuran \textit{Page Table} 1-Level vs 2-Level)}
+Suatu prosesor $32$-bit memakai ukuran halaman $P = 8\text{ KiB}$ dengan panjang setiap PTE sebesar $4\text{ byte}$. Hitung jumlah entri serta ukuran \textit{page table} datar 1-level per proses, lalu tentukan pembagian bit \texttt{VPN[1] | VPN[0] | VPO} untuk rancangan 2-level apabila setiap tabel L2 berisi tepat $1024$ entri.
+\arskanswer{Untuk $P = 8\text{ KiB}$, $p = 13\text{ bit}$ sehingga $\text{VPN} = 32 - 13 = 19\text{ bit}$. Tabel datar memiliki $2^{19} = 524288$ entri berukuran $524288 \times 4\text{ B} = 2\text{ MiB}$. Pada desain 2-level dengan $1024 = 2^{10}$ entri per tabel L2, $\texttt{VPN[0]} = 10\text{ bit}$ dan $\texttt{VPN[1]} = 19 - 10 = 9\text{ bit}$ (pemecahan \texttt{9 | 10 | 13}).}
+\end{arskexercise}
+
+\begin{arskexercise}{5.2 (Penelusuran Alamat Tambahan pada \textit{Simple Memory System})}
+Dengan menggunakan Tabel~\ref{tab:sms_tables}, tentukan status TLB, status \textit{Page Fault}, \texttt{PA}, status Cache, serta nilai byte keluarannya untuk tiga alamat virtual berikut: (a) \rvhex{0x036A}, (b) \rvhex{0x00B4}, dan (c) \rvhex{0x0184}.
+\arskanswer{(a) \rvhex{0x036A}: $\texttt{VPN}=\rvhex{0x0D}$, $\texttt{VPO}=\rvhex{0x2A}$ $\to$ \textbf{TLB Hit} ($\texttt{PPN}=\rvhex{0x2D}$), $\texttt{PA}=\rvhex{0xB6A}$ ($\texttt{CT}=\rvhex{0x2D}, \texttt{CI}=\rvhex{0xA}, \texttt{CO}=2$) $\to$ \textbf{Cache Hit}, Byte $= \rvhex{0xDA}$; (b) \rvhex{0x00B4}: $\texttt{VPN}=\rvhex{0x02}$, $\texttt{VPO}=\rvhex{0x34}$ ($\texttt{TLBI}=2, \texttt{TLBT}=\rvhex{0x00}$) $\to$ \textbf{TLB Miss}, \textit{Page Table Hit} ($\texttt{PPN}=\rvhex{0x33}$), $\texttt{PA}=\rvhex{0xCF4}$ ($\texttt{CT}=\rvhex{0x33}, \texttt{CI}=\rvhex{0xD}, \texttt{CO}=0$) $\to$ \textbf{Cache Miss} (tag di set \texttt{D} adalah \rvhex{0x16}); (c) \rvhex{0x0184}: $\texttt{VPN}=\rvhex{0x06}$ $\to$ \textbf{TLB Miss} dan \textit{Page Table} $\texttt{V=0}$ $\to$ \textbf{Page Fault}.}
+\end{arskexercise}
+
+\begin{arskexercise}{5.3 (Perancangan L1 Cache VIPT Bebas \textit{Aliasing})}
+Sebuah prosesor berarsitektur alamat fisik $34\text{ bit}$ dan ukuran halaman $P = 4\text{ KiB}$ ($p = 12$) ingin memakai L1 Cache berkapasitas $64\text{ KiB}$ dengan ukuran blok $64\text{ B}$. Berapakah derajat asosiatif minimum $E$ agar L1 Cache dapat diindeks secara VIPT paralel dengan TLB tanpa masalah \textit{aliasing}, dan berapakah lebar bit \texttt{CT}, \texttt{CI}, serta \texttt{CO}-nya?
+\arskanswer{Syarat VIPT mewajibkan $C/E \le P$ sehingga $E_{\min} = 64\text{ KiB}/4\text{ KiB} = 16\text{-way}$. Dengan $E = 16$, $S = 65536/(16\times 64) = 64\text{ set}$, memberikan $\texttt{CO} = 6\text{ bit}$, $\texttt{CI} = 6\text{ bit}$ ($s+b = 12 = p$), dan $\texttt{CT} = 34 - 6 - 6 = 22\text{ bit}$.}
+\end{arskexercise}
+
+\begin{arskexercise}{5.4 (Waktu Akses Memori Rata-Rata Gabungan TLB, L1 Cache, dan Page Fault)}
+Diketahui suatu sistem memiliki tingkat \textit{TLB Hit} $98\%$ ($0$ siklus ekstra saat hit; saat miss menelan biaya $100\text{ siklus}$ untuk akses tabel halaman), tingkat \textit{L1 Cache Hit} $95\%$ ($t_{\text{hit}, L1} = 1\text{ siklus}$, penalti miss DRAM $= 100\text{ siklus}$), serta laju \textit{Page Fault} $p_f = 10^{-6}$ berpenalti disk $5 \times 10^6\text{ siklus}$. Hitung total waktu akses memori rata-ratanya dalam satuan siklus clock.
+\arskanswer{$\text{EAT}_{\text{total}} = (0{,}02 \times 100) + \big(1 + 0{,}05 \times 100\big) + (10^{-6} \times 5\times 10^6) = 2{,}0 + 6{,}0 + 5{,}0 = 13{,}0\text{ siklus}$.}
+\end{arskexercise}
+
+\begin{arskexercise}{5.5 (Penghematan Memori pada \textit{Page Table} 4-Level 48-Bit)}
+Suatu prosesor $64$-bit dengan ruang alamat virtual efektif $48\text{ bit}$, halaman $P = 4\text{ KiB}$, dan PTE $8\text{ byte}$ menjalankan proses yang hanya menggunakan $2\text{ MiB}$ kode/data dan $1\text{ MiB}$ stack di ujung ruang alamatnya. Bandingkan ukuran total tabel halaman apabila memakai tabel datar 1-level versus pohon 4-level (\texttt{9|9|9|9|12}) ketika hanya $1$ tabel L1, $2$ tabel L2, $2$ tabel L3, dan $2$ tabel L4 yang dialokasikan.
+\arskanswer{Tabel datar 1-level membutuhkan $2^{48-12} \times 8\text{ B} = 2^{39}\text{ B} = 512\text{ GiB}$ per proses. Pada pohon 4-level, setiap tabel berisi $2^9 = 512\text{ entri} \times 8\text{ B} = 4\text{ KiB}$; untuk $1 + 2 + 2 + 2 = 7$ tabel aktif, total memori yang terpakai hanya $7 \times 4\text{ KiB} = 28\text{ KiB}$.}
+\end{arskexercise}
+
+\end{document}

@@ -1,0 +1,568 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3011-riscv}
+\usepackage{el3011-datapath}
+\arsksetchapterseq{4}
+
+\begin{document}
+
+\makearskheader{MOD-04}{Bab 4 $\cdot$ Hirarki Memori \& Cache}{Hirarki Memori dan Cache: Direct-Mapped, Set-Associative, dan AMAT}{Referensi Utama: Materi Kuliah EL3011 ITB (Modul 13--14), R.\ E.\ Bryant \& D.\ R.\ O'Hallaron (\textit{CS:APP3e}), serta D.\ A.\ Patterson \& J.\ L.\ Hennessy (\textit{COD RISC-V})}
+
+% ==============================================================================
+% SEKSI 1: HIERARKI MEMORI, TEKNOLOGI PENYIMPANAN, DAN LOKALITAS
+% ==============================================================================
+\section{Hierarki Memori, Teknologi Penyimpanan, dan Prinsip Lokalitas}
+
+Dalam perancangan komputer modern, kecepatan eksekusi prosesor tumbuh jauh lebih cepat dibandingkan kecepatan akses memori utama (DRAM). Jika CPU berfrekuensi beberapa gigahertz harus menunggu sekitar $50$ hingga $200$ siklus clock pada setiap pembacaan instruksi dan data dari DRAM, pipeline prosesor akan terus membeku dan potensi paralelismenya hilang. Sebaliknya, membangun seluruh gigabita memori utama memakai memori statis berkecepatan tinggi (SRAM) yang secepat prosesor tidak layak secara biaya, luas silikon, maupun konsumsi daya.
+
+Untuk menjembatani kesenjangan kecepatan dan biaya tersebut, komputer menyusun memori secara bertingkat membentuk \textbf{hierarki memori} seperti pada Gambar~\ref{fig:mem_hierarchy}. Prinsip dasarnya sederhana: setiap tingkat ke-$k$ yang lebih kecil, lebih cepat, dan lebih mahal per byte berfungsi sebagai penyangga sementara (\textit{cache}) bagi sebagian data yang tersimpan di tingkat ke-$(k+1)$ yang lebih besar, lebih lambat, dan jauh lebih murah.
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  % Pyramid levels from top (L0) to bottom (L6)
+  \foreach \lvl/\w/\y/\fillc/\lbl/\lat in {
+    0/2.6/5.4/ArskPrimary!22/\textbf{L0: Register CPU}/$0$ siklus tambahan,
+    1/4.2/4.5/ArskPrimary!14/\textbf{L1 Cache} (On-chip SRAM)/$\sim 1\text{--}4$ siklus,
+    2/5.8/3.6/ArskTint/\textbf{L2 Cache} (On-chip SRAM)/$\sim 10$ siklus,
+    3/7.4/2.7/ArskSubtle/\textbf{L3 Cache} (Shared SRAM)/$\sim 40\text{--}75$ siklus,
+    4/9.2/1.8/ArskAccent!16/\textbf{L4: Memori Utama} (DRAM)/$\sim 50\text{--}200$ siklus,
+    5/11.0/0.9/ArskRule!45/\textbf{L5: Penyimpanan Lokal} (SSD \& Disk)/$\sim 10^4\text{--}10^7$ siklus,
+    6/12.8/0.0/ArskRule!25/\textbf{L6: Penyimpanan Jaringan} (Server)/$\sim 10^9$ siklus
+  } {
+    \fill[\fillc] ({-\w/2},\y) rectangle ({\w/2},{\y+0.78});
+    \draw[line width=0.7pt, color=ArskDark] ({-\w/2},\y) rectangle ({\w/2},{\y+0.78});
+    \node[font=\sffamily\footnotesize, text=ArskInk] at (0, {\y+0.39}) {\lbl};
+    \node[font=\sffamily\scriptsize, text=ArskSlate, anchor=west] at (6.75, {\y+0.39}) {\lat};
+  }
+  % Side trend arrows
+  \draw[active wire] (-6.8, 0.2) -- (-6.8, 5.9) node[midway, left=4pt, align=center, font=\sffamily\scriptsize\bfseries, text=ArskPrimary]{Lebih cepat\\Lebih kecil\\Lebih mahal/bit};
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=west] at (6.75, 6.45) {Latensi Akses Khas};
+\end{tikzpicture}
+\caption{Hierarki memori modern dari tingkat tercepat (L0 register di dalam inti prosesor) hingga tingkat berkapasitas terbesar (disk dan jaringan): setiap tingkat menyimpan himpunan bagian blok data dari tingkat di bawahnya.}
+\label{fig:mem_hierarchy}
+\end{arskfig}
+
+\subsection{Teknologi Memori Semikonduktor (SRAM, DRAM) dan Disk Magnetik}
+
+Pemilihan perangkat keras untuk tiap tingkat hierarki bertumpu pada perbedaan fisik rangkaian penyimpanannya (Tabel~\ref{tab:sram_dram}):
+\begin{itemize}
+  \item \textbf{SRAM (\textit{Static RAM}):} Setiap sel menyimpan 1 bit menggunakan rangkaian \textit{flip-flop} beranggotakan $6$ hingga $8$ transistor. Selama catu daya aktif, data bertahan stabil tanpa perlu penyegaran ulang (\textit{refresh}) dan memiliki waktu akses sangat cepat ($1\times$ patokan). Karena membutuhkan 6 transistor per bit, biaya per gigabit dan kebutuhan luas cipnya jauh lebih tinggi sehingga SRAM dikhususkan untuk \textit{cache} L1, L2, dan L3.
+  \item \textbf{DRAM (\textit{Dynamic RAM}):} Setiap sel hanya memakai $1$ transistor akses dan $1$ kapasitor berukuran sangat kecil untuk menyimpan muatan listrik sebagai representasi bit. Kerapatan memorinya sangat tinggi dan biayanya murah, tetapi muatan kapasitor bocor secara alami dalam puluhan milidetik sehingga seluruh baris sel wajib dibaca dan ditulis ulang secara periodik (\textit{refresh}). Pembacaan DRAM konvensional berlangsung dalam dua fase alamat termultipleks: sinyal \textit{Row Access Strobe} (\texttt{RAS}) menyalin satu baris sel penuh ke \textit{internal row buffer}, kemudian \textit{Column Access Strobe} (\texttt{CAS}) memilih kolom data target. Varian modern seperti \textbf{SDRAM} dan \textbf{DDR SDRAM} menyinkronkan transfer dengan clock dan mengirim data pada tepi naik sekaligus tepi turun clock.
+\end{itemize}
+
+\begin{arsktable}
+  \caption{Perbandingan teknologi SRAM dan DRAM pada sistem komputer.}
+  \label{tab:sram_dram}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lcccccX@{}}
+    \toprule
+    \textbf{Jenis} & \textbf{Transistor/Bit} & \textbf{Waktu Akses} & \textbf{Refresh?} & \textbf{EDC?} & \textbf{Biaya Relatif} & \textbf{Penggunaan Utama} \\
+    \midrule
+    SRAM & $6$ atau $8$ & $1\times$ & Tidak & Opsional & $\sim 100\times$ & Cache L1, L2, L3, dan TLB \\
+    DRAM & $1$ (+ $1$ kap.) & $\sim 10\times$ & Ya & Ya & $1\times$ & Memori utama dan \textit{frame buffer} \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+Pada tingkat penyimpanan sekunder berbasis piringan magnetik (\textit{magnetic disk}), waktu akses jauh lebih lambat karena melibatkan pergerakan mekanis kepala baca-tulis (\textit{read/write head}) melintasi permukaan piringan (\textit{platter}) yang berputar konstan. Total waktu akses satu sektor disk merupakan penjumlahan tiga komponen:
+\begin{equation}
+  T_{\text{access}} = T_{\text{avg seek}} + T_{\text{avg rotation}} + T_{\text{avg transfer}}, \qquad T_{\text{avg rotation}} = \frac{1}{2}\cdot\frac{60}{\text{RPM}}\text{ detik}, \label{eq:disk_access}
+\end{equation}
+dengan $T_{\text{avg seek}}$ menyatakan waktu rata-rata menggerakkan lengan ke silinder lintasan target, $T_{\text{avg rotation}}$ menyatakan setengah putaran penuh piringan pada kecepatan putar $\text{RPM}$ (\textit{revolutions per minute}), dan $T_{\text{avg transfer}}$ menyatakan waktu pembacaan satu sektor berdasarkan jumlah sektor rata-rata per lintasan.
+
+\begin{arskexample}{4.1}{Perhitungan Waktu Akses Sektor pada Disk Magnetik}
+Sebuah disk magnetik berputar pada $7200\text{ RPM}$ dengan waktu \textit{seek} rata-rata $T_{\text{avg seek}} = 6{,}0\text{ ms}$ dan rata-rata $400$ sektor per lintasan. Hitung waktu tunda rotasi rata-rata, waktu transfer satu sektor, serta total waktu akses sektornya.
+\arsksolution
+\textbf{Langkah 1 (Waktu Rotasi Rata-Rata):}
+Satu putaran penuh membutuhkan waktu $60/7200 = 8{,}333\text{ ms}$. Menggunakan Persamaan~\eqref{eq:disk_access}, waktu tunggu setengah putaran adalah:
+\[
+  T_{\text{avg rotation}} = \frac{1}{2}\times\frac{60}{7200} \times 1000\text{ ms} = 4{,}167\text{ ms}.
+\]
+
+\noindent\textbf{Langkah 2 (Waktu Transfer dan Total Akses):}
+Waktu membaca $1$ dari $400$ sektor dalam satu lintasan adalah:
+\[
+  T_{\text{avg transfer}} = \frac{60}{7200}\times\frac{1}{400}\times 1000\text{ ms} = 0{,}021\text{ ms}.
+\]
+Dengan demikian, total waktu akses disk mencapai $T_{\text{access}} = 6{,}0 + 4{,}167 + 0{,}021 = \mathbf{10{,}19\text{ ms}}$, ribuan kali lebih lambat daripada waktu akses DRAM.
+\end{arskexample}
+
+\subsection{Prinsip Lokalitas Referensi (\textit{Temporal} dan \textit{Spatial Locality})}
+
+Hierarki memori hanya bekerja efektif karena program komputer tidak mengakses memori secara acak merata, melainkan mematuhi \textbf{Prinsip Lokalitas} (\textit{Principle of Locality}):
+\begin{enumerate}
+  \item \textbf{\textit{Temporal Locality} (Lokalitas Waktu):} Lokasi memori yang baru saja diakses cenderung besar kemungkinannya untuk diakses kembali dalam waktu dekat. Contoh nyatanya adalah variabel akumulator \code{sum} dan indeks perulangan \code{i} di dalam loop, serta instruksi tubuh loop yang dieksekusi berulang kali.
+  \item \textbf{\textit{Spatial Locality} (Lokalitas Ruang):} Lokasi memori yang beralamat berdekatan dengan lokasi yang baru diakses cenderung ikut diakses dalam waktu dekat. Contoh nyatanya adalah pembacaan elemen array berurutan (\textit{stride-1}, seperti \code{a[0]}, \code{a[1]}, \code{a[2]}) serta pengambilan instruksi program secara sekuensial dari \texttt{PC}, \texttt{PC + 4}, dan \texttt{PC + 8}.
+\end{enumerate}
+
+Pada bahasa C, array dua dimensi \code{int A[M][N]} disimpan dalam memori secara \textbf{\textit{row-major order}} (seluruh kolom pada baris 0 tersimpan bersebelahan sebelum baris 1 dimulai). Oleh karena itu, perulangan bersarang dengan indeks kolom berubah di loop paling dalam (\code{for i ... for j ... sum += A[i][j]}) memiliki \textit{spatial locality} sempurna (\textit{stride-1}), sedangkan menukar urutan loop (\code{for j ... for i ... sum += A[i][j]}) melompati $N$ elemen di setiap langkah (\textit{stride-$N$}) sehingga merusak \textit{spatial locality}.
+
+% ==============================================================================
+% SEKSI 2: ORGANISASI CACHE (S, E, B) DAN DEKOMPOSISI ALAMAT
+% ==============================================================================
+\section{Organisasi \textit{Cache} \texorpdfstring{$(S, E, B)$}{(S, E, B)} dan Dekomposisi Alamat Fisik}
+
+Untuk mengeksploitasi kedua bentuk lokalitas secara otomatis di perangkat keras, memori cache membagi seluruh ruang alamat memori utama berukuran $M = 2^m$ byte (untuk alamat selebar $m$ bit) menjadi blok-blok berukuran tetap $B = 2^b$ byte. Cache sendiri terorganisasi sebagai himpunan $S = 2^s$ buah \textbf{set}, yang masing-masing menampung $E = 2^e$ buah \textbf{baris} (\textit{cache line} atau \textit{way}).
+
+Setiap baris di dalam cache tidak hanya menyimpan $B$ byte data mentah, melainkan dilengkapi bit pengenal agar perangkat keras dapat memastikan keberadaan data yang valid:
+\begin{itemize}
+  \item \textbf{\textit{Valid Bit} (\texttt{V}):} Bernilai \texttt{1} jika baris tersebut memuat salinan blok memori yang sah, atau \texttt{0} ketika cache masih kosong saat sistem baru menyala.
+  \item \textbf{\textit{Dirty Bit} (\texttt{D}):} Diperlukan khusus pada kebijakan \textit{Write-Back} untuk menandai apakah isi blok di cache telah dimodifikasi sehingga berbeda dari salinan di memori bawahnya.
+  \item \textbf{\textit{Tag} (\texttt{CT}):} Menyimpan $t = m - s - b$ bit teratas dari alamat memori blok yang sedang menempati baris tersebut.
+  \item \textbf{Blok Data ($B$ byte):} Salinan kontigu $B = 2^b$ byte dari memori utama.
+\end{itemize}
+Dengan demikian, kapasitas penyimpanan data murni suatu cache adalah:
+\begin{equation}
+  C = S \times E \times B\text{ byte}. \label{eq:cache_capacity}
+\end{equation}
+
+Seperti diilustrasikan pada Gambar~\ref{fig:cache_org}, pengendali cache memecah alamat fisik $m$-bit dari prosesor menjadi tiga bidang tanpa celah dari bit paling tinggi ke bit paling rendah:
+\begin{equation}
+  \text{Alamat Fisik ($m$ bit)} = \big[\underbrace{\;\text{Tag (\texttt{CT})}\;}_{t = m - s - b\text{ bit}} \;\big|\; \underbrace{\;\text{Set Index (\texttt{CI})}\;}_{s = \log_2 S\text{ bit}} \;\big|\; \underbrace{\;\text{Block Offset (\texttt{CO})}\;}_{b = \log_2 B\text{ bit}}\big]. \label{eq:addr_decomp}
+\end{equation}
+Memakai pemecahan bidang Persamaan~\eqref{eq:addr_decomp}, ketika CPU meminta data pada alamat tertentu, proses pencarian berlangsung dalam tiga langkah cepat: (1) bidang \texttt{CI} selebar $s$ bit memilih tepat satu dari $S$ set; (2) seluruh $E$ baris di dalam set terpilih diperiksa serempak untuk melihat apakah ada baris yang berstatus \texttt{V = 1} sekaligus memiliki nilai \texttt{Tag} sama persis dengan \texttt{CT} alamat permintaan; (3) jika cocok (\textbf{\textit{Cache Hit}}), bidang \texttt{CO} selebar $b$ bit memilih byte atau word yang diminta dari blok berukuran $B$ byte. Jika tidak ada yang cocok (\textbf{\textit{Cache Miss}}), pengendali mengambil seluruh blok berukuran $B$ byte dari tingkat memori di bawahnya lalu menyimpannya ke salah satu baris pada set tersebut.
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.84, transform shape]
+  % Address bit breakdown raised cleanly above Struktur Cache
+  \node[font=\sffamily\bfseries\small, text=ArskDark, anchor=east] at (-0.2, 4.92) {Alamat $m$-bit:};
+  \addrfield{0.0}{4.52}{4.20}{0.76}{ArskPrimary!15}{\texttt{Tag} (\texttt{CT})\\$t = m-s-b$ bit}{$m-1 \dots s+b$}
+  \addrfield{4.20}{4.52}{2.85}{0.76}{ArskAccent!18}{\texttt{Index} (\texttt{CI})\\$s$ bit}{$s+b-1 \dots b$}
+  \addrfield{7.05}{4.52}{2.85}{0.76}{ArskTint}{\texttt{Offset} (\texttt{CO})\\$b$ bit}{$b-1 \dots 0$}
+
+  % Cache sets grid
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=west] at (0.0, 3.25) {Struktur Cache ($S = 2^s$ set $\times$ $E$ \textit{way} per set $\times$ $B$ byte blok):};
+  \draw[line width=0.8pt, color=ArskDark, fill=ArskSubtle] (0.0, -0.3) rectangle (12.8, 2.95);
+
+  % Highlight Set i
+  \fill[ArskTint] (0.15, 0.70) rectangle (12.65, 2.15);
+  \draw[line width=0.85pt, color=ArskPrimary] (0.15, 0.70) rectangle (12.65, 2.15);
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskPrimary, anchor=west] at (0.25, 1.42) {Set \texttt{i} ($E$ baris)};
+
+  % Way 0 and Way 1 inside Set i
+  \rvfield{2.20}{1.52}{0.75}{0.48}{white}{\scriptsize\texttt{V=1}}
+  \rvfield{2.95}{1.52}{0.75}{0.48}{white}{\scriptsize\texttt{D}}
+  \rvfield{3.70}{1.52}{2.20}{0.48}{ArskPrimary!14}{\scriptsize\texttt{Tag} ($t$ bit)}
+  \rvfield{5.90}{1.52}{6.50}{0.48}{white}{\scriptsize Blok Data: Byte $0 \;\;|\;\; 1 \;\;|\;\; \dots \;\;|\;\; B-1$ ($B$ byte)}
+
+  \rvfield{2.20}{0.85}{0.75}{0.48}{white}{\scriptsize\texttt{V}}
+  \rvfield{2.95}{0.85}{0.75}{0.48}{white}{\scriptsize\texttt{D}}
+  \rvfield{3.70}{0.85}{2.20}{0.48}{ArskPrimary!14}{\scriptsize\texttt{Tag} ($t$ bit)}
+  \rvfield{5.90}{0.85}{6.50}{0.48}{white}{\scriptsize Blok Data: Byte $0 \;\;|\;\; 1 \;\;|\;\; \dots \;\;|\;\; B-1$ ($B$ byte)}
+
+  \node[font=\footnotesize, text=ArskSlate] at (6.4, 2.55) {$\vdots$ \quad Set $0$ sampai Set $i-1$ \quad $\vdots$};
+  \node[font=\footnotesize, text=ArskSlate] at (6.4, 0.20) {$\vdots$ \quad Set $i+1$ sampai Set $S-1$ \quad $\vdots$};
+
+  % Tag comparator & Offset MUX at bottom
+  \node[std block, minimum width=2.8cm, minimum height=0.68cm, font=\sffamily\bfseries\scriptsize, align=center] (cmp) at (4.2, -1.35) {Pembanding \texttt{Tag} ($=$)\\$\land$ \texttt{Valid = 1}};
+  \node[active block, minimum width=2.6cm, minimum height=0.68cm, font=\sffamily\bfseries\scriptsize, align=center] (omux) at (9.2, -1.35) {MUX \textit{Block Offset}\\Pilih Byte/Word};
+
+  % Wires routed cleanly in gap y=3.70..4.52 and from BOTTOM of Way 1 (y=0.85) so zero box crossings!
+  \draw[active wire] (5.62, 4.52) -- (5.62, 3.80) -- (-0.45, 3.80) |- (0.15, 1.42);
+  \draw[std wire] (2.10, 4.52) -- (2.10, 4.08) -- (-0.85, 4.08) |- (cmp.west);
+  \draw[std wire] (4.80, 0.85) -- (4.80, -0.55) -- (4.2, -0.55) -- (cmp.north);
+  \draw[std wire] (8.48, 4.52) -- (8.48, 3.80) -- (13.35, 3.80) |- (omux.east);
+  \draw[std wire] (9.20, 0.85) -- (omux.north);
+  \draw[active wire] (cmp.south) -- ++(0,-0.40) node[below=1pt, font=\sffamily\bfseries\scriptsize, text=ArskPrimary]{Hit / Miss};
+  \draw[active wire] (omux.south) -- ++(0,-0.40) node[below=1pt, font=\sffamily\bfseries\scriptsize, text=ArskPrimary]{Data ke CPU};
+\end{tikzpicture}
+\caption{Organisasi perangkat keras cache $(S, E, B)$ dan alur pembacaannya: \texttt{CI} memilih satu set, seluruh \texttt{Tag} pada $E$ baris dalam set itu dibandingkan secara paralel dengan \texttt{CT}, dan \texttt{CO} mengekstrak byte sasaran.}
+\label{fig:cache_org}
+\end{arskfig}
+
+\subsection{Mengapa \textit{Set Index} Menggunakan Bit Tengah (\texttt{TTSSBB}), Bukan Bit Tinggi (\texttt{SSTTBB})?}
+
+Pertanyaan mendasar dalam desain pemetaan cache adalah mengapa bit indeks \texttt{CI} diletakkan di tengah alamat tepat di sisi kiri \textit{offset} (\texttt{TTSSBB}), alih-alih di bit paling tinggi (\texttt{SSTTBB}). Gambar~\ref{fig:mid_vs_high} menguji kedua cara tersebut pada memori $64\text{ byte}$ ($m = 6$ bit) dan cache \textit{Direct-Mapped} $16\text{ byte}$ berblok $B = 4\text{ byte}$ ($S = 4$ set, $t = 2$, $s = 2$, $b = 2$):
+\begin{itemize}
+  \item \textbf{Pengindeksan Bit Tengah (\texttt{TTSSBB}):} Blok-blok memori berurutan (\texttt{0000xx}, \texttt{0001xx}, \texttt{0010xx}, \texttt{0011xx}) memetakan secara bergantian ke Set \texttt{00}, Set \texttt{01}, Set \texttt{10}, dan Set \texttt{11}. Dengan pola ini, akses sekuensial $4$ blok berurutan (\texttt{0x00, 0x04, 0x08, 0x0C}) terdistribusi merata menempati seluruh kapasitas cache dan semuanya menjadi \textit{hit} saat dibaca kembali pada putaran kedua ($4$ hit dari $8$ akses, \textit{hit rate} $50\%$).
+  \item \textbf{Pengindeksan Bit Tinggi (\texttt{SSTTBB}):} Keempat blok berurutan pertama justru memiliki dua bit teratas sama persis (\texttt{00}) sehingga semuanya berebut masuk ke \textbf{Set 0} saja, sementara Set 1, 2, dan 3 menganggur kosong. Setiap blok baru langsung mengusir blok sebelumnya sehingga pembacaan sekuensial \texttt{0x00, 0x04, 0x08, 0x0C} berulang memicu \textit{conflict miss} $100\%$ ($0$ hit dari $8$ akses).
+\end{itemize}
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.86, transform shape]
+  % Left: TTSSBB
+  \node[font=\sffamily\bfseries\small, text=ArskPrimary] at (2.8, 2.85) {(a) \textit{Middle-Bit Indexing} (\texttt{TTSSBB})};
+  \foreach \k/\bin/\set/\fc in {
+    0/\texttt{00\textbf{\color{ArskPrimary}00}xx}/Set 0/ArskPrimary!16,
+    1/\texttt{00\textbf{\color{ArskPrimary}01}xx}/Set 1/ArskAccent!16,
+    2/\texttt{00\textbf{\color{ArskPrimary}10}xx}/Set 2/ArskTint,
+    3/\texttt{00\textbf{\color{ArskPrimary}11}xx}/Set 3/ArskSubtle,
+    4/\texttt{01\textbf{\color{ArskPrimary}00}xx}/Set 0/ArskPrimary!16
+  } {
+    \pgfmathsetmacro{\yy}{2.05 - \k*0.52}
+    \rvfield{0.2}{\yy}{2.3}{0.44}{white}{\scriptsize\bin}
+    \draw[std wire] (2.55, {\yy+0.22}) -- (3.45, {\yy+0.22});
+    \rvfield{3.50}{\yy}{1.6}{0.44}{\fc}{\scriptsize\bfseries \set}
+  }
+  \node[font=\sffamily\scriptsize, text=ArskSlate, align=center] at (2.8, -0.45) {Blok bersebelahan tersebar merata;\\akses ulang \texttt{0,4,8,12} $\to$ \textbf{50\% hit}.};
+
+  % Right: SSTTBB
+  \node[font=\sffamily\bfseries\small, text=ArskAccent] at (10.5, 2.85) {(b) \textit{High-Bit Indexing} (\texttt{SSTTBB})};
+  \foreach \k/\bin/\set in {
+    0/\texttt{\textbf{\color{ArskAccent}00}00xx}/Set 0,
+    1/\texttt{\textbf{\color{ArskAccent}00}01xx}/Set 0,
+    2/\texttt{\textbf{\color{ArskAccent}00}10xx}/Set 0,
+    3/\texttt{\textbf{\color{ArskAccent}00}11xx}/Set 0,
+    4/\texttt{\textbf{\color{ArskAccent}01}00xx}/Set 1
+  } {
+    \pgfmathsetmacro{\yy}{2.05 - \k*0.52}
+    \rvfield{7.9}{\yy}{2.3}{0.44}{white}{\scriptsize\bin}
+    \draw[active ctrl] (10.25, {\yy+0.22}) -- (11.15, {\yy+0.22});
+    \rvfield{11.20}{\yy}{1.6}{0.44}{ArskAccent!14}{\scriptsize\bfseries \set}
+  }
+  \node[font=\sffamily\scriptsize, text=ArskAccent, align=center] at (10.5, -0.45) {4 blok awal menumpuk di Set 0;\\akses ulang \texttt{0,4,8,12} $\to$ \textbf{0\% hit}.};
+\end{tikzpicture}
+\caption{Perbandingan pemetaan alamat 6-bit ($M=64\text{ B}$, $C=16\text{ B}$, $B=4\text{ B}$, $S=4$): (a) bit indeks tengah (\texttt{TTSSBB}) menjaga \textit{spatial locality}; (b) bit indeks tinggi (\texttt{SSTTBB}) menimbulkan bentrokan fatal pada array berurutan.}
+\label{fig:mid_vs_high}
+\end{arskfig}
+
+\subsection{Tiga Topologi Pemetaan Cache dan Studi Kasus Nyata}
+
+Bergantung pada nilai $E$ untuk kapasitas $C$ dan ukuran blok $B$ yang sama, cache terbagi ke dalam tiga topologi utama:
+\begin{enumerate}
+  \item \textbf{\textit{Direct-Mapped Cache} ($E = 1$, $S = C/B$):} Setiap set hanya berisi $1$ baris. Blok memori hanya boleh menempati tepat satu indeks set $(\text{Nomor Blok}) \bmod S$. Perangkat kerasnya paling sederhana dan cepat karena hanya memerlukan satu komparator tag, tetapi paling rentan terhadap konflik apabila dua blok berjarak kelipatan $S \cdot B$ diakses bergantian.
+  \item \textbf{\textit{$N$-Way Set-Associative Cache} ($E = N$, $S = C/(N \cdot B)$):} Setiap set menyediakan $N$ tempat (\textit{way}) sehingga dapat menampung hingga $N$ blok beralamat indeks sama secara bersamaan. Semakin besar $N$, semakin rendah \textit{conflict miss}, dengan kompensasi bertambahnya jumlah komparator paralel ($N$ buah) serta kebutuhan bit kendali penggantian.
+  \item \textbf{\textit{Fully Associative Cache} ($S = 1, s = 0, E = C/B$):} Seluruh cache hanya berupa satu set raksasa sehingga setiap blok dapat diletakkan di baris mana pun. Bidang \texttt{CI} menghilang ($s = 0$) dan seluruh bit non-offset menjadi \texttt{Tag} ($t = m - b$). Topologi ini meniadakan \textit{conflict miss}, tetapi biaya $E$ komparator paralelnya hanya praktis untuk memori kecil seperti TLB atau \textit{victim cache}.
+\end{enumerate}
+
+Sebagai gambaran nyata pada prosesor modern, L1 \textit{data cache} \textbf{Intel Core i7} memiliki kapasitas $C = 32\text{ KiB} = 32768\text{ B}$, asosiatif $E = 8$ ($e = 3$), dan ukuran blok $B = 64\text{ B}$ ($b = 6$) pada ruang alamat fisik $m = 47\text{ bit}$. Dari Persamaan~\eqref{eq:cache_capacity}, jumlah setnya adalah $S = 32768 / (8 \times 64) = 64$ ($s = 6$), menyisakan lebar tag $t = 47 - 6 - 6 = 35\text{ bit}$. Ketika program mengakses alamat stack \rvhex{0x00007f7262a1e010}, $6$ bit terbawah (\code{010000}) memberikan $\texttt{CO} = \rvhex{0x10}$, $6$ bit tengah (\code{000000}) memberikan $\texttt{CI} = \rvhex{0x0}$, dan $35$ bit teratas memberikan $\texttt{CT} = \rvhex{0x7f7262a1e}$.
+
+% ==============================================================================
+% SEKSI 3: TRACE HIT/MISS LENGKAP DAN ANGGARAN BIT SRAM TOTAL
+% ==============================================================================
+\section{Penelusuran \textit{Hit/Miss} Lengkap dan Anggaran Bit SRAM Cache}
+
+Agar perbedaan perilaku ketiga topologi terlihat konkret, bagian ini menelusuri jejak alamat yang identik secara langkah demi langkah pada cache berkapasitas sama serta menghitung anggaran transistor/bit SRAM fisik yang menyertainya.
+
+\begin{arskexample}{4.2}{Perbandingan Jejak \textit{Hit/Miss} pada \textit{Direct-Mapped}, 2-\textit{Way}, dan \textit{Fully Associative}}
+Diketahui memori berarsitektur 8-bit ($m = 8$) dan tiga rancangan cache awal kosong dengan kapasitas data identik $C = 16\text{ byte}$ serta ukuran blok $B = 4\text{ byte}$ ($b = 2$):
+(a) \textit{Direct-Mapped} ($S = 4, E = 1$), (b) \textit{2-Way Set-Associative} dengan kebijakan penggantian \textbf{LRU} ($S = 2, E = 2$), dan (c) \textit{Fully Associative} dengan \textbf{LRU} ($S = 1, E = 4$). Telusuri urutan pembacaan 9 alamat byte berikut:
+\[
+  \rvhex{0x00},\; \rvhex{0x04},\; \rvhex{0x10},\; \rvhex{0x02},\; \rvhex{0x10},\; \rvhex{0x00},\; \rvhex{0x14},\; \rvhex{0x20},\; \rvhex{0x10}.
+\]
+Tentukan pemecahan bidang alamat, status \textit{Hit/Miss} per langkah, blok yang digusur (\textit{evicted}), serta hitung \textit{hit rate} masing-masing topologi.
+\arsksolution
+\textbf{Langkah 1 (Dekomposisi Bidang Alamat Ketiga Topologi):}
+Karena $B = 4\text{ B}$, dua bit terbawah selalu menjadi \texttt{CO} ($b = 2$) sehingga nomor blok memori adalah $\lfloor \text{Alamat}/4 \rfloor$ (\rvhex{0x00}--\rvhex{0x03} = Blok $0$; \rvhex{0x04} = Blok $1$; \rvhex{0x10} = Blok $4$; \rvhex{0x14} = Blok $5$; \rvhex{0x20} = Blok $8$):
+\begin{itemize}
+  \item \textbf{DM ($S=4, E=1$):} $s = 2$, $t = 8 - 2 - 2 = 4\text{ bit}$. Indeks $\texttt{CI} = (\text{Blok} \bmod 4)$.
+  \item \textbf{2-Way ($S=2, E=2$):} $s = 1$, $t = 8 - 1 - 2 = 5\text{ bit}$. Indeks $\texttt{CI} = (\text{Blok} \bmod 2)$.
+  \item \textbf{FA ($S=1, E=4$):} $s = 0$, $t = 8 - 0 - 2 = 6\text{ bit}$. Seluruh blok masuk ke Set $0$ dan $\texttt{CT} = \text{Nomor Blok}$.
+\end{itemize}
+
+\noindent\textbf{Langkah 2 (Tabel Trace Langkah-demi-Langkah untuk Ketiga Topologi):}
+Tabel~\ref{tab:cache_trace_cmp} merangkum seluruh kondisi set dan kejadian penggusuran pada ke-9 langkah akses.
+
+\begin{arsktable}
+  \caption{Trace lengkap Contoh 4.2 ($C = 16\text{ B}, B = 4\text{ B}, m = 8\text{ bit}$) pada DM, 2-Way LRU, dan FA LRU.}
+  \label{tab:cache_trace_cmp}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabularx}{\linewidth}{@{}ccl|ccl|ccl|ccl@{}}
+    \toprule
+    \multirow{2}{*}{\textbf{No.}} & \multirow{2}{*}{\textbf{Alamat}} & \multirow{2}{*}{\textbf{Blok}} & \multicolumn{3}{c|}{\textbf{DM ($S=4, E=1$)}} & \multicolumn{3}{c|}{\textbf{2-Way LRU ($S=2, E=2$)}} & \multicolumn{3}{c}{\textbf{FA LRU ($S=1, E=4$)}} \\
+     & & & \textbf{Set (\texttt{CT})} & \textbf{Status} & \textbf{Gusur} & \textbf{Set (\texttt{CT})} & \textbf{Status} & \textbf{Gusur} & \textbf{\texttt{CT}} & \textbf{Status} & \textbf{Gusur} \\
+    \midrule
+    1 & \rvhex{0x00} & $0$ & $0$ (\rvhex{0}) & Miss & - & $0$ (\rvhex{00}) & Miss & - & \rvhex{00} & Miss & - \\
+    2 & \rvhex{0x04} & $1$ & $1$ (\rvhex{0}) & Miss & - & $1$ (\rvhex{00}) & Miss & - & \rvhex{01} & Miss & - \\
+    3 & \rvhex{0x10} & $4$ & $0$ (\rvhex{1}) & Miss & Blk $0$ & $0$ (\rvhex{02}) & Miss & - & \rvhex{04} & Miss & - \\
+    4 & \rvhex{0x02} & $0$ & $0$ (\rvhex{0}) & Miss & Blk $4$ & $0$ (\rvhex{00}) & \textbf{Hit} & - & \rvhex{00} & \textbf{Hit} & - \\
+    5 & \rvhex{0x10} & $4$ & $0$ (\rvhex{1}) & Miss & Blk $0$ & $0$ (\rvhex{02}) & \textbf{Hit} & - & \rvhex{04} & \textbf{Hit} & - \\
+    6 & \rvhex{0x00} & $0$ & $0$ (\rvhex{0}) & Miss & Blk $4$ & $0$ (\rvhex{00}) & \textbf{Hit} & - & \rvhex{00} & \textbf{Hit} & - \\
+    7 & \rvhex{0x14} & $5$ & $1$ (\rvhex{1}) & Miss & Blk $1$ & $1$ (\rvhex{02}) & Miss & - & \rvhex{05} & Miss & - \\
+    8 & \rvhex{0x20} & $8$ & $0$ (\rvhex{2}) & Miss & Blk $0$ & $0$ (\rvhex{04}) & Miss & Blk $4$ & \rvhex{08} & Miss & Blk $1$ \\
+    9 & \rvhex{0x10} & $4$ & $0$ (\rvhex{1}) & Miss & Blk $8$ & $0$ (\rvhex{02}) & Miss & Blk $0$ & \rvhex{04} & \textbf{Hit} & - \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+\noindent\textbf{Langkah 3 (Analisis Hasil dan Klasifikasi):}
+\begin{itemize}
+  \item \textbf{Direct-Mapped:} Seluruh $9$ akses gagal (\textbf{$0$ Hit, $9$ Miss}, \textit{hit rate} $= 0\%$). Blok $0$ dan Blok $4$ saling mengusir di Set $0$ secara berulang (\textit{ping-pong conflict}).
+  \item \textbf{2-Way Set-Associative (LRU):} Karena Set $0$ memiliki dua baris, Blok $0$ dan Blok $4$ dapat tinggal berdampingan sehingga langkah $4, 5, 6$ menjadi \textit{hit} (\textbf{$3$ Hit, $6$ Miss}, \textit{hit rate} $= 33{,}3\%$). Namun, saat Blok $8$ masuk ke Set $0$ pada langkah $8$, korban yang paling lama tidak terpakai (LRU) di Set $0$ adalah Blok $4$ (terakhir dipakai di langkah $5$, sedangkan Blok $0$ di langkah $6$) sehingga langkah $9$ kembali \textit{miss}.
+  \item \textbf{Fully Associative (LRU):} Pada langkah $8$, isi cache penuh terdiri atas $\{\text{Blk } 1, \text{Blk } 4, \text{Blk } 0, \text{Blk } 5\}$ dengan urutan pemakaian terlama ke terbaru adalah $\text{Blk } 1$ (langkah $2$) $\to \text{Blk } 4$ ($5$) $\to \text{Blk } 0$ ($6$) $\to \text{Blk } 5$ ($7$). Oleh sebab itu, Blok $8$ menggusur Blok $1$, menyelamatkan Blok $4$ sehingga langkah $9$ menjadi \textit{hit} (\textbf{$4$ Hit, $5$ Miss}, \textit{hit rate} $= 44{,}4\%$).
+\end{itemize}
+\end{arskexample}
+
+\subsection{Anggaran Bit Total SRAM Cache}
+
+Walaupun kapasitas komersial sebuah cache ditulis sebagai kapasitas data $C = S \cdot E \cdot B$ byte, ukuran fisik array sel SRAM di dalam silikon sesungguhnya lebih besar karena harus menampung bit metadata (\texttt{Valid}, \texttt{Dirty}, \texttt{Tag}, dan status penggantian \texttt{LRU}) pada setiap barisnya. Jumlah bit SRAM total suatu cache diberikan oleh:
+\begin{equation}
+  \text{Total SRAM Bits} = S \times E \times \Big(8B + t + 1_{\text{valid}} + d_{\text{dirty}} + r_{\text{LRU}}\Big), \label{eq:sram_bits}
+\end{equation}
+dengan $8B$ menyatakan bit data per baris, $t = m - s - b$ adalah bit tag, $d_{\text{dirty}} = 1$ untuk kebijakan \textit{Write-Back} ($0$ untuk \textit{Write-Through}), dan $r_{\text{LRU}}$ menyatakan bit status penggantian per baris. Pada desain praktis di buku ajar maupun ujian, bila $r_{\text{LRU}}$ per baris disertakan eksplisit, setiap baris dari $E$-way set-associative memakai $\lceil \log_2 E \rceil$ bit pencatat urutan usia (atau pada implementasi hardware terpadu per set digunakan $\lceil \log_2(E!) \rceil$ bit LRU eksak maupun $E-1$ bit \textit{tree pseudo-LRU}).
+
+\begin{arskexample}{4.3}{Menghitung Anggaran Bit SRAM Total pada Cache 4-\textit{Way} RV32I}
+Sebuah prosesor RV32I beralamat fisik $m = 32\text{ bit}$ memiliki L1 \textit{data cache} berkapasitas data $C = 64\text{ KiB}$ ($65536\text{ B}$), $4$-\textit{way set-associative} ($E = 4$), ukuran blok $B = 64\text{ B}$, kebijakan tulis \textit{Write-Back}, serta mencatat usia \textbf{2 bit LRU per baris}. Hitung pemecahan bit alamat (\texttt{CT}, \texttt{CI}, \texttt{CO}) dan total kapasitas SRAM fisiknya (dalam bit dan byte).
+\arsksolution
+\textbf{Langkah 1 (Parameter Set dan Bidang Alamat):}
+Jumlah setnya adalah $S = \dfrac{C}{E \cdot B} = \dfrac{65536}{4 \times 64} = 256\text{ set}$ sehingga lebar bit masing-masing bidang adalah:
+\[
+  b = \log_2 64 = 6\text{ bit}, \qquad s = \log_2 256 = 8\text{ bit}, \qquad t = 32 - 8 - 6 = 18\text{ bit}.
+\]
+
+\noindent\textbf{Langkah 2 (Bit per Baris dan Total SRAM):}
+Dengan Persamaan~\eqref{eq:sram_bits}, setiap baris menyimpan data $8 \times 64 = 512\text{ bit}$, tag $18\text{ bit}$, $1\text{ bit}$ valid, $1\text{ bit}$ dirty (\textit{Write-Back}), dan $2\text{ bit}$ LRU sehingga totalnya $512 + 18 + 1 + 1 + 2 = 534\text{ bit/baris}$. Karena terdapat $S \times E = 256 \times 4 = 1024$ baris:
+\[
+  \text{Total Bits} = 1024 \times 534 = \mathbf{546816\text{ bit}} = \frac{546816}{8} = \mathbf{68352\text{ byte}} = 66{,}75\text{ KiB}.
+\]
+Overhead metadata mencapai $(534 - 512)/534 \approx 4{,}12\%$ dari total anggaran SRAM ($22\text{ bit}$ metadata per $512\text{ bit}$ data).
+\end{arskexample}
+
+% ==============================================================================
+% SEKSI 4: KEBIJAKAN PENGGANTIAN, PENULISAN, DAN 3C MISSES
+% ==============================================================================
+\section{Kebijakan Penggantian, Kebijakan Penulisan, dan Taksonomi 3C \textit{Misses}}
+
+\subsection{Algoritme Penggantian (\textit{LRU}, \textit{FIFO}, dan \textit{Random})}
+
+Ketika suatu set pada cache asosiatif sudah terisi penuh ($E$ baris berstatus \texttt{V = 1}) dan muncul \textit{miss} baru ke set tersebut, pengendali cache memilih satu baris korban (\textit{victim}) berdasarkan kebijakan penggantian:
+\begin{itemize}
+  \item \textbf{LRU (\textit{Least Recently Used}):} Menggusur baris yang paling lama tidak diakses. Kebijakan ini memanfaatkan \textit{temporal locality} secara langsung.
+  \item \textbf{FIFO (\textit{First-In First-Out}):} Menggusur baris yang paling awal masuk ke dalam set tanpa memedulikan apakah baris itu baru saja sering diakses ulang (\textit{hit}).
+  \item \textbf{Random:} Memilih baris korban secara acak semu; perangkat kerasnya paling murah tanpa bit histori, meskipun laju \textit{hit}-nya sedikit di bawah LRU pada cache kecil.
+\end{itemize}
+
+Perbedaan nyata antara LRU dan FIFO tampak pada jejak Blok $0$, Blok $1$, Blok $0$, Blok $2$, Blok $0$ (alamat byte \rvhex{0x00, 0x04, 0x00, 0x08, 0x00}) di sebuah cache $1$-set $2$-way berblok $4\text{ B}$:
+\begin{enumerate}
+  \item Pada akses ke-3 (\rvhex{0x00}, \textit{hit}), \textbf{LRU} memperbarui usia Blok $0$ sebagai paling baru sehingga saat Blok $2$ masuk pada akses ke-4, \textbf{Blok $1$ digusur} dan akses ke-5 (\rvhex{0x00}) menjadi \textbf{Hit} ($2$ hit, $3$ miss).
+  \item Sebaliknya, \textbf{FIFO} tidak mengubah antrean masuk saat akses ke-3 (\rvhex{0x00}) \textit{hit} sehingga pada akses ke-4 justru \textbf{Blok $0$ yang tergusur} sebagai elemen tertua di antrean. Akibatnya, akses ke-5 gagal (\textit{miss}) ($1$ hit, $4$ miss). Selain itu, FIFO pada kasus tertentu dapat mengalami \textit{Belady's Anomaly}, yakni jumlah \textit{miss} justru meningkat ketika jumlah baris ditambah, yang tidak pernah terjadi pada LRU.
+\end{enumerate}
+
+\subsection{Kebijakan Penulisan (\textit{Write-Through} vs \textit{Write-Back} dan \textit{Write-Allocate})}
+
+Operasi tulis (\code{sw}, \code{sh}, \code{sb}) menuntut aturan konsistensi karena salinan data yang sama dapat berada bersamaan di L1, L2, dan DRAM (Tabel~\ref{tab:write_policies}):
+\begin{itemize}
+  \item \textbf{Saat \textit{Write-Hit}:} Kebijakan \textbf{\textit{Write-Through}} langsung menulis perubahan ke cache sekaligus ke memori tingkat bawah pada saat itu juga. Kelebihannya adalah memori utama selalu mutakhir dan tidak memerlukan \textit{dirty bit}, tetapi trafik bus menjadi padat dan membutuhkan \textit{write buffer} agar CPU tidak menunggu selesainya penulisan ke DRAM. Kebijakan \textbf{\textit{Write-Back}} hanya memperbarui data di cache dan menyalakan bit $\texttt{D} = 1$; penulisan ke memori bawah ditunda hingga blok kotor tersebut dipilih sebagai korban penggantian. Pendekatan ini menghemat trafik bus secara drastis saat variabel lokal ditulis berulang kali di loop.
+  \item \textbf{Saat \textit{Write-Miss}:} Kebijakan \textbf{\textit{Write-Allocate}} memuat seluruh blok dari memori ke cache terlebih dahulu sebelum menimpa word targetnya di cache (mengandalkan harapan bahwa alamat sekitar akan segera dibaca/ditulis kembali). Kebijakan \textbf{\textit{No-Write-Allocate}} menulis langsung ke memori bawah tanpa mengalokasikan baris di cache.
+\end{itemize}
+
+\begin{arsktable}
+  \caption{Pasangan baku kebijakan penulisan cache dan kompromi arsitekturnya.}
+  \label{tab:write_policies}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lllX@{}}
+    \toprule
+    \textbf{Pasangan Kebijakan} & \textbf{Bit Kotor} & \textbf{Trafik Bus} & \textbf{Karakteristik Operasional} \\
+    \midrule
+    \textit{Write-Through} + \textit{No-Write-Allocate} & Tidak perlu & Tinggi & Desain kontrol sederhana; setiap tulis menuju memori bawah via \textit{write buffer}. \\
+    \textit{Write-Back} + \textit{Write-Allocate} & Wajib (\texttt{D}) & Rendah & Baku pada L1/L2/L3 modern; penulisan berulang di cache hanya menyentuh memori saat \textit{eviction}. \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+\subsection{Taksonomi 3C \textit{Misses} (\textit{Compulsory}, \textit{Capacity}, \textit{Conflict})}
+
+Untuk mendiagnosis penyebab kegagalan cache dan memilih perbaikan perangkat keras atau perangkat lunak yang tepat, seluruh \textit{cache miss} diklasifikasikan ke dalam tiga kategori (\textbf{3C}):
+\begin{enumerate}
+  \item \textbf{\textit{Cold (Compulsory) Miss}:} Terjadi pada akses pertama kali terhadap suatu blok memori karena blok tersebut memang belum pernah dimuat sejak cache kosong. Jumlahnya sama dengan banyaknya blok unik yang diakses dan tidak dapat dihilangkan hanya dengan memperbesar kapasitas cache (kecuali dengan memperbesar ukuran blok $B$ untuk menangkap elemen tetangga sekaligus atau melakukan \textit{prefetching}).
+  \item \textbf{\textit{Capacity Miss}:} Terjadi ketika himpunan blok aktif yang sedang dipakai program (\textit{working set}) berukuran lebih besar daripada total kapasitas cache $C$ sehingga blok tergusur bahkan di dalam cache \textit{Fully Associative} berkapasitas $C$ yang sama. Solusi utamanya adalah memperbesar kapasitas cache $C$ atau melakukan \textit{loop blocking} agar \textit{working set} muat di cache.
+  \item \textbf{\textit{Conflict Miss}:} Terjadi pada cache \textit{Direct-Mapped} maupun \textit{Set-Associative} ketika kapasitas total cache $C$ sebenarnya sudah cukup menampung \textit{working set}, tetapi dua atau lebih blok aktif kebetulan memetakan ke indeks set \texttt{CI} yang sama. Pada Contoh 4.2 sebelumnya, $5$ blok unik ($\{0, 1, 4, 5, 8\}$) menghasilkan $5$ \textit{compulsory miss}; pada cache \textit{Fully Associative} berkapasitas $4$ blok hanya timbul $5$ \textit{miss} ($0$ \textit{capacity miss}), sedangkan pada \textit{Direct-Mapped} timbul $9$ \textit{miss} sehingga ke-4 \textit{miss} tambahannya ($9 - 5 = 4$) merupakan \textbf{\textit{conflict miss}}. Solusi langsungnya adalah menaikkan derajat asosiatif $E$ atau menyusun ulang tata letak data agar alamat tidak bentrok di set yang sama.
+\end{enumerate}
+
+% ==============================================================================
+% SEKSI 5: MULTI-LEVEL CACHE, AMAT, DAN OPTIMASI LOKALITAS KODE C
+% ==============================================================================
+\section{Kinerja Multi-Level Cache, AMAT, dan Dampak Urutan Loop C}
+
+Ukuran utama kinerja sistem hierarki memori adalah \textbf{AMAT} (\textit{Average Memory Access Time}), yakni waktu rata-rata yang dirasakan prosesor untuk menyelesaikan satu permintaan baca-tulis memori. Untuk sistem satu tingkat cache dengan waktu hit $t_{\text{hit}}$, laju kegagalan $\text{MR} = 1 - \text{Hit Rate}$, dan tambahan waktu tunggu saat gagal $t_{\text{miss penalty}}$:
+\begin{equation}
+  \text{AMAT}_{1\text{-level}} = t_{\text{hit}} + \text{MR} \times t_{\text{miss penalty}}. \label{eq:amat_1lvl}
+\end{equation}
+Dampak pengurangan \textit{miss rate} terhadap AMAT sangat tajam karena penalti DRAM biasanya $50$--$200\times$ waktu hit L1. Sebagai ilustrasi, jika $t_{\text{hit}} = 1\text{ siklus}$ dan $t_{\text{miss penalty}} = 100\text{ siklus}$, kenaikan \textit{hit rate} hanya $2\%$ dari $97\%$ ($\text{MR} = 0{,}03$) ke $99\%$ ($\text{MR} = 0{,}01$) memangkas AMAT dari $1 + 0{,}03 \times 100 = 4\text{ siklus}$ menjadi $1 + 0{,}01 \times 100 = 2\text{ siklus}$, tepat \textbf{dua kali lebih cepat}. Itulah alasan arsitektur komputer selalu berfokus pada \textit{miss rate} alih-alih \textit{hit rate}.
+
+\subsection{Hierarki L1/L2, \textit{Local} vs \textit{Global Miss Rate}, dan \texorpdfstring{$\text{CPI}_{\text{total}}$}{CPI total} Prosesor}
+
+Untuk meredam mahalnya penalti DRAM, prosesor modern menambahkan L2 (dan L3) cache. Penalti miss milik L1 kini bukan lagi langsung ke DRAM, melainkan waktu akses rata-rata L2. Dengan demikian, persamaan rekursif AMAT dua tingkat menjadi:
+\begin{equation}
+  \text{AMAT}_{2\text{-level}} = t_{\text{hit}, L1} + \text{MR}_{L1} \times \Big(t_{\text{hit}, L2} + \text{MR}_{L2,\text{local}} \times t_{\text{miss penalty}, L2}\Big). \label{eq:amat_2lvl}
+\end{equation}
+Dalam analisis ujian, perbedaan dua metrik kegagalan tingkat kedua wajib dibedakan secara tegas:
+\begin{itemize}
+  \item \textbf{\textit{Local Miss Rate}} ($\text{MR}_{L2,\text{local}}$): Rasio kegagalan L2 dibagi \textit{jumlah akses yang masuk ke L2} (yakni jumlah \textit{miss} L1). Metrik ini dipakai di dalam Persamaan~\eqref{eq:amat_2lvl}.
+  \item \textbf{\textit{Global Miss Rate}} ($\text{MR}_{L2,\text{global}}$): Rasio kegagalan L2 dibagi \textit{total seluruh akses memori CPU}, yang nilainya sama dengan hasil kali $\text{MR}_{L1} \times \text{MR}_{L2,\text{local}}$. Metrik global inilah yang menunjukkan fraksi akses CPU yang benar-benar jatuh ke DRAM.
+\end{itemize}
+
+Apabila dampak stall cache diintegrasikan ke kinerja keseluruhan pipeline prosesor berdasar $\text{CPI}_{\text{base}}$ (dengan siklus hit L1 sudah tercakup di dalam tahapan \texttt{IF} dan \texttt{MEM} milik $\text{CPI}_{\text{base}}$), tambahan siklus stall per instruksi adalah penjumlahan kontribusi miss \code{I-Cache} dan \code{D-Cache}:
+\begin{equation}
+  \text{CPI}_{\text{total}} = \text{CPI}_{\text{base}} + f_{\text{I-fetch}} \cdot \text{MR}_{I1} \cdot P_{L1} + f_{\text{D-mem}} \cdot \text{MR}_{D1} \cdot P_{L1}, \label{eq:cpi_mem}
+\end{equation}
+dengan $f_{\text{I-fetch}} = 1{,}0$ pengambilan instruksi per instruksi, $f_{\text{D-mem}}$ adalah fraksi instruksi \code{load}/\code{store}, dan $P_{L1} = t_{\text{hit}, L2} + \text{MR}_{L2,\text{local}} \cdot t_{\text{DRAM}}$ adalah penalti miss L1 efektif.
+
+\begin{arskexample}{4.4}{Evaluasi AMAT dan $\text{CPI}_{\text{total}}$ Prosesor dengan Penambahan L2 Cache}
+Suatu prosesor RV32I memiliki $\text{CPI}_{\text{base}} = 1{,}0$, L1 \textit{I-Cache} dengan $\text{MR}_{I1} = 2\%$, dan L1 \textit{D-Cache} dengan $\text{MR}_{D1} = 5\%$ (keduanya $t_{\text{hit}, L1} = 1\text{ siklus}$). Sebanyak $30\%$ instruksi program adalah \code{lw}/\code{sw} ($f_{\text{D-mem}} = 0{,}30$) dan penalti DRAM adalah $150\text{ siklus}$. Bandingkan AMAT sisi data serta $\text{CPI}_{\text{total}}$ antara desain tanpa L2 dan desain dengan tambahan L2 berlatensi $t_{\text{hit}, L2} = 10\text{ siklus}$ serta $\text{MR}_{L2,\text{local}} = 20\%$.
+\arsksolution
+\textbf{Langkah 1 (Desain Tanpa L2 Cache):}
+Penalti miss L1 langsung jatuh ke DRAM sebesar $P_{L1} = 150\text{ siklus}$. AMAT akses data dan $\text{CPI}_{\text{total}}$ dari Persamaan~\eqref{eq:amat_1lvl} dan \eqref{eq:cpi_mem} adalah:
+\begin{align*}
+  \text{AMAT}_{D,\text{tanpa L2}} &= 1 + 0{,}05 \times 150 = \mathbf{8{,}50\text{ siklus}}, \\
+  \text{CPI}_{\text{total, tanpa L2}} &= 1{,}0 + 1{,}0 \times (0{,}02 \times 150) + 0{,}30 \times (0{,}05 \times 150) = 1{,}0 + 3{,}00 + 2{,}25 = \mathbf{6{,}25}.
+\end{align*}
+
+\noindent\textbf{Langkah 2 (Desain Dengan L2 Cache):}
+Penalti miss L1 efektif turun menjadi $P_{L1} = 10 + 0{,}20 \times 150 = 40\text{ siklus}$ (dengan $\text{MR}_{\text{global}}$ data $= 0{,}05 \times 0{,}20 = 1{,}0\%$) sehingga nilai AMAT dan $\text{CPI}_{\text{total}}$ menjadi:
+\begin{align*}
+  \text{AMAT}_{D,\text{dengan L2}} &= 1 + 0{,}05 \times 40 = \mathbf{3{,}00\text{ siklus}}, \\
+  \text{CPI}_{\text{total, dengan L2}} &= 1{,}0 + 1{,}0 \times (0{,}02 \times 40) + 0{,}30 \times (0{,}05 \times 40) = 1{,}0 + 0{,}80 + 0{,}60 = \mathbf{2{,}40}.
+\end{align*}
+Penambahan L2 cache mempercepat prosesor sebesar $6{,}25 / 2{,}40 \approx \mathbf{2{,}60\times}$.
+\end{arskexample}
+
+\subsection{Dampak Urutan Loop C pada Lokalitas: Analisis Perkalian Matriks dan \textit{Blocking}}
+
+Struktur perulangan perangkat lunak menentukan secara langsung seberapa besar \textit{miss rate} L1 yang terjadi pada perangkat keras cache yang sama. Untuk membuktikannya secara kuantitatif, tinjau perkalian dua matriks $N \times N$ bertipe \code{double} ($8\text{ byte/elemen}$) berdimensi besar ($1/N \approx 0$) pada cache berblok $B = 32\text{ byte}$ (muat tepat $4$ elemen \code{double} per baris cache) dan kapasitas tidak cukup menampung satu baris utuh matriks. Dari $6$ kemungkinan permutasi urutan loop $(i, j, k)$, terdapat tiga kelas pola akses memori di dalam loop terdalam seperti ditampilkan pada potongan kode C serta Gambar~\ref{fig:matmul_locality}(a):
+
+\begin{lstlisting}[style=riscvc, caption={Tiga varian representatif urutan loop perkalian matriks $C = A \times B$ dalam bahasa C.}]
+/* Kelas 1: ijk (dan jik) - inner loop sepanjang k */
+for (i = 0; i < n; i++)
+  for (j = 0; j < n; j++) {
+    double sum = 0.0;                 // ditahan di register CPU
+    for (k = 0; k < n; k++)
+      sum += A[i][k] * B[k][j];       // A baris (0,25), B kolom (1,00), C tetap (0)
+    C[i][j] = sum;
+  }
+
+/* Kelas 2: kij (dan ikj) - inner loop sepanjang j (TERBAIK) */
+for (k = 0; k < n; k++)
+  for (i = 0; i < n; i++) {
+    double r = A[i][k];               // ditahan di register CPU
+    for (j = 0; j < n; j++)
+      C[i][j] += r * B[k][j];         // A tetap (0), B baris (0,25), C baris (0,25)
+  }
+
+/* Kelas 3: jki (dan kji) - inner loop sepanjang i (TERBURUK) */
+for (j = 0; j < n; j++)
+  for (k = 0; k < n; k++) {
+    double r = B[k][j];               // ditahan di register CPU
+    for (i = 0; i < n; i++)
+      C[i][j] += A[i][k] * r;         // A kolom (1,00), B tetap (0), C kolom (1,00)
+  }
+\end{lstlisting}
+
+\begin{arskfig}
+\subcaptionbox{Pola akses loop terdalam: \code{kij} menelusuri baris (\textit{stride-1}) pada B dan C, sedangkan \code{jki} melompat kolom (\textit{stride-N}) pada A dan C.\label{fig:matmul_diagram}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  % ijk row
+  \node[font=\ttfamily\footnotesize\bfseries, text=ArskInk, anchor=east] at (-0.1, 2.75) {\code{ijk}:};
+  \draw[std bus] (0.0, 2.35) rectangle (1.1, 3.15);
+  \fill[ArskPrimary!25] (0.0, 2.78) rectangle (1.1, 2.95);
+  \node[font=\scriptsize\sffamily] at (0.55, 2.12) {$A[i,*]$ ($0{,}25$)};
+  \node[font=\footnotesize] at (1.45, 2.75) {$\times$};
+  \draw[std bus] (1.8, 2.35) rectangle (2.9, 3.15);
+  \fill[ArskAccent!30] (2.25, 2.35) rectangle (2.42, 3.15);
+  \node[font=\scriptsize\sffamily] at (2.35, 2.12) {$B[*,j]$ ($1{,}00$)};
+  \node[font=\footnotesize] at (3.25, 2.75) {$\to$};
+  \draw[std bus] (3.6, 2.35) rectangle (4.7, 3.15);
+  \fill[ArskDark] (4.05, 2.75) circle (2.2pt);
+  \node[font=\scriptsize\sffamily] at (4.15, 2.12) {$C[i,j]$ ($0{,}00$)};
+
+  % kij row (BEST)
+  \node[font=\ttfamily\footnotesize\bfseries, text=ArskPrimary, anchor=east] at (-0.1, 1.35) {\code{kij}:};
+  \draw[std bus] (0.0, 0.95) rectangle (1.1, 1.75);
+  \fill[ArskDark] (0.45, 1.35) circle (2.2pt);
+  \node[font=\scriptsize\sffamily] at (0.55, 0.72) {$A[i,k]$ ($0{,}00$)};
+  \node[font=\footnotesize] at (1.45, 1.35) {$\times$};
+  \draw[std bus] (1.8, 0.95) rectangle (2.9, 1.75);
+  \fill[ArskPrimary!25] (1.8, 1.38) rectangle (2.9, 1.55);
+  \node[font=\scriptsize\sffamily] at (2.35, 0.72) {$B[k,*]$ ($0{,}25$)};
+  \node[font=\footnotesize] at (3.25, 1.35) {$\to$};
+  \draw[std bus] (3.6, 0.95) rectangle (4.7, 1.75);
+  \fill[ArskPrimary!25] (3.6, 1.38) rectangle (4.7, 1.55);
+  \node[font=\scriptsize\sffamily] at (4.15, 0.72) {$C[i,*]$ ($0{,}25$)};
+
+  % jki row (WORST)
+  \node[font=\ttfamily\footnotesize\bfseries, text=ArskAccent, anchor=east] at (-0.1, -0.05) {\code{jki}:};
+  \draw[std bus] (0.0, -0.45) rectangle (1.1, 0.35);
+  \fill[ArskAccent!30] (0.45, -0.45) rectangle (0.62, 0.35);
+  \node[font=\scriptsize\sffamily] at (0.55, -0.68) {$A[*,k]$ ($1{,}00$)};
+  \node[font=\footnotesize] at (1.45, -0.05) {$\times$};
+  \draw[std bus] (1.8, -0.45) rectangle (2.9, 0.35);
+  \fill[ArskDark] (2.25, -0.05) circle (2.2pt);
+  \node[font=\scriptsize\sffamily] at (2.35, -0.68) {$B[k,j]$ ($0{,}00$)};
+  \node[font=\footnotesize] at (3.25, -0.05) {$\to$};
+  \draw[std bus] (3.6, -0.45) rectangle (4.7, 0.35);
+  \fill[ArskAccent!30] (4.05, -0.45) rectangle (4.22, 0.35);
+  \node[font=\scriptsize\sffamily] at (4.15, -0.68) {$C[*,j]$ ($1{,}00$)};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Total \textit{miss} rata-rata per iterasi loop terdalam untuk ketiga kelas ($B = 32\text{ B} = 4\ \text{double}$).\label{fig:matmul_plot}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.82, transform shape]
+  \begin{axis}[
+    arsk plot,
+    ybar stacked,
+    bar width=26pt,
+    width=7.0cm,
+    height=4.8cm,
+    ymin=0, ymax=2.45,
+    ylabel={Miss per Iterasi},
+    symbolic x coords={kij/ikj, ijk/jik, jki/kji},
+    xtick=data,
+    legend style={at={(0.03,0.97)}, anchor=north west, legend columns=3, font=\scriptsize},
+    nodes near coords align={vertical},
+  ]
+    \addplot[fill=ArskPrimary!75, draw=ArskDark] coordinates {(kij/ikj, 0.00) (ijk/jik, 0.25) (jki/kji, 1.00)};
+    \addplot[fill=ArskAccent!75, draw=ArskDark] coordinates {(kij/ikj, 0.25) (ijk/jik, 1.00) (jki/kji, 0.00)};
+    \addplot[fill=ArskRule, draw=ArskDark] coordinates {(kij/ikj, 0.25) (ijk/jik, 0.00) (jki/kji, 1.00)};
+    \legend{Matriks A, Matriks B, Matriks C}
+  \end{axis}
+\end{tikzpicture}%
+}
+\caption{Dampak urutan loop terhadap \textit{spatial locality} pada perkalian matriks \textit{row-major} C ($B = 32\text{ B} = 4$ \code{double}): varian \code{kij}/\code{ikj} mencatat hanya $0{,}50$ miss/iterasi, empat kali lebih hemat dibandingkan \code{jki}/\code{kji} ($2{,}00$ miss/iterasi).}
+\label{fig:matmul_locality}
+\end{arskfig}
+
+Hasil kuantitatif pada Gambar~\ref{fig:matmul_locality}(b) membuktikan bahwa mengubah urutan perulangan C belaka mampu memangkas kegagalan cache hingga $4\times$ tanpa menyentuh perangkat keras. Untuk mengoptimalkan \textit{temporal locality} lebih jauh, teknik \textbf{\textit{Loop Blocking} (\textit{Tiling})} memecah matriks $N \times N$ menjadi sub-blok persegi berukuran $b \times b$ sehingga tiga sub-blok aktif (satu dari $A$, satu dari $B$, dan satu dari $C$) seluruhnya muat di dalam cache ($3 b^2 \cdot \text{sizeof}(\code{double}) < C$). Dengan \textit{blocking} pada blok cache $8$ \code{double} ($64\text{ B}$), jumlah miss turun drastis dari $\frac{9}{8}N^3$ menjadi $\frac{1}{4b}N^3$ (untuk $C = 32\text{ KiB}$, dapat dipilih $b = 32$ karena $3 \times 32^2 \times 8 = 24576\text{ B} < 32768\text{ B}$).
+
+% ==============================================================================
+% SEKSI 6: RANGKUMAN RUMUS DAN LATIHAN MANDIRI
+% ==============================================================================
+\section{Rangkuman Persamaan Cache dan Latihan Mandiri}
+
+Tabel~\ref{tab:m04_summary} meringkas seluruh persamaan perancangan hierarki memori, organisasi cache, anggaran SRAM, dan analisis AMAT yang wajib dikuasai.
+
+\begin{arsktable}
+  \caption{Rangkuman rumus inti hierarki memori dan perancangan cache.}
+  \label{tab:m04_summary}
+  \small
+  \renewcommand{\arraystretch}{1.46}
+  \begin{tabularx}{\linewidth}{@{}llX@{}}
+    \toprule
+    \textbf{Konsep} & \textbf{Persamaan Baku} & \textbf{Keterangan Parameter} \\
+    \midrule
+    Kapasitas \& Bidang & $C = S\cdot E\cdot B,\quad t = m - s - b$ & $b = \log_2 B$ (\texttt{CO}), $s = \log_2 S$ (\texttt{CI}), $t$ (\texttt{CT}). \\
+    Anggaran SRAM & $\text{Bits} = S\cdot E\cdot (8B + t + 1 + d + r_{\text{LRU}})$ & $d=1$ (\textit{Write-Back}) atau $0$ (\textit{Write-Through}). \\
+    Akses Disk & $T_{\text{acc}} = T_{\text{seek}} + \dfrac{1}{2}\dfrac{60}{\text{RPM}} + T_{\text{xfer}}$ & $T_{\text{rot}}$ rata-rata = waktu setengah putaran piringan. \\
+    AMAT 1-Level & $\text{AMAT} = t_{\text{hit}} + \text{MR}\cdot t_{\text{miss penalty}}$ & $\text{MR} = 1 - \text{Hit Rate}$. \\
+    AMAT 2-Level & $\text{AMAT} = t_{\text{h}1} + \text{MR}_1(t_{\text{h}2} + \text{MR}_{2,\text{loc}}\cdot t_{\text{DRAM}})$ & $\text{MR}_{2,\text{global}} = \text{MR}_1 \times \text{MR}_{2,\text{loc}}$. \\
+    $\text{CPI}_{\text{total}}$ CPU & $\text{CPI}_{\text{base}} + \sum f_i\cdot\text{MR}_i\cdot P_{L1}$ & Siklus hit L1 sudah termasuk dalam $\text{CPI}_{\text{base}}$. \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+\subsection*{Latihan Mandiri}
+
+\begin{arskexercise}{4.1 (Dekomposisi Alamat 32-Bit dan Anggaran Bit SRAM)}
+Sebuah sistem RV32I beralamat fisik $32\text{ bit}$ dilengkapi L1 cache $32\text{ KiB}$, $4$-\textit{way set-associative}, ukuran blok $64\text{ byte}$, kebijakan tulis \textit{Write-Back}, dan menyimpan $2\text{ bit}$ status LRU per baris. Tentukan nilai $(S, E, B)$, lebar bit \texttt{Tag}/\texttt{Index}/\texttt{Offset}, serta total kapasitas SRAM fisiknya dalam bit dan byte.
+\arskanswer{$S = 32768 / (4 \times 64) = 128$, $E = 4$, $B = 64\text{ B}$. Bidang alamat: $b = 6\text{ bit}$, $s = 7\text{ bit}$, $t = 32 - 7 - 6 = 19\text{ bit}$. Per baris $= 512 + 19 + 1 + 1 + 2 = 535\text{ bit}$ sehingga total untuk $128 \times 4 = 512$ baris adalah $512 \times 535 = 273920\text{ bit} = 34240\text{ byte}$.}
+\end{arskexercise}
+
+\begin{arskexercise}{4.2 (Trace \textit{Direct-Mapped} vs 2-\textit{Way} pada Konflik Set)}
+Diberikan cache awal kosong berkapasitas $C = 16\text{ B}$ dan blok $B = 4\text{ B}$ pada alamat 8-bit. Telusuri urutan akses byte \rvhex{0x04, 0x24, 0x05, 0x25, 0x04} pada konfigurasi (a) \textit{Direct-Mapped} ($S=4, E=1$) dan (b) $2$-\textit{Way Set-Associative} LRU ($S=2, E=2$).
+\arskanswer{Alamat \rvhex{0x04}/\rvhex{0x05} berada di Blok $1$ dan \rvhex{0x24}/\rvhex{0x25} di Blok $9$; keduanya memetakan ke Set $1$ baik pada DM ($1 \bmod 4 = 9 \bmod 4 = 1$) maupun 2-Way ($1 \bmod 2 = 9 \bmod 2 = 1$). Pada (a) DM, setiap akses saling menggusur sehingga menghasilkan \textbf{$0$ Hit dan $5$ Miss} ($0\%$). Pada (b) 2-Way, Blok $1$ dan Blok $9$ muat berdampingan di Set $1$ sehingga tiga akses terakhir menjadi \textit{hit} (\textbf{$3$ Hit dan $2$ Miss}, \textit{hit rate} $= 60\%$).}
+\end{arskexercise}
+
+\begin{arskexercise}{4.3 (AMAT 2-Level dan $\text{CPI}_{\text{total}}$ Prosesor)}
+Suatu sistem memakai L1 terpadu dengan $t_{\text{hit}, L1} = 1\text{ siklus}$ dan $\text{MR}_{L1} = 4\%$, L2 cache dengan $t_{\text{hit}, L2} = 12\text{ siklus}$ dan $\text{MR}_{L2,\text{local}} = 25\%$, serta penalti DRAM $160\text{ siklus}$. Hitung $\text{MR}_{L2,\text{global}}$, AMAT, dan $\text{CPI}_{\text{total}}$ apabila $\text{CPI}_{\text{base}} = 1{,}0$ serta rata-rata terdapat $1{,}4$ akses memori per instruksi (dengan siklus hit L1 sudah termasuk dalam $\text{CPI}_{\text{base}}$).
+\arskanswer{$\text{MR}_{L2,\text{global}} = 0{,}04 \times 0{,}25 = 0{,}01$ ($1\%$). Penalti miss L1 efektif $P_{L1} = 12 + 0{,}25 \times 160 = 52\text{ siklus}$, menghasilkan $\text{AMAT} = 1 + 0{,}04 \times 52 = 3{,}08\text{ siklus}$ dan $\text{CPI}_{\text{total}} = 1{,}0 + 1{,}4 \times 0{,}04 \times 52 = 1{,}0 + 2{,}912 = 3{,}912$.}
+\end{arskexercise}
+
+\begin{arskexercise}{4.4 (Analisis Miss Rate Akses Array 2D C)}
+Array \code{int32\_t A[N][N]} berukuran besar ($4\text{ byte/elemen}$) dijumlahkan pada cache berblok $B = 32\text{ byte}$. Bandingkan \textit{miss rate} pembacaan antara traversal \textit{row-major} (indeks kolom berubah di loop terdalam) dengan \textit{column-major} (indeks baris berubah di loop terdalam).
+\arskanswer{Satu blok $32\text{ B}$ menampung $32/4 = 8$ elemen \code{int32\_t} bersebelahan. Pada traversal \textit{row-major}, setiap $8$ akses berturut-turut hanya memicu $1$ miss (\textit{miss rate} $= 4/32 = 12{,}5\%$). Pada traversal \textit{column-major} untuk $N$ besar, setiap elemen berjarak $4N$ byte di memori sehingga gagal memanfaatkan \textit{spatial locality} blok dan memicu \textit{miss rate} $100\%$.}
+\end{arskexercise}
+
+\begin{arskexercise}{4.5 (Klasifikasi 3C \textit{Misses} pada Cache Kapasitas Kecil)}
+Sebuah cache \textit{Direct-Mapped} berkapasitas total $C = 8\text{ B}$ dan ukuran blok $B = 4\text{ B}$ ($S = 2, E = 1$) menerima urutan akses alamat 8-bit: \rvhex{0x00, 0x08, 0x00, 0x08, 0x00, 0x08}. Tentukan jumlah seluruh miss lalu klasifikasikan menjadi \textit{Compulsory}, \textit{Capacity}, dan \textit{Conflict Miss}.
+\arskanswer{Blok $0$ (\rvhex{0x00}) dan Blok $2$ (\rvhex{0x08}) keduanya memetakan ke Set $0$ ($0 \bmod 2 = 2 \bmod 2 = 0$) sehingga kesemua $6$ akses pada \textit{Direct-Mapped} mengalami miss. Karena terdapat $2$ blok unik, \textit{Compulsory Miss} $= 2$. Pada cache \textit{Fully Associative} berkapasitas sama ($S=1, E=2$), kedua blok muat bersamaan sehingga hanya timbul $2$ miss. Oleh karena itu, \textit{Capacity Miss} $= 2 - 2 = 0$ dan \textit{Conflict Miss} $= 6 - 2 = 4$.}
+\end{arskexercise}
+
+\end{document}

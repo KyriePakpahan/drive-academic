@@ -1,0 +1,365 @@
+\documentclass[a4paper]{article}
+\usepackage{el3011-summary}
+\usepackage{el3011-datapath}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+
+% ==================== HALAMAN 1 ====================
+\begin{center}
+  {\sffamily\bfseries\fontsize{12.5}{14.5}\selectfont\color{ArskDark} RINGKASAN LENGKAP \& CHEAT SHEET STRATEGI UAS EL3011}\\[1.5pt]
+  {\sffamily\scriptsize\color{ArskSlate} Arsitektur Sistem Komputer (Full RISC-V RV32I) $\cdot$ Halaman 1: Green Card RV32I, ABI Register, dan Memori Little-Endian}
+\end{center}
+\vspace{1pt}
+
+\begin{multicols*}{2}
+
+\begin{cheatcard}{1. Peta 32 Register ABI RV32I \& Aturan Stack Prosedur}
+Seluruh register integer berukuran $32$ bit (\code{x0}--\code{x31}); \code{pc} menyimpan alamat instruksi aktif. \uasfocus
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}l l l c@{}}
+\toprule
+\textbf{Reg.} & \textbf{ABI} & \textbf{Peran Utama} & \textbf{Disimpan Oleh} \\
+\midrule
+\code{x0} & \code{zero} & Konstanta nol keras (\textit{hardwired} $0$) & -- \\
+\code{x1} & \code{ra} & \textit{Return address} pemanggil & \textit{Caller} \\
+\code{x2} & \code{sp} & \textit{Stack pointer} (tumbuh ke alamat rendah) & \textit{Callee} \\
+\code{x3--x4} & \code{gp, tp} & \textit{Global pointer}, \textit{thread pointer} & (Khusus) \\
+\code{x5--x7} & \code{t0--t2} & Register temporer bagian bawah & \textit{Caller} \\
+\code{x8} & \code{s0/fp} & \textit{Saved register 0 / frame pointer} & \textit{Callee} \\
+\code{x9} & \code{s1} & \textit{Saved register 1} & \textit{Callee} \\
+\code{x10--x11} & \code{a0--a1} & Argumen fungsi $0..1$ \& nilai balik & \textit{Caller} \\
+\code{x12--x17} & \code{a2--a7} & Argumen fungsi $2..7$ & \textit{Caller} \\
+\code{x18--x27} & \code{s2--s11} & \textit{Saved registers} & \textit{Callee} \\
+\code{x28--x31} & \code{t3--t6} & Register temporer bagian atas & \textit{Caller} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item \textbf{Prolog (\textit{Non-Leaf / Rekursif}):} turunkan \code{sp} (\code{addi sp, sp, -N}), simpan \code{ra} serta seluruh \code{s0..s11} yang dipakai.
+  \item \textbf{Epilog:} pulihkan \code{s0..s11} dan \code{ra}, naikkan \code{sp} (\code{addi sp, sp, +N}), lalu jalankan \code{ret} (\code{jalr x0, ra, 0}).
+  \item \textbf{Penyelarasan \code{gcc}:} konvensi kompiler modern menjaga \code{sp} tetap kelipatan $16$ byte, sedangkan latihan buku ajar dasar sering memakai $4k$ byte tepat.
+\end{itemize}
+\end{cheatcard}
+
+\columnbreak
+
+\begin{cheatcard}{2. Tabel Referensi Instruksi Inti RV32I (Green Card)}
+\begin{center}
+\fontsize{7.1}{8.8}\selectfont
+\setlength{\tabcolsep}{1.7pt}
+\begin{tabular}{@{}l l c c c@{}}
+\toprule
+\textbf{Instruksi} & \textbf{Operasi} & \textbf{Tipe} & \textbf{Opcode} & \textbf{f3 / f7} \\
+\midrule
+\code{add rd,rs1,rs2} & \code{rd = rs1 + rs2} & R & \code{0110011} & \code{000/0000000} \\
+\code{sub rd,rs1,rs2} & \code{rd = rs1 - rs2} & R & \code{0110011} & \code{000/0100000} \\
+\code{sll/srl/sra} & Geser kiri/kanan log./ar. & R & \code{0110011} & \code{001,101/00,20} \\
+\code{slt/sltu} & \code{rd = (rs1 < rs2)?1:0} & R & \code{0110011} & \code{010,011/00} \\
+\code{xor/or/and} & Operasi bit logika & R & \code{0110011} & \code{100,110,111} \\
+\midrule
+\code{addi/xori/ori/andi} & Aritm./log. \textit{sext(imm)} & I & \code{0010011} & \code{000,100,110,111} \\
+\code{slti/sltiu} & Banding dg \textit{sext(imm)} & I & \code{0010011} & \code{010/011} \\
+\code{slli/srli/srai} & Geser \code{shamt=imm[4:0]} & I* & \code{0010011} & \code{001,101/00,20} \\
+\midrule
+\code{lb/lh/lw} & Baca 1/2/4B (\textit{sign-ext}) & I & \code{0000011} & \code{000/001/010} \\
+\code{lbu/lhu} & Baca 1/2B (\textit{zero-ext}) & I & \code{0000011} & \code{100/101} \\
+\code{sb/sh/sw} & Tulis 1/2/4B ke \code{M[rs1+imm]} & S & \code{0100011} & \code{000/001/010} \\
+\midrule
+\code{beq/bne} & Cabang jika \code{==} / \code{!=} & B & \code{1100011} & \code{000/001} \\
+\code{blt/bge} & Cabang \textit{signed} \code{<} / \code{>=} & B & \code{1100011} & \code{100/101} \\
+\code{bltu/bgeu} & Cabang \textit{unsigned} \code{<} / \code{>=} & B & \code{1100011} & \code{110/111} \\
+\midrule
+\code{jal rd, label} & \code{rd=PC+4; PC=PC+off} & J & \code{1101111} & -- \\
+\code{jalr rd,imm(rs1)} & \code{rd=PC+4; PC=rs1+imm} & I & \code{1100111} & \code{000} \\
+\code{lui rd, immu} & \code{rd = immu << 12} & U & \code{0110111} & -- \\
+\code{auipc rd, immu} & \code{rd = PC + (immu<<12)} & U & \code{0010111} & -- \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item \textbf{Pseudoinstruction wajib:} \code{nop} (\code{addi x0,x0,0}), \code{mv rd,rs} (\code{addi rd,rs,0}), \code{not rd,rs} (\code{xori rd,rs,-1}), \code{neg rd,rs} (\code{sub rd,x0,rs}), \code{j L} (\code{jal x0,L}), \code{ret} (\code{jalr x0,ra,0}).
+  \item \textbf{Aturan \code{li rd, val32}:} jika bit ke-$11$ konstanta bernilai $1$ (\code{val[11:0] >= 0x800}), bagian \code{lui} wajib ditambah $+1$ karena \code{addi} melakukan \textit{sign-extension} bernilai negatif.
+\end{itemize}
+\end{cheatcard}
+
+\begin{cheatcard}{3. Memori Little-Endian, Array 2D, dan Struct Alignment}
+\begin{itemize}
+  \item \textbf{\textit{Little-Endian}:} alamat paling rendah (\code{+0}) menyimpan \textit{Least Significant Byte} (LSB), sedangkan alamat tertinggi (\code{+3}) menyimpan \textit{Most Significant Byte} (MSB). Misal \textit{word} \rvhex{0x12345678} pada \rvhex{0x100} menempati \code{+3}:\rvhex{0x12}, \code{+2}:\rvhex{0x34}, \code{+1}:\rvhex{0x56}, \code{+0}:\rvhex{0x78}.
+  \item \textbf{\code{lb/lh} vs \code{lbu/lhu}:} beban bertanda (\code{lb/lh}) menyalin MSB byte/halfword ke bit atas; beban tak bertanda (\code{lbu/lhu}) mengisi seluruh bit atas dengan $0$.
+  \item \textbf{Array 2D C (\textit{Row-Major}):} pada \code{T A[R][C]}, alamat elemen \code{A[i][j]} berada di $\text{Base}(A) + (i\cdot C + j)\cdot \text{sizeof}(T)$. Iterasi \code{j} pada loop dalam menghasilkan akses \textit{stride-1} optimal.
+  \item \textbf{\textit{Struct Alignment}:} setiap \textit{field} berukuran $B$ byte wajib mulai di \textit{offset} kelipatan $B$ (\textit{internal padding}), lalu total ukuran \textit{struct} dibulatkan ke kelipatan penyelarasan terbesar $\max B_i$ (\textit{tail padding}). Urutkan \textit{field} dari ukuran terbesar ke terkecil untuk meminimalkan pemborosan memori.
+\end{itemize}
+\end{cheatcard}
+
+\end{multicols*}
+\clearpage
+
+% ==================== HALAMAN 2 ====================
+\begin{center}
+  {\sffamily\bfseries\fontsize{10.5}{12.5}\selectfont\color{ArskDark} RINGKASAN EL3011 $\cdot$ Halaman 2: Format Biner RV32I, Bit-Scrambling B/J, Desain ALU, \& CLA}
+\end{center}
+\vspace{1pt}
+
+\begin{cheatcard}{4. Peta Enam Format Instruksi RV32I ($32$ Bit) dan Alasan Bit-Scrambling}
+\begin{center}
+\begin{tikzpicture}[scale=0.84, transform shape]
+  \def\bh{0.52}
+  % Bit ruler
+  \node[font=\ttfamily\scriptsize, text=ArskSlate] at (0.25, 4.35) {31};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate] at (2.85, 4.35) {25 24};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate] at (4.90, 4.35) {20 19};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate] at (6.90, 4.35) {15 14};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate] at (8.10, 4.35) {12 11};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate] at (10.10, 4.35) {7 6};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate] at (12.60, 4.35) {0};
+
+  % R
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 3.85) {R};
+  \rvfield{0.0}{3.60}{2.8}{0.50}{ArskTint}{\code{funct7}}
+  \rvfield{2.8}{3.60}{2.1}{0.50}{ArskSubtle}{\code{rs2}}
+  \rvfield{4.9}{3.60}{2.0}{0.50}{ArskSubtle}{\code{rs1}}
+  \rvfield{6.9}{3.60}{1.2}{0.50}{ArskTint}{\code{f3}}
+  \rvfield{8.1}{3.60}{2.0}{0.50}{ArskSubtle}{\code{rd}}
+  \rvfield{10.1}{3.60}{2.7}{0.50}{ArskPrimary!16}{\code{opcode}}
+
+  % I
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 3.25) {I};
+  \rvfield{0.0}{3.00}{4.9}{0.50}{ArskAccent!16}{\code{imm[11:0]}}
+  \rvfield{4.9}{3.00}{2.0}{0.50}{ArskSubtle}{\code{rs1}}
+  \rvfield{6.9}{3.00}{1.2}{0.50}{ArskTint}{\code{f3}}
+  \rvfield{8.1}{3.00}{2.0}{0.50}{ArskSubtle}{\code{rd}}
+  \rvfield{10.1}{3.00}{2.7}{0.50}{ArskPrimary!16}{\code{opcode}}
+
+  % I*
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 2.65) {I*};
+  \rvfield{0.0}{2.40}{2.8}{0.50}{ArskTint}{\code{funct7}}
+  \rvfield{2.8}{2.40}{2.1}{0.50}{ArskAccent!16}{\code{shamt[4:0]}}
+  \rvfield{4.9}{2.40}{2.0}{0.50}{ArskSubtle}{\code{rs1}}
+  \rvfield{6.9}{2.40}{1.2}{0.50}{ArskTint}{\code{f3}}
+  \rvfield{8.1}{2.40}{2.0}{0.50}{ArskSubtle}{\code{rd}}
+  \rvfield{10.1}{2.40}{2.7}{0.50}{ArskPrimary!16}{\code{opcode}}
+
+  % S
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 2.05) {S};
+  \rvfield{0.0}{1.80}{2.8}{0.50}{ArskAccent!16}{\code{imm[11:5]}}
+  \rvfield{2.8}{1.80}{2.1}{0.50}{ArskSubtle}{\code{rs2}}
+  \rvfield{4.9}{1.80}{2.0}{0.50}{ArskSubtle}{\code{rs1}}
+  \rvfield{6.9}{1.80}{1.2}{0.50}{ArskTint}{\code{f3}}
+  \rvfield{8.1}{1.80}{2.0}{0.50}{ArskAccent!16}{\code{imm[4:0]}}
+  \rvfield{10.1}{1.80}{2.7}{0.50}{ArskPrimary!16}{\code{opcode}}
+
+  % B
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 1.45) {B};
+  \rvfield{0.0}{1.20}{2.8}{0.50}{ArskAccent!20}{\code{imm[12|10:5]}}
+  \rvfield{2.8}{1.20}{2.1}{0.50}{ArskSubtle}{\code{rs2}}
+  \rvfield{4.9}{1.20}{2.0}{0.50}{ArskSubtle}{\code{rs1}}
+  \rvfield{6.9}{1.20}{1.2}{0.50}{ArskTint}{\code{f3}}
+  \rvfield{8.1}{1.20}{2.0}{0.50}{ArskAccent!20}{\code{imm[4:1|11]}}
+  \rvfield{10.1}{1.20}{2.7}{0.50}{ArskPrimary!16}{\code{opcode}}
+
+  % U
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 0.85) {U};
+  \rvfield{0.0}{0.60}{8.1}{0.50}{ArskAccent!16}{\code{imm[31:12]}}
+  \rvfield{8.1}{0.60}{2.0}{0.50}{ArskSubtle}{\code{rd}}
+  \rvfield{10.1}{0.60}{2.7}{0.50}{ArskPrimary!16}{\code{opcode}}
+
+  % J
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 0.25) {J};
+  \rvfield{0.0}{0.00}{8.1}{0.50}{ArskAccent!20}{\code{imm[20|10:1|11|19:12]}}
+  \rvfield{8.1}{0.00}{2.0}{0.50}{ArskSubtle}{\code{rd}}
+  \rvfield{10.1}{0.00}{2.7}{0.50}{ArskPrimary!16}{\code{opcode}}
+\end{tikzpicture}
+\end{center}
+\end{cheatcard}
+
+\begin{multicols*}{2}
+
+\begin{cheatcard}{5. Resep Enkode B-Type \& J-Type (PC-Relative)}
+\begin{enumerate}
+  \item \textbf{Hitung offset dalam byte (bukan instruksi):}
+  \[
+    \text{offset} = \text{Alamat}(\text{Target}) - \text{Alamat}(\text{Branch/JAL}).
+  \]
+  Jangan menghitung relatif terhadap $\text{PC}+4$ pada RISC-V.
+  \item \textbf{Bentuk bilangan biner bertanda:}
+  \begin{itemize}
+    \item \textbf{B-Type ($13$ bit \code{imm[12:0]}):} jangkauan $[-4096, +4094]$ byte ($\pm 1024$ instruksi $32$-bit). Bit \code{imm[0]=0} implisit karena dukungan instruksi $16$-bit RVC. Penempatan: \code{imm[12]} $\to$ \code{[31]}, \code{imm[10:5]} $\to$ \code{[30:25]}, \code{imm[4:1]} $\to$ \code{[11:8]}, \code{imm[11]} $\to$ \code{[7]}.
+    \item \textbf{J-Type ($21$ bit \code{imm[20:0]}):} jangkauan $[-1\text{ MiB}, +1\text{ MiB}-2]$ ($\pm 2^{18}$ instruksi $32$-bit). Bit \code{imm[0]=0} implisit. Penempatan: \code{imm[20]} $\to$ \code{[31]}, \code{imm[10:1]} $\to$ \code{[30:21]}, \code{imm[11]} $\to$ \code{[20]}, \code{imm[19:12]} $\to$ \code{[19:12]}.
+  \end{itemize}
+  \item \textbf{Alasan hardware \textit{bit-swirling}:} posisi \code{opcode} (\code{[6:0]}), \code{rs1} (\code{[19:15]}), \code{rs2} (\code{[24:20]}), \code{rd} (\code{[11:7]}), dan bit tanda \code{inst[31]} selalu tetap di seluruh format sehingga \code{ImmGen} dan \code{RegFile} cukup memakai multiplexer minimal secara paralel.
+\end{enumerate}
+\end{cheatcard}
+
+\columnbreak
+
+\begin{cheatcard}{6. Desain ALU 32-Bit \& Carry-Lookahead Adder (CLA)}
+\begin{itemize}
+  \item \textbf{Slice ALU 1-bit:} kontrol \code{Ainvert}, \code{Binvert}, \code{Op[1:0]}:
+  \begin{itemize}
+    \item \code{0,0,00}: \code{AND};\; \code{0,0,01}: \code{OR};\; \code{0,0,10}: \code{ADD};
+    \item \code{0,1,10}: \code{SUB} ($\text{CarryIn}_0 = 1$, $A + \overline{B} + 1$);
+    \item \code{1,1,00}: \code{NOR} ($\overline{A}\cdot\overline{B}$);\; \code{1,1,01}: \code{NAND};
+    \item \code{0,1,11}: \code{SLT} (bit $31$ menyalurkan tanda $\text{Set} = \text{MSB}(A-B) \oplus \text{Overflow}$ ke masukan \code{Less} bit $0$, sedangkan bit $1..31$ menerima \code{Less=0}).
+  \end{itemize}
+  \item \textbf{Deteksi \code{Zero}:} $\text{Zero} = \overline{\text{Result}_{31} + \text{Result}_{30} + \dots + \text{Result}_0}$ (NOR $32$-input).
+  \item \textbf{Carry-Lookahead Adder (CLA):} $g_i = a_i b_i$, $p_i = a_i + b_i$, $c_{i+1} = g_i + p_i c_i$. Untuk blok $4$-bit:
+  \[
+    P_{\text{grp}} = p_0 p_1 p_2 p_3, \quad
+    G_{\text{grp}} = g_3 + g_2 p_3 + g_1 p_2 p_3 + g_0 p_1 p_2 p_3.
+  \]
+  Penjumlah CLA $16$-bit ($4$ blok) hanya butuh \textbf{$5$ tingkat tunda gerbang} ($1$ untuk $g_i,p_i$ + $2$ untuk $G_{\text{grp}},P_{\text{grp}}$ + $2$ untuk $C_{1..4}$) dibandingkan $32$ tingkat pada \textit{ripple-carry}.
+\end{itemize}
+\end{cheatcard}
+
+\end{multicols*}
+\clearpage
+
+% ==================== HALAMAN 3 ====================
+\begin{center}
+  {\sffamily\bfseries\fontsize{10.5}{12.5}\selectfont\color{ArskDark} RINGKASAN EL3011 $\cdot$ Halaman 3: Single-Cycle Control, 5-Stage Pipeline, Forwarding, \& Hazards}
+\end{center}
+\vspace{1pt}
+
+\begin{cheatcard}{7. Tabel Kontrol Datapath Single-Cycle RV32I \& Jalur Kritis}
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}l c c c c c c c c c@{}}
+\toprule
+\textbf{Kelas / Instruksi} & \textbf{\code{PCSel}} & \textbf{\code{ImmSel}} & \textbf{\code{RegWEn}} & \textbf{\code{BrUn}} & \textbf{\code{ASel}} & \textbf{\code{BSel}} & \textbf{\code{ALUSel}} & \textbf{\code{MemRW}} & \textbf{\code{WBSel}} \\
+\midrule
+\code{R-type} (\code{add/sub/and/...}) & $0$ (\code{PC+4}) & $\times$ & $1$ & $\times$ & $0$ (\code{rs1}) & $0$ (\code{rs2}) & Op \code{R} & $0$ (Read) & $1$ (\code{ALU}) \\
+\code{I-arith} (\code{addi/slti/...}) & $0$ (\code{PC+4}) & \code{I} & $1$ & $\times$ & $0$ (\code{rs1}) & $1$ (\code{Imm}) & Op \code{I} & $0$ (Read) & $1$ (\code{ALU}) \\
+\code{Load} (\code{lb/lh/lw/lbu/lhu}) & $0$ (\code{PC+4}) & \code{I} & $1$ & $\times$ & $0$ (\code{rs1}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $0$ (\code{Mem}) \\
+\code{Store} (\code{sb/sh/sw}) & $0$ (\code{PC+4}) & \code{S} & $0$ & $\times$ & $0$ (\code{rs1}) & $1$ (\code{Imm}) & \code{ADD} & $1$ (Write) & $\times$ \\
+\code{Branch} (diambil / gagal) & $1$ / $0$ & \code{B} & $0$ & $1$ jika \code{u} & $1$ (\code{PC}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $\times$ \\
+\code{jal rd, label} & $1$ (\code{ALU}) & \code{J} & $1$ & $\times$ & $1$ (\code{PC}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $2$ (\code{PC+4}) \\
+\code{jalr rd, imm(rs1)} & $1$ (\code{ALU}) & \code{I} & $1$ & $\times$ & $0$ (\code{rs1}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $2$ (\code{PC+4}) \\
+\code{lui rd, immu} & $0$ (\code{PC+4}) & \code{U} & $1$ & $\times$ & $\times$ & $1$ (\code{Imm}) & \code{B} & $0$ (Read) & $1$ (\code{ALU}) \\
+\code{auipc rd, immu} & $0$ (\code{PC+4}) & \code{U} & $1$ & $\times$ & $1$ (\code{PC}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $1$ (\code{ALU}) \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+  \item \textbf{Jalur kritis \textit{Single-Cycle}:} selalu pada \code{lw}: $T_{\text{single}} = t_{\text{clk-q}} + t_{\text{IMEM}} + \max(t_{\text{RegRead}}, t_{\text{ImmGen}}) + t_{\text{MUX}} + t_{\text{ALU}} + t_{\text{DMEM}} + t_{\text{MUX}} + t_{\text{setup}}$; frekuensi maksimum $f_{\max} = 1 / T_{\text{single}}$.
+  \item \textbf{Multicycle vs Single-Cycle:} multicycle memakai $1$ memori dan $1$ ALU bersama register antar-siklus (\code{IR, MDR, A, B, ALUOut}) sehingga $T_c \ll T_{\text{single}}$, tetapi membutuhkan $3$--$5$ siklus/instruksi ($\text{CPI}_{\text{avg}} > 1$).
+\end{itemize}
+\end{cheatcard}
+
+\begin{multicols*}{2}
+
+\begin{cheatcard}{8. Pipeline 5-Tahap, Kinerja, dan Tiga Jenis Hazard}
+\begin{itemize}
+  \item \textbf{Lima Tahap:} \textbf{IF} (ambil instruksi, \code{PC+4}) $\to$ \textbf{ID} (dekode, baca \code{RegFile}, \code{ImmGen}) $\to$ \textbf{EX} (ALU, alamat efektif) $\to$ \textbf{MEM} (baca/tulis \code{DMEM}) $\to$ \textbf{WB} (tulis \code{rd}). Register antar-tahap: \code{IF/ID}, \code{ID/EX}, \code{EX/MEM}, \code{MEM/WB}.
+  \item \textbf{Periode Clock \& Waktu Eksekusi:}
+  \[
+    T_{\text{pipe}} = \max_i(t_i) + t_{\text{reg-pipe}}, \quad
+    T_{\text{exec}} = (k + N - 1 + S_{\text{stall}}) \cdot T_{\text{pipe}},
+  \]
+  \[
+    \text{CPI}_{\text{eff}} = 1 + \text{stall/instruksi}, \quad
+    \text{Speedup} = \frac{N \cdot T_{\text{single}}}{T_{\text{exec}}}.
+  \]
+  Pipelining menaikkan \textit{throughput}, tetapi latensi instruksi tunggal tidak berkurang.
+  \item \textbf{Structural Hazard:} dihilangkan dengan memisah \code{I-Cache} dan \code{D-Cache} (Harvard termodifikasi) serta memakai \textit{split-cycle RegFile} (tulis di paruh pertama siklus, baca di paruh kedua).
+  \item \textbf{WAR \& WAW:} tidak terjadi pada pipeline \textit{in-order} $5$ tahap karena baca selalu di \code{ID} dan tulis selalu di \code{WB}.
+\end{itemize}
+\end{cheatcard}
+
+\columnbreak
+
+\begin{cheatcard}{9. Persamaan Forwarding, Load-Use Stall, \& Control Hazard}
+\begin{itemize}
+  \item \textbf{Forwarding Unit ke masukan ALU A (\code{ForwardA}):} \uasfocus
+  \begin{enumerate}
+    \item \textbf{EX Hazard (\code{ForwardA = 10}, dari \code{EX/MEM.ALUResult}):}\\
+    \code{EX/MEM.RegWEn \&\& (EX/MEM.rd != 0) \&\& (EX/MEM.rd == ID/EX.rs1)}
+    \item \textbf{MEM Hazard (\code{ForwardA = 01}, dari \code{MEM/WB.WriteData}):}\\
+    \code{MEM/WB.RegWEn \&\& (MEM/WB.rd != 0) \&\& !(EX Hazard) \&\& (MEM/WB.rd == ID/EX.rs1)}
+  \end{enumerate}
+  \textit{Prioritas diberikan kepada \code{EX/MEM} agar nilai terbaru menang pada kasus double data hazard.} Persamaan simetris berlaku bagi \code{ForwardB} terhadap \code{ID/EX.rs2}.
+  \item \textbf{Load-Use Hazard Detection Unit ($1$ siklus \textit{bubble}):}\\
+  Aktif bila \code{ID/EX.MemRead \&\& (ID/EX.rd != 0) \&\& ((ID/EX.rd == IF/ID.rs1) || (ID/EX.rd == IF/ID.rs2))}.\\
+  Aksi: tahan \code{PCWrite=0}, tahan \code{IF/IDWrite=0}, dan nolkan sinyal kontrol menuju \code{ID/EX} (\code{nop}).
+  \item \textbf{Control Hazard:} resolusi cabang di \code{EX} memberi penalti \textbf{$2$ siklus} \textit{flush}; dipindah ke \code{ID} turun menjadi \textbf{$1$ siklus}. Prediktor $2$-bit (\textit{Strongly/Weakly Taken/Not Taken}) hanya mengubah prediksi setelah $2$ kesalahan beruntun.
+\end{itemize}
+\end{cheatcard}
+
+\end{multicols*}
+\clearpage
+
+% ==================== HALAMAN 4 ====================
+\begin{center}
+  {\sffamily\bfseries\fontsize{10.5}{12.5}\selectfont\color{ArskDark} RINGKASAN EL3011 $\cdot$ Halaman 4: Cache, Virtual Memory/TLB, VIPT, \& 10 Jebakan UAS}
+\end{center}
+\vspace{1pt}
+
+\begin{multicols*}{2}
+
+\begin{cheatcard}{10. Organisasi Cache, Anggaran SRAM, dan AMAT}
+Dengan alamat $m$ bit, $S = 2^s$ set, $E$ baris/set, blok $B = 2^b$ byte: \uasfocus
+\[
+  C = S \cdot E \cdot B \text{ byte}, \qquad t = m - s - b \text{ bit}.
+\]
+\begin{itemize}
+  \item \textbf{Pemetaan Alamat \code{TTSSBB}:} \code{[Tag (t) | Set Index (s) | Block Offset (b)]}. Memakai bit tengah untuk \code{Index} agar blok berurutan tersebar ke set berbeda (memaksimalkan lokalitas spasial dan menekan \textit{conflict miss}).
+  \item \textbf{Tiga Jenis Pemetaan:} Direct-Mapped ($E=1$), $N$-Way ($E=N$), Fully Associative ($S=1, s=0$).
+  \item \textbf{Anggaran Total SRAM:}
+  \[
+    \text{Bits} = S \cdot E \cdot (8B + t + 1_{\text{valid}} + d_{\text{dirty}}) + S \cdot r_{\text{LRU}}.
+  \]
+  \item \textbf{3C Misses:} \textit{Compulsory/Cold} (akses perdana), \textit{Capacity} (\textit{working set} $> C$), \textit{Conflict} (tabrakan set saat $C$ cukup).
+  \item \textbf{Kebijakan Tulis:} \textit{Write-Through + No-Write-Allocate} vs \textit{Write-Back + Write-Allocate}.
+  \item \textbf{AMAT:} $\text{AMAT}_{1} = t_{\text{hit}} + \text{MR}\cdot t_{\text{miss}}$,\; $\text{AMAT}_{2} = t_{L1} + \text{MR}_{L1}(t_{L2} + \text{MR}_{L2}\cdot t_{\text{mem}})$.
+  \item \textbf{Perkalian Matriks ($B=32\text{ B}=4\text{ double}$):} \code{kij/ikj} terbaik ($0{,}50$ miss/iter), \code{ijk/jik} menengah ($1{,}25$), \code{jki/kji} terburuk ($2{,}00$).
+\end{itemize}
+\end{cheatcard}
+
+\begin{cheatcard}{11. Virtual Memory, Page Table, TLB, dan VIPT vs PIPT}
+Untuk ruang VA $2^n$ B, PA $2^m$ B, dan halaman $P = 2^p$ B:
+\begin{itemize}
+  \item \textbf{Translasi Alamat:} \code{VA = [VPN (n-p) | VPO (p)]} $\to$ \code{PA = [PPN (m-p) | PPO (p)]}, dengan $\text{PPO} = \text{VPO}$ (\textbf{tidak ditranslasikan}).
+  \item \textbf{Page Table:} jumlah entri $2^{n-p}$. Pada \code{Sv32} ($n=32, p=12, \text{PTE}=4\text{ B}$), tabel datar $1$-level berukuran $4\text{ MiB}$, sedangkan $2$-level (\code{10|10|12}) hanya mewajibkan tabel L1 sebesar $4\text{ KiB}$ di DRAM.
+  \item \textbf{Lookup TLB:} \code{VPN = [TLBT | TLBI]} dengan $t = \log_2 T$ bit indeks set TLB. Alur: \textbf{TLB Hit} $\to$ gabung \code{PPN+PPO} $\to$ akses Cache; \textbf{TLB Miss} $\to$ baca PTE di Page Table (jika \code{Valid=0} terjadi \textbf{Page Fault} ke disk; jika \code{Valid=1} isi TLB lalu akses Cache).
+  \item \textbf{VIPT vs PIPT:}
+  \begin{itemize}
+    \item \textbf{PIPT:} tunggu translasi MMU selesai baru mengindeks cache.
+    \item \textbf{VIPT:} indeks set cache berada di dalam \code{VPO} sehingga berjalan paralel dengan lookup TLB, sedangkan tag memakai \code{PPN} fisik. Syarat mutlak bebas \textit{aliasing}:
+    \[
+      s + b \le p \iff \frac{C}{E} \le P \iff E \ge \frac{C}{P} \quad (S_{\max}\cdot B = P).
+    \]
+  \end{itemize}
+\end{itemize}
+\end{cheatcard}
+
+\begin{cheatcard}{12. Decision Tree Cepat Ruang Ujian EL3011}
+\begin{enumerate}
+  \item \textbf{Trace Stack/Memori RV32I:} ubah tiap baris memori $+3\mid+2\mid+1\mid+0$ ke \textit{Little-Endian}, bedakan \code{lb/lh} (\textit{sign-ext}) vs \code{lbu/lhu} (\textit{zero-ext}), pantau alamat \code{sp}.
+  \item \textbf{Enkode B/J-Type:} hitung $\text{offset} = \text{Target} - \text{PC}$, konversi ke biner $13/21$-bit, buang bit $[0]$, lalu petakan ke bit teracak sesuai jenis format.
+  \item \textbf{Jalur Kritis Single-Cycle:} selalu telusuri dari $t_{\text{clk-q}}$ \code{PC} hingga $t_{\text{setup}}$ register tujuan; gunakan $\max(\dots)$ pada cabang paralel (\code{RegRead} vs \code{ImmGen}, \code{BrComp} vs \code{ALU}).
+  \item \textbf{Pipeline Hazard:} tandai produsen (\code{EX} atau \code{MEM}) vs konsumen (\code{ID} atau \code{EX}); \code{lw -> konsumen} di siklus tepat sesudahnya wajib $1$ \textit{bubble stall}.
+  \item \textbf{Translasi VM $\to$ Cache:} pisah \code{VPO = PPO} sejak awal; cek TLB (set = \code{TLBI}), lalu PT jika miss, bentuk \code{PA}, baru pecah menjadi \code{CT|CI|CO}.
+\end{enumerate}
+\end{cheatcard}
+
+\begin{cheatcard}{13. Sepuluh Jebakan Klasik UAS EL3011}
+\begin{enumerate}
+  \item \textbf{Menghitung offset \code{branch/jal} dari \code{PC+4}:} pada RISC-V, offset relatif terhadap alamat instruksi cabang itu sendiri (\code{PC}), bukan \code{PC+4}.
+  \item \textbf{Lupa membuang bit \code{imm[0]=0} atau salah susun B/J:} bit $0$ tidak dikodekan pada instruksi sehingga panjang $12$ bit tersimpan mewakili offset $13$-bit (B) dan $20$ bit mewakili $21$-bit (J).
+  \item \textbf{Tertukar posisi \code{rs1} dan \code{rs2} pada tipe-B/S:} pada sintaks \code{bne s8, s9, L1}, \code{s8} masuk ke \code{rs1} (\code{[19:15]}) dan \code{s9} ke \code{rs2} (\code{[24:20]}); pada \code{sw rs2, imm(rs1)}, sumber data masuk ke \code{rs2}.
+  \item \textbf{Lupa \textit{sign-extension} pada \code{sltiu} dan \code{li}:} semua \textit{immediate} $12$-bit tipe-I mengalami \textit{sign-extension} sebelum dipakai (termasuk \code{sltiu}); \code{lui} wajib $+1$ bila bit ke-$11$ konstanta bernilai $1$.
+  \item \textbf{Terbalik urutan byte \textit{Little-Endian}:} byte paling kanan pada tabel (\code{+0}) adalah LSB (bit $[7{:}0]$), sedangkan kolom paling kiri (\code{+3}) adalah MSB (bit $[31{:}24]$).
+  \item \textbf{Mengira forwarding meniadakan \textit{load-use stall}:} data \code{lw} baru keluar dari \code{DMEM} di akhir \code{MEM} sehingga instruksi konsumen tepat di belakangnya tetap wajib berhenti $1$ siklus \textit{stall}.
+  \item \textbf{Salah pilih sumber pada \textit{double data hazard}:} bila dua instruksi berurutan menulis register tujuan \code{rd} yang sama, konsumen wajib mengambil data terbaru dari \code{EX/MEM} (prioritas \code{Forward = 10}), bukan \code{MEM/WB}.
+  \item \textbf{Mengindeks cache dengan bit tinggi (\code{SSTTBB}):} indeks set wajib diambil dari bit tengah (\code{TTSSBB}) agar data berurutan menyebar merata ke semua set.
+  \item \textbf{Mentranslasikan bit \code{VPO} saat VA $\to$ PA:} hanya bit \code{VPN} yang berubah menjadi \code{PPN} lewat TLB atau Page Table; bit \code{VPO = PPO} disalin utuh tanpa perubahan.
+  \item \textbf{Mendesain VIPT dengan $C/E > P$:} bila bit \code{CI} keluar dari batas \code{VPO}, dua \code{VA} berbeda yang menunjuk \code{PA} sama (\textit{synonym}) dapat masuk ke set berbeda dan merusak koherensi data.
+\end{enumerate}
+\end{cheatcard}
+
+\end{multicols*}
+
+\end{document}

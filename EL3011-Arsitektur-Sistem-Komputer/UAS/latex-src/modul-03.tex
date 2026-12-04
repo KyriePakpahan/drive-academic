@@ -1,0 +1,775 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3011-riscv}
+\usepackage{el3011-datapath}
+\arsksetchapterseq{3}
+
+\begin{document}
+
+\makearskheader{MOD-03}{Bab 3 $\cdot$ Pipeline Hazards}{Pipeline Hazards: Forwarding, Stalling,\\dan Branch Prediction}{Referensi Utama: Materi Kuliah EL3011 ITB (Modul 11), D.\ A.\ Patterson \& J.\ L.\ Hennessy (\textit{Computer Organization and Design RISC-V}), serta S.\ L.\ Harris \& D.\ M.\ Harris (\textit{DDCA RISC-V})}
+
+% ==============================================================================
+% SEKSI 1: TAKSONOMI HAZARD PADA PIPELINE LIMA TAHAP RV32I
+% ==============================================================================
+\section{Taksonomi Hazard pada Pipeline Lima Tahap RV32I}
+
+Dalam kondisi ideal tanpa ketergantungan antarinstruksi, prosesor pipeline lima tahap RV32I (\texttt{IF}, \texttt{ID}, \texttt{EX}, \texttt{MEM}, \texttt{WB}) menyelesaikan satu instruksi pada setiap siklus clock setelah fase pengisian awal ($\text{CPI} = 1$). Namun, pada program nyata, eksekusi tumpang-tindih antara dua hingga lima instruksi secara bersamaan kerap memicu kondisi yang menghambat instruksi berikutnya maju tepat waktu ke tahap selanjutnya. Kondisi pengganggu aliran eksekusi paralel tersebut dinamakan \textbf{\textit{pipeline hazard}}.
+
+Secara arsitektural, seluruh gangguan pada pipeline dikelompokkan ke dalam tiga kategori utama berdasarkan sumber penyebabnya:
+\begin{enumerate}
+  \item \textbf{\textit{Structural Hazard}:} Dua atau lebih instruksi yang berada di tahap berbeda pada siklus clock yang sama berebut menggunakan satu unit perangkat keras fisik yang sama.
+  \item \textbf{\textit{Data Hazard}:} Sebuah instruksi konsumen membutuhkan nilai operand register atau memori yang sedang dihitung atau belum selesai dituliskan oleh instruksi produsen yang masih berada di dalam pipeline.
+  \item \textbf{\textit{Control Hazard} (atau \textit{Branch Hazard}):} Tahap \texttt{IF} tidak dapat langsung memastikan alamat instruksi berikutnya yang sah karena instruksi percabangan bersyarat (\code{beq}, \code{bne}, \code{blt}, \code{bge}) atau lompatan sebelumnya belum selesai dievaluasi.
+\end{enumerate}
+
+Cara paling dasar untuk menjaga kebenaran hasil program adalah menghentikan sementara kemajuan instruksi belakang dengan menyisipkan gelembung kosong (\textit{pipeline stall} atau \textit{bubble}), yakni siklus menganggur yang identik dengan instruksi \code{nop}. Karena setiap siklus \textit{bubble} menurunkan \textit{throughput} dan menaikkan $\text{CPI}_{\text{eff}}$, perancang arsitektur komputer meminimalkan \textit{stall} melalui penambahan sumber daya perangkat keras, jalur pintas data (\textit{forwarding}), dan prediksi cabang (\textit{branch prediction}).
+
+\subsection{\textit{Structural Hazard}: Konflik Memori Tunggal dan \textit{Split-Cycle Register File}}
+
+Konflik sumber daya fisik paling klasik muncul apabila prosesor hanya memiliki satu modul memori terpadu (\textit{unified memory} atau \textit{unified cache}) dengan satu port baca-tulis untuk menampung kode program sekaligus data. Pada siklus clock ke-4 (\texttt{CC4}), instruksi ke-1 ($I_1$, misalnya \code{lw}) sedang mengakses memori di tahap \texttt{MEM}, tepat ketika instruksi ke-4 ($I_4$) perlu mengambil kode instruksi di tahap \texttt{IF}. Karena satu port memori tidak dapat melayani dua alamat berbeda dalam satu siklus, $I_4$ terpaksa ditunda satu siklus (\textit{stall}) seperti diperlihatkan pada Gambar~\ref{fig:structural_hazard}(a).
+
+\begin{arskfig}
+\subcaptionbox{Memori terpadu memicu konflik pada \texttt{CC4} antara \texttt{MEM} milik $I_1$ dan \texttt{IF} milik $I_4$.\label{fig:struct_conflict}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \def\cw{0.92}
+  \def\rh{0.45}
+  \pipeheader{1.55}{2.60}{\cw}{\rh}{7}
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskDark, anchor=east] at (1.45, 2.175) {$I_1$ (\code{lw})};
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (1.45, 1.525) {$I_2$ (\code{add})};
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (1.45, 0.875) {$I_3$ (\code{sub})};
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskPrimary, anchor=east] at (1.45, 0.225) {$I_4$ (\code{or})};
+
+  % I1: CC1..CC5
+  \pipecell{1.55}{1.95}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1.55+\cw}{1.95}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{1.55+2*\cw}{1.95}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{1.55+3*\cw}{1.95}{\cw}{\rh}{stage flush, draw=ArskPrimary, line width=1.1pt}{MEM}
+  \pipecell{1.55+4*\cw}{1.95}{\cw}{\rh}{stage WB}{WB}
+  % I2: CC2..CC6
+  \pipecell{1.55+\cw}{1.30}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1.55+2*\cw}{1.30}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{1.55+3*\cw}{1.30}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{1.55+4*\cw}{1.30}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{1.55+5*\cw}{1.30}{\cw}{\rh}{stage WB}{WB}
+  % I3: CC3..CC7
+  \pipecell{1.55+2*\cw}{0.65}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1.55+3*\cw}{0.65}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{1.55+4*\cw}{0.65}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{1.55+5*\cw}{0.65}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{1.55+6*\cw}{0.65}{\cw}{\rh}{stage WB}{WB}
+  % I4 stalled at CC4 -> IF at CC5
+  \pipecell{1.55+3*\cw}{0.00}{\cw}{\rh}{stage stall, draw=ArskPrimary, line width=1.1pt}{stall}
+  \pipecell{1.55+4*\cw}{0.00}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1.55+5*\cw}{0.00}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{1.55+6*\cw}{0.00}{\cw}{\rh}{stage EX}{EX}
+
+  \draw[stall arrow] ({1.55+3.5*\cw}, -0.20) -- ({1.55+3.5*\cw}, 0.00);
+  \node[font=\sffamily\scriptsize\bfseries, text=ArskPrimary, align=center] at ({1.55+3.5*\cw}, -0.36) {Konflik port tunggal (\texttt{MEM} $I_1$ vs \texttt{IF} $I_4$)};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Pemisahan \texttt{I-Cache}/\texttt{D-Cache} dan \textit{split-cycle RegFile} meniadakan \textit{structural hazard}.\label{fig:struct_resolved}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \def\cw{0.92}
+  \def\rh{0.45}
+  \pipeheader{1.55}{2.60}{\cw}{\rh}{7}
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskDark, anchor=east] at (1.45, 2.175) {$I_1$ (\code{lw})};
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (1.45, 1.525) {$I_2$ (\code{add})};
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (1.45, 0.875) {$I_3$ (\code{sub})};
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskDark, anchor=east] at (1.45, 0.225) {$I_4$ (\code{or})};
+
+  % I1..I4 clean 0 stalls
+  \pipecell{1.55}{1.95}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1.55+\cw}{1.95}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{1.55+2*\cw}{1.95}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{1.55+3*\cw}{1.95}{\cw}{\rh}{stage MEM}{DM}
+  \pipecell{1.55+4*\cw}{1.95}{\cw}{\rh}{stage WB, draw=ArskAccent, line width=1.1pt}{WB}
+
+  \pipecell{1.55+\cw}{1.30}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1.55+2*\cw}{1.30}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{1.55+3*\cw}{1.30}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{1.55+4*\cw}{1.30}{\cw}{\rh}{stage MEM}{DM}
+  \pipecell{1.55+5*\cw}{1.30}{\cw}{\rh}{stage WB}{WB}
+
+  \pipecell{1.55+2*\cw}{0.65}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1.55+3*\cw}{0.65}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{1.55+4*\cw}{0.65}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{1.55+5*\cw}{0.65}{\cw}{\rh}{stage MEM}{DM}
+  \pipecell{1.55+6*\cw}{0.65}{\cw}{\rh}{stage WB}{WB}
+
+  \pipecell{1.55+3*\cw}{0.00}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1.55+4*\cw}{0.00}{\cw}{\rh}{stage ID, draw=ArskAccent, line width=1.1pt}{ID}
+  \pipecell{1.55+5*\cw}{0.00}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{1.55+6*\cw}{0.00}{\cw}{\rh}{stage MEM}{DM}
+
+  \draw[active ctrl] ({1.55+4.50*\cw}, -0.20) -- ({1.55+4.50*\cw}, 0.00);
+  \node[font=\sffamily\scriptsize\bfseries, text=ArskAccent, align=center] at ({1.55+4.5*\cw}, -0.36) {Tulis (\texttt{WB}) $\to$ Baca (\texttt{ID}) se-siklus (CC5)};
+\end{tikzpicture}%
+}
+\caption{Dua sumber \textit{structural hazard} dan penyelesaian perangkat kerasnya: (a) memori tunggal menghambat \texttt{IF} saat \texttt{MEM} aktif; (b) pemisahan \textit{Instruction Memory} dan \textit{Data Memory} (\texttt{DM}) serta penjadwalan tulis-lalu-baca di dalam satu siklus pada \textit{Register File} meniadakan seluruh \textit{structural hazard}.}
+\label{fig:structural_hazard}
+\end{arskfig}
+
+Untuk menghilangkan seluruh \textit{structural hazard} pada arsitektur RV32I lima tahap, perangkat keras menerapkan tiga aturan perancangan baku:
+\begin{itemize}
+  \item \textbf{Pemisahan \texttt{I-Cache} dan \texttt{D-Cache} (Arsitektur Harvard Termodifikasi):} Memori instruksi (\texttt{IMEM}/\allowbreak\texttt{I-Cache}) diakses khusus oleh tahap \texttt{IF}, sedangkan memori data (\texttt{DMEM}/\allowbreak\texttt{D-Cache}) diakses oleh tahap \texttt{MEM}. Dengan dua jalur terpisah, \texttt{CC4} pada Gambar~\ref{fig:structural_hazard}(b) mengeksekusi tahap \texttt{DM} milik $I_1$ dan tahap \texttt{IF} (mengakses \texttt{IMEM}) milik $I_4$ tanpa konflik.
+  \item \textbf{\textit{Split-Cycle} (\textit{Double-Pumped}) \textit{Register File}:} Pada \texttt{CC5}, instruksi $I_1$ menulis hasil ke \textit{Register File} di tahap \texttt{WB}, sementara instruksi $I_4$ membaca register sumber di tahap \texttt{ID}. Konflik port diselesaikan dengan membagi satu siklus clock menjadi dua paruh waktu: \textbf{penulisan terjadi pada paruh pertama siklus} (dipicu tepi naik/awal siklus) dan \textbf{pembacaan terjadi pada paruh kedua siklus}. Syarat waktu fisik agar desain ini valid adalah waktu akses tulis dan baca register masing-masing tidak melebihi setengah periode clock ($t_{\text{reg\_write}}, t_{\text{reg\_read}} \le T_c/2$).
+  \item \textbf{Panjang Tahap Seragam:} Seluruh instruksi (termasuk aritmetika dan cabang yang tidak memakai \texttt{DMEM}) tetap melewati tahap \texttt{MEM} secara berurutan agar tidak pernah ada dua instruksi yang mencoba menulis ke tahap \texttt{WB} dalam siklus yang sama.
+\end{itemize}
+
+\subsection{\textit{Data Hazard}: Dependensi \texttt{RAW}, \texttt{WAR}, dan \texttt{WAW} di RV32I}
+
+Berdasarkan urutan akses baca (\textit{Read}) dan tulis (\textit{Write}) terhadap register atau lokasi memori yang sama pada sekuens program asli ($I_1$ mendahului $I_2$), terdapat tiga kelas ketergantungan data (\textit{data dependence}):
+\begin{enumerate}
+  \item \textbf{\textit{Read After Write} (RAW, \textit{True Dependency}):} Instruksi $I_2$ membaca register yang dimodifikasi oleh $I_1$. Pada contoh \code{add x5, x1, x2} diikuti \code{sub x6, x5, x3}, instruksi \code{sub} wajib memperoleh nilai baru \code{x5} hasil penjumlahan \code{add}. \textbf{RAW adalah satu-satunya \textit{data hazard} yang muncul pada pipeline \textit{in-order} lima tahap klasik.}
+  \item \textbf{\textit{Write After Read} (WAR, \textit{Anti-Dependency}):} Instruksi $I_2$ menulis ke register yang sebelumnya dibaca oleh $I_1$. Contohnya adalah \code{add x5, x6, x7} diikuti \code{sub x6, x8, x9}. Pada pipeline lima tahap RV32I yang mengeksekusi instruksi secara berurutan (\textit{in-order}), $I_1$ selalu membaca \code{x6} di tahap \texttt{ID} (tahap ke-2), sedangkan $I_2$ baru menimpa \code{x6} di tahap \texttt{WB} (tahap ke-5), tiga siklus lebih lambat. Dengan demikian, WAR tidak pernah menimbulkan hazard pada pipeline \textit{in-order} lima tahap.
+  \item \textbf{\textit{Write After Write} (WAW, \textit{Output Dependency}):} Dua instruksi menulis ke register tujuan yang sama tanpa pembacaan di antaranya, misalnya \code{add x5, x1, x2} diikuti \code{lw x5, 0(x8)}. Karena setiap instruksi masuk dan keluar tahap \texttt{WB} secara berurutan ketat, $I_2$ selalu menulis setelah $I_1$ sehingga nilai akhir \code{x5} tetap tepat.
+\end{enumerate}
+
+Meskipun WAR dan WAW bukan ketergantungan nilai sejati (disebut \textit{name dependencies} karena muncul akibat pemakaian ulang nama register yang sama) dan aman pada pipeline \textit{in-order} lima tahap, kedua pola ini menjadi krusial pada prosesor berkinerja tinggi yang mengizinkan eksekusi acak (\textit{out-of-order execution}) atau penerbitan banyak instruksi per siklus (\textit{superscalar}). Pada prosesor modern tersebut, WAR dan WAW dihilangkan melalui teknik \textit{register renaming} yang memetakan nama register arsitektural (\code{x1}--\code{x31}) ke kolam register fisik yang lebih besar.
+
+% ==============================================================================
+% SEKSI 2: STALLING DAN DATA FORWARDING PADA DATAPATH RV32I
+% ==============================================================================
+\section{Mekanisme \textit{Stalling} dan \textit{Data Forwarding} pada Datapath RV32I}
+
+Untuk melihat dampak kuantitatif dependensi RAW, tinjau sekuens dasar dua instruksi berikut:
+\begin{lstlisting}[style=riscvasm, caption={Sekuens dua instruksi RV32I dengan ketergantungan RAW langsung pada \texttt{x1}.}]
+add x1, x2, x3    # Produsen: menulis hasil ke x1 pada tahap WB (CC5)
+add x5, x1, x4    # Konsumen: membaca x1 pada tahap ID dan memakainya di EX
+\end{lstlisting}
+Apabila prosesor tidak dilengkapi jalur pintas (\textit{no bypassing}), nilai \code{x1} baru tertulis ke \textit{Register File} selama tahap \texttt{WB} instruksi pertama pada \texttt{CC5}. Dengan asumsi \textit{split-cycle Register File} (tulis paruh awal, baca paruh akhir), instruksi konsumen baru boleh menuntaskan tahap \texttt{ID} paling cepat pada \texttt{CC5} sehingga harus menahan diri selama \textbf{2 siklus \textit{stall}} di tahap \texttt{ID} (Gambar~\ref{fig:raw_nofwd_vs_fwd}(a)). Sebaliknya, apabila \textit{Register File} tidak mendukung tulis-lalu-baca dalam siklus yang sama (pembacaan harus menunggu satu siklus penuh setelah \texttt{WB} rampung), konsumen wajib tertunda selama \textbf{3 siklus \textit{stall}} (\texttt{ID} baru selesai di \texttt{CC6}). Dengan mengaktifkan jalur \textit{forwarding} dari \texttt{EX/MEM} ke \texttt{EX}, seluruh penundaan hilang seperti pada Gambar~\ref{fig:raw_nofwd_vs_fwd}(b).
+
+\begin{arskfig}
+\subcaptionbox{Tanpa \textit{forwarding} (\textit{split-cycle RegFile}): butuh \textbf{2 siklus \textit{stall}} hingga paruh akhir \texttt{CC5} ($8$ siklus total).\label{fig:raw_nofwd}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \def\cw{0.82}
+  \def\rh{0.48}
+  \pipeheader{1.85}{1.54}{\cw}{\rh}{8}
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (1.75, 1.10) {\code{add x1,x2,x3}};
+  \node[font=\ttfamily\scriptsize, text=ArskPrimary, anchor=east] at (1.75, 0.40) {\code{add x5,x1,x4}};
+
+  % I1 (gap 0.22 between 0.86 and 0.64)
+  \pipecell{1.85}{0.86}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1.85+\cw}{0.86}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{1.85+2*\cw}{0.86}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{1.85+3*\cw}{0.86}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{1.85+4*\cw}{0.86}{\cw}{\rh}{stage WB}{WB}
+  % I2: IF@CC2, ID@CC3(stall), ID@CC4(stall), ID@CC5(read after WB write), EX@CC6, MEM@CC7, WB@CC8
+  \pipecell{1.85+\cw}{0.16}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1.85+2*\cw}{0.16}{\cw}{\rh}{stage stall}{ID*}
+  \pipecell{1.85+3*\cw}{0.16}{\cw}{\rh}{stage stall}{ID*}
+  \pipecell{1.85+4*\cw}{0.16}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{1.85+5*\cw}{0.16}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{1.85+6*\cw}{0.16}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{1.85+7*\cw}{0.16}{\cw}{\rh}{stage WB}{WB}
+
+  \draw[fwd arrow] ({1.85+4.28*\cw}, 0.86) -- ({1.85+4.72*\cw}, 0.64);
+  \node[font=\sffamily\scriptsize, text=ArskSlate, align=center] at ({1.85+4*\cw}, -0.15) {\texttt{ID*} = \textit{stall} (3 siklus bila bukan \textit{split-cycle})};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Dengan \textit{forwarding} (\texttt{EX/MEM} $\to$ \texttt{EX}): \textbf{0 siklus \textit{stall}} ($6$ siklus total).\label{fig:raw_fwd}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \def\cw{0.82}
+  \def\rh{0.48}
+  \pipeheader{1.85}{1.54}{\cw}{\rh}{8}
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (1.75, 1.10) {\code{add x1,x2,x3}};
+  \node[font=\ttfamily\scriptsize, text=ArskPrimary, anchor=east] at (1.75, 0.40) {\code{add x5,x1,x4}};
+
+  % I1
+  \pipecell{1.85}{0.86}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1.85+\cw}{0.86}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{1.85+2*\cw}{0.86}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{1.85+3*\cw}{0.86}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{1.85+4*\cw}{0.86}{\cw}{\rh}{stage WB}{WB}
+  % I2
+  \pipecell{1.85+\cw}{0.16}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1.85+2*\cw}{0.16}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{1.85+3*\cw}{0.16}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{1.85+4*\cw}{0.16}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{1.85+5*\cw}{0.16}{\cw}{\rh}{stage WB}{WB}
+
+  \draw[fwd arrow] ({1.85+2.76*\cw}, 0.86) -- ({1.85+3.24*\cw}, 0.64);
+  \node[font=\sffamily\scriptsize\bfseries, text=ArskAccent] at ({1.85+3.5*\cw}, -0.15) {Data \texttt{x1} disadap dari \texttt{EX/MEM} di ujung \texttt{CC3}};
+\end{tikzpicture}%
+}
+\caption{Perbandingan eksekusi ketergantungan RAW berurutan (\code{add} diikuti \code{add}): (a) tanpa \textit{forwarding}, konsumen tertahan menunggu \texttt{WB}; (b) dengan \textit{forwarding}, keluaran ALU pada \texttt{CC3} sudah tersedia di register \texttt{EX/MEM} untuk langsung dipakai konsumen pada \texttt{CC4}.}
+\label{fig:raw_nofwd_vs_fwd}
+\end{arskfig}
+
+\subsection{Arsitektur \textit{Forwarding Unit} dan Persamaan Multiplexer \texttt{ForwardA} / \texttt{ForwardB}}
+
+Pengamatan kunci yang memungkinkan penghapusan \textit{stall} adalah bahwa hasil operasi \code{add} sebenarnya sudah selesai dihitung oleh ALU pada ujung tahap \texttt{EX} di \texttt{CC3} dan sudah tersimpan di dalam register pipeline \texttt{EX/MEM}, jauh sebelum tahap \texttt{WB} di \texttt{CC5}. Dengan menarik kabel umpan balik dari register \texttt{EX/MEM} dan \texttt{MEM/WB} langsung ke masukan ALU melalui dua buah multiplexer 3-ke-1 (\texttt{ForwardA} dan \texttt{ForwardB}), tahap \texttt{EX} milik instruksi konsumen menerima nilai terbaru secara langsung tanpa menunggu penulisan ke \textit{Register File}.
+
+Gambar~\ref{fig:fwd_datapath} memperlihatkan arsitektur lengkap jalur \textit{forwarding} pada datapath RV32I di antara tahap \texttt{ID/EX}, \texttt{EX/MEM}, dan \texttt{MEM/WB}. Perhatikan bahwa sumber masukan B pada ALU juga harus melewati multiplexer \texttt{BSel} (\texttt{ALUSrc}) setelah \texttt{ForwardB}: apabila instruksi di tahap \texttt{EX} merupakan tipe-I atau tipe-S (\code{addi}, \code{lw}, \code{sw}), \texttt{BSel = 1} memilih konstanta ekstensi tanda \code{Imm} untuk penjumlahan alamat, sementara hasil \texttt{ForwardB} tetap diteruskan ke jalur data tulis memori (\code{EX/MEM.WriteData}) agar instruksi \code{sw} memperoleh nilai register simpanan terbaru.
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.86, transform shape]
+  % Pipeline registers
+  \rvpipereg{idex}{-0.35}{0.2}{0.68}{5.0}{\texttt{ID/EX}}
+  \rvpipereg{exmem}{7.8}{0.2}{0.74}{5.0}{\texttt{EX/MEM}}
+  \rvpipereg{memwb}{13.4}{0.2}{0.74}{5.0}{\texttt{MEM/WB}}
+
+  % Multiplexers ForwardA and ForwardB
+  \rvmuxthree{muxA}{2.7}{1.35}{0.85}{1.25}{00}{01}{10}{active block}
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskPrimary] at (2.7, 2.22) {\texttt{ForwardA}};
+  \rvmuxthree{muxB}{2.7}{-0.45}{0.85}{1.25}{00}{01}{10}{active block}
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskPrimary] at (2.7, 0.42) {\texttt{ForwardB}};
+
+  % BSel (ALUSrc) MUX after muxB
+  \rvmuxtwo{bsel}{4.25}{-0.62}{0.75}{0.95}{0}{1}{std block}
+  \node[font=\sffamily\scriptsize, text=ArskDark] at (4.25, 0.06) {\texttt{BSel}};
+
+  % ALU
+  \rvalu{alu}{5.95}{0.45}{1.35}{2.25}{ALU}{active block}
+
+  % DMEM & WB MUX (taller so Addr clears subtitle)
+  \rvblock{dmem}{10.55}{0.45}{2.25}{2.20}{DMEM}{Data Memory}{std block}
+  \rvportL{dmem}{0.12}{addr}{Addr}
+  \rvportL{dmem}{-0.62}{wdata}{WData}
+  \rvportR{dmem}{-0.15}{rdata}{RData}
+
+  \rvmuxtwo{wbmux}{15.35}{0.45}{0.75}{1.05}{1}{0}{std block}
+  \node[font=\sffamily\scriptsize, text=ArskDark] at (15.35, 1.18) {\texttt{WBSel}};
+
+  % Forwarding Unit block at bottom
+  \node[ctrl block, minimum width=4.6cm, minimum height=1.05cm, align=center, font=\sffamily\bfseries\footnotesize]
+    (fwdunit) at (5.6, -3.15) {Forwarding Unit\\[-1pt]\scriptsize Bandingkan \texttt{Rd} (\texttt{EX/MEM}, \texttt{MEM/WB}) vs \texttt{Rs1/Rs2}};
+
+  % Normal paths from ID/EX (labels placed clearly to the right of feedback lines)
+  \draw[std wire] (-0.01, 1.70) -- (muxA-in0) node[pos=0.72, above=1pt, font=\ttfamily\scriptsize]{rdata1};
+  \draw[std wire] (-0.01, -0.10) -- (muxB-in0) node[pos=0.72, above=1pt, font=\ttfamily\scriptsize]{rdata2};
+  \draw[std wire] (-0.01, -1.35) -- (3.45, -1.35) node[pos=0.58, below=1pt, font=\ttfamily\scriptsize]{Imm} |- (bsel-in1);
+
+  % Register numbers into Forwarding Unit
+  \draw[ctrl wire] (-0.01, -2.00) -| ($(fwdunit.west)+(0.4,0.52)$) node[pos=0.25, below=1pt, font=\ttfamily\scriptsize, text=ArskSlate]{\texttt{ID/EX.Rs1, Rs2}};
+  \draw[ctrl wire] (exmem.south) -- (7.8, -2.62) node[pos=0.52, right=2pt, font=\ttfamily\scriptsize, text=ArskSlate]{\texttt{EX/MEM.Rd, RegWrite}};
+  \draw[ctrl wire] (memwb.south) -- (13.4, -3.15) -- (fwdunit.east) node[pos=0.45, above=1pt, font=\ttfamily\scriptsize, text=ArskSlate]{\texttt{MEM/WB.Rd, RegWrite}};
+
+  % Control lines from Forwarding Unit to muxA & muxB
+  \draw[active ctrl] ($(fwdunit.north west)+(0.45,0)$) -- ++(0,0.45) -| (muxB-selB);
+  \draw[active ctrl] ($(fwdunit.north west)+(0.15,0)$) -- ++(0,0.65) -| ($(muxA-selB)+(-1.15,0)$) -- (muxA-selB);
+
+  % muxA & muxB -> ALU + sw WData path
+  \draw[active wire] (muxA-out) -- (alu-inA);
+  \draw[active wire] (muxB-out) -- (bsel-in0);
+  \draw[active wire] (bsel-out) -- (alu-inB);
+  \draw[std wire] (muxB-out) ++(0.30,0) node[std dot]{} -- ++(0,-1.20) -- (7.43,-1.65);
+
+  % ALU -> EX/MEM -> DMEM & bypass
+  \draw[active wire] (alu-out) -- (7.43, 0.45);
+  \draw[active wire] (8.17, 0.57) -- (dmem-addr);
+  \draw[std wire] (8.17, -1.65) -- (9.02, -1.65) |- (dmem-wdata);
+  \draw[std wire] (8.17, 0.57) ++(0.45,0) node[std dot]{} -- ++(0,1.55) -- (13.03, 2.12);
+  \draw[std wire] (dmem-rdata) -- (13.03, 0.30);
+
+  % MEM/WB -> WBSel
+  \draw[std wire] (13.77, 2.12) -- (14.48, 2.12) |- (wbmux-in0);
+  \draw[std wire] (13.77, 0.30) -- (14.48, 0.30) |- (wbmux-in1);
+  \draw[active wire] (wbmux-out) -- ++(0.65,0) coordinate (wbdata);
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskPrimary, anchor=west] at (wbdata) {\texttt{WB.Data}};
+
+  % EX/MEM Forwarding feedback loop (code 10) at TOP (drops cleanly at x=1.08)
+  \draw[fwd arrow] (8.17, 0.57) ++(0.45,1.55) node[acc dot]{} -- (8.62, 2.95) -- (1.08, 2.95)
+    node[midway, above=2pt, font=\sffamily\bfseries\scriptsize, text=ArskAccent]{Jalur \texttt{10} (\texttt{EX/MEM.ALUResult})}
+    |- (muxA-in2);
+  \draw[fwd arrow] (1.08, 0.99) node[acc dot]{} |- (muxB-in2);
+
+  % MEM/WB Forwarding feedback loop (code 01) at OUTER TOP (drops cleanly at x=0.62)
+  \draw[fwd arrow, color=ArskPrimary] ($(wbdata)+(-0.15,0)$) node[active dot]{} -- ++(0, 3.10) -- (0.62, 3.55)
+    node[midway, above=2pt, font=\sffamily\bfseries\scriptsize, text=ArskPrimary]{Jalur \texttt{01} (\texttt{MEM/WB.WriteData})}
+    |- (muxA-in1);
+  \draw[fwd arrow, color=ArskPrimary] (0.62, 1.35) node[active dot]{} |- (muxB-in1);
+\end{tikzpicture}
+\caption{Datapath \textit{forwarding} RV32I di sekitar tahap \texttt{EX}: unit pendeteksi membandingkan alamat register tujuan pada \texttt{EX/MEM} dan \texttt{MEM/WB} terhadap \texttt{ID/EX.Rs1} dan \texttt{ID/EX.Rs2}, lalu mengatur selektor multiplexer \texttt{ForwardA} dan \texttt{ForwardB} (\texttt{00} = dari \texttt{ID/EX}, \texttt{10} = dari \texttt{EX/MEM}, \texttt{01} = dari \texttt{MEM/WB}).}
+\label{fig:fwd_datapath}
+\end{arskfig}
+
+Agar tidak terjadi penerusan data yang keliru (misalnya meneruskan penulisan ke register nol \code{x0} atau memilih nilai lama ketika terjadi dua penulisan berurutan ke register tujuan yang sama), persamaan logika \textit{Forwarding Unit} untuk masukan ALU A (\texttt{ForwardA}) wajib memenuhi dua aturan berikut (mengikuti standar Patterson \& Hennessy RV32I):
+\begin{enumerate}
+  \item \textbf{EX Hazard (\texttt{ForwardA = 10}, mengambil \texttt{EX/MEM.ALUResult}):}
+  \begin{equation}
+    \texttt{EX/MEM.RegWrite} \;\land\; (\texttt{EX/MEM.RegisterRd} \neq 0) \;\land\; (\texttt{EX/MEM.RegisterRd} = \texttt{ID/EX.RegisterRs1}). \label{eq:fwd_ex}
+  \end{equation}
+  \item \textbf{MEM Hazard (\texttt{ForwardA = 01}, mengambil \texttt{MEM/WB.WriteData}):}
+  \begin{equation}
+    \begin{aligned}
+      \texttt{MEM/WB.RegWrite} &\;\land\; (\texttt{MEM/WB.RegisterRd} \neq 0) \\
+      &\;\land\; \neg\big(\texttt{EX/MEM.RegWrite} \;\land\; (\texttt{EX/MEM.RegisterRd} \neq 0) \\
+      &\qquad\qquad \;\land\; (\texttt{EX/MEM.RegisterRd} = \texttt{ID/EX.RegisterRs1})\big) \\
+      &\;\land\; (\texttt{MEM/WB.RegisterRd} = \texttt{ID/EX.RegisterRs1}).
+    \end{aligned} \label{eq:fwd_mem}
+  \end{equation}
+\end{enumerate}
+Aturan untuk \texttt{ForwardB} identik dengan Persamaan~\eqref{eq:fwd_ex} dan \eqref{eq:fwd_mem}, cukup dengan mengganti medan \texttt{RegisterRs1} menjadi \texttt{RegisterRs2}. Jika tidak ada satu pun kondisi terpenuhi, selektor bernilai \texttt{00} sehingga ALU memakai nilai asli dari \textit{Register File} yang diteruskan oleh \texttt{ID/EX}.
+
+Dua syarat pengaman pada Persamaan~\eqref{eq:fwd_ex}--\eqref{eq:fwd_mem} memiliki alasan perangkat keras yang tegas:
+\begin{itemize}
+  \item \textbf{Mengapa syarat \texttt{RegisterRd != 0} mutlak diperlukan?} Pada RV32I, register \code{x0} (\code{zero}) selalu bernilai $0$. Program kerap memakai \code{x0} sebagai register pembuangan hasil (misalnya \code{jal zero, label} atau \code{add x0, x1, x2} yang membuang hasil ke \code{x0} sambil tetap memiliki nilai hasil ALU tidak nol di register \texttt{EX/MEM}). Tanpa pengecualian \texttt{RegisterRd != 0}, instruksi berikutnya yang membaca \code{x0} akan menerima nilai salah hasil perhitungan tersebut alih-alih $0$.
+  \item \textbf{Mengapa syarat negasi $\neg(\text{EX Hazard})$ wajib ada pada kondisi MEM Hazard?} Pola beruntun tiga instruksi yang menimpa register tujuan yang sama, disebut \textbf{\textit{double data hazard}}, muncul sangat sering dalam kode hasil kompilasi, misalnya:
+  \begin{lstlisting}[style=riscvasm, caption={Contoh \textit{double data hazard} pada register akumulasi \texttt{x1}.}]
+add x1, x1, x2    # I1: hasil lama berada di MEM/WB saat I3 masuk EX (CC5)
+add x1, x1, x3    # I2: hasil TERBARU berada di EX/MEM saat I3 masuk EX (CC5)
+add x1, x1, x4    # I3: wajib memilih nilai x1 dari I2 (EX/MEM), bukan dari I1
+\end{lstlisting}
+  Ketika instruksi $I_3$ berada di tahap \texttt{EX} pada \texttt{CC5}, kedua kondisi \texttt{EX/MEM.RegisterRd == x1} (dari $I_2$) dan \texttt{MEM/WB.RegisterRd == x1} (dari $I_1$) bernilai benar secara serempak. Syarat negasi pada Persamaan~\eqref{eq:fwd_mem} memberikan \textbf{prioritas mutlak kepada tahap yang lebih dekat (\texttt{EX/MEM})} karena nilai pada \texttt{EX/MEM} merupakan hasil penulisan yang paling mutakhir secara urutan program.
+\end{itemize}
+
+\begin{arskexample}{3.1}{Penelusuran \textit{Forwarding} Ganda (\texttt{EX/MEM} dan \texttt{MEM/WB}) tanpa \textit{Stall}}
+Analisis eksekusi tiga instruksi berikut pada pipeline lima tahap RV32I dengan \textit{forwarding} penuh:
+$I_1$: \code{add x3, x1, x2}, diikuti $I_2$: \code{add x5, x3, x4}, lalu $I_3$: \code{add x9, x3, x8}. Tentukan isi setiap tahap dari \texttt{CC1} hingga \texttt{CC7} beserta sumber register penahan (\texttt{ID/EX}, \texttt{EX/MEM}, atau \texttt{MEM/WB}) bagi kedua operand masukan ALU setiap instruksi.
+\arsksolution
+\textbf{Langkah 1 (Identifikasi Ketergantungan RAW):}
+Instruksi $I_1$ memproduksi nilai baru \code{x3} di tahap \texttt{EX} pada \texttt{CC3} sehingga tersedia pada register \texttt{EX/MEM} sejak awal \texttt{CC4} dan bergeser ke \texttt{MEM/WB} pada awal \texttt{CC5}. Instruksi $I_2$ membaca \code{x3} (pada \texttt{rs1}) dan \code{x4} (\texttt{rs2}), sedangkan $I_3$ juga membaca \code{x3} (\texttt{rs1}) dan \code{x8} (\texttt{rs2}).
+
+\noindent\textbf{Langkah 2 (Penentuan Selektor \texttt{ForwardA} dan \texttt{ForwardB} per Instruksi):}
+Pada \texttt{CC4}, $I_2$ berada di tahap \texttt{EX} sementara $I_1$ di \texttt{MEM}; Persamaan~\eqref{eq:fwd_ex} terpenuhi pada \texttt{rs1 = x3} sehingga \texttt{ForwardA = 10} (ambil \code{x3} dari \texttt{EX/MEM}) dan \texttt{ForwardB = 00} (ambil \code{x4} dari \texttt{ID/EX}). Pada \texttt{CC5}, $I_3$ berada di tahap \texttt{EX} sementara $I_1$ sudah di \texttt{WB} dan $I_2$ menulis \code{x5} ($\neq \texttt{x3}$) di \texttt{MEM}; Persamaan~\eqref{eq:fwd_mem} terpenuhi pada \texttt{rs1 = x3} sehingga \texttt{ForwardA = 01} (ambil \code{x3} dari \texttt{MEM/WB}) dan \texttt{ForwardB = 00} (ambil \code{x8} dari \texttt{ID/EX}). Gambar~\ref{fig:example2_double_fwd} meringkas seluruh jadwal 7 siklus tersebut dengan \textbf{0 siklus \textit{stall}}.
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  \def\cw{1.22}
+  \def\rh{0.50}
+  \pipeheader{2.60}{2.32}{\cw}{\rh}{7}
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskDark, anchor=east] at (2.48, 1.89) {$I_1$: \code{add x3,x1,x2}};
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskInk, anchor=east] at (2.48, 1.15) {$I_2$: \code{add x5,x3,x4}};
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskPrimary, anchor=east] at (2.48, 0.41) {$I_3$: \code{add x9,x3,x8}};
+
+  % I1 (gap 0.24 between rows)
+  \pipecell{2.60}{1.64}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.60+\cw}{1.64}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.60+2*\cw}{1.64}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.60+3*\cw}{1.64}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.60+4*\cw}{1.64}{\cw}{\rh}{stage WB}{WB}
+  % I2
+  \pipecell{2.60+\cw}{0.90}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.60+2*\cw}{0.90}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.60+3*\cw}{0.90}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.60+4*\cw}{0.90}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.60+5*\cw}{0.90}{\cw}{\rh}{stage WB}{WB}
+  % I3
+  \pipecell{2.60+2*\cw}{0.16}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.60+3*\cw}{0.16}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.60+4*\cw}{0.16}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.60+5*\cw}{0.16}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.60+6*\cw}{0.16}{\cw}{\rh}{stage WB}{WB}
+
+  % Forwarding arrows & labels placed cleanly in widened inter-row gaps (0.24cm tall)
+  \draw[fwd arrow] ({2.60+2.76*\cw}, 1.64) -- ({2.60+3.22*\cw}, 1.40);
+  \node[font=\sffamily\tiny\bfseries, text=ArskAccent, anchor=west, inner sep=1pt] at ({2.60+3.28*\cw}, 1.52) {\texttt{EX/MEM}};
+  \draw[fwd arrow, color=ArskPrimary] ({2.60+3.82*\cw}, 1.64) -- ({2.60+4.00*\cw}, 1.40) -- ({2.60+4.00*\cw}, 0.90) -- ({2.60+4.22*\cw}, 0.66);
+  \node[font=\sffamily\tiny\bfseries, text=ArskPrimary, anchor=west, inner sep=1pt] at ({2.60+4.28*\cw}, 0.78) {\texttt{MEM/WB}};
+  \node[font=\sffamily\scriptsize, text=ArskSlate] at ({2.60+3.5*\cw}, -0.22) {Operand \texttt{x3} $I_2$ dari \texttt{EX/MEM} (\texttt{10}); operand \texttt{x3} $I_3$ dari \texttt{MEM/WB} (\texttt{01}); \texttt{x4}, \texttt{x8} dari \texttt{ID/EX} (\texttt{00}).};
+\end{tikzpicture}
+\caption{Diagram pipeline Contoh 3.1: satu nilai produsen \code{x3} dari $I_1$ diteruskan ke $I_2$ dari \texttt{EX/MEM} dan ke $I_3$ dari \texttt{MEM/WB} tanpa satu pun siklus \textit{stall}.}
+\label{fig:example2_double_fwd}
+\end{arskfig}
+\end{arskexample}
+
+Pola serupa berlaku pada sekuens instruksi aritmetika yang langsung diikuti instruksi muat memori beralamat terhitung, seperti \code{add x1, x2, x3} diikuti \code{lw x4, 8(x1)}. Instruksi \code{lw} hanya membutuhkan nilai \code{x1} saat tiba di tahap \texttt{EX} (\texttt{CC4}) untuk menghitung alamat efektif $\texttt{x1} + 8$. Karena \code{add} selesai menghitung \code{x1} di ujung \texttt{CC3}, jalur \texttt{EX/MEM -> EX} langsung memasok nilai \code{x1} pada awal \texttt{CC4} sehingga eksekusi tuntas dalam $6$ siklus dengan \textbf{0 siklus \textit{stall}}.
+
+% ==============================================================================
+% SEKSI 3: LOAD-USE DATA HAZARD DAN HAZARD DETECTION UNIT
+% ==============================================================================
+\section{\textit{Load-Use Data Hazard}, \textit{Hazard Detection Unit}, dan Kasus Khusus}
+
+Berbeda dari instruksi aritmetika-logika yang sudah menghasilkan nilai pada akhir tahap \texttt{EX}, instruksi pemuatan memori (\code{lw}, \code{lh}, \code{lb}) baru memperoleh data dari \texttt{DMEM} pada \textbf{akhir tahap \texttt{MEM}} (ujung \texttt{CC4}). Akibatnya, apabila instruksi tepat sesudahnya langsung menggunakan register tujuan \code{lw} tersebut sebagai masukan ALU atau basis alamat memori, terjadi \textbf{\textit{Load-Use Data Hazard}}:
+\begin{lstlisting}[style=riscvasm, caption={Sekuens \textit{Load-Use Data Hazard} antara \code{lw} dan konsumen langsung \code{add}.}]
+lw  x6, 4(x5)     # Data x6 baru keluar dari DMEM pada akhir tahap MEM (CC4)
+add x7, x6, x5    # Membutuhkan x6 pada awal tahap EX (juga pada CC4)
+\end{lstlisting}
+Pada awal \texttt{CC4}, \code{lw} baru saja memasuki tahap \texttt{MEM}, sedangkan \code{add} sudah bersiap masuk ke tahap \texttt{EX}. Meneruskan data dari ujung tahap \texttt{MEM} (\texttt{CC4}) ke awal tahap \texttt{EX} (\texttt{CC4}) berarti mengirim sinyal \textbf{mundur dalam waktu}, yang mustahil dilakukan secara fisik. Oleh karena itu, meskipun prosesor telah memiliki \textit{Forwarding Unit} lengkap, \textit{Load-Use Hazard} tetap memaksa penyisipan tepat \textbf{1 siklus \textit{bubble stall}}.
+
+\subsection{Logika \textit{Hazard Detection Unit} di Tahap \texttt{ID}}
+
+Agar \textit{stall} berjumlah tepat 1 siklus, deteksi tidak boleh menunggu hingga konsumen berada di tahap \texttt{EX}, melainkan wajib dilakukan lebih awal saat \textbf{produsen (\code{lw}) berada di tahap \texttt{EX}} (\texttt{ID/EX}) dan \textbf{konsumen berada di tahap \texttt{ID}} (\texttt{IF/ID}). Unit perangkat keras bernama \textbf{\textit{Hazard Detection Unit}} yang dipasang pada tahap \texttt{ID} mengevaluasi persamaan boolean berikut pada setiap siklus:
+\begin{equation}
+  \begin{aligned}
+    \texttt{ID/EX.MemRead} &\;\land\; (\texttt{ID/EX.RegisterRd} \neq 0) \\
+    &\;\land\; \big((\texttt{ID/EX.RegisterRd} = \texttt{IF/ID.RegisterRs1}) \\
+    &\qquad\quad \lor\; (\texttt{ID/EX.RegisterRd} = \texttt{IF/ID.RegisterRs2})\big).
+  \end{aligned} \label{eq:load_use}
+\end{equation}
+Apabila Persamaan~\eqref{eq:load_use} bernilai benar (\code{1}), \textit{Hazard Detection Unit} melakukan tiga aksi kendali secara serentak pada tepi clock berikutnya untuk menyisipkan satu siklus \textit{bubble} di antara \code{lw} dan instruksi konsumen:
+\begin{enumerate}
+  \item \textbf{Menahan \texttt{PC} (\texttt{PCWrite = 0}):} Register \texttt{PC} tidak diperbarui sehingga instruksi ke-3 setelah konsumen (yang berada di \texttt{IF}) tetap di-fetch ulang dari alamat yang sama pada siklus berikutnya.
+  \item \textbf{Membekukan \texttt{IF/ID} (\texttt{IF/IDWrite = 0}):} Register pipeline \texttt{IF/ID} menahan instruksi konsumen agar tidak bergeser ke tahap \texttt{EX}, melainkan mengulang tahap \texttt{ID} satu siklus lagi.
+  \item \textbf{Mengenolkan Sinyal Kontrol menuju \texttt{ID/EX} (\textit{Control-Zero MUX}):} Sebuah multiplexer di keluaran \textit{Control Unit} pada tahap \texttt{ID} memaksa seluruh sinyal kontrol penulisan (\texttt{RegWrite}, \texttt{MemWrite}, \texttt{MemRead}, \texttt{PCSel}) menjadi \texttt{0} ketika masuk ke register \texttt{ID/EX}. Instruksi kosong inilah yang mengalir sebagai \texttt{nop (bubble)} melalui \texttt{EX}, \texttt{MEM}, dan \texttt{WB} tanpa mengubah keadaan arsitektural prosesor.
+\end{enumerate}
+
+Gambar~\ref{fig:load_use_hazard}(a) menampilkan diagram skematik unit deteksi beserta multiplexer pengenol sinyal kontrol di tahap \texttt{ID}, sedangkan Gambar~\ref{fig:load_use_hazard}(b) menunjukkan bagaimana penundaan 1 siklus menggeser tahap \texttt{EX} milik \code{add} ke \texttt{CC5}, tepat saat data \code{lw} keluar dari \texttt{MEM/WB} sehingga dapat diteruskan secara sah lewat jalur \texttt{MEM/WB -> EX} (\texttt{ForwardA = 01}).
+
+\begin{arskfig}
+\subcaptionbox{Rangkaian \textit{Hazard Detection Unit}: sinyal \texttt{Stall} menahan \texttt{PCWrite}, \texttt{IF/IDWrite}, dan memilih \texttt{0} pada \textit{Control-Zero MUX}.\label{fig:hdu_circuit}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.76, transform shape]
+  % PC, IMEM, IF/ID, Control, ID/EX
+  \rvblock{pc}{0.0}{0.8}{0.95}{1.35}{PC}{}{std block}
+  \rvblock{imem}{2.0}{0.8}{1.50}{1.55}{IMEM}{}{std block}
+  \rvpipereg{ifid}{3.70}{0.8}{0.68}{3.40}{\texttt{IF/ID}}
+  \rvblock{regf}{5.85}{1.45}{1.75}{1.65}{RegFile}{}{std block}
+  \rvblock{ctrl}{5.85}{3.15}{1.65}{0.90}{Control}{}{std block}
+  \rvmuxtwo{czmux}{7.85}{3.00}{0.95}{1.10}{Ctrl}{0}{active block}
+  \node[font=\sffamily\scriptsize, text=ArskPrimary, align=center] at (7.85, 3.92) {\textit{Control-Zero}\\MUX};
+  \rvpipereg{idex}{9.45}{0.8}{0.74}{3.60}{\texttt{ID/EX}}
+
+  % Hazard Detection Unit shifted clear of IF/ID (x=3.70) and ID/EX (x=9.45)
+  \node[ctrl block, minimum width=3.55cm, minimum height=1.15cm, align=center, font=\sffamily\bfseries\scriptsize]
+    (hdu) at (6.40, -1.80) {Hazard Detection Unit\\[-1pt]\scriptsize\texttt{ID/EX.MemRead} $\land$ (\texttt{Rd==Rs1/2})};
+
+  % Normal wires
+  \draw[std wire] (pc.east) -- (imem.west);
+  \draw[std wire] (imem.east) -- (3.36, 0.8);
+  \draw[std wire] (4.04, 1.45) -- (regf.west);
+  \draw[std wire] (4.04, 3.15) -- (ctrl.west);
+  \draw[std wire] (ctrl.east) -- (czmux-in0);
+  \draw[active wire] (czmux-out) -- (9.08, 3.00);
+  \draw[std wire] (regf.east) -- (9.08, 1.45);
+
+  % Control & detection connections completely clear of borders and text
+  \draw[ctrl wire] (4.04, -0.35) -- (5.05, -0.35) -- (5.05, -1.22);
+  \node[font=\ttfamily\tiny, text=ArskSlate, anchor=south west] at (4.10, -0.30) {\texttt{IF/ID.Rs1,Rs2}};
+  \draw[ctrl wire] (idex.south) -- (9.45, -2.65) -| ($(hdu.south)+(1.15,0)$);
+  \node[font=\ttfamily\tiny, text=ArskSlate, anchor=north] at (8.50, -2.68) {\texttt{ID/EX.Rd,MemRead}};
+  \draw[active ctrl] (hdu.west) -| (pc.south) node[pos=0.38, below=2pt, font=\ttfamily\scriptsize, text=ArskAccent]{\texttt{PCWrite=0}};
+  \draw[active ctrl] (3.70, -1.80) node[acc dot]{} -- (ifid.south) node[pos=0.45, left=2pt, font=\ttfamily\tiny, text=ArskAccent]{\texttt{IF/IDWrite=0}};
+  \draw[active ctrl] ($(hdu.north)+(0.70,0)$) -- (7.10, 0.25) -| (czmux-selB) node[pos=0.72, right=2pt, font=\ttfamily\tiny, text=ArskAccent]{\texttt{Stall=1}};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Jadwal 7 siklus \textit{Load-Use}: penyisipan 1 \textit{bubble} pada \texttt{CC4} memungkinkan \textit{forwarding} sah dari \texttt{MEM/WB} ke \texttt{EX} pada \texttt{CC5}.\label{fig:hdu_grid}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.78, transform shape]
+  \def\cw{0.92}
+  \def\rh{0.48}
+  \pipeheader{2.10}{2.22}{\cw}{\rh}{7}
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskDark, anchor=east] at (1.98, 1.78) {\code{lw x6,4(x5)}};
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskPrimary, anchor=east] at (1.98, 1.08) {\code{add x7,x6,x5}};
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (1.98, 0.38) {\code{sub x8,x9,x10}};
+
+  % lw: CC1..CC5 (gap 0.22 between rows)
+  \pipecell{2.10}{1.54}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.10+\cw}{1.54}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.10+2*\cw}{1.54}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.10+3*\cw}{1.54}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.10+4*\cw}{1.54}{\cw}{\rh}{stage WB}{WB}
+  % add: IF@CC2, ID@CC3, ID@CC4(stall), EX@CC5, MEM@CC6, WB@CC7
+  \pipecell{2.10+\cw}{0.84}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.10+2*\cw}{0.84}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.10+3*\cw}{0.84}{\cw}{\rh}{stage stall}{ID*}
+  \pipecell{2.10+4*\cw}{0.84}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.10+5*\cw}{0.84}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.10+6*\cw}{0.84}{\cw}{\rh}{stage WB}{WB}
+  % bubble & sub: IF@CC3, IF@CC4(stall), ID@CC5, EX@CC6, MEM@CC7
+  \pipecell{2.10+2*\cw}{0.14}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.10+3*\cw}{0.14}{\cw}{\rh}{stage stall}{IF*}
+  \pipecell{2.10+4*\cw}{0.14}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.10+5*\cw}{0.14}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.10+6*\cw}{0.14}{\cw}{\rh}{stage MEM}{MEM}
+
+  \draw[fwd arrow] ({2.10+3.78*\cw}, 1.54) -- ({2.10+4.22*\cw}, 1.32);
+  \node[font=\sffamily\scriptsize\bfseries, text=ArskAccent] at ({2.10+4.0*\cw}, -0.22) {1 \textit{bubble} (\texttt{CC4}) $\to$ \texttt{MEM/WB $\to$ EX} (\texttt{CC5})};
+\end{tikzpicture}%
+}
+\caption{Penanganan \textit{Load-Use Data Hazard}: (a) unit deteksi pada tahap \texttt{ID} membekukan \texttt{PC} serta \texttt{IF/ID} sekaligus menyisipkan \texttt{nop} lewat \textit{Control-Zero MUX}; (b) jadwal eksekusi yang dihasilkan menunda \texttt{add} satu siklus hingga data \code{lw} siap di \texttt{MEM/WB}.}
+\label{fig:load_use_hazard}
+\end{arskfig}
+
+\subsection{Kasus Khusus: \textit{Store-after-Load} dan Pipeline Lebih Dalam}
+
+Dua variasi penting dari pola beban-pakai kerap diuji dalam perancangan prosesor:
+\begin{itemize}
+  \item \textbf{\textit{Load} diikuti \textit{Store} (\code{lw x5, 8(x6)} lalu \code{sw x5, 8(x7)}):} Pada instruksi \code{sw}, register \code{x5} menempati posisi \texttt{rs2} yang tidak diolah oleh ALU pada tahap \texttt{EX} (tahap \texttt{EX} hanya menghitung alamat efektif $\texttt{x7} + 8$), melainkan baru diperlukan sebagai data tulis \texttt{WData} di \textbf{awal tahap \texttt{MEM}}. Karena data \code{lw} selesai diambil dari \texttt{DMEM} pada akhir \texttt{CC4} (ujung \texttt{MEM} milik \code{lw}), data tersebut tersedia tepat waktu di register \texttt{MEM/WB} saat \code{sw} memasuki \texttt{MEM} pada \texttt{CC5}. Jika datapath menambahkan satu multiplexer \textbf{\textit{MEM-to-MEM forwarding}} di masukan \texttt{WData} milik \texttt{DMEM}, pasangan \code{lw -> sw} dapat berjalan dengan \textbf{0 siklus \textit{stall}}. Tanpa jalur \textit{MEM-to-MEM forwarding}, prosesor harus menyisipkan 1 siklus \textit{stall} standar agar nilai \code{x5} diteruskan lewat jalur \texttt{MEM/WB -> EX} terlebih dahulu.
+  \item \textbf{Pipeline Lebih Dalam (7 hingga 9 Tahap):} Apabila frekuensi clock dinaikkan dengan memecah tahap menjadi lebih banyak, misalnya \texttt{IF} (2 siklus), \texttt{Dec} (2 siklus), \texttt{RR} (baca register 1 siklus penuh), \texttt{ALU} (1 siklus), \texttt{DM} (memori data 2 siklus), dan \texttt{RW} (tulis register 1 siklus penuh), jarak antara produksi data \code{lw} (ujung \texttt{DM2}) dan konsumsi \code{add} (awal \texttt{ALU}) bertambah. Tanpa \textit{forwarding}, konsumen menunggu hingga \texttt{RW} selesai sehingga timbul \textbf{4 siklus \textit{stall}}; dengan \textit{forwarding} (\texttt{DM2 -> ALU}), jumlahnya menyusut menjadi \textbf{2 siklus \textit{stall}} karena konsumen tetap harus menunggu tahap \texttt{DM} 2 siklus tuntas.
+\end{itemize}
+
+\begin{arskexample}{3.2}{Trace Lengkap Program RV32I Campuran dengan \textit{Double Hazard}, \textit{Load-Use Stall}, dan \code{ForwardB}}
+Lakukan penelusuran siklus demi siklus terhadap sekuens lima instruksi RV32I berikut pada prosesor pipeline 5-tahap ber-\textit{forwarding} standar (tanpa \textit{MEM-to-MEM forwarding}):
+\begin{lstlisting}[style=riscvasm, numbers=none]
+I1: add x5, x1, x2
+I2: sub x5, x5, x3
+I3: lw  x6, 4(x5)
+I4: add x7, x6, x5
+I5: sw  x7, 8(x4)
+\end{lstlisting}
+Tentukan jumlah total siklus eksekusi, jumlah \textit{stall}, seluruh peristiwa \textit{forwarding} aktif, serta nilai $\text{CPI}_{\text{eff}}$ dalam kondisi \textit{steady-state} pada blok lima instruksi tersebut.
+\arsksolution
+\textbf{Langkah 1 (Identifikasi Setiap Ketergantungan dan Keputusan \textit{Hazard Unit}):}
+\begin{itemize}
+  \item \textbf{$I_2$ terhadap $I_1$ (\texttt{x5}):} Saat $I_2$ masuk ke tahap \texttt{EX} pada \texttt{CC4}, $I_1$ berada di \texttt{MEM}. Persamaan~\eqref{eq:fwd_ex} aktif pada \texttt{rs1 = x5} sehingga \texttt{ForwardA = 10} (\texttt{EX/MEM -> EX}).
+  \item \textbf{$I_3$ terhadap $I_2$ dan $I_1$ (\texttt{x5}, \textit{Double Data Hazard}):} Saat $I_3$ masuk ke tahap \texttt{EX} pada \texttt{CC5}, $I_2$ berada di \texttt{MEM} dan $I_1$ berada di \texttt{WB}, keduanya menulis \code{x5}. Aturan prioritas Persamaan~\eqref{eq:fwd_mem} memblokir \texttt{MEM/WB} sehingga \texttt{ForwardA = 10} memilih hasil terbaru dari $I_2$ (\texttt{EX/MEM}).
+  \item \textbf{$I_4$ terhadap $I_3$ (\texttt{x6}, \textit{Load-Use Hazard}):} Pada \texttt{CC5}, $I_3$ (\code{lw}) berada di \texttt{EX} dan $I_4$ berada di \texttt{ID} membaca \code{x6}. Persamaan~\eqref{eq:load_use} memicu \textbf{1 siklus \textit{stall}} pada \texttt{CC6}: \texttt{PCWrite = 0}, \texttt{IF/IDWrite = 0}, dan satu \texttt{nop (bubble)} disisipkan ke \texttt{EX}. Pada \texttt{CC7}, $I_4$ masuk ke \texttt{EX} dan menerima \code{x6} melalui \texttt{ForwardA = 01} (\texttt{MEM/WB -> EX}), sementara \code{x5} (\texttt{rs2}) ditulis oleh $I_2$ pada \textbf{paruh pertama \texttt{CC6}} dan dibaca oleh $I_4$ (\texttt{ID*}) pada \textbf{paruh kedua \texttt{CC6}} lewat \textit{split-cycle Register File} sehingga nilai di \texttt{ID/EX} pada \texttt{CC7} sah (\texttt{ForwardB = 00}).
+  \item \textbf{$I_5$ terhadap $I_4$ (\texttt{x7} pada \texttt{rs2} untuk \code{sw}):} Pada \texttt{CC8}, $I_5$ masuk ke tahap \texttt{EX} sementara $I_4$ berada di \texttt{MEM}; nilai \code{x7} diteruskan ke jalur \texttt{WData} melalui \texttt{ForwardB = 10} (\texttt{EX/MEM -> EX}).
+\end{itemize}
+
+\noindent\textbf{Langkah 2 (Jadwal Siklus-demi-Siklus dan Metrik Kinerja):}
+Penelusuran seluruh 10 siklus diperlihatkan pada Gambar~\ref{fig:ex32_trace}. Blok $5$ instruksi tanpa hazard idealnya membutuhkan $k + N - 1 = 5 + 5 - 1 = 9$ siklus; dengan $1$ siklus \textit{bubble stall} pada \texttt{CC6}, eksekusi selesai dalam \textbf{10 siklus}. Untuk blok sepanjang $N = 5$ instruksi tersebut, rata-rata $\text{CPI}_{\text{eff}}$ keadaan stabil adalah $(5 + 1)/5 = \mathbf{1{,}20}$.
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \def\cw{1.15}
+  \def\rh{0.44}
+  \pipeheader{2.55}{3.56}{\cw}{\rh}{10}
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskDark, anchor=east] at (2.43, 3.14) {$I_1$: \code{add x5,x1,x2}};
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskInk, anchor=east] at (2.43, 2.50) {$I_2$: \code{sub x5,x5,x3}};
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskInk, anchor=east] at (2.43, 1.86) {$I_3$: \code{lw x6,4(x5)}};
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskPrimary, anchor=east] at (2.43, 1.22) {$I_4$: \code{add x7,x6,x5}};
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskInk, anchor=east] at (2.43, 0.58) {$I_5$: \code{sw x7,8(x4)}};
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskAccent, anchor=east] at (2.43, -0.06) {Bubble (\code{nop})};
+
+  % I1 (CC1..5, gap 0.20 between rows)
+  \pipecell{2.55}{2.92}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.55+\cw}{2.92}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.55+2*\cw}{2.92}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.55+3*\cw}{2.92}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.55+4*\cw}{2.92}{\cw}{\rh}{stage WB}{WB}
+  % I2 (CC2..6)
+  \pipecell{2.55+\cw}{2.28}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.55+2*\cw}{2.28}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.55+3*\cw}{2.28}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.55+4*\cw}{2.28}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.55+5*\cw}{2.28}{\cw}{\rh}{stage WB}{WB}
+  % I3 (CC3..7)
+  \pipecell{2.55+2*\cw}{1.64}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.55+3*\cw}{1.64}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.55+4*\cw}{1.64}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.55+5*\cw}{1.64}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.55+6*\cw}{1.64}{\cw}{\rh}{stage WB}{WB}
+  % I4 (IF@CC4, ID@CC5, ID*@CC6, EX@CC7, MEM@CC8, WB@CC9)
+  \pipecell{2.55+3*\cw}{1.00}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.55+4*\cw}{1.00}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.55+5*\cw}{1.00}{\cw}{\rh}{stage stall}{ID*}
+  \pipecell{2.55+6*\cw}{1.00}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.55+7*\cw}{1.00}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.55+8*\cw}{1.00}{\cw}{\rh}{stage WB}{WB}
+  % I5 (IF@CC5, IF*@CC6, ID@CC7, EX@CC8, MEM@CC9, WB@CC10)
+  \pipecell{2.55+4*\cw}{0.36}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.55+5*\cw}{0.36}{\cw}{\rh}{stage stall}{IF*}
+  \pipecell{2.55+6*\cw}{0.36}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.55+7*\cw}{0.36}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.55+8*\cw}{0.36}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.55+9*\cw}{0.36}{\cw}{\rh}{stage WB}{WB}
+  % Bubble (EX@CC6, MEM@CC7, WB@CC8) shown below I5 so I3->I4 arrow has zero collision
+  \pipecell{2.55+5*\cw}{-0.28}{\cw}{\rh}{stage stall}{nop}
+  \pipecell{2.55+6*\cw}{-0.28}{\cw}{\rh}{stage stall}{nop}
+  \pipecell{2.55+7*\cw}{-0.28}{\cw}{\rh}{stage stall}{nop}
+
+  % Forwarding arrows (strictly across 0.20cm inter-row gaps, 0 crossing!)
+  \draw[fwd arrow] ({2.55+2.76*\cw}, 2.92) -- ({2.55+3.22*\cw}, 2.72); % I1->I2
+  \draw[fwd arrow] ({2.55+3.76*\cw}, 2.28) -- ({2.55+4.22*\cw}, 2.08); % I2->I3 (double hazard win)
+  \draw[fwd arrow, color=ArskPrimary] ({2.55+5.76*\cw}, 1.64) -- ({2.55+6.22*\cw}, 1.44); % I3 MEM->I4 EX
+  \draw[fwd arrow] ({2.55+7.76*\cw}, 1.00) -- ({2.55+8.22*\cw}, 0.80); % I4 EX->I5 EX
+\end{tikzpicture}
+\caption{Diagram pipeline 10 siklus untuk Contoh 3.2: panah jingga menunjukkan penerusan \texttt{EX/MEM} ($I_1\to I_2$, $I_2\to I_3$, dan $I_4\to I_5$), sedangkan panah merah marun pada \texttt{CC6}--\texttt{CC7} menunjukkan penerusan \texttt{MEM/WB} dari \code{lw} setelah satu siklus gelembung (\code{nop}).}
+\label{fig:ex32_trace}
+\end{arskfig}
+\end{arskexample}
+
+% ==============================================================================
+% SEKSI 4: CONTROL HAZARDS, BRANCH PREDICTION, REORDERING, & EXCEPTION
+% ==============================================================================
+\section{\textit{Control Hazards}, \textit{Branch Prediction}, Penjadwalan Ulang, dan \textit{Exception}}
+
+Setiap program nyata rata-rata mengandung satu instruksi percabangan (\code{beq}, \code{bne}, \code{blt}, \code{bge}) setiap $5$ hingga $7$ instruksi. Ketika instruksi percabangan diambil dari \texttt{IMEM} pada siklus ke-$k$ (\texttt{IF}), prosesor belum mengetahui apakah syarat cabang terpenuhi dan belum memiliki alamat target lompatan (\texttt{PC + imm}). Sementara itu, instruksi pada alamat berurutan \texttt{PC + 4} sudah terlanjur masuk ke pipeline pada siklus ke-$(k+1)$. Apabila cabang ternyata diambil (\textit{branch taken}), seluruh instruksi jalur salah (\textit{wrong-path}) yang terlanjur masuk harus dibatalkan (\textit{flushed}).
+
+\subsection{Resolusi \textit{Branch} di Tahap \texttt{EX} versus Tahap \texttt{ID}}
+
+Besarnya penalti \textit{flush} ketika cabang diambil bergantung langsung pada posisi tahap tempat keputusan dan alamat target cabang selesai dihitung:
+\begin{itemize}
+  \item \textbf{Resolusi di Tahap \texttt{EX} (Penalti 2 Siklus):} Apabila prosesor memakai ALU di tahap \texttt{EX} untuk mengurangi \texttt{rs1 - rs2} (memeriksa flag \texttt{Zero}/\texttt{BrEq}) dan penjumlah khusus di \texttt{EX} untuk menghitung \texttt{PC + imm}, keputusan \texttt{PCSel} baru tersedia di akhir \texttt{EX} (\texttt{CC3}). Pada saat itu, dua instruksi berurutan di belakang cabang telah memasuki \texttt{IF} dan \texttt{ID}. Jika cabang diambil, keduanya wajib di-flush (\texttt{IF.Flush} dan \texttt{ID.Flush}) sehingga timbul penalti \textbf{2 siklus} seperti pada Gambar~\ref{fig:branch_id_vs_ex}(a). (Pada desain konservatif tanpa penjumlah target di \texttt{EX} yang baru menulis \texttt{PC} di ujung \texttt{MEM}, penaltinya bahkan mencapai 3 siklus.)
+  \item \textbf{Resolusi di Tahap \texttt{ID} (Penalti 1 Siklus):} Dengan memindahkan penjumlah alamat target \texttt{PC + imm} dan komparator cepat (\textit{equality XOR + OR tree} serta pembanding bertanda) ke dalam tahap \texttt{ID}, keputusan percabangan sudah tuntas di ujung \texttt{CC2}. Hanya satu instruksi salah jalan di tahap \texttt{IF} yang perlu dibatalkan (\texttt{IF.Flush = 1}), memangkas penalti dasar menjadi \textbf{1 siklus} (Gambar~\ref{fig:branch_id_vs_ex}(b)). Namun, memindahkan evaluasi ke \texttt{ID} memunculkan dua konsekuensi baru: (1) rangkaian perbandingan di \texttt{ID} memerlukan jalur \textit{forwarding} tambahan ke \texttt{ID}, dan (2) jika register sumber cabang baru saja ditulis oleh instruksi \code{add} tepat sebelumnya, timbul \textbf{1 siklus \textit{stall}} ekstra, sedangkan jika ditulis oleh \code{lw} tepat sebelumnya, timbul \textbf{2 siklus \textit{stall}} ekstra.
+\end{itemize}
+
+\begin{arskfig}
+\subcaptionbox{Resolusi \textit{branch} di tahap \texttt{EX}: 2 instruksi terlanjur masuk (\texttt{IF}, \texttt{ID}) sehingga penalti = \textbf{2 siklus}.\label{fig:br_ex}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \def\cw{0.92}
+  \def\rh{0.50}
+  \pipeheader{2.05}{2.05}{\cw}{\rh}{7}
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskPrimary, anchor=east] at (1.95, 1.70) {\code{beq x1,x2,L1}};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=east] at (1.95, 1.16) {\code{PC+4} (batal)};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=east] at (1.95, 0.62) {\code{PC+8} (batal)};
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskDark, anchor=east] at (1.95, 0.08) {\code{L1:} target};
+
+  \pipecell{2.05}{1.44}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.05+\cw}{1.44}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.05+2*\cw}{1.44}{\cw}{\rh}{stage EX}{EX (T)}
+  \pipecell{2.05+3*\cw}{1.44}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.05+4*\cw}{1.44}{\cw}{\rh}{stage WB}{WB}
+
+  \pipecell{2.05+\cw}{0.90}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.05+2*\cw}{0.90}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.05+3*\cw}{0.90}{\cw}{\rh}{stage flush}{nop}
+
+  \pipecell{2.05+2*\cw}{0.36}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.05+3*\cw}{0.36}{\cw}{\rh}{stage flush}{nop}
+
+  \pipecell{2.05+3*\cw}{-0.18}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.05+4*\cw}{-0.18}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.05+5*\cw}{-0.18}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.05+6*\cw}{-0.18}{\cw}{\rh}{stage MEM}{MEM}
+  \draw[fwd arrow, color=ArskPrimary] ({2.05+2.65*\cw}, 1.44) -- ({2.05+3.20*\cw}, 0.34);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Resolusi \textit{branch} dipindah ke tahap \texttt{ID}: hanya \texttt{IF/ID} dibatalkan sehingga penalti = \textbf{1 siklus}.\label{fig:br_id}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \def\cw{0.92}
+  \def\rh{0.50}
+  \pipeheader{2.05}{2.05}{\cw}{\rh}{7}
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskPrimary, anchor=east] at (1.95, 1.70) {\code{beq x1,x2,L1}};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=east] at (1.95, 1.16) {\code{PC+4} (batal)};
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskDark, anchor=east] at (1.95, 0.62) {\code{L1:} target};
+
+  \pipecell{2.05}{1.44}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.05+\cw}{1.44}{\cw}{\rh}{stage ID}{ID (T)}
+  \pipecell{2.05+2*\cw}{1.44}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.05+3*\cw}{1.44}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.05+4*\cw}{1.44}{\cw}{\rh}{stage WB}{WB}
+
+  \pipecell{2.05+\cw}{0.90}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.05+2*\cw}{0.90}{\cw}{\rh}{stage flush}{nop}
+
+  \pipecell{2.05+2*\cw}{0.36}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2.05+3*\cw}{0.36}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2.05+4*\cw}{0.36}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{2.05+5*\cw}{0.36}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{2.05+6*\cw}{0.36}{\cw}{\rh}{stage WB}{WB}
+  \draw[fwd arrow, color=ArskPrimary] ({2.05+1.65*\cw}, 1.44) -- ({2.05+2.20*\cw}, 0.88);
+\end{tikzpicture}%
+}
+\caption{Perbandingan penalti kontrol ketika cabang \textit{taken}: (a) evaluasi di akhir \texttt{EX} menyisakan dua instruksi salah jalan (\texttt{PC+4} dan \texttt{PC+8}); (b) pemindahan komparator dan adder target ke \texttt{ID} memangkas penalti menjadi satu siklus.}
+\label{fig:branch_id_vs_ex}
+\end{arskfig}
+
+\subsection{Prediksi \textit{Branch} Statis dan Dinamis (1-Bit versus 2-Bit \textit{Saturating Counter})}
+
+Alih-alih menghentikan pipeline di setiap instruksi cabang (\textit{always stall}), prosesor menebak arah cabang sejak tahap \texttt{IF} sehingga eksekusi berjalan lancar saat tebakan tepat dan hanya menanggung biaya \textit{flush} saat tebakan meleset (\textit{misprediction}):
+\begin{enumerate}
+  \item \textbf{Prediksi Statis:} Tidak bergantung pada riwayat eksekusi saat berjalan. Varian paling sederhana adalah \textbf{\textit{Predict-Not-Taken}} yang selalu menganggap cabang tidak diambil (mengambil \texttt{PC + 4}) dan membatalkan jalur bila ternyata \textit{taken}. Untuk mengoptimalkan perulangan program, prosesor memakai aturan \textbf{BTFNT} (\textit{Backward Taken, Forward Not Taken}): cabang dengan \textit{offset} negatif (melompat mundur ke awal loop) diprediksi \textit{Taken}, sedangkan \textit{offset} positif (percabangan \code{if-else}) diprediksi \textit{Not Taken}.
+  \item \textbf{Prediktor Dinamis 1-Bit dan \textit{Branch Target Buffer} (BTB):} Prediktor dinamis menyimpan riwayat keputusan cabang di dalam tabel kecil \textbf{\textit{Branch History Table}} (BHT) yang diindeks oleh bit-bit bawah alamat \texttt{PC}, sering kali dipasangkan dengan \textbf{BTB} untuk menyimpan alamat target lompatan agar \texttt{IF} langsung dapat melompat pada siklus yang sama tanpa menunggu dekode di \texttt{ID}. Pada \textbf{prediktor 1-bit} (Gambar~\ref{fig:branch_pred_fsm}(a)), setiap entri cukup menyimpan 1 bit keadaan: jika iterasi terakhir \textit{Taken}, tebakan berikutnya \textit{Taken}; jika meleset, status langsung berbalik. Kelemahan utama prediktor 1-bit muncul pada loop bersarang: ketika loop dalam berakhir pada iterasi terakhir (\textit{Not Taken}), prediktor salah menebak keluar loop lalu langsung membalik bit status menjadi \textit{Not Taken}; akibatnya, saat loop dalam dimasuki kembali pada iterasi loop luar berikutnya, prediktor \textbf{salah lagi untuk kedua kalinya}.
+  \item \textbf{Prediktor Dinamis 2-Bit (\textit{Saturating Counter}):} Untuk mencegah satu anomali akhir loop langsung mengubah arah prediksi, digunakan penghitung jenuh 2-bit dengan empat keadaan seperti pada Gambar~\ref{fig:branch_pred_fsm}(b): \textbf{11 (\textit{Strongly Taken})}, \textbf{10 (\textit{Weakly Taken})}, \textbf{01 (\textit{Weakly Not Taken})}, dan \textbf{00 (\textit{Strongly Not Taken})}. Prediksi hanya berbalik arah apabila salah dua kali berturut-turut. Pada loop berulang 4 iterasi yang dipanggil berulang kali ($T, T, T, N$ berulang), dalam kondisi stabil prediktor 2-bit berpindah dari \texttt{11} ke \texttt{10} saat keluar loop ($N$), tetap menebak \textit{Taken} saat loop dimasuki lagi ($T \to \texttt{11}$) sehingga hanya salah \textbf{1 kali} per siklus loop dibandingkan \textbf{2 kali} pada prediktor 1-bit.
+\end{enumerate}
+
+\begin{arskfig}
+\subcaptionbox{Prediktor dinamis \textbf{1-bit}: satu kali meleset langsung membalik prediksi.\label{fig:fsm_1bit}}[0.38\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[fsm active, minimum size=1.45cm] (nt) at (0,0) {\texttt{0}\\Predict\\Not Taken};
+  \node[fsm active, minimum size=1.45cm] (tk) at (3.6,0) {\texttt{1}\\Predict\\Taken};
+  \draw[fsm edge] (nt) to[bend left=25] node[above=2pt, font=\scriptsize\sffamily]{Taken} (tk);
+  \draw[fsm edge] (tk) to[bend left=25] node[below=2pt, font=\scriptsize\sffamily]{Not Taken} (nt);
+  \draw[fsm edge] (nt) to[loop above, looseness=6] node[above=2pt, font=\scriptsize\sffamily]{Not Taken} (nt);
+  \draw[fsm edge] (tk) to[loop above, looseness=6] node[above=2pt, font=\scriptsize\sffamily]{Taken} (tk);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Prediktor dinamis \textbf{2-bit} (\textit{saturating counter}): harus salah dua kali beruntun untuk berbalik arah.\label{fig:fsm_2bit}}[0.58\linewidth]{%
+\begin{tikzpicture}[scale=0.78, transform shape]
+  \node[fsm state, minimum size=1.25cm] (snt) at (0,0) {\texttt{00}\\Strong\\NT};
+  \node[fsm state, minimum size=1.25cm] (wnt) at (2.8,0) {\texttt{01}\\Weak\\NT};
+  \node[fsm active, minimum size=1.25cm] (wtk) at (5.6,0) {\texttt{10}\\Weak\\Taken};
+  \node[fsm active, minimum size=1.25cm] (stk) at (8.4,0) {\texttt{11}\\Strong\\Taken};
+
+  \draw[fsm edge] (snt) to[bend left=25] node[above=1.5pt, font=\scriptsize\sffamily]{T} (wnt);
+  \draw[fsm edge] (wnt) to[bend left=25] node[below=1.5pt, font=\scriptsize\sffamily]{N} (snt);
+  \draw[fsm edge, color=ArskAccent] (wnt) to[bend left=25] node[above=1.5pt, font=\scriptsize\sffamily\bfseries, text=ArskAccent]{T} (wtk);
+  \draw[fsm edge, color=ArskAccent] (wtk) to[bend left=25] node[below=1.5pt, font=\scriptsize\sffamily\bfseries, text=ArskAccent]{N} (wnt);
+  \draw[fsm edge] (wtk) to[bend left=25] node[above=1.5pt, font=\scriptsize\sffamily]{T} (stk);
+  \draw[fsm edge] (stk) to[bend left=25] node[below=1.5pt, font=\scriptsize\sffamily]{N} (wtk);
+
+  \draw[fsm edge] (snt) to[loop above, looseness=5.5] node[above=1pt, font=\scriptsize\sffamily]{N} (snt);
+  \draw[fsm edge] (stk) to[loop above, looseness=5.5] node[above=1pt, font=\scriptsize\sffamily]{T} (stk);
+\end{tikzpicture}%
+}
+\caption{Diagram mesin keadaan (\textit{Finite State Machine}) prediktor cabang dinamis: (a) 1-bit; (b) 2-bit \textit{saturating counter} yang melindungi status dari satu kesalahan sesaat di ujung perulangan.}
+\label{fig:branch_pred_fsm}
+\end{arskfig}
+
+\subsection{Penjadwalan Ulang Instruksi dan \textit{Precise Exception Flushing}}
+
+Selain mekanisme perangkat keras, kompilator dapat melenyapkan \textit{load-use stall} secara gratis tanpa mengubah hasil program melalui \textbf{penjadwalan ulang instruksi (\textit{instruction scheduling / reordering})}. Jika terdapat instruksi independen yang tidak bergantung pada hasil \code{lw}, kompilator menyisipkannya tepat di celah setelah \code{lw} untuk mengisi slot waktu tunggu memori.
+
+\begin{arskexample}{3.3}{Eliminasi \textit{Load-Use Stall} dengan \textit{Instruction Reordering}}
+Perhatikan blok kode RV32I hasil kompilasi naif untuk menghitung \code{a = b + c; d = a + e;} pada memori berpenunjuk \code{x10} (\code{b=0(x10), c=4(x10), e=8(x10), a=12(x10), d=16(x10)}):
+\begin{lstlisting}[style=riscvasm, numbers=none]
+# Urutan sebelum penjadwalan ulang:
+lw  x1, 0(x10)    # muat b
+lw  x2, 4(x10)    # muat c
+add x3, x1, x2    # STALL 1 siklus (load-use x2 dari lw sebelumnya)
+sw  x3, 12(x10)   # simpan a
+lw  x4, 8(x10)    # muat e
+add x5, x3, x4    # STALL 1 siklus (load-use x4 dari lw sebelumnya)
+sw  x5, 16(x10)   # simpan d
+\end{lstlisting}
+Jadwalkan ulang urutan ketujuh instruksi tersebut tanpa mengubah semantik program agar seluruh \textit{stall} hilang, lalu hitung penghematan siklus totalnya.
+\arsksolution
+\textbf{Langkah 1 (Analisis Kondisi Awal):}
+Pada urutan awal, \code{add x3, x1, x2} tepat mengikuti \code{lw x2, 4(x10)} ($1$ stall) dan \code{add x5, x3, x4} tepat mengikuti \code{lw x4, 8(x10)} ($1$ stall). Total waktu eksekusi untuk $7$ instruksi dengan $2$ stall adalah $5 + 7 - 1 + 2 = \mathbf{13\text{ siklus}}$.
+
+\noindent\textbf{Langkah 2 (Penjadwalan Ulang Bebas Ketergantungan):}
+Pemuatan \code{e} ke \code{x4} tidak bergantung pada \code{b}, \code{c}, maupun \code{a}. Memindahkan \code{lw x4, 8(x10)} ke baris ke-3 memisahkan \code{lw x2} dari \code{add x3} sekaligus memisahkan \code{lw x4} dari \code{add x5}:
+\begin{lstlisting}[style=riscvasm, numbers=none]
+lw  x1, 0(x10)    # muat b
+lw  x2, 4(x10)    # muat c
+lw  x4, 8(x10)    # muat e (sisipan independen memutus dua load-use hazard)
+add x3, x1, x2    # 0 stall: x2 sudah siap di MEM/WB
+sw  x3, 12(x10)   # 0 stall: x3 diteruskan lewat EX/MEM
+add x5, x3, x4    # 0 stall: x3 diteruskan MEM/WB; x4 baru ditulis CC7 (split-cycle)
+sw  x5, 16(x10)   # 0 stall: x5 diteruskan lewat EX/MEM
+\end{lstlisting}
+Ketujuh instruksi kini dieksekusi dengan \textbf{0 siklus \textit{stall}} dalam $5 + 7 - 1 = \mathbf{11\text{ siklus}}$ (peningkatan kecepatan sebesar $13/11 \approx 1{,}18\times$).
+\end{arskexample}
+
+Masalah kontrol yang sama juga muncul saat terjadi \textbf{\textit{exception}} internal (seperti pengkodean instruksi ilegal di \texttt{ID}, alamat tak selaras / \textit{overflow} di \texttt{EX}, atau \textit{page fault} di \texttt{MEM}) maupun \textbf{\textit{interrupt}} eksternal. Agar prosesor memenuhi prinsip \textbf{\textit{precise exception}}, seluruh instruksi yang datang \textit{sebelum} instruksi pemicu (yang sudah berada di \texttt{MEM} atau \texttt{WB}) wajib dibiarkan selesai secara normal, sedangkan instruksi pemicu itu sendiri beserta seluruh instruksi \textit{sesudahnya} di dalam \texttt{IF}, \texttt{ID}, dan \texttt{EX} wajib dibatalkan seketika melalui aktivasi sinyal \texttt{IF.Flush}, \texttt{ID.Flush}, dan \texttt{EX.Flush}. Alamat \texttt{PC} instruksi pemicu disimpan ke register kontrol \code{mepc} (\textit{Machine Exception Program Counter}), penyebabnya dicatat di \code{mcause}, dan \texttt{PC} segera diarahkan ke alamat rutinitas penangan (\code{mtvec}).
+
+% ==============================================================================
+% SEKSI 5: RANGKUMAN LOGIKA HAZARD DAN LATIHAN MANDIRI
+% ==============================================================================
+\section{Rangkuman Persamaan Hazard dan Latihan Mandiri}
+
+Tabel~\ref{tab:m03_summary} merangkum syarat deteksi perangkat keras, aksi pengendalian, serta besar penalti siklus bagi seluruh jenis hazard pada arsitektur pipeline lima tahap RV32I.
+
+\begin{arsktable}
+  \caption{Matriks ringkasan kendali hazard pada pipeline lima tahap RV32I.}
+  \label{tab:m03_summary}
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\linewidth}{@{}llX@{}}
+    \toprule
+    \textbf{Jenis Hazard} & \textbf{Mekanisme Penanganan} & \textbf{Syarat Logika / Dampak Siklus} \\
+    \midrule
+    Structural (Memori) & Pisah \texttt{I-Cache} \& \texttt{D-Cache} & Menghilangkan bentrok \texttt{IF} vs \texttt{MEM} ($0$ \textit{stall}). \\
+    Structural (RegFile) & \textit{Split-Cycle} (tulis $\to$ baca) & Tulis paruh ke-1 siklus, baca paruh ke-2 ($0$ \textit{stall}). \\
+    EX Data Hazard & \texttt{ForwardA/B = 10} (\texttt{EX/MEM}) & $\texttt{EX/MEM.RegWrite} \land (\texttt{Rd}\neq 0) \land (\texttt{Rd}=\texttt{ID/EX.Rs1/2})$ ($0$ \textit{stall}). \\
+    MEM Data Hazard & \texttt{ForwardA/B = 01} (\texttt{MEM/WB}) & $\texttt{MEM/WB.RegWrite} \land (\texttt{Rd}\neq 0) \land \neg(\text{EX Hazard}) \land (\texttt{Rd}=\texttt{Rs1/2})$ ($0$ \textit{stall}). \\
+    Load-Use Hazard & \textit{Hazard Detection Unit} + \texttt{01} & $\texttt{ID/EX.MemRead} \land (\texttt{Rd}\neq 0) \land (\texttt{Rd}=\texttt{IF/ID.Rs1/2})$ ($1$ \textit{stall}). \\
+    Branch (Taken/Miss) & \textit{Flush} + Prediktor 2-Bit/BTB & Penalti $1$ siklus (resolusi di \texttt{ID}) atau $2$ siklus (di \texttt{EX}). \\
+    Precise Exception & \texttt{IF/ID/EX.Flush} + \code{mepc} & Instruksi tua lanjut ke \texttt{WB}; pemicu \& penerus dibatalkan. \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+\subsection*{Latihan Mandiri}
+
+\begin{arskexercise}{3.1 (Forwarding dan Prioritas \textit{Double Data Hazard})}
+Telusuri eksekusi empat instruksi berurutan berikut pada pipeline RV32I dengan \textit{forwarding} penuh:
+(1) \code{add x5, x1, x2}, (2) \code{sub x5, x5, x3}, (3) \code{and x6, x5, x4}, dan (4) \code{or x7, x5, x6}.
+Tentukan jumlah total siklus eksekusi serta nilai sinyal \texttt{ForwardA} dan \texttt{ForwardB} pada tahap \texttt{EX} untuk instruksi (2), (3), dan (4).
+\arskanswer{Total $8$ siklus dengan $0$ \textit{stall}. Pada \texttt{CC4}, instruksi (2) memakai \texttt{ForwardA = 10} (\code{x5} dari \texttt{EX/MEM} milik instruksi 1). Pada \texttt{CC5}, instruksi (3) menghadapi \textit{double data hazard} pada \code{x5} dan wajib memilih \texttt{ForwardA = 10} (\texttt{EX/MEM} milik instruksi 2, memblokir \texttt{MEM/WB} milik instruksi 1). Pada \texttt{CC6}, instruksi (4) mengambil \code{x5} melalui \texttt{ForwardA = 01} (\texttt{MEM/WB} milik instruksi 2) dan \code{x6} melalui \texttt{ForwardB = 10} (\texttt{EX/MEM} milik instruksi 3).}
+\end{arskexercise}
+
+\begin{arskexercise}{3.2 (Analisis $\text{CPI}_{\text{eff}}$ dengan \textit{Load-Use} dan \textit{Branch Misprediction})}
+Suatu program RV32I yang dijalankan pada pipeline lima tahap ber-\textit{forwarding} memiliki komposisi instruksi: $40\%$ instruksi ALU, $25\%$ \code{lw}, $15\%$ \code{sw}, dan $20\%$ \code{beq}/\code{bne}. Pengamatan menunjukkan $20\%$ dari seluruh \code{lw} diikuti langsung oleh instruksi konsumen yang menyebabkan $1$ siklus \textit{stall}, sedangkan $25\%$ dari seluruh instruksi cabang salah diprediksi dengan penalti \textit{flush} $2$ siklus (resolusi di tahap \texttt{EX}). Hitung nilai $\text{CPI}_{\text{eff}}$ program tersebut.
+\arskanswer{$\text{CPI}_{\text{eff}} = 1{,}0 + (0{,}25 \times 0{,}20 \times 1) + (0{,}20 \times 0{,}25 \times 2) = 1{,}0 + 0{,}05 + 0{,}10 = 1{,}15$.}
+\end{arskexercise}
+
+\begin{arskexercise}{3.3 (Penjadwalan Ulang Kode C Dua Ekspresi)}
+Kompilator menghasilkan urutan naif untuk \code{a = b + c; d = e - f;} dengan alamat dasar \code{x10}:
+\code{lw x5, 0(x10)}; \code{lw x6, 4(x10)}; \code{add x7, x5, x6}; \code{sw x7, 8(x10)}; \code{lw x28, 12(x10)}; \code{lw x29, 16(x10)}; \code{sub x30, x28, x29}; \code{sw x30, 20(x10)}.
+Hitung total siklus eksekusi sebelum dan sesudah penjadwalan ulang instruksi apabila \textit{forwarding} aktif.
+\arskanswer{Sebelum penjadwalan ulang terdapat $2$ \textit{load-use stall} (pada \code{add x7} dan \code{sub x30}) sehingga butuh $5 + 8 - 1 + 2 = 14$ siklus. Dengan memindahkan \code{lw x28, 12(x10)} sebelum \code{add x7, x5, x6} dan \code{lw x29, 16(x10)} sebelum \code{sw x7, 8(x10)}, kedua \textit{load-use hazard} hilang seluruhnya dan total eksekusi turun menjadi $12$ siklus ($0$ \textit{stall}).}
+\end{arskexercise}
+
+\begin{arskexercise}{3.4 (Perbandingan Prediktor Dinamis 1-Bit dan 2-Bit)}
+Sebuah instruksi cabang berulang dievaluasi sebanyak $8$ kali dengan hasil aktual berurutan \texttt{T, T, N, T, T, N, T, T}. Jika prediktor 1-bit diawali pada status \textit{Taken} (\texttt{1}) dan prediktor 2-bit diawali pada status \textit{Weakly Taken} (\texttt{10}), bandingkan jumlah kesalahan prediksi (\textit{misprediction}) masing-masing.
+\arskanswer{Prediktor 1-bit meleset sebanyak $4$ kali (pada urutan ke-3 \texttt{N}, ke-4 \texttt{T}, ke-6 \texttt{N}, dan ke-7 \texttt{T}; akurasi $50\%$). Sebaliknya, prediktor 2-bit hanya meleset $2$ kali (pada dua kejadian \texttt{N} di urutan ke-3 dan ke-6, karena setiap kejadian \texttt{N} hanya menurunkan status dari \texttt{11} ke \texttt{10} tanpa mengubah prediksi menjadi \textit{Not Taken}; akurasi $75\%$).}
+\end{arskexercise}
+
+\begin{arskexercise}{3.5 (\textit{Store-after-Load} dan Penalti \textit{Branch} di Tahap \texttt{ID})}
+Hitung total siklus eksekusi serta jumlah \textit{stall}/\textit{flush} untuk dua potongan kode RV32I berikut: (a) \code{lw x5, 0(x10); sw x5, 4(x11)} dengan jalur \textit{MEM-to-MEM forwarding} aktif vs tidak aktif; dan (b) \code{add x5, x1, x2; beq x5, x6, L1} diikuti \code{sub x7, x8, x9} (di \texttt{PC+4}) dan \code{L1: or x10, x11, x12} apabila cabang \textit{taken} dan resolusi cabang dipindahkan ke tahap \texttt{ID}.
+\arskanswer{(a) Tanpa \textit{MEM-to-MEM forwarding}, \code{sw} harus menunggu $1$ siklus \textit{stall} ($7$ siklus total) agar nilai \code{x5} masuk ke \texttt{EX}; dengan \textit{MEM-to-MEM forwarding}, nilai diteruskan dari \texttt{MEM/WB} ke \texttt{WData} \texttt{DMEM} sehingga $0$ \textit{stall} ($6$ siklus total). (b) Karena resolusi di tahap \texttt{ID} langsung memerlukan hasil \code{x5} yang baru selesai di tahap \texttt{EX} pada \texttt{CC3}, \code{beq} tertahan $1$ siklus \textit{stall} di \texttt{ID} hingga \texttt{CC4}, menerima \code{x5} lewat jalur \texttt{EX/MEM -> ID}, lalu mem-flush \code{sub} ($1$ siklus \textit{flush}) sehingga tiga instruksi aktif (\code{add}, \code{beq}, \code{or}) tuntas dieksekusi dalam $9$ siklus.}
+\end{arskexercise}
+
+\end{document}

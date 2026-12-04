@@ -1,0 +1,570 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3011-riscv}
+\usepackage{el3011-datapath}
+\arsksetchapterseq{2}
+
+\begin{document}
+
+\makearskheader{MOD-02}{Bab 2 $\cdot$ Pipelining Prosesor RISC-V}{Pipelining Prosesor RISC-V: Tahapan Lima Tingkat, Register Antar-Tahap, Kontrol Terpipa, dan Analisis Kinerja}{Referensi Utama: Materi Kuliah EL3011 ITB (\textit{Modul 11 \& Bab 12}), D.\ A.\ Patterson \& J.\ L.\ Hennessy (\textit{COD RISC-V}), S.\ L.\ Harris \& D.\ M.\ Harris (\textit{DDCA RISC-V}), dan CS61C Reference Card v5.0.2}
+
+% ==============================================================================
+% SEKSI 1: PRINSIP DASAR PIPELINING (THROUGHPUT VS LATENSI)
+% ==============================================================================
+\section{Prinsip Dasar \textit{Pipelining}: \textit{Throughput} versus Latensi}
+
+Pada Bab~1 telah ditunjukkan dikotomi rancangan non-pipelined: prosesor \textit{Single-Cycle} mencapai $\text{CPI} = 1$, tetapi periode \textit{clock}-nya terhambat oleh jalur terpanjang \code{lw} ($T_{\text{single}} = 950\text{ ps}$); sebaliknya, prosesor \textit{Multicycle} memangkas periode \textit{clock} menjadi $T_{\text{multi}} = 325\text{ ps}$, tetapi membutuhkan rata-rata $4{,}05$ siklus per instruksi ($T_{\text{avg}} = 1316{,}25\text{ ps}$). Teknik \textbf{\textit{pipelining}} menggabungkan keunggulan kedua arsitektur tersebut dengan mengeksekusi beberapa instruksi secara tumpang-tindih pada tahapan perangkat keras yang berbeda secara bersamaan.
+
+Analogi klasik untuk memahami konsep ini adalah proses mencuci empat muatan pakaian yang masing-masing terdiri atas empat langkah berurutan berdurasi $30\text{ menit}$: mencuci, mengeringkan, melipat, dan menyimpan. Jika dikerjakan secara sekuensial (satu muatan selesai tuntas sebelum muatan berikutnya dimulai), empat muatan memakan waktu $4 \times 2 = 8\text{ jam}$. Dengan strategi \textit{pipelining}, muatan kedua mulai dicuci tepat ketika muatan pertama berpindah ke pengering. Keempat muatan selesai dalam waktu $2 + 3 \times 0{,}5 = 3{,}5\text{ jam}$ (percepatan $2{,}29\times$ untuk $N=4$, yang mendekati $4\times$ saat $N \to \infty$). Prinsip fundamental yang harus dicamkan dari analogi tersebut ialah:
+\begin{itemize}
+  \item \textbf{\textit{Pipelining} meningkatkan \textit{throughput}} (jumlah instruksi tuntas per satuan waktu), bukan mempercepat waktu selesai satu instruksi tunggal (\textit{latensi}).
+  \item Waktu eksekusi satu muatan pakaian tetap $2\text{ jam}$; demikian pula pada prosesor RISC-V, latensi satu instruksi bahkan bertambah sedikit akibat tunda register antar-tahap.
+  \item Percepatan optimal tercapai ketika seluruh tahap memiliki durasi seimbang (\textit{balanced stages}) dan pipa dalam keadaan penuh (\textit{steady state}).
+\end{itemize}
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  % Bagian (a): Skala waktu proporsional 0..30 ns (0.42 cm/ns)
+  \node[font=\sffamily\bfseries\small, text=ArskDark, anchor=west] at (0.0, 5.45) {(a) Perbandingan Waktu Nyata: Eksekusi Sekuensial ($10\text{ ns}$/inst) versus Pipeline 5-Tahap ($2\text{ ns}$/tahap)};
+  \draw[->, line width=0.65pt, color=ArskInk] (2.2, 3.05) -- (15.2, 3.05) node[right, font=\scriptsize\sffamily] {Waktu (ns)};
+  \foreach \t/\x in {0/2.2, 2/3.04, 4/3.88, 10/6.4, 14/8.08, 20/10.6, 30/14.8} {
+    \draw[color=ArskSlate] (\x, 3.05) -- (\x, 2.95) node[below, font=\ttfamily\tiny] {\t};
+  }
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskInk, anchor=east] at (2.1, 4.75) {Sekuensial};
+  \pipecell{2.20}{4.50}{4.20}{0.50}{stage IF}{$I_1$ (\code{lw}, 10 ns)}
+  \pipecell{6.40}{4.50}{4.20}{0.50}{stage ID}{$I_2$ (\code{add}, 10 ns)}
+  \pipecell{10.60}{4.50}{4.20}{0.50}{stage EX}{$I_3$ (\code{sw}, 10 ns)}
+
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskInk, anchor=east] at (2.1, 3.70) {Pipeline};
+  % I1: 0..10 (5 x 0.84 = 4.20)
+  \pipecell{2.20}{3.90}{0.84}{0.36}{stage IF}{IF}
+  \pipecell{3.04}{3.90}{0.84}{0.36}{stage ID}{ID}
+  \pipecell{3.88}{3.90}{0.84}{0.36}{stage EX}{EX}
+  \pipecell{4.72}{3.90}{0.84}{0.36}{stage MEM}{MEM}
+  \pipecell{5.56}{3.90}{0.84}{0.36}{stage WB}{WB}
+  \node[font=\ttfamily\tiny, text=ArskSlate, anchor=east] at (2.20, 4.08) {$I_1\,$};
+  % I2: 2..12
+  \pipecell{3.04}{3.50}{0.84}{0.36}{stage IF}{IF}
+  \pipecell{3.88}{3.50}{0.84}{0.36}{stage ID}{ID}
+  \pipecell{4.72}{3.50}{0.84}{0.36}{stage EX}{EX}
+  \pipecell{5.56}{3.50}{0.84}{0.36}{stage MEM}{MEM}
+  \pipecell{6.40}{3.50}{0.84}{0.36}{stage WB}{WB}
+  \node[font=\ttfamily\tiny, text=ArskSlate, anchor=east] at (3.04, 3.68) {$I_2\,$};
+  % I3: 4..14
+  \pipecell{3.88}{3.10}{0.84}{0.36}{stage IF}{IF}
+  \pipecell{4.72}{3.10}{0.84}{0.36}{stage ID}{ID}
+  \pipecell{5.56}{3.10}{0.84}{0.36}{stage EX}{EX}
+  \pipecell{6.40}{3.10}{0.84}{0.36}{stage MEM}{MEM}
+  \pipecell{7.24}{3.10}{0.84}{0.36}{stage WB}{WB}
+  \node[font=\ttfamily\tiny, text=ArskSlate, anchor=east] at (3.88, 3.28) {$I_3\,$};
+
+  \draw[dashed, color=ArskPrimary, line width=0.8pt] (8.08, 3.05) -- (8.08, 4.45);
+  \node[font=\scriptsize\sffamily, text=ArskDark, fill=ArskTint, draw=ArskPrimary, rounded corners=2pt, inner sep=3pt, align=center]
+    at (11.55, 3.72) {3 instruksi selesai pada $14\text{ ns}$ (vs $30\text{ ns}$)\\Percepatan $N=3$: $30/14 = 2{,}14\times$ (menuju $5\times$)};
+
+  % Bagian (b): Grid Siklus CC1..CC9 untuk 5 instruksi (x0=3.6, cw=1.18, rh=0.45)
+  \node[font=\sffamily\bfseries\small, text=ArskDark, anchor=west] at (0.0, 2.30) {(b) Matriks Eksekusi 5-Tahap terhadap Siklus \textit{Clock} (\code{CC1}--\code{CC9})};
+  % Sorotan kolom CC5 (col=4 -> x=3.6 + 4*1.18 = 8.32)
+  \fill[ArskTint!90] (8.32, -1.25) rectangle (9.50, 1.98);
+  \draw[dashed, color=ArskPrimary, line width=0.7pt] (8.32, -1.25) rectangle (9.50, 1.98);
+
+  \pipeheader{3.60}{1.50}{1.18}{0.44}{9}
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (3.45, 1.24) {$I_1$: lw t0, 0(s0)};
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (3.45, 0.72) {$I_2$: add s1, s2, s3};
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (3.45, 0.20) {$I_3$: sw t1, 4(s0)};
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (3.45, -0.32) {$I_4$: sub s4, s5, s6};
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (3.45, -0.84) {$I_5$: or a0, a1, a2};
+
+  \foreach \r/\y/\off in {1/1.02/0, 2/0.50/1, 3/-0.02/2, 4/-0.54/3, 5/-1.06/4} {
+    \pgfmathsetmacro{\xif}{3.60 + \off*1.18}
+    \pgfmathsetmacro{\xid}{3.60 + (\off+1)*1.18}
+    \pgfmathsetmacro{\xex}{3.60 + (\off+2)*1.18}
+    \pgfmathsetmacro{\xmem}{3.60 + (\off+3)*1.18}
+    \pgfmathsetmacro{\xwb}{3.60 + (\off+4)*1.18}
+    \pipecell{\xif}{\y}{1.18}{0.44}{stage IF}{IF}
+    \pipecell{\xid}{\y}{1.18}{0.44}{stage ID}{ID}
+    \pipecell{\xex}{\y}{1.18}{0.44}{stage EX}{EX}
+    \pipecell{\xmem}{\y}{1.18}{0.44}{stage MEM}{MEM}
+    \pipecell{\xwb}{\y}{1.18}{0.44}{stage WB}{WB}
+  }
+
+  % Anotasi fase Fill / Steady-State / Drain
+  \draw[<->, color=ArskSlate, line width=0.65pt] (3.64, -1.42) -- (8.28, -1.42)
+    node[midway, below, font=\scriptsize\sffamily, text=ArskSlate] {Pengisian (\textit{Fill})};
+  \node[font=\scriptsize\bfseries\sffamily, text=ArskPrimary, align=center] at (8.91, -1.62) {Penuh (\textit{Steady-State})};
+  \draw[<->, color=ArskSlate, line width=0.65pt] (9.54, -1.42) -- (14.18, -1.42)
+    node[midway, below, font=\scriptsize\sffamily, text=ArskSlate] {Pengosongan (\textit{Drain})};
+\end{tikzpicture}
+\caption{Prinsip tumpang-tindih eksekusi \textit{pipeline} 5-tahap RISC-V: (a) peningkatan \textit{throughput} ($30\text{ ns} \to 14\text{ ns}$ untuk 3 instruksi) tanpa mengurangi latensi satu instruksi ($10\text{ ns}$); (b) pengisian pipa pada \code{CC1}--\code{CC4}, keadaan \textit{steady-state} pada \code{CC5} dengan lima instruksi aktif bersamaan di lima tahap berbeda, serta pengosongan pipa pada \code{CC6}--\code{CC9}.}
+\label{fig:pipe_grid_ideal}
+\end{arskfig}
+
+Gambar~\ref{fig:pipe_grid_ideal}(b) mengilustrasikan mengapa kapasitas penuh pipa baru tercapai pada siklus kelima (\code{CC5}): di saat bersamaan, $I_1$ sedang menulis register tujuan di tahap \code{WB}, $I_2$ mengakses atau melintasi tahap \code{MEM}, $I_3$ memakai ALU di tahap \code{EX}, $I_4$ mendekode serta membaca \textit{RegFile} di tahap \code{ID}, dan $I_5$ diambil dari memori instruksi di tahap \code{IF}. Mulai siklus kelima dalam aliran bebas hambatan, satu instruksi tuntas setiap satu siklus \textit{clock} ($\text{CPI} \to 1$), tetapi pada frekuensi \textit{clock} yang jauh lebih tinggi dibandingkan \textit{Single-Cycle}.
+
+% ==============================================================================
+% SEKSI 2: LIMA TAHAP PIPELINE RV32I DAN KONFLIK STRUKTURAL
+% ==============================================================================
+\section{Lima Tahap Pipeline RV32I dan Resolusi Konflik Struktural}
+
+Eksekusi setiap instruksi RV32I dibagi menjadi lima tahap seimbang sebagaimana dirangkum dalam Tabel~\ref{tab:five_stages}. Meskipun tidak semua instruksi menggunakan memori data atau menulis kembali ke register tujuan, seluruh instruksi \textbf{tetap melintasi kelima tahap dalam durasi seragam}. Jika instruksi \code{add} dibolehkan melompati tahap \code{MEM} langsung menuju \code{WB} sementara \code{lw} sebelumnya belum selesai membaca memori, kedua instruksi akan menabrak port tulis \textit{RegFile} pada siklus yang sama.
+
+\begin{arsktable}
+  \caption{Pembagian tugas lima tahap pipeline RV32I berdasarkan kelas instruksi.}
+  \label{tab:five_stages}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X*{4}{>{\raggedright\arraybackslash}X}@{}}
+    \toprule
+    \textbf{Tahap} & \textbf{Tugas Umum} & \textbf{R-type (\code{add/sub})} & \textbf{Load (\code{lw})} & \textbf{Store (\code{sw})} & \textbf{Branch/Jump (\code{beq}/\code{jal})} \\
+    \midrule
+    \textbf{1. IF} & Baca \code{IMEM[PC]}, hitung \code{PC+4} & Ambil kata 32-bit & Ambil kata 32-bit & Ambil kata 32-bit & Ambil kata 32-bit \\
+    \textbf{2. ID} & Dekode kontrol, baca \code{rs1}/\code{rs2}, \code{ImmGen} & Baca \code{R[rs1]}, \code{R[rs2]} & Baca \code{R[rs1]}, bangun \code{imm\_I} & Baca \code{R[rs1]}, \code{R[rs2]}, \code{imm\_S} & Baca \code{R[rs1]}, \code{R[rs2]}; \code{imm\_B/J} \\
+    \textbf{3. EX} & Operasi ALU atau evaluasi cabang & Hitung \code{R[rs1] op R[rs2]} & Hitung alamat \code{R[rs1] + imm} & Hitung alamat \code{R[rs1] + imm} & Bandingkan cabang; hitung \code{PC + imm} \\
+    \textbf{4. MEM} & Akses \code{DMEM} atau putus \code{PCSel} & Menganggur (\textit{idle}) & Baca \code{DMEM[addr]} & Tulis \code{R[rs2]} ke \code{DMEM[addr]} & Tentukan \code{PCSel} bila cabang diambil \\
+    \textbf{5. WB} & Tulis hasil ke \code{RegFile[rd]} & Tulis hasil ALU ke \code{rd} & Tulis data memori ke \code{rd} & Menganggur (\code{RegWEn=0}) & \code{beq}: menganggur; \code{jal}: tulis \code{PC+4} \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+Agar lima instruksi dapat menempati tahap \code{IF} hingga \code{WB} secara paralel tanpa saling mengganggu, perangkat keras wajib meniadakan dua potensi bentrok sumber daya (\textit{structural hazard}):
+\begin{enumerate}
+  \item \textbf{Pemisahan \textit{I-Cache} dan \textit{D-Cache} (Memori Instruksi vs Memori Data):} Pada siklus \code{CC5} (Gambar~\ref{fig:pipe_grid_ideal}(b)), \code{IF} membaca instruksi ke-$5$ sementara \code{MEM} mengakses data untuk instruksi ke-$2$. Dengan memisahkan unit atau jalur akses menjadi \code{IMEM} (\textit{Instruction Cache}) dan \code{DMEM} (\textit{Data Cache}), kedua pembacaan berlangsung bebas konflik dalam satu siklus.
+  \item \textbf{Akses Paruh Siklus (\textit{Half-Cycle RegFile Access}):} Pada \code{CC5} pula, \code{WB} menulis hasil \code{lw} ke \code{RegFile} sementara \code{ID} membaca operan \code{RegFile} untuk instruksi lain. Apabila port tulis dan port baca diizinkan tumpang-tindih tanpa aturan waktu, nilai yang terbaca tidak terdefinisi. Prosesor RISC-V memecah satu siklus \textit{RegFile} menjadi dua paruh seperti ditunjukkan pada Gambar~\ref{fig:regfile_halfcycle}: \textbf{penulisan (\code{WB}) berlangsung pada paruh pertama siklus} (dipicu tepi naik \textit{clock}) sehingga keluaran register telah stabil dan \textbf{siap dibaca oleh tahap \code{ID} pada paruh kedua siklus} (sebelum tepi naik berikutnya membekukan \code{ID/EX}).
+\end{enumerate}
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  % Grid 3 siklus: CC4 (1.8..5.8), CC5 (5.8..9.8), CC6 (9.8..13.8)
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskInk, anchor=east] at (1.65, 2.55) {Sinyal \code{CLK}};
+  \draw[line width=0.95pt, color=ArskDark]
+    (1.8, 2.25) -- (1.8, 2.85) -- (3.8, 2.85) -- (3.8, 2.25) --
+    (5.8, 2.25) -- (5.8, 2.85) -- (7.8, 2.85) -- (7.8, 2.25) --
+    (9.8, 2.25) -- (9.8, 2.85) -- (11.8, 2.85) -- (11.8, 2.25) -- (13.8, 2.25);
+  \foreach \xc/\lbl in {3.8/CC4, 7.8/CC5, 11.8/CC6} {
+    \node[font=\sffamily\bfseries\small, text=ArskPrimary] at (\xc, 3.18) {\lbl};
+  }
+  \foreach \xe in {1.8, 5.8, 9.8, 13.8} {
+    \draw[dotted, color=ArskRule, line width=0.65pt] (\xe, 0.25) -- (\xe, 3.05);
+  }
+  % Batas setengah siklus CC5 di x=7.8
+  \draw[dashed, color=ArskAccent, line width=0.75pt] (7.8, 0.25) -- (7.8, 2.95);
+
+  % Baris I1 (selesai WB pada CC5 paruh pertama)
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (1.65, 1.50) {$I_1$: lw x10, 0(x2)};
+  \pipecell{1.8}{1.24}{4.0}{0.52}{stage MEM}{MEM (Baca Data)}
+  \fill[ArskPrimary!85] (5.8, 1.24) rectangle (7.8, 1.76);
+  \draw[line width=0.75pt, color=ArskDark] (5.8, 1.24) rectangle (7.8, 1.76);
+  \node[font=\sffamily\bfseries\scriptsize, text=white, align=center] at (6.8, 1.50) {WB: Tulis x10};
+  \draw[line width=0.6pt, color=ArskRule, fill=ArskSubtle] (7.8, 1.24) rectangle (9.8, 1.76);
+  \node[font=\scriptsize\sffamily, text=ArskSlate] at (8.8, 1.50) {Selesai};
+
+  % Baris I4 (ID membaca x10 pada CC5 paruh kedua)
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] at (1.65, 0.65) {$I_4$: sub x12, x10, x3};
+  \pipecell{1.8}{0.39}{4.0}{0.52}{stage IF}{IF (Ambil Inst)}
+  \draw[line width=0.6pt, color=ArskRule, fill=ArskSubtle] (5.8, 0.39) rectangle (7.8, 0.91);
+  \node[font=\scriptsize\sffamily, text=ArskSlate] at (6.8, 0.65) {Tunggu WB};
+  \fill[ArskTint] (7.8, 0.39) rectangle (9.8, 0.91);
+  \draw[line width=0.75pt, color=ArskPrimary] (7.8, 0.39) rectangle (9.8, 0.91);
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskDark, align=center] at (8.8, 0.65) {ID: Baca x10};
+  \pipecell{9.8}{0.39}{4.0}{0.52}{stage EX}{EX (Hitung x10 - x3)}
+
+  % Panah transfer internal dalam CC5
+  \draw[-{Stealth[length=4.5pt]}, line width=0.95pt, color=ArskAccent]
+    (7.35, 1.24) .. controls (7.60, 1.05) and (8.05, 1.05) .. (8.30, 0.91);
+  \node[font=\scriptsize\sffamily, text=ArskAccent, align=center] at (11.80, 1.50) {Nilai \code{x10} baru\\siap di paruh ke-2};
+\end{tikzpicture}
+\caption{Mekanisme akses \textit{RegFile} paruh siklus (\textit{write-then-read}): penulisan tahap \code{WB} dieksekusi pada paruh pertama siklus \code{CC5}, sedangkan pembacaan tahap \code{ID} dilakukan pada paruh kedua sehingga instruksi berjarak tiga siklus ($I_1 \to I_4$) memperoleh data mutakhir tanpa bentrok port maupun \textit{stall}.}
+\label{fig:regfile_halfcycle}
+\end{arskfig}
+
+\begin{auditnote}{Padanan Notasi CS61C versus COD/DDCA pada Arsip Ujian EL3011}
+Silabus perkuliahan EL3011 (\textit{Modul 11}) menggunakan istilah standar COD/DDCA (\code{IF}, \code{ID}, \code{EX}, \code{MEM}, \code{WB}) bersama penamaan alternatif \textit{CS61C Reference Card} (\code{IF}, \code{D/R}, \code{ALU}, \code{DM}, \code{RW}) serta label register antar-tahap \code{L2}--\code{L5}. Modul ini memakai notasi register \code{IF/ID}, \code{ID/EX}, \code{EX/MEM}, \code{MEM/WB} sekaligus mencantumkan indeks \code{L2}--\code{L5} pada diagram agar kompatibel dengan seluruh sumber soal UAS.
+\end{auditnote}
+
+% ==============================================================================
+% SEKSI 3: DATAPATH PIPELINE DAN REGISTER ANTAR-TAHAP
+% ==============================================================================
+\section{Arsitektur \textit{Datapath} Pipeline dan Register Antar-Tahap}
+
+Pada \textit{Single-Cycle}, seluruh sinyal mengalir melalui logika kombinasional selama satu siklus penuh sehingga tidak membutuhkan penyimpan antara. Sebaliknya, pada desain terpipa, segera setelah tepi naik \textit{clock} berdetak, tahap \code{IF} mulai mengambil instruksi berikutnya dan menimpa seluruh kabel di depannya. Agar data, alamat program, konstanta \textit{immediate}, maupun sinyal kontrol milik instruksi yang sedang melaju ke kanan tidak terhapus oleh instruksi di belakangnya, disisipkan empat bank \textbf{register antar-tahap (\textit{pipeline registers})}: \code{IF/ID} (\code{L2}), \code{ID/EX} (\code{L3}), \code{EX/MEM} (\code{L4}), dan \code{MEM/WB} (\code{L5}).
+
+\begin{arskfig}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+  % Batang register antar-tahap (L2..L5) diperlebar agar teks MEM/WB pas bersih
+  \rvpipereg{rIFID}{3.88}{0.65}{0.62}{6.00}{\tiny\sffamily\bfseries IF/ID\\(\code{L2})}
+  \rvpipereg{rIDEX}{8.15}{0.65}{0.62}{6.00}{\tiny\sffamily\bfseries ID/EX\\(\code{L3})}
+  \rvpipereg{rEXMEM}{12.55}{0.65}{0.62}{6.00}{\tiny\sffamily\bfseries EX/MEM\\(\code{L4})}
+  \rvpipereg{rMEMWB}{16.38}{0.65}{0.62}{6.00}{\tiny\sffamily\bfseries MEM/WB\\(\code{L5})}
+
+  % Spanduk label 5 tahap dinaikkan ke y=4.35 agar rel atas punya jarak lapang
+  \node[font=\sffamily\bfseries\footnotesize, text=white, fill=ArskPrimary, rounded corners=2pt, minimum width=2.7cm, inner sep=3pt] at (1.82, 4.35) {1. IF (Fetch)};
+  \node[font=\sffamily\bfseries\footnotesize, text=white, fill=ArskPrimary, rounded corners=2pt, minimum width=2.7cm, inner sep=3pt] at (6.05, 4.35) {2. ID (Decode)};
+  \node[font=\sffamily\bfseries\footnotesize, text=white, fill=ArskPrimary, rounded corners=2pt, minimum width=2.9cm, inner sep=3pt] at (10.35, 4.35) {3. EX (Execute)};
+  \node[font=\sffamily\bfseries\footnotesize, text=white, fill=ArskPrimary, rounded corners=2pt, minimum width=2.5cm, inner sep=3pt] at (14.48, 4.35) {4. MEM (Memory)};
+  \node[font=\sffamily\bfseries\footnotesize, text=white, fill=ArskPrimary, rounded corners=2pt, minimum width=1.6cm, inner sep=3pt] at (17.62, 4.35) {5. WB};
+
+  % --- TAHAP 1: IF ---
+  \rvmuxtwo{pcsel}{0.52}{0.75}{0.46}{0.95}{0}{1}{active block}
+  \rvblock{pc}{1.30}{0.75}{0.68}{1.00}{PC}{}{active block}
+  \rvblock{add4}{2.22}{2.35}{0.72}{0.68}{+4}{}{active block}
+  \rvblock{imem}{2.72}{0.55}{1.34}{1.65}{IMEM}{}{active block}
+  \rvportL{imem}{0.20}{addr}{\kern2pt addr}
+  \rvportR{imem}{-0.05}{inst}{inst\kern2pt}
+
+  \draw[active wire] (pcsel-out) -- (pc.west);
+  \draw[active wire] (pc.east) -- (imem-addr);
+  \draw[active wire] (pc.east) ++(0.18,0) node[active dot]{} coordinate (pctap);
+  \draw[active wire] (pctap) |- (add4.west);
+  \draw[active wire] (pctap) -- (pctap |- 0,1.90) -- (3.57, 1.90);
+  \draw[active wire] (add4.east) -- ++(0.28,0) node[active dot]{} coordinate (pc4tap);
+  \draw[active wire] (pc4tap) -- (3.57, 2.35);
+  \draw[active wire] (pc4tap) -- (pc4tap |- 0,2.95) -| ($(pcsel-in0)+(-0.28,0)$) -- (pcsel-in0);
+  \draw[active wire] (imem-inst) -- (3.57, 0.50);
+
+  % --- TAHAP 2: ID (ruang koridor kiri lega [4.19..5.24]) ---
+  \rvblock{rf}{6.32}{0.62}{2.16}{2.12}{RegFile}{}{active block}
+  \rvportL{rf}{0.24}{rs1}{\kern2pt rs1}
+  \rvportL{rf}{-0.12}{rs2}{\kern2pt rs2}
+  \rvportL{rf}{-0.46}{rd}{\kern2pt rd}
+  \rvportL{rf}{-0.80}{wd}{\kern2pt wdata}
+  \rvportR{rf}{0.32}{r1}{rdata1\kern2pt}
+  \rvportR{rf}{-0.35}{r2}{rdata2\kern2pt}
+  \rvblock{imm}{6.32}{-1.30}{1.68}{0.78}{ImmGen}{}{active block}
+
+  \draw[active wire] (4.19, 2.35) -- (7.84, 2.35);
+  \draw[active wire] (4.19, 1.90) -- (7.84, 1.90);
+  \draw[active wire] (4.19, 0.50) -- (4.40, 0.50) node[active dot]{} coordinate (idbus);
+  \draw[active wire] (idbus) |- (rf-rs1);
+  \draw[active wire] (idbus) |- (rf-rs2);
+  \draw[active wire] (idbus) |- (imm.west);
+  \draw[active wire] (rf-r1) -- (7.84, 0.94);
+  \draw[active wire] (rf-r2) -- (7.84, 0.27);
+  \draw[active wire] (imm.east) -- (7.84, -1.30);
+  % Sorotan AMBER wajib: rd = inst[11:7]
+  \draw[line width=1.15pt, color=ArskAccent, -{Stealth[length=4.5pt]}]
+    (idbus) |- (4.80, -2.05) -- (7.84, -2.05);
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskAccent, fill=white, inner sep=1pt] at (6.32, -2.05) {rd [11:7]};
+
+  % --- TAHAP 3: EX ---
+  \rvmuxtwo{asel}{9.30}{1.12}{0.46}{0.92}{0}{1}{active block}
+  \rvmuxtwo{bsel}{9.30}{-0.08}{0.46}{0.92}{0}{1}{active block}
+  \rvalu{alu}{10.80}{0.52}{1.20}{1.80}{ALU}{active block}
+  \rvblock{bcomp}{10.80}{-0.98}{1.42}{0.68}{BrComp}{}{active block}
+
+  \draw[active wire] (8.46, 2.35) -- (12.24, 2.35);
+  \draw[active wire] (8.46, 1.90) -- ++(0.24,0) |- (asel-in1);
+  \draw[active wire] (8.46, 0.94) -- ++(0.35,0) node[active dot]{} coordinate (exr1);
+  \draw[active wire] (exr1) |- (asel-in0);
+  \draw[active wire] (exr1) |- ($(bcomp.west)+(0,0.14)$);
+  \draw[active wire] (8.46, 0.27) -- ++(0.48,0) node[active dot]{} coordinate (exr2);
+  \draw[active wire] (exr2) |- (bsel-in0);
+  \draw[active wire] (exr2) |- ($(bcomp.west)+(0,-0.14)$);
+  % rdata2_w diteruskan di y=-0.48 (di atas bcomp top -0.64)
+  \draw[active wire] (exr2) -- ++(0,-0.75) -- (12.24, -0.48);
+  % imm di y=-1.30 -> lewat bawah ke bsel-in1
+  \draw[active wire] (8.46, -1.30) -- ++(0.26,0) -- (8.72, -1.55) -- (8.90, -1.55) |- (bsel-in1);
+  \draw[active wire] (asel-out) -- (alu-inA);
+  \draw[active wire] (bsel-out) -- (alu-inB);
+  \draw[active wire] (alu-out) -- (12.24, 0.52);
+  \draw[active wire] (bcomp.east) -- (12.24, -0.98);
+  \draw[line width=1.15pt, color=ArskAccent, -{Stealth[length=4.5pt]}] (8.46, -2.05) -- (12.24, -2.05);
+
+  % --- TAHAP 4: MEM ---
+  \rvblock{dmem}{14.48}{-0.18}{1.88}{1.88}{DMEM}{}{active block}
+  \rvportL{dmem}{0.18}{addr}{\kern2pt addr}
+  \rvportL{dmem}{-0.42}{wd}{\kern2pt wdata}
+  \rvportR{dmem}{0.00}{rd}{rdata\kern2pt}
+
+  \draw[active wire] (12.86, 2.35) -- (16.07, 2.35);
+  \draw[active wire] (12.86, 0.52) -- ++(0.32,0) node[active dot]{} coordinate (memalu);
+  \draw[active wire] (memalu) |- (dmem-addr);
+  \draw[active wire] (memalu) -- ++(0,0.68) -- (16.07, 1.20);
+  \draw[active wire] (12.86, -0.48) -- ++(0.22,0) |- (dmem-wd);
+  \draw[active wire] (dmem-rd) -- (16.07, -0.18);
+  % PCSel cabang diputus di MEM (alur atas y=3.38) dan BrTaken di bawah DMEM
+  \draw[ctrl wire] (memalu) -- (memalu |- 0,3.38) -| ($(pcsel-in1)+(-0.20,0)$) -- (pcsel-in1);
+  \node[font=\ttfamily\tiny, text=ArskAccent, fill=white, inner sep=1pt] at (9.50, 3.38) {Target Cabang/Lompat ke \code{PCSel(1)}};
+  \draw[ctrl wire] (12.86, -0.98) -- ++(0.24,0) -- ++(0,-0.52) -- ++(0.45,0)
+    node[right, font=\ttfamily\tiny, text=ArskAccent] {BrTaken $\to$ \code{PCSel}};
+  \draw[line width=1.15pt, color=ArskAccent, -{Stealth[length=4.5pt]}] (12.86, -2.05) -- (16.07, -2.05);
+
+  % --- TAHAP 5: WB ---
+  \rvmuxthree{wbsel}{17.52}{0.65}{0.54}{1.40}{0}{1}{2}{active block}
+  \draw[active wire] (16.69, -0.18) -- ++(0.24,0) |- (wbsel-in0);
+  \draw[active wire] (16.69, 1.20) -- ++(0.36,0) |- (wbsel-in1);
+  \draw[active wire] (16.69, 2.35) -- ++(0.46,0) |- (wbsel-in2);
+  % WB data return y=3.92 -> berjarak 0.54 unit di atas rel cabang y=3.38
+  \draw[active wire] (wbsel-out) -- ++(0.30,0) -- ++(0,3.27) -| (4.92, -0.18) -- (rf-wd);
+  \node[font=\ttfamily\tiny, text=ArskPrimary, fill=white, inner sep=1pt] at (11.20, 3.92) {Data Tulis Balik (\code{wb\_data}) ke \code{RegFile.wdata}};
+
+  % WB rd return y=-2.48 -> naik di koridor x=4.66 (AMBER HIGHLIGHT!)
+  \draw[line width=1.15pt, color=ArskAccent, -{Stealth[length=4.5pt]}]
+    (16.69, -2.05) -- ++(0.60,0) -- (17.29, -2.48) -| (4.66, 0.16) -- (rf-rd);
+  \node[font=\ttfamily\scriptsize\bfseries, text=ArskAccent, fill=white, inner sep=1pt] at (10.80, -2.48) {Jalur Wajib Penerusan \code{WB.rd[4:0]} agar \code{RegFile} tidak menimpa register instruksi lain};
+\end{tikzpicture}
+}
+\caption{Arsitektur lengkap \textit{Datapath} 5-Tahap Pipeline RV32I dengan empat register antar-tahap (\code{IF/ID}, \code{ID/EX}, \code{EX/MEM}, \code{MEM/WB}). Alamat register tujuan \code{rd[11:7]} dan alamat kembali \code{PC+4} wajib diteruskan sepanjang pipeline hingga \code{MEM/WB} agar penulisan tahap \code{WB} tepat sasaran.}
+\label{fig:pipe_datapath_full}
+\end{arskfig}
+
+Kesalahan rancangan paling fatal yang sering muncul saat memipakan \textit{Single-Cycle} menjadi Gambar~\ref{fig:pipe_datapath_full} adalah mengumpankan kabel alamat tulis \code{RegFile.rd} langsung dari bidang \code{inst[11:7]} di tahap \code{ID}. Ketika instruksi \code{lw x5, 0(x1)} akhirnya mencapai tahap \code{WB} empat siklus kemudian, jalur \code{IF/ID.inst[11:7]} sudah diduduki oleh instruksi keempat setelahnya, misalnya \code{add x8, x9, x10}. Tanpa penerusan melalui \code{ID/EX} $\to$ \code{EX/MEM} $\to$ \code{MEM/WB}, nilai yang dibaca \code{lw} akan keliru dituliskan ke \code{x8} alih-alih \code{x5}. Hal yang sama berlaku bagi nilai \code{PC+4} yang harus ikut menumpang sampai \code{MEM/WB} demi instruksi \code{jal} dan \code{jalr}. Rincian isi serta perkiraan lebar bidang data keempat register antar-tahap dirangkum pada Tabel~\ref{tab:pipereg_contents}.
+
+\begin{arsktable}
+  \caption{Rincian isi dan lebar bidang data pada keempat bank register antar-tahap pipeline RV32I (di luar bit sinyal kontrol).}
+  \label{tab:pipereg_contents}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}Xl@{}}
+    \toprule
+    \textbf{Register} & \textbf{Batas Tahap} & \textbf{Bidang Data yang Disimpan} & \textbf{Perkiraan Lebar Data} \\
+    \midrule
+    \code{IF/ID} (\code{L2}) & \code{IF} $\to$ \code{ID} & \code{PC} (32), \code{PC+4} (32), \code{inst[31:0]} (32) & $96\text{ bit}$ \\
+    \code{ID/EX} (\code{L3}) & \code{ID} $\to$ \code{EX} & \code{PC} (32), \code{PC+4} (32), \code{rdata1} (32), \code{rdata2} (32), \code{imm32} (32), \code{rs1/rs2/rd} ($3\times 5$) & $175\text{ bit}$ (+ kontrol) \\
+    \code{EX/MEM} (\code{L4}) & \code{EX} $\to$ \code{MEM} & \code{PC+4} (32), \code{ALUResult} (32), \code{rdata2} (32), \code{BrTaken} (1), \code{rd} (5) & $102\text{ bit}$ (+ kontrol) \\
+    \code{MEM/WB} (\code{L5}) & \code{MEM} $\to$ \code{WB} & \code{PC+4} (32), \code{ALUResult} (32), \code{MemReadData} (32), \code{rd} (5) & $101\text{ bit}$ (+ kontrol) \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+% ==============================================================================
+% SEKSI 4: PROPAGASI SINYAL KONTROL PADA PIPELINE
+% ==============================================================================
+\section{Propagasi Sinyal Kontrol Terpipa (\textit{Pipelined Control})}
+
+Sebagaimana pada prosesor \textit{Single-Cycle}, seluruh sembilan sinyal kontrol CS61C hanya bergantung pada kata instruksi 32-bit (\code{opcode}, \code{funct3}, \code{inst[30]}). Oleh karena itu, dekoder kontrol cukup diletakkan sekali saja di tahap \code{ID}. Namun karena komponen datapath dieksekusi lintas siklus, sinyal kontrol hasil dekode dikelompokkan berdasarkan tahap kapan sinyal tersebut dikonsumsi (Tabel~\ref{tab:ctrl_groups}) lalu ikut mengalir ke kanan melewati register antar-tahap seiring bergeraknya instruksi (Gambar~\ref{fig:pipe_control}).
+
+\begin{arsktable}
+  \caption{Pengelompokan sinyal kontrol CS61C berdasarkan tahap eksekusi dalam pipeline 5-tahap.}
+  \label{tab:ctrl_groups}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Grup Kontrol} & \textbf{Tahap Pakai} & \textbf{Sinyal Kontrol CS61C} & \textbf{Fungsi pada Tahap Bersangkutan} \\
+    \midrule
+    Lokal \code{ID} & \code{ID} (langsung) & \code{ImmSel[2:0]} & Memilih ekstraksi konstanta I/S/B/U/J pada \code{ImmGen}. \\
+    Grup \code{EX} & \code{EX} (lewat \code{ID/EX}) & \code{BrUn}, \code{ASel}, \code{BSel}, \code{ALUSel[3:0]} & Memilih mode \code{BrComp}, operan A/B, serta fungsi ALU. \\
+    Grup \code{M} & \code{MEM} (lewat \code{ID/EX}, \code{EX/MEM}) & \code{MemRW}, \code{Branch/Jump} ($\to$ \code{PCSel}) & Menentukan baca/tulis \code{DMEM} dan pembaruan cabang \code{PC}. \\
+    Grup \code{WB} & \code{WB} (lewat \code{ID/EX..MEM/WB}) & \code{WBSel[1:0]}, \code{RegWEn} & Memilih sumber data balik (\code{Mem/ALU/PC+4}) dan mengaktifkan tulis \code{rd}. \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  % Kontrol di ID -> ID/EX -> EX/MEM -> MEM/WB
+  \rvblock{ctrl}{2.20}{1.15}{2.20}{1.65}{Unit Kontrol}{(Dekode di \code{ID})}{active block}
+  \node[font=\ttfamily\scriptsize, text=ArskInk, anchor=east] (ininst) at (0.35, 1.15) {\code{IF/ID.inst}};
+  \draw[active wire] (ininst) -- (ctrl.west);
+
+  % Bank register ID/EX berisi WB | M | EX
+  \draw[line width=0.8pt, color=ArskDark, fill=ArskTint] (5.30, 1.85) rectangle (6.20, 2.55);
+  \draw[line width=0.8pt, color=ArskDark, fill=ArskAccent!16] (5.30, 1.15) rectangle (6.20, 1.85);
+  \draw[line width=0.8pt, color=ArskDark, fill=ArskSubtle] (5.30, 0.45) rectangle (6.20, 1.15);
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskDark] at (5.75, 2.20) {WB};
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskAccent] at (5.75, 1.50) {M};
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskInk] at (5.75, 0.80) {EX};
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskSlate, anchor=south] at (5.75, 2.62) {\code{ID/EX}};
+
+  % Bank register EX/MEM berisi WB | M
+  \draw[line width=0.8pt, color=ArskDark, fill=ArskTint] (9.10, 1.85) rectangle (10.00, 2.55);
+  \draw[line width=0.8pt, color=ArskDark, fill=ArskAccent!16] (9.10, 1.15) rectangle (10.00, 1.85);
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskDark] at (9.55, 2.20) {WB};
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskAccent] at (9.55, 1.50) {M};
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskSlate, anchor=south] at (9.55, 2.62) {\code{EX/MEM}};
+
+  % Bank register MEM/WB berisi WB
+  \draw[line width=0.8pt, color=ArskDark, fill=ArskTint] (12.80, 1.85) rectangle (13.70, 2.55);
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskDark] at (13.25, 2.20) {WB};
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskSlate, anchor=south] at (13.25, 2.62) {\code{MEM/WB}};
+
+  % Kabel distribusi kontrol
+  \draw[ctrl wire] (ctrl.east) ++(0,0.45) -| (4.55, 2.20) -- (5.30, 2.20);
+  \draw[ctrl wire] (ctrl.east) ++(0,0.10) -| (4.70, 1.50) -- (5.30, 1.50);
+  \draw[ctrl wire] (ctrl.east) ++(0,-0.25) -| (4.85, 0.80) -- (5.30, 0.80);
+  \draw[ctrl wire] (ctrl.south) -- ++(0,-0.45) node[below, font=\scriptsize\sffamily, text=ArskAccent, align=center] {\code{ImmSel} (langsung ke \code{ImmGen})};
+
+  % Penerusan antartahap dan konsumsi unit
+  \draw[ctrl wire] (6.20, 2.20) -- (9.10, 2.20);
+  \draw[ctrl wire] (6.20, 1.50) -- (9.10, 1.50);
+  \draw[ctrl wire] (6.20, 0.80) -- ++(1.10,0) -- ++(0,-0.65)
+    node[below, font=\scriptsize\sffamily, text=ArskDark, align=center] {\code{ASel, BSel, ALUSel, BrUn}\\dikonsumsi tahap \code{EX}};
+
+  \draw[ctrl wire] (10.00, 2.20) -- (12.80, 2.20);
+  \draw[ctrl wire] (10.00, 1.50) -- ++(1.05,0) -- ++(0,-0.80)
+    node[below, font=\scriptsize\sffamily, text=ArskAccent, align=center] {\code{MemRW, Branch/PCSel}\\dikonsumsi tahap \code{MEM}};
+
+  \draw[ctrl wire] (13.70, 2.20) -- ++(0.95,0) -- ++(0,-1.00)
+    node[below, font=\scriptsize\sffamily, text=ArskPrimary, align=center] {\code{WBSel, RegWEn}\\dikonsumsi tahap \code{WB}};
+\end{tikzpicture}
+\caption{Skema propagasi kontrol terpipa: seluruh grup kontrol didekode sekaligus di tahap \code{ID}, kemudian setiap grup dilepaskan tepat ketika instruksinya mencapai tahap konsumen tanpa mengganggu instruksi lain di dalam pipeline.}
+\label{fig:pipe_control}
+\end{arskfig}
+
+Untuk menghindari kebingungan saat menganalisis diagram kendali waktu (\textit{pipeline control}), penulisan sinyal memakai prefiks tahap aktifnya, misalnya \code{inst(EX).ASel} berarti sinyal \code{ASel} milik instruksi yang tengah berada di tahap \code{EX}, sedangkan \code{inst(WB).RegWEn} milik instruksi di tahap \code{WB}.
+
+\begin{arskexample}{2.1}{Penelusuran Isi Register Pipeline dan Sinyal Kontrol pada \code{CC3} dan \code{CC4}}
+Tiga instruksi independen berikut masuk berturut-turut ke dalam pipeline 5-tahap mulai siklus \code{CC1}:
+\[
+  I_1: \texttt{lw t0, 8(s0)} \qquad I_2: \texttt{sub s1, s2, s3} \qquad I_3: \texttt{sw t1, 12(sp)}
+\]
+Tentukan instruksi mana yang mengisi setiap register antar-tahap serta nilai paket sinyal kontrol \code{(EX, M, WB)} di akhir siklus \code{CC3} dan pada siklus \code{CC4}.
+\arsksolution
+\textbf{Langkah 1 (Posisi Instruksi pada \code{CC3} dan \code{CC4}):}
+\begin{itemize}
+  \item Pada \code{CC3}: $I_1$ (\code{lw}) berada di tahap \code{EX}, $I_2$ (\code{sub}) berada di tahap \code{ID}, dan $I_3$ (\code{sw}) diambil di tahap \code{IF}. Di tepi akhir \code{CC3} menuju \code{CC4}, data bergerak masuk ke register sebelah kanan masing-masing: \code{EX/MEM} menyimpan $I_1$, \code{ID/EX} menyimpan $I_2$, dan \code{IF/ID} menyimpan $I_3$.
+  \item Pada \code{CC4}: $I_1$ bekerja di \code{MEM}, $I_2$ bekerja di \code{EX}, dan $I_3$ bekerja di \code{ID}.
+\end{itemize}
+
+\needspace{5\baselineskip}
+\noindent\textbf{Langkah 2 (Isi Paket Kontrol Aktif pada Siklus \code{CC4}):}
+\begin{itemize}[topsep=2pt]
+  \item Tahap \code{EX} membaca \code{ID/EX} milik $I_2$ (\code{sub}): \code{ASel=0 (rs1)}, \code{BSel=0 (rs2)}, \code{ALUSel=Sub}. Sementara itu \code{ID/EX} tetap meneruskan \code{M: MemRW=0} dan \code{WB: WBSel=1, RegWEn=1}.
+  \item Tahap \code{MEM} membaca \code{EX/MEM} milik $I_1$ (\code{lw}): grup \code{M} menetapkan \code{MemRW=0 (Read)}, \code{PCSel=0}; grup \code{WB} meneruskan \code{WBSel=0 (Mem)}, \code{RegWEn=1}, dan alamat \code{rd=x5 (t0)} menuju \code{MEM/WB}.
+  \item Tahap \code{ID} mendekode $I_3$ (\code{sw}) dengan \code{ImmSel=S}, membangkitkan paket untuk siklus berikutnya (\code{EX: ASel=0, BSel=1, ALUSel=Add}; \code{M: MemRW=1}; \code{WB: RegWEn=0}).
+\end{itemize}
+\end{arskexample}
+
+% ==============================================================================
+% SEKSI 5: ANALISIS KINERJA KUANTITATIF DAN BATAS KEDALAMAN PIPELINE
+% ==============================================================================
+\section{Analisis Kinerja Kuantitatif dan Batas Kedalaman Pipeline}
+
+Secara teoretis, pembagian kerja kombinasional tunggal $T_{\text{single}}$ menjadi $k$ tahap yang sama rata tanpa tunda tambahan memberikan periode \textit{clock} baru $T_{\text{pipe}} = T_{\text{single}}/k$. Pada keadaan \textit{steady-state} tanpa \textit{stall} ($\text{CPI} \to 1$), \textit{throughput} (\textit{instructions per second}) naik sebesar faktor $k$:
+\begin{equation}
+  \text{Throughput}_{\text{ideal}} = \frac{1}{T_{\text{pipe}}\cdot \text{CPI}} = k \cdot \frac{1}{T_{\text{single}}}. \label{eq:pipe_ideal}
+\end{equation}
+Sebagai gambaran pada materi kuliah EL3011 (\textit{Modul 11: Pipelining}), dalam kasus ideal sesuai Persamaan~\eqref{eq:pipe_ideal}, apabila prosesor non-pipelined memiliki $T_{\text{single}} = 10\text{ ns}$ ($f = 100\text{ MHz}$, kinerja $100\text{ MIPS} = 0{,}1\text{ BIPS}$), pemecahan ideal menjadi $5$ tahap berdurasi $2\text{ ns}$ menaikkan frekuensi menjadi $500\text{ MHz}$ sehingga laju eksekusi meningkat tepat $5\times$ menjadi $500\text{ MIPS} = 0{,}5\text{ BIPS}$.
+
+Namun dalam perangkat keras nyata, terdapat tiga faktor pembatas yang membuat percepatan selalu lebih kecil daripada $k$:
+\begin{enumerate}
+  \item \textbf{Ketidakseimbangan Tahap dan Tunda Register Antar-Tahap ($t_{\text{reg}}$):} Karena seluruh tahap berbagi satu sinyal \textit{clock} yang sama, periode \textit{clock} dan batas percepatan asimtotik ditentukan oleh Persamaan~\eqref{eq:pipe_real} melalui tahap paling lambat ditambah \textit{overhead} pencatatan register antar-tahap ($t_{\text{reg}} = t_{\text{clkQ}} + t_{\text{setup}}$):
+  \begin{equation}
+    T_{\text{pipe}} = \max_{1 \le i \le k}(t_i) + t_{\text{reg}}, \qquad S_{\infty} = \frac{T_{\text{single}}}{T_{\text{pipe}}}. \label{eq:pipe_real}
+  \end{equation}
+  \item \textbf{Waktu Pengisian dan Pengosongan pada Program Berhingga ($N$ Instruksi) serta Siklus \textit{Stall} ($S_{\text{stall}}$):} Sesuai Persamaan~\eqref{eq:pipe_finite}, untuk menyelesaikan tepat $N$ instruksi pada pipa $k$-tahap, instruksi pertama memakan $k$ siklus, sedangkan $N-1$ instruksi sisanya masing-masing muncul setiap $1$ siklus tambahan (ditambah $S_{\text{stall}}$ siklus henti akibat \textit{hazard}):
+  \begin{equation}
+    T_{\text{exec}}(N) = (k + N - 1 + S_{\text{stall}})\,T_{\text{pipe}}, \qquad \text{CPI}_{\text{eff}}(N) = \frac{k + N - 1 + S_{\text{stall}}}{N}. \label{eq:pipe_finite}
+  \end{equation}
+  \item \textbf{Peningkatan Latensi Instruksi Tunggal:} Satu instruksi tunggal membutuhkan waktu tuntas $L_{\text{pipe}} = k\,T_{\text{pipe}}$, yang lebih lama daripada $T_{\text{single}}$ karena akumulasi $t_{\text{reg}}$ di setiap sekat tahap dan waktu tunggu tahap cepat mengikuti tahap terlama.
+\end{enumerate}
+
+\begin{arskexample}{2.2}{Tahap Tak Seimbang, \textit{Overhead} Register, dan Program Berhingga}
+Sebuah prosesor RISC-V 5-tahap memiliki waktu tunda logika kombinasional per tahap: $t_{\text{IF}} = 200\text{ ps}$, $t_{\text{ID}} = 120\text{ ps}$, $t_{\text{EX}} = 180\text{ ps}$, $t_{\text{MEM}} = 220\text{ ps}$, dan $t_{\text{WB}} = 100\text{ ps}$. Setiap batas register (\code{PC} maupun register pipeline) memerlukan $t_{\text{reg}} = 25\text{ ps}$. Tentukan: (a) $T_{\text{single}}$, $T_{\text{pipe}}$, perubahan latensi satu instruksi, serta percepatan asimtotik $S_\infty$; (b) percepatan nyata untuk $N=5$ instruksi tanpa \textit{stall}; serta (c) $\text{CPI}_{\text{eff}}$ dan percepatan untuk $N=100$ instruksi dengan $S_{\text{stall}} = 15$ siklus henti.
+\arsksolution
+\textbf{Langkah 1 (Periode \textit{Clock}, Latensi Tunggal, dan Percepatan Asimtotik):}
+\[
+  T_{\text{single}} = (200+120+180+220+100) + 25 = 845\text{ ps}, \qquad T_{\text{pipe}} = \max(200,120,180,220,100) + 25 = 245\text{ ps}.
+\]
+Latensi satu instruksi tunggal meningkat dari $845\text{ ps}$ menjadi $L_{\text{pipe}} = 5 \times 245 = 1225\text{ ps}$ ($+44{,}97\%$). Sementara itu, percepatan asimtotik saat $N \to \infty$ dan tanpa \textit{stall} adalah $S_\infty = 845 / 245 = 3{,}45\times$ (jauh di bawah $5\times$ karena \code{MEM} lebih lambat dari \code{WB} serta adanya $t_{\text{reg}}$).
+
+\noindent\textbf{Langkah 2 (Program Pendek $N = 5$, Tanpa \textit{Stall}):}
+Total siklus adalah $5 + 5 - 1 = 9\text{ siklus}$ sehingga $T_{\text{exec,pipe}} = 9 \times 245 = 2205\text{ ps}$ vs $T_{\text{exec,single}} = 5 \times 845 = 4225\text{ ps}$. Percepatan nyata hanya $4225 / 2205 = 1{,}92\times$ karena hampir separuh waktu habis untuk mengisi dan mengosongkan pipa.
+
+\noindent\textbf{Langkah 3 (Program $N = 100$ dengan $S_{\text{stall}} = 15$):}
+Total siklus menjadi $5 + 100 - 1 + 15 = 119\text{ siklus}$, memberikan $\text{CPI}_{\text{eff}} = 119 / 100 = 1{,}19$ dan percepatan nyata $S(100) = (100 \times 845)/(119 \times 245) = 84500/29155 = 2{,}90\times$.
+\end{arskexample}
+
+\subsection*{Mengapa Pipeline Lebih Dalam (10 atau 20 Tahap) Tidak Selalu Lebih Cepat?}
+
+Memecah logika kombinasional total $W$ ke dalam $k$ tahap yang sangat dalam (\textit{superpipelining}) memang mendorong frekuensi \textit{clock} sangat tinggi ($f = 1/(W/k + t_r)$), tetapi menimbulkan dua konsekuensi berlawanan: fraksi tunda register $t_r$ mendominasi periode \textit{clock} (hukum hasil berkurang menuju batas $T_{\text{clk}} \ge t_r$), dan penalti cabang serta ketergantungan data memperbesar $\text{CPI}(k) = 1 + \alpha(k-1)$. Akibatnya, waktu rata-rata per instruksi membentuk kurva berbentuk huruf-U:
+\begin{equation}
+  T_{\text{avg}}(k) = T_{\text{clk}}(k)\cdot \text{CPI}(k) = \left(\frac{W}{k} + t_r\right)\!\bigl(1 + \alpha(k-1)\bigr). \label{eq:deep_pipe}
+\end{equation}
+Untuk $W = 1000\text{ ps}$, $t_r = 40\text{ ps}$, dan laju pertumbuhan penalti \textit{hazard} $\alpha = 0{,}20$ per tahap tambahan, turunan pertama terhadap $k$ menghasilkan kedalaman optimal analitik $k_{\text{opt}} = \sqrt{W(1-\alpha)/(\alpha\,t_r)} = \sqrt{1000\times 0{,}80 / (0{,}20\times 40)} = \sqrt{100} = 10\text{ tahap}$ dengan $T_{\text{avg}}(10) = 392\text{ ps}$. Sebagaimana tergambar pada Gambar~\ref{fig:deep_pipeline_tradeoff}, melampaui $10$ tahap justru memperburuk waktu eksekusi: pada $k=20$ tahap, $T_{\text{avg}}(20) = 432\text{ ps}$ (kembali setara dengan $k=5$ tahap), dan pada $k=25$ tahap melonjak menjadi $464\text{ ps}$ meskipun frekuensi \textit{clock}-nya mencapai $12{,}5\text{ GHz}$. Inilah kegagalan historis fenomena \textit{GHz myth} pada arsitektur prosesor super-dalam.
+
+\begin{arskfig}
+\centering
+\begin{tikzpicture}
+  \begin{axis}[
+    arsk plot,
+    width=0.92\linewidth,
+    height=4.4cm,
+    xlabel={Jumlah Tahap Pipeline ($k$)},
+    ylabel={Waktu per Instruksi / Siklus (ps)},
+    xmin=1, xmax=26,
+    ymin=0, ymax=1140,
+    xtick={1,5,10,15,20,25},
+    legend pos=north east,
+    title={Tradeoff Kedalaman Pipeline: $W = 1000\text{ ps}$, $t_r = 40\text{ ps}$, $\text{CPI}(k) = 1 + 0{,}20(k-1)$}
+  ]
+    \addplot[curve primary, domain=1:25, samples=97] {(1000/x + 40)*(1 + 0.20*(x-1))};
+    \addlegendentry{Waktu rata-rata $T_{\text{avg}}(k)$}
+    \addplot[curve accent, domain=1:25, samples=97] {1000/x + 40};
+    \addlegendentry{Periode \textit{clock} $T_{\text{clk}}(k)$}
+    \addplot[only marks, mark=*, mark size=2.3pt, color=ArskDark] coordinates {
+      (1,1040) (5,432) (10,392) (16,410) (20,432) (25,464)
+    };
+    \node[font=\scriptsize\sffamily, text=ArskInk, anchor=west] at (axis cs:1.4,1035) {$k=1:\ 1040\text{ ps}$};
+    \node[font=\scriptsize\sffamily, text=ArskDark, anchor=south west] at (axis cs:5.2,455) {$k=5:\ 432\text{ ps}$};
+    \node[font=\scriptsize\bfseries\sffamily, text=ArskPrimary, fill=ArskTint, draw=ArskPrimary, inner sep=2pt, rounded corners=1.5pt, anchor=north]
+      at (axis cs:10,330) {Optimum $k_{\text{opt}}=10$: $392\text{ ps}$};
+    \node[font=\scriptsize\sffamily, text=ArskInk, anchor=south] at (axis cs:20.0,462) {$k=20:\ 432\text{ ps}$};
+    \node[font=\scriptsize\sffamily, text=ArskAccent, anchor=north east] at (axis cs:25.4,422) {$k=25:\ 464\text{ ps}$};
+  \end{axis}
+\end{tikzpicture}
+\caption{Kurva \textit{tradeoff} kedalaman pipeline antara penurunan periode \textit{clock} $T_{\text{clk}}(k)$ dan lonjakan penalti \textit{hazard} $\text{CPI}(k)$: titik tercepat tercapai di $k_{\text{opt}}=10$ ($392\text{ ps}$), sedangkan $k=25$ justru $18{,}4\%$ lebih lambat daripada $k=10$ dan $7{,}4\%$ lebih lambat daripada $k=5$.}
+\label{fig:deep_pipeline_tradeoff}
+\end{arskfig}
+
+\begin{arsktable}
+  \caption{Perbandingan tiga arsitektur RV32I memakai tunda komponen Modul~01 ($t_{\text{latch}}=30\text{ ps}$).}
+  \label{tab:cpu_architecture_cmp}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}Xrrr@{}}
+    \toprule
+    \textbf{Metrik Kinerja} & \textbf{Definisi} & \textbf{Single-Cycle} & \textbf{Multicycle} & \textbf{5-Stage Pipelined} \\
+    \midrule
+    Periode \textit{Clock} ($T_c$) & Dibatasi jalur atau tahap terlama & $950{,}00\text{ ps}$ & $325{,}00\text{ ps}$ & $280{,}00\text{ ps}$ ($250+30$) \\
+    Frekuensi Maksimum ($f_{\max}$) & $1 / T_c$ & $1052{,}63\text{ MHz}$ & $3076{,}92\text{ MHz}$ & $3571{,}43\text{ MHz}$ \\
+    CPI Rata-Rata & Siklus rata-rata per instruksi & $1{,}00$ & $4{,}05$ & $1{,}15$ (dengan \textit{hazard}) \\
+    Waktu per Instruksi ($T_{\text{avg}}$) & $T_c \times \text{CPI}$ & $950{,}00\text{ ps}$ & $1316{,}25\text{ ps}$ & $322{,}00\text{ ps}$ \\
+    \textbf{\textit{Speedup} vs \textit{Single-Cycle}} & $T_{\text{avg,single}} / T_{\text{avg}}$ & $1{,}00\times$ & $0{,}72\times$ & $\mathbf{2{,}95\times}$ ($4{,}09\times$ vs Multi) \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+Tabel~\ref{tab:cpu_architecture_cmp} mempertegas sintesis Bab~1 dan Bab~2: meskipun terdapat penalti \textit{hazard} sebesar $15\%$ ($\text{CPI}=1{,}15$), arsitektur \textit{5-Stage Pipelined} menurunkan waktu eksekusi rata-rata per instruksi menjadi $322{,}0\text{ ps}$ atau $\mathbf{2{,}95\times}$ lebih cepat daripada \textit{Single-Cycle} dan $\mathbf{4{,}09\times}$ lebih cepat daripada \textit{Multicycle}. Bagaimana \textit{hazard} yang menaikkan CPI tersebut dideteksi dan diredam hingga mendekati $1{,}0$ akan dibahas secara tuntas pada Modul~03.
+
+\begin{arskexample}{2.3}{Dampak Pembelahan Tahap Terlama: Mengapa Frekuensi Lebih Tinggi Bisa Lebih Lambat}
+Berangkat dari pipeline 5-tahap Contoh~2.2 ($[200, 120, 180, 220, 100]\text{ ps}$, $t_{\text{reg}}=25\text{ ps}$), seorang arsitek memecah tahap terlama \code{MEM} ($220\text{ ps}$) menjadi dua sub-tahap simetris \code{MEM1} dan \code{MEM2} masing-masing $110\text{ ps}$ untuk menciptakan pipeline 6-tahap dengan $t_{\text{reg}} = 25\text{ ps}$. Untuk program $N = 100$ instruksi, pemanjangan pipa menyebabkan siklus \textit{stall} naik dari $S_5 = 15$ menjadi $S_6 = 25$. Evaluasi apakah pemecahan tahap tersebut mempercepat atau justru memperlambat prosesor.
+\arsksolution
+\textbf{Langkah 1 (Baseline 5-Tahap dari Contoh~2.2):}
+$T_{\text{pipe},5} = 245\text{ ps}$ ($f_{\max,5} = 4081{,}63\text{ MHz}$). Total waktu untuk $100$ instruksi adalah $119 \times 245 = 29155\text{ ps}$ ($T_{\text{avg},5} = 291{,}55\text{ ps}$).
+
+\noindent\textbf{Langkah 2 (Rancangan Baru 6-Tahap):}
+Tahap terlama baru adalah \code{IF} ($200\text{ ps}$) sehingga $T_{\text{pipe},6} = 200 + 25 = 225\text{ ps}$ ($f_{\max,6} = 4444{,}44\text{ MHz}$, meningkat $+8{,}89\%$). Akan tetapi, jumlah siklus total menjadi $\text{Siklus}_6 = 6 + 100 - 1 + 25 = 130\text{ siklus}$, memberikan $T_{\text{exec},6} = 130 \times 225 = 29250\text{ ps}$ ($T_{\text{avg},6} = 292{,}50\text{ ps}$). Kesimpulan: meskipun frekuensi \textit{clock} naik $362{,}8\text{ MHz}$, program justru selesai $95\text{ ps}$ lebih lambat karena lonjakan \textit{stall} menggerus keuntungan periode \textit{clock}.
+\end{arskexample}
+
+% ==============================================================================
+% LATIHAN MANDIRI
+% ==============================================================================
+\subsection*{Latihan Mandiri}
+
+\begin{arskexercise}{2.1 (Waktu Eksekusi Program Berhingga dan \textit{Speedup})}
+Sebuah prosesor \textit{Single-Cycle} mempunyai periode $T_{\text{single}} = 900\text{ ps}$. Setelah dipipakan menjadi 5 tahap dengan waktu kombinasional berturut-turut $160, 130, 190, 210, 110\text{ ps}$ serta tunda register antar-tahap $t_{\text{reg}} = 20\text{ ps}$, hitung: (a) frekuensi maksimum kedua desain; (b) waktu eksekusi dan \textit{speedup} untuk $N=200$ instruksi tanpa \textit{stall}; serta (c) $\text{CPI}_{\text{eff}}$ dan \textit{speedup} jika muncul $20$ siklus \textit{stall}.
+\arskanswer{(a) $f_{\max,\text{single}} = 1111{,}11\text{ MHz}$; $T_{\text{pipe}} = 210 + 20 = 230\text{ ps}$ ($f_{\max,\text{pipe}} = 4347{,}83\text{ MHz}$). (b) $5+200-1 = 204\text{ siklus}$, $T_{\text{exec}} = 46920\text{ ps}$, $S = (200\times 900)/46920 = 3{,}84\times$. (c) $224\text{ siklus}$, $\text{CPI}_{\text{eff}} = 1{,}12$, $T_{\text{exec}} = 51520\text{ ps}$, $S = 3{,}49\times$.}
+\end{arskexercise}
+
+\needspace{11\baselineskip}
+\begin{arskexercise}{2.2 (Pemecahan Konflik Struktural pada Tahap \code{IF}, \code{ID}, \code{MEM}, \code{WB})}
+Lima instruksi independen dieksekusi berturut-turut pada pipeline 5-tahap: \code{lw x5, 0(x1)} pada \code{CC1}, diikuti \code{sw x6, 4(x1)}, \code{add x7, x8, x9}, \code{sub x10, x5, x11}, dan \code{or x12, x13, x14}. Sebutkan unit mana saja yang aktif pada \code{CC5} dan jelaskan mengapa \code{sub x10, x5, x11} langsung menerima nilai \code{x5} terbaru dari \code{lw} tanpa perlu \textit{stall}.
+\arskanswer{Pada \code{CC5}: \code{lw} menulis \code{x5} di \code{WB}; \code{sw} menulis ke \code{DMEM} di \code{MEM}; \code{add} menghitung di ALU (\code{EX}); \code{sub} mendekode dan membaca \code{x5, x11} dari \code{RegFile} di \code{ID}; \code{or} diambil dari \code{IMEM} di \code{IF}. Karena \code{IMEM} terpisah dari \code{DMEM} dan \code{RegFile} menulis pada paruh pertama \code{CC5} lalu membaca pada paruh kedua, nilai \code{x5} baru langsung terbaca bersih oleh \code{sub}.}
+\end{arskexercise}
+
+\begin{arskexercise}{2.3 (Bug Alamat Register Tujuan \code{rd})}
+Pada soal Latihan~2.2, andaikan seorang perancang lupa meneruskan bidang \code{rd[11:7]} melewati \code{ID/EX}, \code{EX/MEM}, dan \code{MEM/WB}, lalu langsung menghubungkan \code{IF/ID.inst[11:7]} ke port tulis \code{RegFile.rd}. Register manakah yang secara keliru ditimpa ketika \code{lw x5, 0(x1)} mencapai tahap \code{WB} pada \code{CC5}?
+\arskanswer{Pada \code{CC5}, register \code{IF/ID} telah berisi instruksi keempat \code{sub x10, x5, x11} (karena \code{or} sedang diambil di \code{IF}, sedangkan \code{sub} berada di \code{ID} membaca \code{IF/ID}). Oleh sebab itu, hasil memori dari \code{lw} keliru menimpa \code{x10} (\code{IF/ID.rd}), alih-alih \code{x5}.}
+\end{arskexercise}
+
+\begin{arskexercise}{2.4 (Propagasi Paket Kontrol CS61C untuk \code{beq} dan \code{jal})}
+Tuliskan isi sinyal kontrol CS61C yang disimpan ke dalam register \code{ID/EX}, diteruskan ke \code{EX/MEM}, dan mencapai \code{MEM/WB} bagi instruksi \code{beq x10, x11, target} (cabang diambil) serta \code{jal ra, loop} beserta peran penerusan nilai \code{PC+4}.
+\arskanswer{Untuk \code{beq} (diambil): di \code{ID/EX}, \code{EX = (BrUn=*, ASel=1, BSel=1, ALUSel=Add)}; \code{M = (Branch->PCSel=1, MemRW=0)}; \code{WB = (WBSel=*, RegWEn=0)} sehingga tidak menulis ke \code{DMEM} maupun \code{RegFile}. Untuk \code{jal}: di \code{ID/EX}, \code{EX = (BrUn=*, ASel=1, BSel=1, ALUSel=Add)}; \code{M = (Jump->PCSel=1, MemRW=0)}; \code{WB = (WBSel=2 [PC+4], RegWEn=1)}, dengan \code{PC+4} wajib diteruskan sepanjang \code{IF/ID -> ID/EX -> EX/MEM -> MEM/WB} agar pada tahap \code{WB} pemilih \code{WBSel=2} menuliskan alamat kembali yang tepat ke \code{ra (x1)}.}
+\end{arskexercise}
+
+\needspace{11\baselineskip}
+\begin{arskexercise}{2.5 (Evaluasi \textit{Superpipelining}: $k=8$ versus $k=16$ Tahap)}
+Menggunakan model kedalaman pipeline Persamaan~\eqref{eq:deep_pipe} ($W = 1000\text{ ps}$, $t_r = 40\text{ ps}$, $\text{CPI}(k) = 1 + 0{,}20(k-1)$), bandingkan periode \textit{clock}, frekuensi maksimum, CPI, dan waktu eksekusi rata-rata per instruksi antara rancangan $k=8$ tahap dan $k=16$ tahap. Mana yang memberikan kinerja nyata lebih tinggi?
+\arskanswer{Untuk $k=8$: $T_{\text{clk}}=125+40=165\text{ ps}$ ($6{,}06\text{ GHz}$), $\text{CPI}=2{,}40$, $T_{\text{avg}}(8)=165\times 2{,}40=396{,}0\text{ ps}$. Untuk $k=16$: $T_{\text{clk}}=62{,}5+40=102{,}5\text{ ps}$ ($9{,}76\text{ GHz}$), $\text{CPI}=4{,}00$, $T_{\text{avg}}(16)=102{,}5\times 4{,}00=410{,}0\text{ ps}$. Rancangan $k=8$ tetap $3{,}54\%$ lebih cepat per instruksi daripada $k=16$ meskipun frekuensinya jauh lebih rendah.}
+\end{arskexercise}
+
+\end{document}

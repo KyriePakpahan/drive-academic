@@ -1,0 +1,289 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{el3011-datapath}[2026/12/04 v1.0 EL3011 RISC-V Bit-Fields, Datapath, Pipeline, & Memory TikZ Toolkit]
+
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric, patterns, decorations.pathreplacing}
+\RequirePackage[american, cute inductors]{circuitikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ------------------------------------------------------------------------------
+% 1. Global Wire, Active-vs-Dimmed Datapath, & Block Styles
+% ------------------------------------------------------------------------------
+\tikzset{
+  >=Stealth,
+  arsk label/.style={font=\small, text=ArskInk},
+  % Datapath highlighting: Active signal vs Dimmed (unused) path
+  active wire/.style={-{Stealth[length=4.5pt,width=3.2pt]}, color=ArskPrimary, line width=1.15pt},
+  active bus/.style={color=ArskPrimary, line width=1.15pt},
+  dim wire/.style={-{Stealth[length=4pt,width=2.8pt]}, color=ArskRule, line width=0.55pt},
+  dim bus/.style={color=ArskRule, line width=0.55pt},
+  std wire/.style={-{Stealth[length=4.2pt,width=3.0pt]}, color=ArskInk, line width=0.72pt},
+  std bus/.style={color=ArskInk, line width=0.72pt},
+  % Control lines (amber when asserted/active, slate dashed otherwise)
+  ctrl wire/.style={-{Stealth[length=4pt,width=2.8pt]}, dashed, color=ArskSlate, line width=0.60pt},
+  active ctrl/.style={-{Stealth[length=4.5pt,width=3.1pt]}, color=ArskAccent, line width=0.95pt},
+  dim ctrl/.style={-{Stealth[length=3.8pt,width=2.6pt]}, dashed, color=ArskRule, line width=0.50pt},
+  % Labels & junction dots
+  datap label/.style={font=\footnotesize, text=ArskInk},
+  active label/.style={font=\footnotesize\bfseries, text=ArskPrimary},
+  dim label/.style={font=\footnotesize, text=ArskSlate!65},
+  ctrl label/.style={font=\scriptsize\sffamily, text=ArskAccent},
+  active dot/.style={circle, fill=ArskPrimary, inner sep=1.35pt},
+  dim dot/.style={circle, fill=ArskRule, inner sep=1.05pt},
+  std dot/.style={circle, fill=ArskInk, inner sep=1.15pt},
+  acc dot/.style={circle, fill=ArskAccent, inner sep=1.25pt},
+  % Datapath unit blocks
+  std block/.style={rectangle, draw=ArskDark, fill=ArskSubtle, line width=0.80pt, rounded corners=1.2pt, text=ArskInk},
+  active block/.style={rectangle, draw=ArskPrimary, fill=ArskTint, line width=1.05pt, rounded corners=1.2pt, text=ArskInk},
+  dim block/.style={rectangle, draw=ArskRule, fill=white, line width=0.60pt, rounded corners=1.2pt, text=ArskSlate!75},
+  ctrl block/.style={rectangle, rounded corners=3pt, draw=ArskAccent, fill=ArskAccent!12, line width=0.85pt, text=ArskInk},
+  pipe reg/.style={rectangle, draw=ArskDark, fill=ArskPrimary!13, line width=0.85pt, font=\sffamily\bfseries\scriptsize, text=ArskDark, align=center},
+  unit title/.style={font=\sffamily\bfseries\small, text=ArskDark},
+  unit sub/.style={font=\sffamily\scriptsize, text=ArskSlate},
+  unit port/.style={font=\ttfamily\scriptsize, text=ArskInk, inner sep=1.4pt},
+  % RV32I Instruction bit-field box styles
+  bitbox/.style={draw=ArskDark, fill=white, line width=0.68pt, font=\sffamily\footnotesize, text=ArskInk, align=center},
+  bitbox op/.style={draw=ArskDark, fill=ArskPrimary!16, line width=0.70pt, font=\sffamily\footnotesize, text=ArskDark, align=center},
+  bitbox imm/.style={draw=ArskDark, fill=ArskAccent!16, line width=0.70pt, font=\sffamily\footnotesize, text=ArskInk, align=center},
+  bitbox reg/.style={draw=ArskDark, fill=ArskSubtle, line width=0.68pt, font=\sffamily\footnotesize, text=ArskInk, align=center},
+  bitbox fn/.style={draw=ArskDark, fill=ArskTint, line width=0.68pt, font=\sffamily\footnotesize, text=ArskInk, align=center},
+  bitbox hl/.style={draw=ArskPrimary, fill=ArskTint, line width=0.85pt, font=\sffamily\bfseries\footnotesize, text=ArskPrimary, align=center},
+  scramble arrow/.style={-{Stealth[length=4pt,width=2.8pt]}, color=ArskAccent, line width=0.72pt, rounded corners=2pt},
+  scramble wire/.style={-{Stealth[length=4pt,width=2.8pt]}, color=ArskPrimary, line width=0.72pt, rounded corners=2pt},
+  % 5-stage pipeline grid cell styles
+  stage IF/.style={draw=ArskDark, fill=ArskPrimary!14, line width=0.68pt, font=\sffamily\bfseries\scriptsize, text=ArskDark, align=center},
+  stage ID/.style={draw=ArskDark, fill=ArskTint, line width=0.68pt, font=\sffamily\bfseries\scriptsize, text=ArskPrimary, align=center},
+  stage EX/.style={draw=ArskDark, fill=ArskAccent!18, line width=0.68pt, font=\sffamily\bfseries\scriptsize, text=ArskInk, align=center},
+  stage MEM/.style={draw=ArskDark, fill=ArskSubtle, line width=0.68pt, font=\sffamily\bfseries\scriptsize, text=ArskDark, align=center},
+  stage WB/.style={draw=ArskDark, fill=ArskRule!35, line width=0.68pt, font=\sffamily\bfseries\scriptsize, text=ArskInk, align=center},
+  stage stall/.style={draw=ArskAccent, dashed, fill=ArskAccent!10, line width=0.72pt, font=\sffamily\bfseries\scriptsize, text=ArskAccent, align=center},
+  stage flush/.style={draw=ArskPrimary, dashed, fill=ArskTint!60, line width=0.72pt, font=\sffamily\scriptsize, text=ArskPrimary, align=center},
+  fwd arrow/.style={-{Stealth[length=4.5pt,width=3pt]}, color=ArskAccent, line width=0.95pt, rounded corners=3pt},
+  stall arrow/.style={-{Stealth[length=4pt,width=2.8pt]}, dashed, color=ArskPrimary, line width=0.80pt},
+  % Cache / TLB / Virtual Memory styles
+  cache way/.style={draw=ArskDark, fill=ArskSubtle, line width=0.68pt, font=\sffamily\scriptsize, text=ArskInk, align=center},
+  cache hit/.style={draw=ArskPrimary, fill=ArskTint, line width=0.90pt, font=\sffamily\bfseries\scriptsize, text=ArskPrimary, align=center},
+  cache miss/.style={draw=ArskAccent, dashed, fill=ArskAccent!12, line width=0.80pt, font=\sffamily\bfseries\scriptsize, text=ArskAccent, align=center},
+  % Multicycle / Branch Predictor FSM styles
+  fsm state/.style={circle, draw=ArskDark, fill=ArskSubtle, line width=0.85pt, minimum size=1.15cm, font=\sffamily\bfseries\scriptsize, text=ArskInk, align=center},
+  fsm active/.style={circle, draw=ArskPrimary, fill=ArskTint, line width=1.05pt, minimum size=1.15cm, font=\sffamily\bfseries\scriptsize, text=ArskPrimary, align=center},
+  fsm edge/.style={-{Stealth[length=4.2pt,width=3pt]}, color=ArskDark, line width=0.72pt},
+  % Flowchart styles (EL3011 palette)
+  fc start/.style={rectangle, rounded corners=8pt, draw=ArskDark, fill=ArskPrimary,
+                    text=white, font=\sffamily\bfseries\footnotesize, minimum width=2.4cm,
+                    minimum height=0.64cm, inner sep=4pt, align=center},
+  fc process/.style={rectangle, draw=ArskPrimary, fill=ArskSubtle, line width=0.75pt,
+                      text=ArskInk, font=\sffamily\footnotesize, minimum width=2.7cm,
+                      minimum height=0.68cm, inner sep=4pt, align=center},
+  fc io/.style={trapezium, trapezium left angle=74, trapezium right angle=106,
+                draw=ArskPrimary, fill=ArskTint, line width=0.75pt,
+                text=ArskInk, font=\sffamily\footnotesize, minimum height=0.64cm,
+                inner sep=3.5pt, align=center},
+  fc decision/.style={diamond, aspect=2.15, draw=ArskAccent, fill=white, line width=0.85pt,
+                      text=ArskInk, font=\sffamily\footnotesize, inner sep=2pt, align=center},
+  fc arrow/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.70pt, color=ArskInk},
+  fc acc arrow/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.70pt, color=ArskAccent},
+  fc yes/.style={font=\sffamily\bfseries\scriptsize, text=ArskDark, fill=white, inner sep=1pt},
+  fc no/.style={font=\sffamily\bfseries\scriptsize, text=ArskAccent, fill=white, inner sep=1pt}
+}
+
+% ------------------------------------------------------------------------------
+% 2. RV32I Bit-Field Boxes & Address Decomposition Helpers
+% ------------------------------------------------------------------------------
+% \rvfield{x}{y}{w}{h}{fill_color}{label}
+\newcommand{\rvfield}[6]{%
+  \pgfmathsetmacro{\rvfx}{#1}%
+  \pgfmathsetmacro{\rvfy}{#2}%
+  \pgfmathsetmacro{\rvfw}{#3}%
+  \pgfmathsetmacro{\rvfh}{#4}%
+  \fill[#5] (\rvfx,\rvfy) rectangle ({\rvfx+\rvfw},{\rvfy+\rvfh});
+  \draw[line width=0.68pt, color=ArskDark] (\rvfx,\rvfy) rectangle ({\rvfx+\rvfw},{\rvfy+\rvfh});
+  \node[font=\sffamily\footnotesize, text=ArskInk, align=center]
+    at ({\rvfx+0.5*\rvfw}, {\rvfy+0.5*\rvfh}) {#6};
+}
+
+% \rvbitbox{x}{y}{w}{h}{tikz_style}{label}
+\newcommand{\rvbitbox}[6]{%
+  \pgfmathsetmacro{\rvbx}{#1}%
+  \pgfmathsetmacro{\rvby}{#2}%
+  \pgfmathsetmacro{\rvbw}{#3}%
+  \pgfmathsetmacro{\rvbh}{#4}%
+  \path[#5] (\rvbx,\rvby) rectangle ({\rvbx+\rvbw},{\rvby+\rvbh});
+  \node[font=\sffamily\footnotesize, align=center]
+    at ({\rvbx+0.5*\rvbw}, {\rvby+0.5*\rvbh}) {#6};
+}
+
+% Bit position labels above a field box: \rvbitrange{x_left}{x_right}{y_top}{msb}{lsb}
+\newcommand{\rvbitrange}[5]{%
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=south west, inner sep=1pt] at (#1, #3) {#4};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=south east, inner sep=1pt] at (#2, #3) {#5};
+}
+\newcommand{\rvbitsingle}[3]{%
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=south, inner sep=1pt] at (#1, #2) {#3};
+}
+
+% Cache / Virtual Memory address field: \addrfield{x}{y}{w}{h}{fill}{title}{bit_top}
+\newcommand{\addrfield}[7]{%
+  \pgfmathsetmacro{\adfx}{#1}%
+  \pgfmathsetmacro{\adfy}{#2}%
+  \pgfmathsetmacro{\adfw}{#3}%
+  \pgfmathsetmacro{\adfh}{#4}%
+  \fill[#5] (\adfx,\adfy) rectangle ({\adfx+\adfw},{\adfy+\adfh});
+  \draw[line width=0.72pt, color=ArskDark] (\adfx,\adfy) rectangle ({\adfx+\adfw},{\adfy+\adfh});
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskInk, align=center]
+    at ({\adfx+0.5*\adfw}, {\adfy+0.5*\adfh}) {#6};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=south]
+    at ({\adfx+0.5*\adfw}, {\adfy+\adfh+0.04}) {#7};
+}
+
+% ------------------------------------------------------------------------------
+% 3. Reusable RISC-V Datapath Blocks: ALU, MUX (2:1, 3:1), Register/Mem, PipeReg
+% ------------------------------------------------------------------------------
+% \rvblock{name}{cx}{cy}{w}{h}{title}{subtitle}{style}
+\newcommand{\rvblock}[8]{%
+  \node[#8, minimum width=#4cm, minimum height=#5cm] (#1) at (#2,#3) {};
+  \node[unit title, anchor=north] at (#1.north) [yshift=-3pt] {#6};
+  \node[unit sub, anchor=north] at (#1.north) [yshift=-14pt] {#7};
+}
+
+\newcommand{\rvportL}[4]{%
+  \coordinate (#1-#3) at ($(#1.west)+(0,#2)$);
+  \node[unit port, anchor=west] at ($(#1.west)+(0.07,#2)$) {#4};
+}
+\newcommand{\rvportR}[4]{%
+  \coordinate (#1-#3) at ($(#1.east)+(0,#2)$);
+  \node[unit port, anchor=east] at ($(#1.east)+(-0.07,#2)$) {#4};
+}
+\newcommand{\rvportT}[4]{%
+  \coordinate (#1-#3) at ($(#1.north)+(#2,0)$);
+  \node[unit port, anchor=north] at ($(#1.north)+(#2,-0.06)$) {#4};
+}
+\newcommand{\rvportB}[4]{%
+  \coordinate (#1-#3) at ($(#1.south)+(#2,0)$);
+  \node[unit port, anchor=south] at ($(#1.south)+(#2,0.06)$) {#4};
+}
+
+% Classic V-notched RISC-V ALU shape
+% \rvalu{name}{cx}{cy}{w}{h}{label}{fill_and_draw_style}
+\newcommand{\rvalu}[7]{%
+  \pgfmathsetmacro{\alux}{#2}%
+  \pgfmathsetmacro{\aluy}{#3}%
+  \pgfmathsetmacro{\aluhw}{0.5*#4}%
+  \pgfmathsetmacro{\aluhh}{0.5*#5}%
+  \pgfmathsetmacro{\alunotch}{0.20*#4}%
+  \pgfmathsetmacro{\alurh}{0.28*#5}%
+  \path[#7]
+    ({\alux-\aluhw}, {\aluy+\aluhh}) --
+    ({\alux+\aluhw}, {\aluy+\alurh}) --
+    ({\alux+\aluhw}, {\aluy-\alurh}) --
+    ({\alux-\aluhw}, {\aluy-\aluhh}) --
+    ({\alux-\aluhw}, {\aluy-0.16*\aluhh}) --
+    ({\alux-\aluhw+\alunotch}, {\aluy}) --
+    ({\alux-\aluhw}, {\aluy+0.16*\aluhh}) -- cycle;
+  \coordinate (#1-inA) at ({\alux-\aluhw}, {\aluy+0.55*\aluhh});
+  \coordinate (#1-inB) at ({\alux-\aluhw}, {\aluy-0.55*\aluhh});
+  \coordinate (#1-out) at ({\alux+\aluhw}, {\aluy});
+  \coordinate (#1-zero) at ({\alux+\aluhw}, {\aluy+0.55*\alurh});
+  \coordinate (#1-ctrlT) at ({\alux}, {\aluy+0.78*\aluhh});
+  \coordinate (#1-ctrlB) at ({\alux}, {\aluy-0.78*\aluhh});
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, align=center]
+    at ({\alux+0.24*\aluhw}, {\aluy}) {#6};
+}
+
+% 2:1 Trapezoid MUX (inputs left, output right)
+% \rvmuxtwo{name}{cx}{cy}{w}{h}{lbl0}{lbl1}{style}
+\newcommand{\rvmuxtwo}[8]{%
+  \pgfmathsetmacro{\mx}{#2}%
+  \pgfmathsetmacro{\my}{#3}%
+  \pgfmathsetmacro{\mhw}{0.5*#4}%
+  \pgfmathsetmacro{\mhh}{0.5*#5}%
+  \pgfmathsetmacro{\mtap}{0.18*#5}%
+  \path[#8]
+    ({\mx-\mhw}, {\my+\mhh}) --
+    ({\mx+\mhw}, {\my+\mhh-\mtap}) --
+    ({\mx+\mhw}, {\my-\mhh+\mtap}) --
+    ({\mx-\mhw}, {\my-\mhh}) -- cycle;
+  \coordinate (#1-in0) at ({\mx-\mhw}, {\my+0.42*\mhh});
+  \coordinate (#1-in1) at ({\mx-\mhw}, {\my-0.42*\mhh});
+  \coordinate (#1-out) at ({\mx+\mhw}, {\my});
+  \coordinate (#1-selT) at ({\mx}, {\my+\mhh-0.5*\mtap});
+  \coordinate (#1-selB) at ({\mx}, {\my-\mhh+0.5*\mtap});
+  \node[font=\ttfamily\tiny, text=ArskSlate, anchor=west, inner sep=1pt] at (#1-in0) {#6};
+  \node[font=\ttfamily\tiny, text=ArskSlate, anchor=west, inner sep=1pt] at (#1-in1) {#7};
+}
+
+% 3:1 Trapezoid MUX (for Forwarding / Multicycle)
+% \rvmuxthree{name}{cx}{cy}{w}{h}{lbl0}{lbl1}{lbl2}{style}
+\newcommand{\rvmuxthree}[9]{%
+  \pgfmathsetmacro{\mthx}{#2}%
+  \pgfmathsetmacro{\mthy}{#3}%
+  \pgfmathsetmacro{\mthw}{0.5*#4}%
+  \pgfmathsetmacro{\mthh}{0.5*#5}%
+  \pgfmathsetmacro{\mthtap}{0.15*#5}%
+  \path[#9]
+    ({\mthx-\mthw}, {\mthy+\mthh}) --
+    ({\mthx+\mthw}, {\mthy+\mthh-\mthtap}) --
+    ({\mthx+\mthw}, {\mthy-\mthh+\mthtap}) --
+    ({\mthx-\mthw}, {\mthy-\mthh}) -- cycle;
+  \coordinate (#1-in0) at ({\mthx-\mthw}, {\mthy+0.56*\mthh});
+  \coordinate (#1-in1) at ({\mthx-\mthw}, {\mthy});
+  \coordinate (#1-in2) at ({\mthx-\mthw}, {\mthy-0.56*\mthh});
+  \coordinate (#1-out) at ({\mthx+\mthw}, {\mthy});
+  \coordinate (#1-selT) at ({\mthx}, {\mthy+\mthh-0.5*\mthtap});
+  \coordinate (#1-selB) at ({\mthx}, {\mthy-\mthh+0.5*\mthtap});
+  \node[font=\ttfamily\tiny, text=ArskSlate, anchor=west, inner sep=1pt] at (#1-in0) {#6};
+  \node[font=\ttfamily\tiny, text=ArskSlate, anchor=west, inner sep=1pt] at (#1-in1) {#7};
+  \node[font=\ttfamily\tiny, text=ArskSlate, anchor=west, inner sep=1pt] at (#1-in2) {#8};
+}
+
+% Pipeline Register Vertical Bar: \rvpipereg{name}{cx}{cy}{w}{h}{label}
+\newcommand{\rvpipereg}[6]{%
+  \node[pipe reg, minimum width=#4cm, minimum height=#5cm] (#1) at (#2,#3) {#6};
+}
+
+% ------------------------------------------------------------------------------
+% 4. 5-Stage Pipeline Cycle Grid Helpers
+% ------------------------------------------------------------------------------
+% \pipecell{x}{y}{w}{h}{stage_style}{text}
+\newcommand{\pipecell}[6]{%
+  \pgfmathsetmacro{\pcx}{#1}%
+  \pgfmathsetmacro{\pcy}{#2}%
+  \pgfmathsetmacro{\pcw}{#3}%
+  \pgfmathsetmacro{\pch}{#4}%
+  \path[#5] (\pcx,\pcy) rectangle ({\pcx+\pcw},{\pcy+\pch});
+  \node[font=\sffamily\bfseries\scriptsize, align=center]
+    at ({\pcx+0.5*\pcw}, {\pcy+0.5*\pch}) {#6};
+}
+
+% \pipeheader{x0}{y0}{cw}{rh}{n_cycles}
+\newcommand{\pipeheader}[5]{%
+  \foreach \cc in {1,...,#5} {
+    \pgfmathsetmacro{\phx}{#1 + (\cc-1)*#3}
+    \fill[ArskSubtle] (\phx,#2) rectangle ({\phx+#3},{#2+#4});
+    \draw[line width=0.6pt, color=ArskRule] (\phx,#2) rectangle ({\phx+#3},{#2+#4});
+    \node[font=\sffamily\bfseries\scriptsize, text=ArskDark]
+      at ({\phx+0.5*#3}, {#2+0.5*#4}) {CC\cc};
+  }
+}
+
+% ------------------------------------------------------------------------------
+% 5. Global PGFPlots EL3011 Style
+% ------------------------------------------------------------------------------
+\pgfplotsset{
+  arsk plot/.style={
+    tick label style={font=\footnotesize, color=ArskInk},
+    label style={font=\small, color=ArskInk},
+    legend style={font=\footnotesize, draw=ArskRule, fill=white, fill opacity=0.92, text opacity=1},
+    title style={font=\sffamily\bfseries\small, text=ArskDark},
+    axis line style={line width=0.6pt, color=ArskInk},
+    grid=major,
+    major grid style={dotted, color=ArskRule, line width=0.45pt},
+    every axis plot/.append style={line width=1.05pt}
+  },
+  curve primary/.style={color=ArskPrimary, line width=1.15pt},
+  curve accent/.style={color=ArskAccent, dashed, line width=1.05pt},
+  curve ref/.style={color=ArskSlate, dotted, line width=0.9pt}
+}
+
+\endinput

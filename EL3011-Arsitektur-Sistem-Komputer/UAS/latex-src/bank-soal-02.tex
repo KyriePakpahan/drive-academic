@@ -1,0 +1,873 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3011-riscv}
+\usepackage{el3011-datapath}
+
+\begin{document}
+
+\makearskheader{BS-02}{Bank Soal 02 $\cdot$ Kurasi Arsip UAS RV32I}{Bank Soal 02: Kurasi Arsip UAS Prosesor, Pipelining, Cache, dan Virtual Memory (RV32I)}{Bagian I: Naskah Soal Kurasi Arsip UAS ITB $\cdot$ Bagian II: Pembahasan Mandiri, Diagram Vektor, dan Audit Adaptasi ISA}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL KURASI ARSIP UAS (LATIHAN MANDIRI)
+% ==============================================================================
+\arskpartbanner{BAGIAN I: NASKAH SOAL KURASI ARSIP UAS (LATIHAN MANDIRI)}{Kumpulan soal ujian akhir arsip Arsitektur Sistem Komputer ITB yang telah distandardisasi penuh ke arsitektur RISC-V RV32I. Kerjakan seluruh tujuh nomor secara mandiri sebelum memeriksa penyelesaian di Bagian II.}
+
+\section*{1. Arsip Pemrograman Sistem, Pointer, dan Rekursi RV32I}
+
+\begin{examproblem}{Soal 1 (Kurasi Arsip UAS 2017 $\cdot$ Adaptasi RV32I)}{Loop Kondisional, Pointer Memori, dan Konversi Bahasa C}
+\textbf{Bagian A: Analisis Loop dan Percabangan Kondisional}\\
+Suatu fungsi berbahasa C dengan prototipe \code{int loop\_sum(int x, int y)} dikompilasi menjadi potongan assembly RV32I berikut (konvensi ABI standar: argumen \code{x} di \code{a0}, argumen \code{y} di \code{a1}, dan nilai balik di \code{a0}):
+\begin{lstlisting}[style=riscvasm, numbers=none]
+loop_sum:
+  addi sp, sp, -8      # baris 1
+  sw   s0, 4(sp)       # baris 2
+  sw   s1, 0(sp)       # baris 3
+  mv   s0, a0          # baris 4
+  mv   s1, a1          # baris 5
+  li   a0, 0           # baris 6
+  blt  s0, s1, .Ldone  # baris 7
+.Lbody:
+  add  a0, a0, s0      # baris 8
+  addi s0, s0, -1      # baris 9
+  bge  s0, s1, .Lbody  # baris 10
+.Ldone:
+  lw   s1, 0(sp)       # baris 11
+  lw   s0, 4(sp)       # baris 12
+  addi sp, sp, 8       # baris 13
+  ret                  # baris 14
+\end{lstlisting}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Gambarkan peta \textit{stack frame} fungsi \code{loop\_sum} tepat setelah instruksi baris $3$ (\code{sw s1, 0(sp)}) dieksekusi, lengkap dengan penunjuk \code{sp} dan \textit{offset} byte.
+  \item Jelaskan fungsi setiap baris instruksi dari baris $1$ sampai baris $14$.
+  \item Tuliskan implementasi bahasa C yang ekuivalen menggunakan konstruksi \code{goto}, kemudian ubah menjadi konstruksi pengulangan \code{for}.
+\end{enumerate}
+
+\vspace{4pt}
+\textbf{Bagian B: Pengenalan Pointer dan Pergeseran Bit}\\
+Fungsi berikut menerima dua argumen bertipe integer (\code{a} di \code{a0} dan \code{sh} di \code{a2}) serta satu pointer ke integer (\code{p} di \code{a1}):
+\begin{lstlisting}[style=riscvasm, numbers=none]
+ptr_shift:
+  sll  t0, a0, a2
+  lw   t1, 0(a1)
+  add  t1, t1, t0
+  sw   t1, 0(a1)
+  mv   a0, t0
+  ret
+\end{lstlisting}
+\begin{enumerate}[label=\textbf{\alph*.}, start=4]
+  \item Jelaskan mekanisme dereferensi pointer dan operasi aritmetika yang dijalankan prosedur \code{ptr\_shift}.
+  \item Tuliskan kode bahasa C yang ekuivalen dengan fungsi \code{ptr\_shift(int a, int *p, int sh)}, lalu hitung nilai balik dan nilai akhir variabel yang ditunjuk \code{p} jika semula \code{a = 3}, \code{*p = 10}, dan \code{sh = 4}.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2 (Kurasi Arsip UAS 2017 $\cdot$ Adaptasi RV32I)}{Fungsi Rekursif, Konvensi Caller/Callee-Save, dan Stack Frame}
+Fungsi rekursif \code{rfact(int x)} di bawah ini menghitung nilai faktorial secara rekursif dan dikompilasi ke RISC-V (menggunakan ekstensi standar \code{mul rd, rs1, rs2} dengan makna \code{R[rd] = R[rs1] * R[rs2]}):
+\begin{center}
+\begin{minipage}[t]{0.42\linewidth}
+\begin{lstlisting}[style=riscvc, numbers=none]
+int rfact(int x) {
+  int rval;
+  if (x <= 1)
+    return 1;
+  rval = rfact(x - 1);
+  return rval * x;
+}
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.55\linewidth}
+\begin{lstlisting}[style=riscvasm, numbers=none]
+rfact:
+  addi sp, sp, -8
+  sw   ra, 4(sp)
+  sw   s0, 0(sp)
+  mv   s0, a0
+  li   t0, 1
+  ble  s0, t0, .Lbase
+  addi a0, s0, -1
+  jal  ra, rfact
+  mul  a0, s0, a0
+  j    .Lexit
+.Lbase:
+  li   a0, 1
+.Lexit:
+  lw   s0, 0(sp)
+  lw   ra, 4(sp)
+  addi sp, sp, 8
+  ret
+\end{lstlisting}
+\end{minipage}
+\end{center}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Identifikasikan peran register dan instruksi yang menerapkan prinsip \textit{caller-save} serta \textit{callee-save} pada kode assembly \code{rfact} di atas.
+  \item Apabila fungsi dipanggil dari \code{main} dengan argumen \code{x = 3} (sehingga terjadi pemanggilan berantai \code{main -> rfact(3) -> rfact(2) -> rfact(1)}) dan diketahui alamat awal \code{sp} pada \code{main} adalah \rvhex{0x1000} serta alamat kembali di \code{main} adalah \rvhex{0x0400} (sedangkan \code{ra} internal pemanggilan rekursif berada di \rvhex{0x0824}), gambarkan seluruh susunan \textit{stack frame} beserta nilai isi setiap slot memorinya.
+  \item Menurut urutan eksekusi dinamis, instruksi apa yang dijalankan tepat sebelum instruksi \code{mul a0, s0, a0} dieksekusi?
+  \item Pada saat pemanggilan ke berapa dan di dalam \textit{frame} mana instruksi \code{mul a0, s0, a0} pertama kali dieksekusi? Berapa hasil akhirnya untuk \code{rfact(3)}?
+\end{enumerate}
+\end{examproblem}
+
+\section*{2. Arsip Arsitektur Prosesor Single-Cycle dan Pipeline RV32I}
+
+\begin{examproblem}{Soal 3 (Kurasi Arsip Klasik EL3011)}{Datapath Single-Cycle RV32I, Jalur Kritis, dan Penambahan Instruksi}
+Suatu prosesor RISC-V RV32I \textit{single-cycle} menggunakan arsitektur datapath terpadu dengan sinyal kontrol \code{PCSel} ($0$: \code{PC+4}, $1$: \code{ALU}), \code{ImmSel} (\code{I/S/B/U/J}), \code{RegWEn}, \code{BrUn}, \code{ASel} ($0$: \code{rdata1}, $1$: \code{PC}), \code{BSel} ($0$: \code{rdata2}, $1$: \code{Imm}), \code{ALUSel}, \code{MemRW} ($0$: \textit{Read}, $1$: \textit{Write}), dan \code{WBSel} ($0$: \code{Mem}, $1$: \code{ALU}, $2$: \code{PC+4}). Latensi propagasi komponen diberikan pada tabel berikut:
+\begin{center}
+\small
+\begin{tabular}{@{}l c | l c | l c | l c | l c@{}}
+\toprule
+\textbf{Unit} & \textbf{Tunda} & \textbf{Unit} & \textbf{Tunda} & \textbf{Unit} & \textbf{Tunda} & \textbf{Unit} & \textbf{Tunda} & \textbf{Unit} & \textbf{Tunda} \\
+\midrule
+$t_{\text{clk-q}}$ (PC) & $30\text{ ps}$ & \code{IMEM} & $250\text{ ps}$ & \code{RegRead} & $100\text{ ps}$ & \code{ImmGen} & $50\text{ ps}$ & \code{BrComp} & $80\text{ ps}$ \\
+\code{MUX} & $25\text{ ps}$ & \code{ALU} & $200\text{ ps}$ & \code{DMEM} & $250\text{ ps}$ & Adder \code{+4} & $60\text{ ps}$ & $t_{\text{setup}}$ & $20\text{ ps}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Lengkapi tabel nilai sinyal kontrol untuk lima instruksi berikut: \code{sub t0, t1, t2}, \code{lw t0, -4(s0)}, \code{sw t1, 8(s0)}, \code{bne s1, s2, L1} (tinjau saat cabang diambil dan saat tidak diambil), serta \code{jal ra, func}.
+  \item Hitung total latensi jalur eksekusi setiap kelompok instruksi (\code{R-type}, \code{lw}, \code{sw}, \code{bne}, dan \code{jal}), tentukan jalur kritis prosesor, dan hitung frekuensi \textit{clock} maksimum ($f_{\max}$).
+  \item Jelaskan perubahan sinyal kontrol dan jalur datapath yang aktif apabila prosesor diminta menjalankan instruksi \code{auipc rd, immu} dan \code{jalr rd, rs1, imm}. Apakah kedua instruksi tersebut memerlukan penambahan komponen perangkat keras baru pada datapath \textit{single-cycle} baku di atas?
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 4 (Kurasi Arsip Klasik EL3011)}{Pipeline 5-Tahap RV32I: Data Hazard, Load-Use Stall, Control Hazard, dan Reordering}
+Perhatikan fragmen program loop RV32I berikut yang dieksekusi pada prosesor pipeline $5$ tahap (\code{IF}, \code{ID}, \code{EX}, \code{MEM}, \code{WB}) dengan unit \textit{Forwarding} penuh (\code{EX/MEM -> EX} dan \code{MEM/WB -> EX}), deteksi \textit{load-use hazard} ($1$ siklus \textit{bubble}), \textit{register file split-cycle} (tulis pada paruh awal siklus, baca pada paruh akhir siklus), serta resolusi percabangan \code{bne} pada akhir tahap \code{EX} menggunakan prediksi statis \textit{Predict-Not-Taken} (penalti $2$ siklus \textit{flush} saat cabang diambil):
+\begin{lstlisting}[style=riscvasm, numbers=none]
+Loop:
+  lw   t0, 0(a0)       # I1
+  addi t0, t0, 4       # I2
+  sw   t0, 0(a0)       # I3
+  addi a0, a0, 4       # I4
+  addi a1, a1, -1      # I5
+  bne  a1, zero, Loop  # I6
+\end{lstlisting}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Identifikasikan seluruh dependensi data RAW (termasuk pasangan \textit{load-use}) dan \textit{control hazard} pada fragmen loop di atas. Jelaskan mengapa dependensi WAR/WAW tidak menimbulkan hazard pada pipeline \textit{in-order} $5$ tahap ini.
+  \item Gambarkan diagram eksekusi pipeline per siklus (\code{CC1} sampai awal iterasi kedua) untuk satu iterasi penuh yang berakhir mengambil cabang \code{Loop}, sertai panah \textit{forwarding} dan simbol \textit{stall/flush}.
+  \item Hitung total siklus eksekusi serta $\text{CPI}_{\text{eff}}$ apabila loop dijalankan sebanyak $100$ iterasi ($99$ kali cabang diambil dan $1$ kali keluar loop pada iterasi ke-$100$).
+  \item Lakukan penjadwalan ulang (\textit{instruction reordering}) tanpa mengubah semantik program maupun nilai akhir \textit{array} untuk menghilangkan \textit{load-use stall}, lalu hitung ulang total siklus untuk $100$ iterasi serta \textit{speedup} yang diperoleh.
+\end{enumerate}
+\end{examproblem}
+
+\section*{3. Arsip Hierarki Memori, Cache Memory, dan Virtual Memory}
+
+\begin{examproblem}{Soal 5 (Bundel UAS ITB 2017 $\cdot$ Soal 6)}{Analisis Prinsip Lokalitas dan Akses Array 2D}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Tinjau penggalan program berikut:
+\begin{lstlisting}[style=riscvc, numbers=none]
+sum = 0;
+for (i = 0; i < n; i++)
+  sum += a[i];
+return sum;
+\end{lstlisting}
+  \begin{enumerate}[label=\textbf{\roman*.}]
+    \item Bila ditinjau dari pengaksesan data/variabelnya, variabel manakah yang memiliki lokalitas spasial dan variabel manakah yang memiliki lokalitas temporal? Jelaskan alasannya.
+    \item Bila ditinjau dari pengaksesan instruksinya, apakah tubuh loop memiliki lokalitas spasial dan lokalitas temporal? Jelaskan alasannya.
+  \end{enumerate}
+
+  \item Tinjau penggalan program berikut dengan ukuran matriks $M = 2$ baris dan $N = 3$ kolom serta ukuran tipe \code{int} sebesar $4$ byte yang disimpan secara \textit{row-major}:
+\begin{lstlisting}[style=riscvc, numbers=none]
+int sumarrayrows(int a[M][N]) {
+  int i, j, sum = 0;
+  for (j = 0; j < N; j++)
+    for (i = 0; i < M; i++)
+      sum += a[i][j];
+  return sum;
+}
+\end{lstlisting}
+  \begin{enumerate}[label=\textbf{\roman*.}]
+    \needspace{8\baselineskip}
+    \item Lengkapilah tabel penyimpanan elemen \textit{array} di memori dan urutan pengaksesannya ($1$ sampai $6$):
+    \begin{center}
+    \small
+    \begin{tabular}{@{}l c c c c c c@{}}
+      \toprule
+      \textbf{Address (offset)} & \code{0} & \code{4} & \code{8} & \code{12} & \code{16} & \code{20} \\
+      \midrule
+      \textbf{Contents} & & & & & & \\
+      \textbf{Access order} & & & & & & \\
+      \bottomrule
+    \end{tabular}
+    \end{center}
+    \item Berdasarkan urutan pengaksesan elemen tersebut, apakah fungsi di atas memiliki lokalitas yang baik? Jelaskan.
+    \item Perbaiki kode fungsi tersebut sehingga memiliki lokalitas spasial yang optimal.
+  \end{enumerate}
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 6 (Bundel UAS ITB 2017 $\cdot$ Soal 8 \& Ekstensi SRAM/AMAT)}{Cache 13-Bit 2-Way Set-Associative}
+Diberikan suatu \textit{cache memory} dengan asumsi: memori \textit{byte-addressable}, akses memori $1$-byte \textit{word}, lebar alamat $13$ bit, cache $2$-\textit{way set-associative} ($E = 2$), \textit{block size} $4$ byte ($B = 4$), dan $8$ set ($S = 8$). Isi cache dalam bilangan heksadesimal ditunjukkan pada tabel berikut:
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}c | c c c c c c | c c c c c c@{}}
+\toprule
+& \multicolumn{6}{c|}{\textbf{Line 0}} & \multicolumn{6}{c}{\textbf{Line 1}} \\
+\textbf{Index} & \textbf{Tag} & \textbf{Valid} & \textbf{B0} & \textbf{B1} & \textbf{B2} & \textbf{B3} & \textbf{Tag} & \textbf{Valid} & \textbf{B0} & \textbf{B1} & \textbf{B2} & \textbf{B3} \\
+\midrule
+0 & \rvhex{09} & 1 & \rvhex{86} & \rvhex{30} & \rvhex{3F} & \rvhex{10} & \rvhex{00} & 0 & - & - & - & - \\
+1 & \rvhex{45} & 1 & \rvhex{60} & \rvhex{4F} & \rvhex{E0} & \rvhex{23} & \rvhex{38} & 1 & \rvhex{00} & \rvhex{BC} & \rvhex{0B} & \rvhex{37} \\
+2 & \rvhex{EB} & 0 & - & - & - & - & \rvhex{0B} & 0 & - & - & - & - \\
+3 & \rvhex{06} & 0 & - & - & - & - & \rvhex{32} & 1 & \rvhex{12} & \rvhex{08} & \rvhex{7B} & \rvhex{AD} \\
+4 & \rvhex{C7} & 1 & \rvhex{06} & \rvhex{78} & \rvhex{07} & \rvhex{C5} & \rvhex{05} & 1 & \rvhex{40} & \rvhex{67} & \rvhex{C2} & \rvhex{3B} \\
+5 & \rvhex{71} & 1 & \rvhex{0B} & \rvhex{DE} & \rvhex{18} & \rvhex{4B} & \rvhex{6E} & 0 & - & - & - & - \\
+6 & \rvhex{91} & 1 & \rvhex{A0} & \rvhex{B7} & \rvhex{26} & \rvhex{2D} & \rvhex{F0} & 0 & - & - & - & - \\
+7 & \rvhex{46} & 0 & - & - & - & - & \rvhex{DE} & 1 & \rvhex{12} & \rvhex{C0} & \rvhex{88} & \rvhex{37} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Tentukan format pembagian $13$ bit alamat dengan memberi label \code{CT} (\textit{cache tag}), \code{CI} (\textit{cache set index}), dan \code{CO} (\textit{cache block offset}) untuk bit \code{12} sampai bit \code{0}.
+  \item Untuk alamat \rvhex{0x0E34}, tentukan representasi $13$-bit binernya, nilai \code{CO}, \code{CI}, \code{CT}, status \textit{Cache Hit} (\code{Y}/\code{T}), serta \textit{byte} yang dikembalikan.
+  \item Ulangi langkah pada bagian b untuk alamat \rvhex{0x1FE4}.
+  \item Hitung total kapasitas data cache dalam byte dan kebutuhan total bit SRAM fisik apabila cache tersebut menggunakan kebijakan \textit{Write-Back} ($1$ \textit{dirty bit} per baris) serta $1$ bit status LRU per set (sertakan pula pembanding jika hanya menghitung \textit{valid} + \textit{tag} + data).
+  \item Bila cache L1 di atas memiliki waktu hit $1\text{ siklus}$ dan \textit{miss rate} $4\%$ yang disokong oleh cache L2 terpadu ($t_{\text{hit},L2} = 10\text{ siklus}$, $\text{MR}_{L2} = 20\%$) sebelum menuju DRAM ($t_{\text{penalty}} = 100\text{ siklus}$), hitung \textit{Average Memory Access Time} (AMAT) sistem tersebut.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 7 (Kurasi Arsip Klasik EL3011)}{Virtual Memory, Translasi TLB/Page Table ke Cache, Sv32, dan VIPT}
+Suatu sistem memori sederhana memiliki alamat virtual (\code{VA}) selebar $14$ bit, alamat fisik (\code{PA}) selebar $12$ bit, ukuran halaman (\textit{page size}) $64$ byte, TLB $16$-entri $4$-\textit{way associative}, dan L1 Cache \textit{direct-mapped} berkapasitas $16$ baris dengan blok $4$ byte. Isi TLB, Page Table ($16$ entri pertama), dan L1 Cache dirangkum pada tabel di bawah ini (seluruh bilangan dalam heksadesimal kecuali bit \code{Valid}):
+\begin{center}
+\scriptsize
+\textbf{TLB (4 Set, 4-Way)}\\[2pt]
+\begin{tabular}{@{}c | c c c | c c c | c c c | c c c@{}}
+\toprule
+\textbf{Set} & \textbf{Tag} & \textbf{PPN} & \textbf{V} & \textbf{Tag} & \textbf{PPN} & \textbf{V} & \textbf{Tag} & \textbf{PPN} & \textbf{V} & \textbf{Tag} & \textbf{PPN} & \textbf{V} \\
+\midrule
+0 & \rvhex{03} & - & 0 & \rvhex{09} & \rvhex{0D} & 1 & \rvhex{00} & - & 0 & \rvhex{07} & \rvhex{02} & 1 \\
+1 & \rvhex{03} & \rvhex{2D} & 1 & \rvhex{02} & - & 0 & \rvhex{04} & - & 0 & \rvhex{0A} & - & 0 \\
+2 & \rvhex{02} & - & 0 & \rvhex{08} & - & 0 & \rvhex{06} & - & 0 & \rvhex{03} & - & 0 \\
+3 & \rvhex{07} & - & 0 & \rvhex{03} & \rvhex{0D} & 1 & \rvhex{0A} & \rvhex{34} & 1 & \rvhex{02} & - & 0 \\
+\bottomrule
+\end{tabular}
+
+\vspace{4pt}
+\begin{minipage}[t]{0.33\linewidth}
+\centering
+\setlength{\tabcolsep}{3.6pt}
+\textbf{Page Table (VPN 00--0F)}\\[2pt]
+\begin{tabular}{@{}c c c | c c c@{}}
+\toprule
+\textbf{VPN} & \textbf{PPN} & \textbf{V} & \textbf{VPN} & \textbf{PPN} & \textbf{V} \\
+\midrule
+\rvhex{00} & \rvhex{28} & 1 & \rvhex{08} & \rvhex{13} & 1 \\
+\rvhex{01} & - & 0 & \rvhex{09} & \rvhex{17} & 1 \\
+\rvhex{02} & \rvhex{33} & 1 & \rvhex{0A} & \rvhex{09} & 1 \\
+\rvhex{03} & \rvhex{02} & 1 & \rvhex{0B} & - & 0 \\
+\rvhex{04} & - & 0 & \rvhex{0C} & - & 0 \\
+\rvhex{05} & \rvhex{16} & 1 & \rvhex{0D} & \rvhex{2D} & 1 \\
+\rvhex{06} & - & 0 & \rvhex{0E} & \rvhex{11} & 1 \\
+\rvhex{07} & - & 0 & \rvhex{0F} & \rvhex{0D} & 1 \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.65\linewidth}
+\centering
+\setlength{\tabcolsep}{3.2pt}
+\textbf{L1 Cache (Direct-Mapped, 16 Baris, 4B/Blok)}\\[2pt]
+\begin{tabular}{@{}c c c c c c c | c c c c c c c@{}}
+\toprule
+\textbf{Idx} & \textbf{Tag} & \textbf{V} & \textbf{B0} & \textbf{B1} & \textbf{B2} & \textbf{B3} & \textbf{Idx} & \textbf{Tag} & \textbf{V} & \textbf{B0} & \textbf{B1} & \textbf{B2} & \textbf{B3} \\
+\midrule
+\rvhex{0} & \rvhex{19} & 1 & \rvhex{99} & \rvhex{11} & \rvhex{23} & \rvhex{11} & \rvhex{8} & \rvhex{24} & 1 & \rvhex{3A} & \rvhex{00} & \rvhex{51} & \rvhex{89} \\
+\rvhex{1} & \rvhex{15} & 0 & - & - & - & - & \rvhex{9} & \rvhex{2D} & 0 & - & - & - & - \\
+\rvhex{2} & \rvhex{1B} & 1 & \rvhex{00} & \rvhex{02} & \rvhex{04} & \rvhex{08} & \rvhex{A} & \rvhex{2D} & 1 & \rvhex{93} & \rvhex{15} & \rvhex{DA} & \rvhex{3B} \\
+\rvhex{3} & \rvhex{36} & 0 & - & - & - & - & \rvhex{B} & \rvhex{0B} & 0 & - & - & - & - \\
+\rvhex{4} & \rvhex{32} & 1 & \rvhex{43} & \rvhex{6D} & \rvhex{8F} & \rvhex{09} & \rvhex{C} & \rvhex{12} & 0 & - & - & - & - \\
+\rvhex{5} & \rvhex{0D} & 1 & \rvhex{36} & \rvhex{72} & \rvhex{F0} & \rvhex{1D} & \rvhex{D} & \rvhex{16} & 1 & \rvhex{04} & \rvhex{96} & \rvhex{34} & \rvhex{15} \\
+\rvhex{6} & \rvhex{31} & 0 & - & - & - & - & \rvhex{E} & \rvhex{13} & 1 & \rvhex{83} & \rvhex{77} & \rvhex{1B} & \rvhex{D3} \\
+\rvhex{7} & \rvhex{16} & 1 & \rvhex{11} & \rvhex{C2} & \rvhex{DF} & \rvhex{03} & \rvhex{F} & \rvhex{14} & 0 & - & - & - & - \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Tentukan jumlah bit masing-masing komponen alamat: \code{VPN}, \code{VPO}, \code{TLBT}, \code{TLBI}, \code{PPN}, \code{PPO}, \code{CT}, \code{CI}, dan \code{CO}.
+  \item Lakukan pelacakan penuh (\code{VPN}, \code{TLBI/TLBT}, status TLB, status \textit{Page Fault}, \code{PPN}, \code{PA}, \code{CT/CI/CO}, status Cache, serta nilai byte akhir jika hit) untuk tiga akses pembacaan memori virtual: \rvhex{0x03D4}, \rvhex{0x0020}, dan \rvhex{0x0369}.
+  \item Pada prosesor RISC-V 32-bit (\code{Sv32}) dengan halaman $4\text{ KiB}$ dan ukuran entri PTE $4$ byte, hitung ukuran \textit{page table} $1$-level datar per proses, lalu jelaskan bagaimana skema $2$-level (\code{VPN[1]} $10$ bit, \code{VPN[0]} $10$ bit) menghemat memori DRAM.
+  \item Untuk sistem halaman $4\text{ KiB}$ dan L1 Cache berkapasitas $32\text{ KiB}$ dengan ukuran blok $64$ byte, tentukan asosiatif minimum ($E$-way) agar pengindeksan cache dapat dilakukan secara paralel dengan TLB menggunakan skema \textbf{VIPT} (\textit{Virtually Indexed, Physically Tagged}) tanpa masalah \textit{aliasing}.
+\end{enumerate}
+\end{examproblem}
+
+\clearpage
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN LENGKAP MANDIRI & AUDIT ADAPTASI ARSIP
+% ==============================================================================
+\arskpartbanner{BAGIAN II: PEMBAHASAN LENGKAP MANDIRI DAN AUDIT ADAPTASI ARSIP}{Seluruh tujuh soal kurasi diselesaikan tuntas tanpa lompatan konsep, dilengkapi diagram vektor datapath, grid pipeline, peta stack, alur translasi TLB/Cache, serta catatan audit arsip asal.}
+
+\section{Pembahasan Soal 1: Loop Kondisional, Pointer, dan Konversi C (RV32I)}
+
+\subsection{Pembahasan Bagian A: Fungsi \texorpdfstring{\code{loop\_sum(int x, int y)}}{loop\_sum(int x, int y)}}
+
+\paragraph{(a) Peta \textit{Stack Frame} Setelah Baris 3.}
+Pada prolog fungsi (baris 1--3), \code{sp} diturunkan $8$ byte (\code{addi sp, sp, -8}) guna menyimpan dua register \textit{callee-saved} yang dipakai (\code{s0} dan \code{s1}). Misalkan \code{sp} awal sebelum pemanggilan adalah $\code{sp}_0$. Dengan demikian, tepat setelah baris 3:
+\begin{itemize}
+  \item Alamat $\code{sp}_0 - 4 = \code{sp} + 4$ menyimpan nilai awal \code{s0}.
+  \item Alamat $\code{sp}_0 - 8 = \code{sp} + 0$ menyimpan nilai awal \code{s1}, dan register \code{sp} menunjuk tepat ke slot terbawah ini ($\code{sp} = \code{sp}_0 - 8$).
+\end{itemize}
+
+\paragraph{(b) Makna Setiap Baris Assembly RV32I.}
+\begin{enumerate}
+  \item Baris 1: \code{addi sp, sp, -8} memesan ruang \textit{stack frame} sebesar $8$ byte ($2$ \textit{word}).
+  \item Baris 2--3: \code{sw s0, 4(sp)} dan \code{sw s1, 0(sp)} mengamankan nilai lama \code{s0} dan \code{s1} milik fungsi pemanggil sesuai konvensi \textit{callee-saved}.
+  \item Baris 4--5: \code{mv s0, a0} dan \code{mv s1, a1} menyalin parameter \code{x} ke \code{s0} serta \code{y} ke \code{s1}.
+  \item Baris 6: \code{li a0, 0} menginisialisasi register nilai balik/akumulator \code{a0} (\code{sum}) ke $0$.
+  \item Baris 7: \code{blt s0, s1, .Ldone} melakukan uji awal: jika $\code{x} < \code{y}$, eksekusi melompat ke \code{.Ldone} sehingga mengembalikan $0$.
+  \item Baris 8--10: tubuh loop \code{.Lbody} menambahkan nilai \code{s0} saat ini ke \code{a0} (\code{sum += x}), menurunkan pencacah \code{s0} sebesar $1$ (\code{x--}), lalu \code{bge s0, s1, .Lbody} mengulang loop selama \code{s0 >= s1} ($\code{x} \ge \code{y}$).
+  \item Baris 11--14: epilog memulihkan \code{s1} dan \code{s0}, mengembalikan \code{sp} ke posisi semula (\code{addi sp, sp, 8}), lalu kembali ke pemanggil lewat \code{ret} (\code{jalr zero, ra, 0}) dengan membawa hasil di \code{a0}.
+\end{enumerate}
+
+\paragraph{(c) Konversi ke Bahasa C Versi \code{goto} dan Versi \code{for}.}
+Karena bahasa assembly menguji kondisi batas sebelum memasuki tubuh loop dan menguji ulang di akhir blok \code{.Lbody}, terjemahan \code{goto} dan bentuk terstruktur \code{for}-nya adalah:
+\begin{center}
+\begin{minipage}[t]{0.47\linewidth}
+\begin{lstlisting}[style=riscvc, numbers=none]
+int loop_sum_goto(int x, int y) {
+  int sum = 0;
+  if (x < y)
+    goto done;
+body:
+  sum += x;
+  x--;
+  if (x >= y)
+    goto body;
+done:
+  return sum;
+}
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\begin{lstlisting}[style=riscvc, numbers=none]
+int loop_sum(int x, int y) {
+  int sum = 0;
+  for (; x >= y; x--) {
+    sum += x;
+  }
+  return sum;
+}
+\end{lstlisting}
+\end{minipage}
+\end{center}
+Sebagai contoh uji, \code{loop\_sum(7, 3)} menghasilkan $7 + 6 + 5 + 4 + 3 = 25$, \code{loop\_sum(5, 5)} menghasilkan $5$, sedangkan \code{loop\_sum(3, 7)} langsung keluar dan menghasilkan $0$.
+
+\subsection{Pembahasan Bagian B: Fungsi \texorpdfstring{\code{ptr\_shift(int a, int *p, int sh)}}{ptr\_shift(int a, int *p, int sh)}}
+
+\paragraph{(d) Mekanisme Dereferensi Pointer.}
+Instruksi \code{sll t0, a0, a2} menggeser nilai \code{a} ke kiri sebanyak \code{sh} bit (memakai $5$ bit terbawah dari \code{a2}), setara dengan $a \cdot 2^{\text{sh}}$. Karena \code{a1} memegang alamat memori (\code{int *p}), instruksi \code{lw t1, 0(a1)} melakukan dereferensi baca (\code{*p}), \code{add t1, t1, t0} menjumlahkan isi memori tersebut dengan hasil geseran, dan \code{sw t1, 0(a1)} menuliskan nilai baru kembali ke alamat yang ditunjuk \code{p}. Akhirnya \code{mv a0, t0} menempatkan nilai pergeseran \code{a << sh} sebagai nilai balik fungsi.
+
+\paragraph{(e) Kode C Ekuivalen dan Evaluasi Kasus Uji.}
+Implementasi fungsi \code{ptr\_shift} dalam bahasa C beserta hasil evaluasinya adalah sebagai berikut:
+\begin{lstlisting}[style=riscvc, numbers=none]
+int ptr_shift(int a, int *p, int sh) {
+  int val = a << sh;
+  *p = *p + val;
+  return val;
+}
+\end{lstlisting}
+Untuk \code{a = 3}, \code{*p = 10}, dan \code{sh = 4}:
+\[
+  \code{val} = 3 \ll 4 = 3 \times 16 = 48, \qquad
+  \code{*p}_{\text{baru}} = 10 + 48 = 58, \qquad
+  \text{nilai balik } (\code{a0}) = 48.
+\]
+
+\begin{auditnote}{Audit Adaptasi Arsip Bundel UAS ITB 2017 (Soal 3 \& 4)}
+Pada naskah asli Bundel UAS 2017 (hal.\ 159--161), kedua soal ini ditulis dalam arsitektur IA-32 (\textit{stack-based calling convention} memakai \code{\%ebp}, \code{\%esp}, \code{cmp/jl/jge}, dan operand memori langsung seperti \code{add \%eax, (\%edx)}). Pada adaptasi RV32I ini, arsitektur \textit{load-store} RISC-V menyalurkan argumen melalui register \code{a0}--\code{a2} serta mewajibkan instruksi eksplisit \code{lw} dan \code{sw} untuk memodifikasi isi alamat \code{*p}, sementara logika \textit{loop} dan efek samping pointer dipertahankan identik 100\%.
+\end{auditnote}
+
+% ==============================================================================
+\section{Pembahasan Soal 2: Rekursi \texorpdfstring{\code{rfact(3)}}{rfact(3)} dan Stack Frame}
+
+\paragraph{(a) Prinsip \textit{Caller-Save} vs \textit{Callee-Save}.}
+Dalam konvensi ABI RISC-V (lihat Gambar~\ref{fig:rfact_stack}):
+\begin{itemize}
+  \item \textbf{\textit{Callee-save}:} Register \code{s0} milik fungsi pemanggil wajib dipertahankan nilainya oleh \code{rfact}. Oleh karena itu, prolog \code{rfact} menyimpan \code{s0} ke \code{0(sp)} sebelum menggunakannya untuk menampung parameter \code{x} (\code{mv s0, a0}) dan memulihkannya pada epilog (\code{lw s0, 0(sp)}).
+  \item \textbf{\textit{Caller-save}:} Register argumen \code{a0}, register temporer \code{t0}, dan register alamat kembali \code{ra} bersifat \textit{caller-save} (boleh ditimpa oleh fungsi yang dipanggil). Sebelum \code{rfact} memanggil dirinya sendiri lewat \code{jal ra, rfact}, ia berperan sebagai \textit{caller} yang menyiapkan argumen baru di \code{a0} (\code{addi a0, s0, -1}) sekaligus mengizinkan \code{jal} menimpa \code{ra}. Karena \code{rfact} adalah fungsi \textit{non-leaf}, prolognya juga wajib menyimpan \code{ra} miliknya ke \code{4(sp)} agar alamat kembali ke pemanggil sebelumnya tidak hilang saat \code{jal ra, rfact} menimpa \code{ra}.
+\end{itemize}
+
+\paragraph{(b) Peta \textit{Stack Frame} untuk \code{rfact(3)}.}
+Setiap aktivasi \code{rfact} memesan $8$ byte di \textit{stack}: slot \code{+4} untuk \code{ra} dan slot \code{+0} untuk \code{s0} lama. Menganggap nilai \code{s0} awal milik \code{main} adalah $\code{s0}_{\text{main}}$, susunan tiga \textit{frame} rekursif pada kedalaman maksimum (\code{rfact(1)}) terlihat pada Gambar~\ref{fig:rfact_stack}.
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  % Stack addresses descending from 0x1000 down to 0x0FE8
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark] at (1.35, 4.95) {Alamat};
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark] at (4.45, 4.95) {Isi Memori (\code{word} $32$-bit)};
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark] at (8.25, 4.95) {Pemilik \textit{Stack Frame}};
+
+  % Main border
+  \rvfield{2.2}{4.15}{4.5}{0.55}{ArskSubtle}{\textit{Frame} \code{main} (atas \rvhex{0x1000})}
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=east] at (2.05, 4.42) {0x1000};
+  \draw[ctrl wire] (6.8, 4.42) -- (7.4, 4.42);
+  \node[font=\sffamily\scriptsize, text=ArskSlate, anchor=west] at (7.45, 4.42) {\code{main} (\code{sp} awal = \rvhex{0x1000})};
+
+  % rfact(3): 0x0FFC and 0x0FF8
+  \rvfield{2.2}{3.55}{4.5}{0.55}{ArskTint}{\code{ra} $\leftarrow$ \rvhex{0x0400} (kembali ke \code{main})}
+  \rvfield{2.2}{3.00}{4.5}{0.55}{ArskTint}{\code{s0} $\leftarrow$ $\code{s0}_{\text{main}}$}
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=east] at (2.05, 3.82) {0x0FFC};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=east] at (2.05, 3.27) {0x0FF8};
+  \draw[decorate, decoration={brace, amplitude=4pt}, color=ArskPrimary, line width=0.8pt] (6.8, 4.08) -- (6.8, 3.02);
+  \node[font=\sffamily\footnotesize\bfseries, text=ArskPrimary, anchor=west, align=left] at (7.05, 3.55) {\code{rfact(3)}: \code{s0=3},\\panggil \code{rfact(2)}};
+
+  % rfact(2): 0x0FF4 and 0x0FF0
+  \rvfield{2.2}{2.40}{4.5}{0.55}{ArskAccent!14}{\code{ra} $\leftarrow$ \rvhex{0x0824} (setelah \code{jal})}
+  \rvfield{2.2}{1.85}{4.5}{0.55}{ArskAccent!14}{\code{s0} $\leftarrow$ $3$ (nilai \code{s0} \code{rfact(3)})}
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=east] at (2.05, 2.67) {0x0FF4};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=east] at (2.05, 2.12) {0x0FF0};
+  \draw[decorate, decoration={brace, amplitude=4pt}, color=ArskAccent, line width=0.8pt] (6.8, 2.93) -- (6.8, 1.87);
+  \node[font=\sffamily\footnotesize\bfseries, text=ArskAccent, anchor=west, align=left] at (7.05, 2.40) {\code{rfact(2)}: \code{s0=2},\\panggil \code{rfact(1)}};
+
+  % rfact(1): 0x0FEC and 0x0FE8
+  \rvfield{2.2}{1.25}{4.5}{0.55}{ArskPrimary!16}{\code{ra} $\leftarrow$ \rvhex{0x0824} (setelah \code{jal})}
+  \rvfield{2.2}{0.70}{4.5}{0.55}{ArskPrimary!16}{\code{s0} $\leftarrow$ $2$ (nilai \code{s0} \code{rfact(2)})}
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=east] at (2.05, 1.52) {0x0FEC};
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=east] at (2.05, 0.97) {0x0FE8};
+  \draw[decorate, decoration={brace, amplitude=4pt}, color=ArskDark, line width=0.8pt] (6.8, 1.78) -- (6.8, 0.72);
+  \node[font=\sffamily\footnotesize\bfseries, text=ArskDark, anchor=west, align=left] at (7.05, 1.25) {\code{rfact(1)}: \code{s0=1},\\kasus basis (\code{a0=1})};
+
+  % Active sp arrow
+  \draw[active wire] (0.2, 0.97) -- (1.05, 0.97) node[pos=0.0, above=1pt, active label] {\code{sp} aktif};
+\end{tikzpicture}
+\caption{Susunan \textit{stack frame} fungsi rekursif \code{rfact(3)} pada kedalaman basis \code{rfact(1)}.}\label{fig:rfact_stack}
+\end{arskfig}
+
+\paragraph{(c) Instruksi Tepat Sebelum \code{mul a0, s0, a0}.}
+Instruksi tepat sebelum \code{mul a0, s0, a0} dalam urutan eksekusi dinamis bukanlah \code{jal ra, rfact} saja, melainkan instruksi terakhir yang dijalankan di dalam panggilan anak sebelum mengembalikan kendali ke pemanggilnya, yaitu \textbf{\code{ret}} (\code{jalr zero, ra, 0}) pada akhir epilog \code{.Lexit} milik panggilan \code{rfact(x - 1)}.
+
+\paragraph{(d) Eksekusi Pertama \code{mul} dan Hasil Akhir.}
+Instruksi \code{mul a0, s0, a0} \textbf{pertama kali dieksekusi saat kontrol kembali dari kasus basis \code{rfact(1)} ke dalam \textit{frame} \code{rfact(2)}}. Saat itu \code{a0} $= 1$ (nilai balik \code{rfact(1)}) dan \code{s0} $= 2$, menghasilkan \code{a0} $= 2 \times 1 = 2$. Berikutnya ketika kembali ke \code{rfact(3)}, \code{mul} dieksekusi kedua kalinya dengan \code{s0} $= 3$ dan \code{a0} $= 2$, menghasilkan nilai akhir \code{rfact(3)} $= 3 \times 2 = \mathbf{6}$.
+
+\begin{auditnote}{Audit Adaptasi Arsip Bundel UAS ITB 2017 (Soal 5)}
+Pada arsip asli Bundel UAS 2017 (hal.\ 162--163), fungsi \code{rfact} dikompilasi ke IA-32 menggunakan \code{pushl \%ebp}, \code{pushl \%ebx}, \code{pushl \%eax} (untuk argumen), serta \code{imull \%ebx, \%eax}. Pada versi RV32I ini, argumen diteruskan melalui register \code{a0} (sehingga tidak ada \code{push} argumen), register \textit{callee-saved} yang disimpan adalah \code{s0} bersama \code{ra}, dan perkalian memanfaatkan instruksi \code{mul} dari ekstensi standar M pada kartu referensi RISC-V.
+\end{auditnote}
+
+% ==============================================================================
+\section{Pembahasan Soal 3: Datapath Single-Cycle RV32I dan Jalur Kritis}
+
+\paragraph{(a) Tabel Sinyal Kontrol Baku Single-Cycle RV32I.}
+Dengan memetakan spesifikasi setiap instruksi ke blok datapath pada Gambar~\ref{fig:sc_datapath_lw}, diperoleh tabel kontrol lengkap pada Tabel~\ref{tab:sc_ctrl_sol}. Khusus instruksi \code{bne}, pembanding cabang mengevaluasi \code{BrEq}: apabila $\code{rs1} \neq \code{rs2}$ (\code{BrEq} $= 0$), cabang diambil (\code{PCSel} $= 1$ memilih keluaran ALU $\code{PC} + \code{imm}_B$); apabila $\code{rs1} = \code{rs2}$ (\code{BrEq} $= 1$), cabang tidak diambil (\code{PCSel} $= 0$ memilih $\code{PC}+4$).
+
+\begin{arsktable}
+\centering
+\caption{Tabel nilai sinyal kontrol datapath \textit{single-cycle} RV32I untuk lima instruksi Soal 3.}\label{tab:sc_ctrl_sol}
+\footnotesize
+\begin{tabular}{@{}l c c c c c c c c c@{}}
+\toprule
+\textbf{Instruksi} & \textbf{\code{PCSel}} & \textbf{\code{ImmSel}} & \textbf{\code{RegWEn}} & \textbf{\code{BrUn}} & \textbf{\code{ASel}} & \textbf{\code{BSel}} & \textbf{\code{ALUSel}} & \textbf{\code{MemRW}} & \textbf{\code{WBSel}} \\
+\midrule
+\code{sub t0, t1, t2} & $0$ (\code{PC+4}) & $\times$ & $1$ & $\times$ & $0$ (\code{rs1}) & $0$ (\code{rs2}) & \code{SUB} & $0$ (Read) & $1$ (\code{ALU}) \\
+\code{lw t0, -4(s0)} & $0$ (\code{PC+4}) & \code{I} & $1$ & $\times$ & $0$ (\code{rs1}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $0$ (\code{Mem}) \\
+\code{sw t1, 8(s0)} & $0$ (\code{PC+4}) & \code{S} & $0$ & $\times$ & $0$ (\code{rs1}) & $1$ (\code{Imm}) & \code{ADD} & $1$ (Write) & $\times$ \\
+\code{bne} (diambil, \code{BrEq=0}) & $1$ (\code{ALU}) & \code{B} & $0$ & $\times$ & $1$ (\code{PC}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $\times$ \\
+\code{bne} (gagal, \code{BrEq=1}) & $0$ (\code{PC+4}) & \code{B} & $0$ & $\times$ & $1$ (\code{PC}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $\times$ \\
+\code{jal ra, func} & $1$ (\code{ALU}) & \code{J} & $1$ & $\times$ & $1$ (\code{PC}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $2$ (\code{PC+4}) \\
+\bottomrule
+\end{tabular}
+\end{arsktable}
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.80, transform shape]
+  % PC & IMEM
+  \rvblock{PC}{0.0}{2.3}{0.75}{1.35}{PC}{}{active block}
+  \rvblock{ADD4}{1.6}{4.1}{0.85}{0.75}{+4}{}{std block}
+  \rvblock{IMEM}{1.8}{2.1}{1.35}{1.75}{IMEM}{}{active block}
+  \rvblock{REG}{4.7}{2.1}{2.05}{2.35}{RegFile}{rs1,rs2,rd}{active block}
+  \rvblock{IMM}{4.7}{-0.2}{1.45}{0.95}{ImmGen}{}{active block}
+  \rvblock{BR}{7.3}{3.78}{1.45}{0.85}{Branch}{Comp}{dim block}
+  \rvmuxtwo{ASEL}{7.1}{2.35}{0.52}{0.90}{0}{1}{active block}
+  \rvmuxtwo{BSEL}{7.1}{1.15}{0.52}{0.90}{0}{1}{active block}
+  \rvalu{ALU}{8.8}{1.75}{1.15}{1.75}{ALU}{active block}
+  \rvblock{DMEM}{11.0}{1.75}{1.55}{1.95}{DMEM}{}{active block}
+  \rvmuxthree{WBSEL}{13.1}{1.75}{0.56}{1.25}{0}{1}{2}{active block}
+  \rvmuxtwo{PCSEL}{-1.25}{2.3}{0.52}{0.95}{0}{1}{std block}
+
+  % Active critical path wires for LW
+  \draw[active wire] (PCSEL-out) -- (PC.west);
+  \draw[active wire] (PC.east) -- ++(0.35,0) coordinate (pc_split) |- (IMEM.west);
+  \draw[std wire] (pc_split) |- (ADD4.west);
+  \draw[dim wire] (pc_split) |- (0.8, 3.6) -| (ASEL-in1);
+  \draw[active wire] (IMEM.east) -- ++(0.30,0) coordinate (inst_bus);
+  \draw[active wire] (inst_bus) |- ($(REG.west)+(0,0.45)$) node[pos=0.80, above=1pt, active label] {\scriptsize rs1};
+  \draw[dim wire] (inst_bus) |- ($(REG.west)+(0,-0.25)$);
+  \draw[active wire] (inst_bus) |- (IMM.west);
+  \node[active label, anchor=south east, inner sep=1pt] at ($(IMM.west)+(-0.08,0.04)$) {\tiny imm[31:7]};
+  \draw[active wire] ($(REG.east)+(0,0.45)$) -- (ASEL-in0);
+  \draw[dim wire] ($(REG.east)+(0,-0.45)$) -- (BSEL-in0);
+  \draw[active wire] (IMM.east) -| (BSEL-in1);
+  \draw[dim wire] ($(REG.east)+(0,0.45)$) |- ($(BR.west)+(0,0.18)$);
+  \draw[dim wire] ($(REG.east)+(0,-0.45)$) |- ($(BR.west)+(0,-0.18)$);
+  \draw[active wire] (ASEL-out) -- (ALU-inA);
+  \draw[active wire] (BSEL-out) -- (ALU-inB);
+  \draw[active wire] (ALU-out) -- (DMEM.west) node[midway, above=1pt, active label] {\scriptsize addr};
+  \draw[dim wire] ($(REG.east)+(0,-0.45)$) |- (10.0,0.2) -| ($(DMEM.south)+(-0.35,0)$);
+  \draw[active wire] (DMEM.east) -- (WBSEL-in0);
+  \draw[dim wire] (ALU-out) -- ++(0.45,0) |- (WBSEL-in1);
+  \draw[std wire] (ADD4.east) -| (12.4,3.8) |- (WBSEL-in2);
+  \draw[active wire] (WBSEL-out) -- ++(0.45,0) -- (13.8, 4.9) -| (4.7, 3.28) node[pos=0.25, above=1pt, active label] {\scriptsize \code{wdata} $\to$ \code{rd}};
+  \draw[std wire] (ADD4.east) -- (2.5,4.1) -- (2.5,5.15) -| (-1.8,2.5) -- (PCSEL-in0);
+  \draw[dim wire] (ALU-out) -- ++(0.45,0) -- (9.8,4.65) -| (-1.65,2.1) -- (PCSEL-in1);
+
+  % Control annotations
+  \node[ctrl label, above=2pt of ASEL-selT] {\code{ASel=0}};
+  \node[ctrl label, anchor=north west, inner sep=1pt] at ($(BSEL-selB)+(0.08,-0.06)$) {\code{BSel=1}};
+  \node[ctrl label, below=2pt of WBSEL-selB] {\code{WBSel=0}};
+  \node[ctrl label, below=2pt of PCSEL-selB] {\code{PCSel=0}};
+\end{tikzpicture}
+\caption{Sorotan jalur aktif dan jalur kritis instruksi \code{lw} pada datapath \textit{single-cycle} RV32I.}\label{fig:sc_datapath_lw}
+\end{arskfig}
+
+\paragraph{(b) Latensi Per Instruksi, Jalur Kritis, dan $f_{\max}$.}
+Pada datapath \textit{single-cycle}, seluruh sinyal berawal dari keluaran flip-flop \code{PC} ($t_{\text{clk-q}} = 30\text{ ps}$) dan wajib stabil selama $t_{\text{setup}} = 20\text{ ps}$ sebelum tepi naik \code{clock} berikutnya di register tujuan (\code{RegFile}, \code{DMEM}, atau \code{PC}). Evaluasi setiap kelas instruksi:
+\begin{itemize}
+  \item \textbf{\code{R-type} (\code{sub}):} \code{PC} $\to$ \code{IMEM} $\to$ \code{RegRead} $\to$ \code{MUX(ASel/BSel)} $\to$ \code{ALU} $\to$ \code{MUX(WBSel)} $\to$ \code{RegSetup}:
+  \[
+    T_{\text{R-type}} = 30 + 250 + 100 + 25 + 200 + 25 + 20 = 650\text{ ps}.
+  \]
+  \item \textbf{\code{lw} (jalur kritis terpanjang):} karena membaca \code{RegRead} ($100\text{ ps}$) lebih lambat daripada \code{ImmGen} ($50\text{ ps}$), \code{MUX BSel} menunggu \code{RegRead} (pada \code{ASel} pun $100\text{ ps}$), lalu melewati \code{ALU}, \code{DMEM}, dan \code{MUX WBSel}:
+  \[
+    T_{\code{lw}} = 30 + 250 + \max(100, 50) + 25 + 200 + 250 + 25 + 20 = \mathbf{900\text{ ps}}.
+  \]
+  \item \textbf{\code{sw}:} sama dengan \code{lw}, tetapi tidak melewati \code{MUX WBSel} di akhir:
+  \[
+    T_{\code{sw}} = 30 + 250 + 100 + 25 + 200 + 250 + 20 = 875\text{ ps}.
+  \]
+  \item \textbf{\code{bne}:} perbandingan di \code{Branch Comp} ($\text{RegRead} + \text{BrComp} = 100 + 80 = 180\text{ ps}$) berjalan paralel dengan kalkulasi alamat target ($\text{ImmGen} + \text{MUX} + \text{ALU} = 50 + 25 + 200 = 275\text{ ps}$), lalu melewati \code{MUX PCSel}:
+  \[
+    T_{\code{bne}} = 30 + 250 + \max(180, 275) + 25 + 20 = 600\text{ ps}.
+  \]
+  \item \textbf{\code{jal}:} jalur target melewati \code{ImmGen} $\to$ \code{MUX BSel} $\to$ \code{ALU} $\to$ \code{MUX PCSel} ($600\text{ ps}$), lebih lama daripada jalur \code{PC+4} ke \code{WBSel} ($30 + 60 + 25 + 20 = 135\text{ ps}$).
+\end{itemize}
+Dengan demikian, jalur kritis prosesor ditentukan oleh instruksi \code{lw} sebesar $T_c = 900\text{ ps}$, memberikan frekuensi maksimum:
+\[
+  f_{\max} = \frac{1}{900 \times 10^{-12}\text{ s}} = 1{,}111 \times 10^9\text{ Hz} \approx \mathbf{1{,}11\text{ GHz}}.
+\]
+
+\paragraph{(c) Dukungan untuk \code{auipc} dan \code{jalr}.}
+\textbf{Tidak diperlukan penambahan unit perangkat keras baru} pada datapath Gambar~\ref{fig:sc_datapath_lw} karena seluruh jalur yang diperlukan sudah tersedia:
+\begin{itemize}
+  \item Untuk \textbf{\code{auipc rd, immu}}: gunakan \code{ImmSel} $=$ \code{U} (menggeser $20$-bit \textit{immediate} ke bit $[31{:}12]$ dan mengisi $12$ bit bawah dengan nol), \code{ASel} $= 1$ (memilih \code{PC}), \code{BSel} $= 1$ (memilih \code{Imm}), \code{ALUSel} $=$ \code{ADD}, \code{RegWEn} $= 1$, \code{MemRW} $= 0$, \code{WBSel} $= 1$ (tulis hasil \code{PC + (immu << 12)} ke \code{rd}), dan \code{PCSel} $= 0$ (\code{PC+4}).
+  \item Untuk \textbf{\code{jalr rd, rs1, imm}}: gunakan \code{ImmSel} $=$ \code{I}, \code{ASel} $= 0$ (memilih \code{rs1}), \code{BSel} $= 1$ (memilih \code{Imm}), \code{ALUSel} $=$ \code{ADD} (menghitung target $\code{rs1} + \code{imm}$), \code{PCSel} $= 1$ (memilih keluaran ALU untuk \code{PC} baru), \code{WBSel} $= 2$ (menyimpan alamat kembali \code{PC+4}), \code{RegWEn} $= 1$, dan \code{MemRW} $= 0$.
+\end{itemize}
+
+% ==============================================================================
+\section{Pembahasan Soal 4: Pipeline 5-Tahap, Hazard, Forwarding, dan Reordering}
+
+\paragraph{(a) Identifikasi Dependensi Data dan Kontrol.}
+Pada loop $6$ instruksi tersebut terdapat empat pasangan dependensi data sejati (RAW) dan satu \textit{control hazard}:
+\begin{enumerate}
+  \item \textbf{RAW (\textit{Load-Use}) \code{I1 (lw t0)} $\rightarrow$ \code{I2 (addi t0)}:} data dari \code{DMEM} baru tersedia di register \code{MEM/WB} pada akhir tahap \code{MEM}, sedangkan \code{I2} membutuhkannya pada awal tahap \code{EX}. Forwarding saja tidak mampu memundurkan waktu sehingga memicu \textbf{$1$ siklus \textit{bubble stall}}.
+  \item \textbf{RAW \code{I2 (addi t0)} $\rightarrow$ \code{I3 (sw t0)}:} \code{I2} menghasilkan \code{t0} di akhir \code{EX} (\code{EX/MEM}) tepat sebelum \code{I3} memasuki \code{EX}/\code{MEM} sehingga diteruskan langsung melalui \textit{forwarding} (\code{EX/MEM -> EX} pada \code{ForwardB} atau \code{MEM/WB -> MEM}) tanpa \textit{stall}.
+  \item \textbf{RAW \code{I5 (addi a1)} $\rightarrow$ \code{I6 (bne a1, zero)}:} \code{I5} menghasilkan nilai baru \code{a1} di \code{EX/MEM} tepat sebelum \code{I6} mengevaluasi perbandingan di \code{EX} sehingga diteruskan oleh \textit{forwarding} \code{EX/MEM -> EX} tanpa \textit{stall}.
+  \item \textbf{Control Hazard \code{I6 (bne)}:} saat cabang diambil, kondisi dan alamat target baru diketahui pada akhir tahap \code{EX} sehingga dua instruksi salah jalur yang terlanjur masuk di \code{IF} dan \code{ID} harus dibatalkan (\textit{flush}, penalti $2$ siklus).
+  \item \textbf{Mengapa bebas WAR dan WAW:} seluruh instruksi memasuki setiap tahap secara terurut (\textit{in-order}): pembacaan register selalu dilakukan di tahap \code{ID} (siklus lebih awal) sedangkan penulisan ke \code{RegFile} selalu dilakukan di tahap \code{WB} (siklus lebih akhir) sehingga instruksi di belakang tidak pernah menulis lebih dulu sebelum instruksi di depan selesai membaca (bebas WAR) maupun selesai menulis (bebas WAW).
+\end{enumerate}
+
+\paragraph{(b) Diagram Siklus Pipeline Sebelum Penjadwalan Ulang.}
+Pelacakan siklus per siklus untuk satu iterasi yang berakhir mengambil cabang ditunjukkan pada Gambar~\ref{fig:pipe_s4_unsched}. Karena \code{I2} tertahan $1$ siklus di \code{ID} pada \code{CC4} (menyisipkan \code{bubble} di \code{EX}), instruksi \code{I3} yang sedang berada di \code{IF} pada \code{CC3} ikut tertahan di \code{IF/ID} sampai \code{CC4}. Ketika \code{I6} (\code{bne}) menyelesaikan \code{EX} pada \code{CC9}, kedua instruksi salah jalur (\code{CC8}--\code{CC9}) di-\textit{flush}, dan iterasi kedua (\code{I1'}) memulai \code{IF} tepat pada \code{CC10}.
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \def\cw{0.92}
+  \def\rh{0.58}
+  \node[font=\sffamily\bfseries\scriptsize, text=ArskDark, anchor=east] at (-0.1, 4.35) {Instruksi};
+  \pipeheader{0}{4.08}{\cw}{0.52}{12}
+
+  % I1: lw t0, 0(a0)
+  \node[font=\ttfamily\scriptsize, anchor=east] at (-0.1, 3.72) {I1: lw t0, 0(a0)};
+  \pipecell{0*\cw}{3.43}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{1*\cw}{3.43}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{2*\cw}{3.43}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{3*\cw}{3.43}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{4*\cw}{3.43}{\cw}{\rh}{stage WB}{WB}
+
+  % I2: addi t0, t0, 4 (stall at CC4)
+  \node[font=\ttfamily\scriptsize, anchor=east] at (-0.1, 3.12) {I2: addi t0, t0, 4};
+  \pipecell{1*\cw}{2.83}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{2*\cw}{2.83}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{3*\cw}{2.83}{\cw}{\rh}{stage stall}{STL}
+  \pipecell{4*\cw}{2.83}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{5*\cw}{2.83}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{6*\cw}{2.83}{\cw}{\rh}{stage WB}{WB}
+
+  % I3: sw t0, 0(a0)
+  \node[font=\ttfamily\scriptsize, anchor=east] at (-0.1, 2.52) {I3: sw t0, 0(a0)};
+  \pipecell{2*\cw}{2.23}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{3*\cw}{2.23}{\cw}{\rh}{stage stall}{IF*}
+  \pipecell{4*\cw}{2.23}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{5*\cw}{2.23}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{6*\cw}{2.23}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{7*\cw}{2.23}{\cw}{\rh}{stage WB}{WB}
+
+  % I4: addi a0, a0, 4
+  \node[font=\ttfamily\scriptsize, anchor=east] at (-0.1, 1.92) {I4: addi a0, a0, 4};
+  \pipecell{4*\cw}{1.63}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{5*\cw}{1.63}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{6*\cw}{1.63}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{7*\cw}{1.63}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{8*\cw}{1.63}{\cw}{\rh}{stage WB}{WB}
+
+  % I5: addi a1, a1, -1
+  \node[font=\ttfamily\scriptsize, anchor=east] at (-0.1, 1.32) {I5: addi a1, a1, -1};
+  \pipecell{5*\cw}{1.03}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{6*\cw}{1.03}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{7*\cw}{1.03}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{8*\cw}{1.03}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{9*\cw}{1.03}{\cw}{\rh}{stage WB}{WB}
+
+  % I6: bne a1, zero, Loop
+  \node[font=\ttfamily\scriptsize, anchor=east] at (-0.1, 0.72) {I6: bne a1, zero};
+  \pipecell{6*\cw}{0.43}{\cw}{\rh}{stage IF}{IF}
+  \pipecell{7*\cw}{0.43}{\cw}{\rh}{stage ID}{ID}
+  \pipecell{8*\cw}{0.43}{\cw}{\rh}{stage EX}{EX}
+  \pipecell{9*\cw}{0.43}{\cw}{\rh}{stage MEM}{MEM}
+  \pipecell{10*\cw}{0.43}{\cw}{\rh}{stage WB}{WB}
+
+  % Wrong-path flushed + Next Iter I1'
+  \node[font=\ttfamily\scriptsize, anchor=east] at (-0.1, 0.12) {Salah jalur / I1'};
+  \pipecell{7*\cw}{-0.17}{\cw}{\rh}{stage flush}{fls}
+  \pipecell{8*\cw}{-0.17}{\cw}{\rh}{stage flush}{fls}
+  \pipecell{9*\cw}{-0.17}{\cw}{\rh}{stage IF}{IF'}
+  \pipecell{10*\cw}{-0.17}{\cw}{\rh}{stage ID}{ID'}
+  \pipecell{11*\cw}{-0.17}{\cw}{\rh}{stage EX}{EX'}
+
+  % Forwarding arrows: MEM/WB(I1) -> EX(I2), EX/MEM(I2) -> EX(I3), EX/MEM(I5) -> EX(I6)
+  \draw[fwd arrow] (4.0*\cw, 3.43) -- (4.0*\cw, 3.30) -| (4.22*\cw, 3.41);
+  \draw[fwd arrow] (5.92*\cw, 2.83) -- (5.92*\cw, 2.70) -| (5.25*\cw, 2.81);
+  \draw[fwd arrow] (7.92*\cw, 1.03) -- (7.92*\cw, 0.90) -| (8.25*\cw, 1.01);
+\end{tikzpicture}
+\caption{Diagram siklus pipeline Soal 4 sebelum penjadwalan ulang: $1$ siklus \textit{load-use stall} (\code{CC4}) dan $2$ siklus \textit{flush} cabang (\code{CC8}--\code{CC9}) menghasilkan selang $9$ siklus per iterasi.}\label{fig:pipe_s4_unsched}
+\end{arskfig}
+
+\paragraph{(c) Perhitungan Total Siklus dan $\text{CPI}_{\text{eff}}$ ($100$ Iterasi).}
+Dari Gambar~\ref{fig:pipe_s4_unsched}, jarak \code{IF} antara satu iterasi dengan iterasi berikutnya adalah $9$ siklus ($6$ instruksi $+ 1$ \textit{load-use stall} $+ 2$ \textit{branch flush}). Untuk $100$ iterasi, $99$ iterasi pertama berakhir dengan cabang diambil ($9$ siklus per iterasi) dan iterasi ke-$100$ keluar tanpa \textit{flush} hingga \code{I6} selesai di \code{WB} pada siklus ke-$11$ relatif terhadap awalnya:
+\[
+  \text{Total Siklus}_{\text{awal}} = 99 \times 9 + 11 = 891 + 11 = \mathbf{902\text{ siklus}}, \qquad
+  \text{CPI}_{\text{eff}} = \frac{902}{100 \times 6} = \frac{902}{600} \approx \mathbf{1{,}503}.
+\]
+
+\needspace{12\baselineskip}
+\paragraph{(d) Penjadwalan Ulang Instruksi dan \textit{Speedup}.}
+Instruksi \code{addi a1, a1, -1} tidak bergantung pada \code{t0} maupun \code{a0}. Memindahkannya tepat setelah \code{lw t0, 0(a0)} memberi jarak $1$ instruksi antara \code{lw} dan \code{addi t0, t0, 4} tanpa mengubah \textit{offset} alamat \code{sw t0, 0(a0)}:
+\begin{lstlisting}[style=riscvasm, numbers=none]
+Loop:
+  lw   t0, 0(a0)
+  addi a1, a1, -1        # pengisi celah load-use (aman tanpa ubah offset)
+  addi t0, t0, 4         # mendapat t0 dari MEM/WB tanpa stall
+  sw   t0, 0(a0)         # mendapat t0 dari EX/MEM tanpa stall
+  addi a0, a0, 4
+  bne  a1, zero, Loop    # jarak cukup jauh dari addi a1
+\end{lstlisting}
+Hilangnya $1$ siklus \textit{stall} menurunkan periode iterasi dari $9$ menjadi $8$ siklus, dan iterasi ke-$100$ tuntas di siklus ke-$10$:
+\[
+  \text{Total Siklus}_{\text{jadwal}} = 99 \times 8 + 10 = 792 + 10 = \mathbf{802\text{ siklus}}, \qquad
+  \text{CPI}_{\text{eff,baru}} = \frac{802}{600} \approx \mathbf{1{,}337},
+\]
+\[
+  \text{Speedup} = \frac{902}{802} \approx \mathbf{1{,}125\times} \;\;(12{,}5\% \text{ lebih cepat}).
+\]
+
+\begin{auditnote}{Audit Variasi Resolusi Branch di Tahap ID}
+Apabila pembanding cabang dipindah ke tahap \code{ID} (penalti \textit{flush} turun menjadi $1$ siklus per cabang diambil), pada kode terurut ulang tersebut \code{addi a0, a0, 4} tetap berada di antara \code{addi a1, a1, -1} dan \code{bne} sehingga \code{a1} sudah tersedia tanpa tambahan \textit{branch-data stall}. Total siklus turun lagi menjadi $99 \times 7 + 10 = 703$ siklus ($\text{CPI}_{\text{eff}} \approx 1{,}172$).
+\end{auditnote}
+
+% ==============================================================================
+\section{Pembahasan Soal 5: Prinsip Lokalitas dan Akses Array 2D}
+
+\paragraph{(a) Analisis Lokalitas Data dan Instruksi pada \code{sum += a[i]}.}
+\begin{enumerate}[label=\textbf{\roman*.}]
+  \item \textbf{Data/Variabel:}
+  \begin{itemize}
+    \item \textbf{Lokalitas spasial} terdapat pada \textit{array} \code{a[i]} karena elemen-elemennya ditempatkan bersebelahan di memori dan diakses berurutan (\textit{stride-1}: \code{a[0]}, \code{a[1]}, \code{a[2]}, $\dots$) sehingga satu \textit{cache block} yang diambil saat mengakses \code{a[0]} langsung memuat beberapa elemen berikutnya.
+    \item \textbf{Lokalitas temporal} terdapat pada variabel skalar \code{sum} dan indeks \code{i} karena kedua variabel tersebut dibaca dan ditulis berulang kali pada setiap iterasi loop dalam selang waktu sangat berdekatan.
+  \end{itemize}
+  \item \textbf{Instruksi:}
+  \begin{itemize}
+    \item \textbf{Lokalitas spasial} berlaku pada instruksi-instruksi di dalam tubuh loop karena deretan instruksi mesin (\textit{fetch} berurutan di \code{PC}, \code{PC+4}, $\dots$) tersimpan pada alamat memori yang berdekatan.
+    \item \textbf{Lokalitas temporal} berlaku kuat karena himpunan instruksi yang sama di tubuh loop dieksekusi berulang-ulang sebanyak $n$ kali iterasi.
+  \end{itemize}
+\end{enumerate}
+
+\paragraph{(b) Pelacakan Tabel \textit{Row-Major} vs \textit{Column-Major} untuk $M=2, N=3$.}
+Karena C menyimpan \textit{array} 2D secara \textit{row-major}, baris $0$ (\code{a[0][0..2]}) menempati tiga alamat awal berurutan, diikuti baris $1$ (\code{a[1][0..2]}). Namun, kode soal meletakkan indeks kolom \code{j} pada loop luar dan indeks baris \code{i} pada loop dalam (\textit{column-major traversal}) sehingga menghasilkan urutan akses melompat seperti pada Tabel~\ref{tab:sol5_rowmajor}.
+
+\begin{arsktable}
+\centering
+\caption{Isi memori (\textit{row-major}) dan urutan akses (\textit{column-major}) pada Soal 5b.}\label{tab:sol5_rowmajor}
+\small
+\begin{tabular}{@{}l c c c c c c@{}}
+\toprule
+\textbf{Address (offset)} & \code{0} & \code{4} & \code{8} & \code{12} & \code{16} & \code{20} \\
+\midrule
+\textbf{Contents} & \code{a[0][0]} & \code{a[0][1]} & \code{a[0][2]} & \code{a[1][0]} & \code{a[1][1]} & \code{a[1][2]} \\
+\textbf{Access order} & \textbf{1} & \textbf{3} & \textbf{5} & \textbf{2} & \textbf{4} & \textbf{6} \\
+\bottomrule
+\end{tabular}
+\end{arsktable}
+
+\noindent\textbf{ii. Penilaian lokalitas:} Program tersebut memiliki lokalitas spasial yang \textbf{buruk}. Setiap perpindahan elemen pada loop dalam (\code{a[0][j]} ke \code{a[1][j]}) melompati $N = 3$ elemen ($12$ byte, atau $4N$ byte secara umum), bukan $1$ elemen bersebelahan. Pada matriks besar, setiap langkah memicu \textit{cache miss} tersendiri.
+
+\noindent\textbf{iii. Perbaikan kode:} Tukar posisi kedua pernyataan \code{for} agar indeks baris \code{i} berada di luar dan indeks kolom \code{j} berada di dalam (\textit{stride-1 traversal}):
+\begin{lstlisting}[style=riscvc, numbers=none]
+int sumarrayrows(int a[M][N]) {
+  int i, j, sum = 0;
+  for (i = 0; i < M; i++)
+    for (j = 0; j < N; j++)
+      sum += a[i][j];
+  return sum;
+}
+\end{lstlisting}
+
+\begin{auditnote}{Audit Naskah Bundel UAS ITB 2017 (Soal 6)}
+Pada naskah asli Bundel UAS 2017 (hal.\ 165), fungsi pada soal secara harfiah bernama \code{sumarrayrows} meskipun badan kode sengaja membalik susunan loop (\code{for (j=...)} di luar \code{for (i=...)}) untuk menguji kemampuan identifikasi pola akses \textit{column-major} pada tata letak \textit{row-major}.
+\end{auditnote}
+
+% ==============================================================================
+\section{Pembahasan Soal 6: Cache 13-Bit 2-Way Set-Associative dan AMAT}
+
+\paragraph{(a) Format Pembagian Alamat $13$-Bit.}
+Dari parameter cache: ukuran blok $B = 4 = 2^2 \implies b = 2$ bit untuk \textit{block offset} (\code{CO}); jumlah set $S = 8 = 2^3 \implies s = 3$ bit untuk \textit{set index} (\code{CI}); sisanya $t = m - s - b = 13 - 3 - 2 = 8$ bit untuk \textit{cache tag} (\code{CT}). Pembagian bit dari MSB (\code{12}) ke LSB (\code{0}) tergambar pada Gambar~\ref{fig:cache_b17_fmt}: \code{CT} $=$ bit \code{[12:5]}, \code{CI} $=$ bit \code{[4:2]}, dan \code{CO} $=$ bit \code{[1:0]}.
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  % 13 bit cells across x=0..11.7 (0.9 cm per bit)
+  \def\bw{0.88}
+  % Top format bar
+  \addrfield{0*\bw}{1.75}{8*\bw}{0.62}{ArskPrimary!14}{\code{CT} (Tag, $8$ bit)}{bits 12..5}
+  \addrfield{8*\bw}{1.75}{3*\bw}{0.62}{ArskAccent!18}{\code{CI} ($3$ bit)}{bits 4..2}
+  \addrfield{11*\bw}{1.75}{2*\bw}{0.62}{ArskTint}{\code{CO} ($2$ bit)}{bits 1..0}
+
+  % Address 0x0E34 = 0 1110 0011 0100
+  \node[font=\ttfamily\footnotesize\bfseries, text=ArskDark, anchor=east] at (-0.15, 1.05) {0x0E34};
+  \foreach \idx/\bval/\col in {
+    0/0/ArskPrimary!10, 1/1/ArskPrimary!10, 2/1/ArskPrimary!10, 3/1/ArskPrimary!10,
+    4/0/ArskPrimary!10, 5/0/ArskPrimary!10, 6/0/ArskPrimary!10, 7/1/ArskPrimary!10,
+    8/1/ArskAccent!14, 9/0/ArskAccent!14, 10/1/ArskAccent!14,
+    11/0/ArskTint, 12/0/ArskTint} {
+    \rvfield{\idx*\bw}{0.75}{\bw}{0.56}{\col}{\code{\bval}}
+  }
+  \node[font=\scriptsize\sffamily, text=ArskPrimary, anchor=west] at (13*\bw+0.15, 1.03) {\code{CT=0x71}, \code{CI=5}, \code{CO=0} $\to$ \textbf{Hit (\rvhex{0x0B})}};
+
+  % Address 0x1FE4 = 1 1111 1110 0100
+  \node[font=\ttfamily\footnotesize\bfseries, text=ArskDark, anchor=east] at (-0.15, 0.25) {0x1FE4};
+  \foreach \idx/\bval/\col in {
+    0/1/ArskPrimary!10, 1/1/ArskPrimary!10, 2/1/ArskPrimary!10, 3/1/ArskPrimary!10,
+    4/1/ArskPrimary!10, 5/1/ArskPrimary!10, 6/1/ArskPrimary!10, 7/1/ArskPrimary!10,
+    8/0/ArskAccent!14, 9/0/ArskAccent!14, 10/1/ArskAccent!14,
+    11/0/ArskTint, 12/0/ArskTint} {
+    \rvfield{\idx*\bw}{-0.05}{\bw}{0.56}{\col}{\code{\bval}}
+  }
+  \node[font=\scriptsize\sffamily, text=ArskAccent, anchor=west] at (13*\bw+0.15, 0.23) {\code{CT=0xFF}, \code{CI=1}, \code{CO=0} $\to$ \textbf{Miss}};
+\end{tikzpicture}
+\caption{Pemecahan $13$ bit alamat untuk Soal 6 dan pelacakan bit pada \rvhex{0x0E34} serta \rvhex{0x1FE4}.}\label{fig:cache_b17_fmt}
+\end{arskfig}
+
+\paragraph{(b) Pelacakan Alamat \rvhex{0x0E34}.}
+Konversi ke $13$ bit biner: $\rvhex{0x0E34} = \code{0\_1110\_0011\_0100}_2$. Memecah dari kanan ($2$ bit \code{CO}, $3$ bit \code{CI}, $8$ bit \code{CT}):
+\begin{itemize}
+  \item \code{CO} $= \code{00}_2 =$ \textbf{\rvhex{0x0}} (byte \code{B0}).
+  \item \code{CI} $= \code{101}_2 =$ \textbf{\rvhex{0x5}} (Set 5).
+  \item \code{CT} $= \code{0111\_0001}_2 =$ \textbf{\rvhex{0x71}}.
+  \item Pemeriksaan pada Set 5: Line 0 memiliki \code{Tag} $= \rvhex{0x71}$ dan \code{Valid} $= 1$ (cocok), sedangkan Line 1 memiliki \code{Valid} $= 0$. Jadi, \textbf{\textit{Cache Hit} = \code{Y}}, dan byte pada posisi \code{B0} di Line 0 adalah \textbf{\rvhex{0x0B}}.
+\end{itemize}
+
+\paragraph{(c) Pelacakan Alamat \rvhex{0x1FE4}.}
+Konversi ke $13$ bit biner: $\rvhex{0x1FE4} = \code{1\_1111\_1110\_0100}_2$:
+\begin{itemize}
+  \item \code{CO} $= \code{00}_2 =$ \textbf{\rvhex{0x0}}.
+  \item \code{CI} $= \code{001}_2 =$ \textbf{\rvhex{0x1}} (Set 1).
+  \item \code{CT} $= \code{1111\_1111}_2 =$ \textbf{\rvhex{0xFF}}.
+  \item Pemeriksaan pada Set 1: Line 0 memuat \code{Tag} $= \rvhex{0x45}$ (\code{V}=1) dan Line 1 memuat \code{Tag} $= \rvhex{0x38}$ (\code{V}=1). Tidak ada tag yang cocok dengan \rvhex{0xFF} sehingga \textbf{\textit{Cache Hit} = \code{T}} (\textit{miss}) dan byte dikembalikan bernilai \code{-}.
+\end{itemize}
+
+\paragraph{(d) Kapasitas Data dan Anggaran Total Bit SRAM.}
+Kapasitas data total adalah $C = S \times E \times B = 8 \times 2 \times 4 = \mathbf{64\text{ byte}}$. Setiap baris menyimpan $8B = 32$ bit data, $t = 8$ bit tag, dan $1$ bit \textit{valid}. Apabila tidak menyertakan \textit{dirty} maupun LRU, totalnya $16 \times (32 + 8 + 1) = 656$ bit. Dengan kebijakan \textit{Write-Back} ($1$ \textit{dirty bit} per baris) dan $1$ bit status LRU per set:
+\[
+  \text{Total SRAM} = 8 \times 2 \times (32 + 8 + 1_{\text{V}} + 1_{\text{D}}) + 8 \times 1_{\text{LRU}} = 16 \times 42 + 8 = \mathbf{680\text{ bit}}.
+\]
+
+\paragraph{(e) Perhitungan AMAT $2$-Level.}
+\[
+  \text{AMAT} = t_{\text{hit},L1} + \text{MR}_{L1}\left(t_{\text{hit},L2} + \text{MR}_{L2} \times t_{\text{penalty}}\right)
+  = 1 + 0{,}04 \times (10 + 0{,}20 \times 100) = 1 + 0{,}04 \times 30 = \mathbf{2{,}20\text{ siklus}}.
+\]
+
+\begin{auditnote}{Audit Naskah Bundel UAS ITB 2017 (Soal 8, hal.\ 166--167)}
+Pada naskah pindaian Bundel 2017, halaman 166 menulis salah ketik \code{1-byte World} serta \code{block Sie} (seharusnya \textit{1-byte word} dan \textit{block size}). Selain itu, di bagian atas halaman 167 tercetak satu kotak biner $13$-bit dan tabel parameter ekstra tepat di antara subsoal \rvhex{0x0E34} dan \rvhex{0x1FE4} tanpa baris judul \code{Diberikan alamat ...} (indikasi satu subsoal bernilai $25$ poin terpotong alamatnya saat penyusunan bundel sehingga hanya tiga dari empat butir alamat yang lengkap).
+\end{auditnote}
+
+% ==============================================================================
+\section{Pembahasan Soal 7: Translasi \texorpdfstring{VA $\to$ TLB $\to$ Page Table $\to$ Cache}{VA ke TLB, Page Table, dan Cache}}
+
+\paragraph{(a) Lebar Bit Komponen Alamat Virtual dan Fisik.}
+Ukuran halaman $P = 64 = 2^6$ byte menghasilkan $p = 6$ bit \textit{page offset}:
+\begin{itemize}
+  \item \textbf{VA ($14$ bit):} $\code{VPO} = 6$ bit (\code{[5:0]}), $\code{VPN} = 14 - 6 = 8$ bit (\code{[13:6]}). Karena TLB berkapasitas $16$ entri dengan $4$-\textit{way}, jumlah set TLB adalah $T = 16/4 = 4 = 2^2 \implies \code{TLBI} = 2$ bit (\code{VPN[1:0]}) dan $\code{TLBT} = 8 - 2 = 6$ bit (\code{VPN[7:2]}).
+  \item \textbf{PA ($12$ bit):} $\code{PPO} = 6$ bit (\code{[5:0]}), $\code{PPN} = 12 - 6 = 6$ bit (\code{[11:6]}). L1 Cache \textit{direct-mapped} memiliki $S = 16 = 2^4$ baris dan blok $B = 4 = 2^2$ byte sehingga $\code{CO} = 2$ bit (\code{[1:0]}), $\code{CI} = 4$ bit (\code{[5:2]}), dan $\code{CT} = 12 - 4 - 2 = 6$ bit (\code{[11:6]}).
+\end{itemize}
+
+\paragraph{(b) Pelacakan Tiga Akses Virtual (\rvhex{0x03D4}, \rvhex{0x0020}, dan \rvhex{0x0369}).}
+Proses lengkap untuk setiap alamat virtual dirangkum pada Tabel~\ref{tab:sol7_vm_trace} dan diilustrasikan alurnya pada Gambar~\ref{fig:vm_03d4}:
+\begin{enumerate}
+  \item \textbf{\rvhex{0x03D4}} ($00\,0011\,1101\,0100_2$): $\code{VPO} = 01\,0100_2 = \rvhex{0x14}$, $\code{VPN} = 0000\,1111_2 = \rvhex{0x0F}$. Oleh karena itu, $\code{TLBI} = 11_2 = \rvhex{0x3}$ dan $\code{TLBT} = 000011_2 = \rvhex{0x03}$. Di TLB Set 3, entri kedua valid (\code{V}=1) dengan tag \rvhex{0x03} memberi \textbf{TLB Hit} dan $\code{PPN} = \rvhex{0x0D}$. Menggabungkan \code{PPN} dan \code{PPO} menghasilkan $\code{PA} = (00\,1101_2 \ll 6) \mid 01\,0100_2 = 0011\,0101\,0100_2 = \rvhex{0x354}$. Dekode cache: $\code{CO} = \rvhex{0x0}$, $\code{CI} = \rvhex{0x5}$, $\code{CT} = \rvhex{0x0D}$. Baris \rvhex{0x5} valid dengan tag \rvhex{0x0D} menghasilkan \textbf{Cache Hit} dan byte $\code{B0} =$ \textbf{\rvhex{0x36}}.
+  \item \textbf{\rvhex{0x0020}} ($00\,0000\,0010\,0000_2$): $\code{VPO} = 10\,0000_2 = \rvhex{0x20}$, $\code{VPN} = \rvhex{0x00}$ ($\code{TLBI} = \rvhex{0x0}$, $\code{TLBT} = \rvhex{0x00}$). Di TLB Set 0, entri dengan tag \rvhex{0x00} memiliki $\code{V} = 0$ sehingga terjadi \textbf{TLB Miss}. Pemeriksaan ke Page Table untuk $\code{VPN} = \rvhex{0x00}$ mendapati $\code{Valid} = 1$ (tidak \textit{page fault}) dengan $\code{PPN} = \rvhex{0x28}$. Dengan demikian, $\code{PA} = (10\,1000_2 \ll 6) \mid 10\,0000_2 = 1010\,0010\,0000_2 = \rvhex{0xA20}$. Dekode cache: $\code{CO} = \rvhex{0x0}$, $\code{CI} = \rvhex{0x8}$, $\code{CT} = \rvhex{0x28}$. Baris \rvhex{0x8} menyimpan tag \rvhex{0x24} $\neq \rvhex{0x28}$ sehingga terjadi \textbf{Cache Miss} dan data wajib diambil dari DRAM.
+  \item \textbf{\rvhex{0x0369}} ($00\,0011\,0110\,1001_2$): $\code{VPO} = 10\,1001_2 = \rvhex{0x29}$, $\code{VPN} = \rvhex{0x0D}$ ($\code{TLBI} = \rvhex{0x1}$, $\code{TLBT} = \rvhex{0x03}$). TLB Set 1 valid dengan tag \rvhex{0x03} memberi \textbf{TLB Hit} dengan $\code{PPN} = \rvhex{0x2D}$ sehingga $\code{PA} = 1011\,0110\,1001_2 = \rvhex{0xB69}$. Dekode cache: $\code{CO} = \rvhex{0x1}$, $\code{CI} = \rvhex{0xA}$, $\code{CT} = \rvhex{0x2D}$. Baris \rvhex{0xA} valid dengan tag \rvhex{0x2D} menghasilkan \textbf{Cache Hit} dan byte $\code{B1} =$ \textbf{\rvhex{0x15}}.
+\end{enumerate}
+
+\begin{arsktable}
+\centering
+\caption{Rangkuman hasil pelacakan lengkap VA $\to$ TLB/PT $\to$ PA $\to$ Cache pada Soal 7b.}\label{tab:sol7_vm_trace}
+\footnotesize
+\begin{tabular}{@{}l c c c c c c c c c c c@{}}
+\toprule
+\textbf{VA} & \textbf{VPN} & \textbf{TLBI} & \textbf{TLBT} & \textbf{TLB?} & \textbf{PF?} & \textbf{PPN} & \textbf{PA} & \textbf{CT} & \textbf{CI} & \textbf{CO} & \textbf{Cache? / Byte} \\
+\midrule
+\rvhex{0x03D4} & \rvhex{0x0F} & \rvhex{0x3} & \rvhex{0x03} & Ya & Tdk & \rvhex{0x0D} & \rvhex{0x354} & \rvhex{0x0D} & \rvhex{0x5} & \rvhex{0x0} & Ya / \textbf{\rvhex{0x36}} \\
+\rvhex{0x0020} & \rvhex{0x00} & \rvhex{0x0} & \rvhex{0x00} & Tdk & Tdk & \rvhex{0x28} & \rvhex{0xA20} & \rvhex{0x28} & \rvhex{0x8} & \rvhex{0x0} & Tdk (DRAM) \\
+\rvhex{0x0369} & \rvhex{0x0D} & \rvhex{0x1} & \rvhex{0x03} & Ya & Tdk & \rvhex{0x2D} & \rvhex{0xB69} & \rvhex{0x2D} & \rvhex{0xA} & \rvhex{0x1} & Ya / \textbf{\rvhex{0x15}} \\
+\bottomrule
+\end{tabular}
+\end{arsktable}
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  % VA row
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 2.85) {VA (\rvhex{0x03D4})};
+  \addrfield{0.0}{2.55}{3.4}{0.58}{ArskPrimary!16}{\code{TLBT = 0x03} ($6$b)}{bits 13..8}
+  \addrfield{3.4}{2.55}{1.4}{0.58}{ArskAccent!20}{\code{TLBI=3}}{bits 7..6}
+  \addrfield{4.8}{2.55}{3.2}{0.58}{ArskSubtle}{\code{VPO = 0x14} ($6$b)}{bits 5..0}
+
+  % TLB Hit box
+  \node[active block, minimum width=2.9cm, minimum height=0.68cm, font=\sffamily\scriptsize\bfseries, align=center] (tlb) at (2.4, 1.55) {TLB Set 3 Hit\\$\code{PPN} = \rvhex{0x0D}$};
+  \draw[active wire] (2.4, 2.55) -- (tlb.north);
+
+  % PA row
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 0.25) {PA (\rvhex{0x354})};
+  \addrfield{0.8}{0.0}{3.6}{0.58}{ArskPrimary!16}{\code{CT = PPN = 0x0D} ($6$b)}{bits 11..6}
+  \addrfield{4.4}{0.0}{2.3}{0.58}{ArskAccent!18}{\code{CI = 0x5} ($4$b)}{bits 5..2}
+  \addrfield{6.7}{0.0}{1.3}{0.58}{ArskTint}{\code{CO=0}}{bits 1..0}
+
+  \draw[active wire] (tlb.south) -- (2.4, 1.02) -| (1.55, 0.58);
+  \draw[ctrl wire] (6.4, 2.55) -- (6.4, 0.58) node[midway, right=2pt, ctrl label] {\code{PPO=VPO} langsung};
+
+  % Cache hit result box
+  \node[cache hit, minimum width=2.85cm, minimum height=0.72cm] (res) at (9.85, 0.29) {Cache Set \rvhex{0x5} Hit\\Byte \code{B0} = \textbf{\rvhex{0x36}}};
+  \draw[active wire] (8.0, 0.29) -- (res.west);
+\end{tikzpicture}
+\caption{Alur translasi alamat virtual \rvhex{0x03D4} melalui TLB hingga menghasilkan hit L1 Cache (\rvhex{0x36}).}\label{fig:vm_03d4}
+\end{arskfig}
+
+\paragraph{(c) Ukuran \textit{Page Table} $1$-Level vs $2$-Level pada RV32 (\code{Sv32}).}
+Pada sistem $32$ bit dengan halaman $4\text{ KiB} = 2^{12}$ byte, $\code{VPN}$ terdiri atas $32 - 12 = 20$ bit sehingga terdapat $2^{20} = 1\,048\,576$ entri PTE per proses. Jika ukuran setiap PTE $4$ byte, ukuran \textit{page table} datar $1$-level adalah:
+\[
+  \text{Ukuran}_{1\text{-level}} = 2^{20} \times 4\text{ byte} = 4 \times 2^{20}\text{ byte} = \mathbf{4\text{ MiB}} \text{ per proses}.
+\]
+Dengan skema $2$-level (\code{VPN[1]} $10$ bit dan \code{VPN[0]} $10$ bit), hanya satu tabel tingkat atas (\textit{Page Directory}) berkapasitas $2^{10} \times 4\text{ byte} = \mathbf{4\text{ KiB}}$ yang wajib selalu berada di DRAM. Tabel level-$2$ (masing-masing juga $4\text{ KiB}$) hanya dialokasikan bagi area ruang alamat virtual yang benar-benar dipakai proses tersebut, menghemat memori DRAM ribuan kali lipat pada proses berjejak kecil.
+
+\paragraph{(d) Penentuan Asosiatif Minimum VIPT.}
+Agar indeks set cache \code{CI} dapat dibaca paralel dengan pencarian TLB sebelum \code{PPN} tersedia, seluruh bit \code{CI} dan \code{CO} wajib berada di dalam bagian offset halaman (\code{VPO} $= \code{PPO}$), yaitu $s + b \le p$:
+\[
+  P = 4\text{ KiB} \implies p = 12, \qquad B = 64\text{ B} \implies b = 6 \implies s_{\max} = 12 - 6 = 6 \implies S_{\max} = 2^6 = 64\text{ set}.
+\]
+Dengan kapasitas total cache $C = 32\text{ KiB} = 32\,768$ byte, asosiatif minimum yang memenuhi syarat $C / E \le P$ adalah:
+\[
+  E_{\min} = \frac{C}{S_{\max} \times B} = \frac{32\,768}{64 \times 64} = \frac{32\,768}{4\,096} = \mathbf{8\text{-way}}.
+\]
+Dengan memilih $E \ge 8$-\textit{way}, bit indeks tidak pernah melampaui bit ke-$11$ sehingga kebal terhadap masalah \textit{synonym/homonym aliasing} sekaligus menjaga akses L1 Cache paralel dengan TLB.
+
+\end{document}

@@ -1,0 +1,787 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3011-riscv}
+\usepackage{el3011-datapath}
+
+\begin{document}
+
+\makearskheader{BS-01}{Bank Soal 01 $\cdot$ Latihan K03 \& Tugas RV32I}{Bank Soal 01: Latihan Resmi K03, Tugas 5, dan Tutorial RISC-V 2026}{Bagian I: Naskah Soal Resmi Verbatim $\cdot$ Bagian II: Penyelesaian Langkah demi Langkah Terverifikasi Tanpa Lompatan Logika}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL RESMI (LATIHAN MANDIRI)
+% ==============================================================================
+\arskpartbanner{BAGIAN I: NASKAH SOAL RESMI (LATIHAN MANDIRI)}{Seluruh naskah soal disajikan utuh sesuai lembar resmi EL3011 untuk latihan mandiri sebelum membuka kunci penyelesaian pada Bagian II.}
+
+\section*{1. Latihan \#2 : RISCV DATA TRANSFER (EL3011 - K03)}
+
+\begin{examproblem}{Latihan \#2 (EL3011 - K03)}{RISC-V Data Transfer, Stack Pointer, dan Rekonstruksi Kode C}
+\verbatimexam{Dibawah} ini merupakan instruksi assembly dari ISA RISCV RV32I dan tabel alamat dan isi data dari register dan beberapa memori.
+\begin{enumerate}[label=\arabic*., itemsep=1pt, parsep=0pt, topsep=2pt]
+  \item Kerjakan setiap assembly instruksi berikut lalu berikan nilai akhir dari tabel register dan memori\verbatimexam{!}
+  \item Buatkan perkiraan kode C asli yang merepresentasikan dari algoritma ini?
+\end{enumerate}
+
+\begin{lstlisting}[style=riscvasm, numbers=none, aboveskip=3pt, belowskip=3pt, basicstyle=\ttfamily\footnotesize\linespread{0.92}\selectfont]
+Setup:
+  slli t2, t1, 2
+  sub  t2, t2, t1
+  sub  a0, t2, t0
+  addi a1, t1, 1
+  slli t0, a0, 2
+  sub  sp, sp, t0
+  add  s0, sp, zero
+  sub  sp, sp, a1
+  add  s1, sp, zero
+
+Calc1:
+  lw   t0, 0(s0)
+  lw   t1, 8(s0)
+  add  t0, t0, t1
+  lw   t1, 4(s0)
+  sub  t0, t0, t1
+  sw   t0, 8(s0)
+
+Calc2:
+  lw   t0, 0(s0)
+  srli t0, t0, 8
+  andi t0, t0, 0xFF
+  lbu  t1, 1(s1)
+  lbu  t2, 2(s1)
+  add  t1, t1, t2
+  sub  t1, t1, t0
+  sb   t1, 4(s1)
+\end{lstlisting}
+
+\begin{arsktable}
+\centering
+\small
+\begin{minipage}[t]{0.36\linewidth}
+\centering
+\caption{Tabel register awal \mbox{Latihan \#2.}}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Register} & \textbf{Data} \\
+\midrule
+\code{x2} & \rvhex{0x0000011C} \\
+\code{x5} & \rvhex{0x00000009} \\
+\code{x6} & \rvhex{0x00000004} \\
+\code{x7} & \textit{(kosong)} \\
+\code{x8} & \rvhex{0x00000100} \\
+\code{x9} & \textit{(kosong)} \\
+\code{x10} & \textit{(kosong)} \\
+\code{x11} & \textit{(kosong)} \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.60\linewidth}
+\centering
+\caption{Tabel memori awal Latihan \#2 (Little-Endian).}
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+\textbf{Alamat Memori} & \textbf{+3} & \textbf{+2} & \textbf{+1} & \textbf{+0} \\
+\midrule
+\rvhex{0x100} & \rvhex{0xAA} & \rvhex{0x12} & \rvhex{0x23} & \rvhex{0x45} \\
+\rvhex{0x104} & \rvhex{0xFF} & \rvhex{0x98} & \rvhex{0xAB} & \rvhex{0xCD} \\
+\rvhex{0x108} & \rvhex{0xF1} & \rvhex{0x11} & \rvhex{0x73} & \rvhex{0x24} \\
+\rvhex{0x10C} & \rvhex{0x2A} & \rvhex{0xB4} & \rvhex{0x55} & \rvhex{0x6C} \\
+\rvhex{0x110} & \rvhex{0x00} & \rvhex{0x00} & \rvhex{0x10} & \rvhex{0xA3} \\
+\rvhex{0x114} & \rvhex{0xFF} & \rvhex{0XFF} & \rvhex{0xE1} & \rvhex{0x18} \\
+\rvhex{0x118} & \rvhex{0x00} & \rvhex{0x00} & \rvhex{0x10} & \rvhex{0x4F} \\
+\rvhex{0x11C} & \rvhex{0x00} & \rvhex{0x00} & \rvhex{0x00} & \rvhex{0x00} \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{arsktable}
+\end{examproblem}
+
+\section*{2. RISC-V INSTRUCTION FORMATS (EL3011 - K03)}
+
+\begin{examproblem}{Tugas 6 (EL3011 - K03)}{RISC-V Instruction Format Basics \& Branch/Jump Encoding}
+\textbf{1. RISC-V Instruction Format Basics}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Tuliskan instruksi RISC-V dari bilangan heksadesimal berikut:
+  \begin{center}
+  \small
+  \begin{tabular}{@{}c l p{6.2cm}@{}}
+    \toprule
+    \textbf{No} & \textbf{RISC-V Machine Language} & \textbf{RISC-V Assembly Language} \\
+    \midrule
+    1 & \rvhex{0x41FE83B3} & \\
+    2 & \rvhex{0xFDA48393} & \\
+    3 & \rvhex{0xFFA9A383} & \\
+    4 & \rvhex{0x01429BA3} & \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \item Tuliskan instruksi RISC-V berikut dalam bilangan heksadesimal\verbatimexam{::}
+  \begin{center}
+  \small
+  \begin{tabular}{@{}c l p{6.2cm}@{}}
+    \toprule
+    \textbf{No} & \textbf{RISC-V Assembly Language} & \textbf{RISC-V Machine Language} \\
+    \midrule
+    1 & \code{sub t2, t4, t6} & \\
+    2 & \code{addi t2, s1, -38} & \\
+    3 & \code{lb s4, 0x1F(s4)} & \\
+    4 & \code{sw t2, -6(s3)} & \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+\end{enumerate}
+
+\vspace{4pt}
+\textbf{2. RISC-V Branch Instruction}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Diketahui kode RISC-V sebagai berikut\verbatimexam{::}
+  \begin{center}
+  \small
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Alamat} & \textbf{Instruksi} \\
+    \midrule
+    \rvhex{0x00354} & \code{L1: addi \verbatimexam{S1, S1}, 1} \\
+    \rvhex{0x00358} & \code{\ \ \ \ sub t0, t1, s7} \\
+    $\dots$ & \\
+    \rvhex{0x00EB0} & \code{\ \ \ \ bne s8, s9, L1} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item Gambarkan format instruksi \code{bne}, tentukan \code{opcode} dan \code{funct3} dari \textit{reference card}.
+    \item Untuk instruksi \code{bne s8, s9, L1} tuliskan nilai register pada format instruksinya.
+    \item Hitung \textit{branch offset} \code{L1}, kemudian konstruksikan nilai \textit{immediate}-nya. Gambarkan posisi bit \textit{offset} alamat dalam membentuk nilai \textit{immediate}-nya.
+    \item Tuliskan instruksi dalam kode heksadesimal.
+  \end{itemize}
+
+  \item Diketahui kode RISC-V sebagai berikut\verbatimexam{::}
+  \begin{center}
+  \small
+  \begin{tabular}{@{}l l@{}}
+    \toprule
+    \textbf{Alamat} & \textbf{Instruksi} \\
+    \midrule
+    \rvhex{0x0540C} & \code{\ \ \ \ jal ra, L2} \\
+    \rvhex{0x05410} & \code{\ \ \ \ add s1, s2, s3} \\
+    $\dots$ & \\
+    \rvhex{0xABC04} & \code{L2: add s4, s5, s8} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item Gambarkan format instruksi \code{jal}, tentukan \code{opcode} dari \textit{reference card}.
+    \item Untuk instruksi \code{jal ra, L2} tuliskan nilai register pada format instruksinya.
+    \item Hitung \verbatimexam{branch offset} \code{L2}, kemudian konstruksikan nilai \textit{immediate}-nya. Gambarkan posisi bit \textit{offset} alamat dalam membentuk nilai \textit{immediate}-nya.
+    \item Tuliskan instruksi dalam kode heksadesimal.
+  \end{itemize}
+\end{enumerate}
+\end{examproblem}
+
+\needspace{18\baselineskip}
+\section*{3. Tugas 5 RISC-V Assembly}
+
+\begin{examproblem}{Tugas 5 $\cdot$ Nomor 1}{RISC-V Basic Instruction (Eksekusi Independen)}
+Diketahui memori dan register terisi nilai sebagai berikut:
+
+\begin{arsktable}
+\centering
+\small
+\begin{minipage}[t]{0.60\linewidth}
+\centering
+\caption{Tabel memori awal Tugas 5 Nomor 1 (Little-Endian).}
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+\textbf{Alamat} & \textbf{+3} & \textbf{+2} & \textbf{+1} & \textbf{0} \\
+\midrule
+\rvhex{0x118} & \rvhex{0xEF} & \rvhex{0xCD} & \rvhex{0xAB} & \rvhex{0x89} \\
+\rvhex{0x114} & \rvhex{0xB0} & \rvhex{0xBA} & \rvhex{0x20} & \rvhex{0x43} \\
+\rvhex{0x110} & \rvhex{0x44} & \rvhex{0x33} & \rvhex{0x9F} & \rvhex{0x11} \\
+\rvhex{0x10C} & \rvhex{0x49} & \rvhex{0x52} & \rvhex{0xCA} & \rvhex{0xFE} \\
+\rvhex{0x108} & \rvhex{0x00} & \rvhex{0x56} & \rvhex{0x42} & \rvhex{0x53} \\
+\rvhex{0x104} & \rvhex{0x01} & \rvhex{0x02} & \rvhex{0x03} & \rvhex{0x04} \\
+\rvhex{0x100} & \rvhex{0x12} & \rvhex{0x34} & \rvhex{0x56} & \rvhex{0x78} \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.36\linewidth}
+\centering
+\caption{Tabel register awal Tugas 5.}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Register} & \textbf{Isi} \\
+\midrule
+\code{x2} & \rvhex{0x100} \\
+\code{x3} & \rvhex{0x108} \\
+\code{x4} & \rvhex{0x10C} \\
+\code{x5} & \rvhex{0x10F} \\
+\code{x6} & \rvhex{0x1234567} \\
+\code{x7} & \rvhex{0xABCDEF} \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{arsktable}
+
+Isi tabel berikut yang menunjukkan hasil setelah instruksi dieksekusi. Catatan: instruksi tidak saling berkaitan (setiap instruksi menggunakan kondisi awal memori dan register di atas).
+\begin{center}
+\small
+\begin{tabular}{@{}c l p{4.0cm} p{4.6cm}@{}}
+\toprule
+\textbf{No} & \textbf{Instruksi} & \textbf{Alamat memori /\newline Register Tujuan} & \textbf{Nilai pada setiap alamat\newline memori / register yang dituju} \\
+\midrule
+1 & \code{slli x2, x2, 2} & & \\
+2 & \code{addi x3, x0, 0xFF} & & \\
+3 & \code{lw x6, 8(x3)} & & \\
+4 & \code{sw x7, 4(x2)} & & \\
+5 & \code{sub x5, x4, x3} & & \\
+6 & \code{lb x6, 2(x5)} & & \\
+7 & \code{sb x6, 12(x2)} & & \\
+8 & \code{lbu x7, 1(x4)} & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{examproblem}
+
+\needspace{22\baselineskip}
+\begin{examproblem}{Tugas 5 $\cdot$ Nomor 2}{RISC-V Data Transfer pada Array Bahasa C}
+Diketahui instruksi RISC-V sebagai berikut:
+\begin{lstlisting}[style=riscvasm, numbers=none]
+slli x5, x5, 2
+add  x7, x10, x5
+lw   x28, 0(x7)
+lw   x29, 4(x7)
+add  x7, x28, x29
+slli x6, x6, 2
+add  x6, x11, x6
+sw   x7, 0(x6)
+\end{lstlisting}
+Misalkan variabel \code{f}, \code{g}, \code{h}, \code{i}, dan \code{j} ditempatkan pada register \code{x5}, \code{x6}, \code{x7}, \code{x28}, dan \code{x29}. Diketahui terdapat dua \textit{array}, yaitu \textit{array} \code{A} dan \textit{array} \code{B} yang masing-masing elemennya berukuran 4-byte \textit{word}. \textit{Base address array} \code{A} terdapat pada register \code{x10}, dan \textit{base address array} \code{B} terdapat pada register \code{x11}.
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Jelaskan makna setiap baris pada instruksi RISC-V berikut.
+  \item Tentukan instruksi dalam bahasa C yang ekuivalen dengan instruksi tersebut.
+\end{enumerate}
+\end{examproblem}
+
+\section*{4. Tutorial 23 Oktober 2026: Nomor 5 (Eksekusi Instruksi RISC-V)}
+
+\begin{examproblem}{Tutorial 23/10/2026 $\cdot$ Nomor 5}{Eksekusi Instruksi Dasar RISC-V}
+Diketahui memori dan register berisi nilai sebagai berikut:
+
+\begin{arsktable}
+\centering
+\small
+\begin{minipage}[t]{0.60\linewidth}
+\centering
+\caption{Tabel memori awal Tutorial 23/10/2026 Nomor 5.}
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+\textbf{Alamat} & \textbf{+3} & \textbf{+2} & \textbf{+1} & \textbf{0} \\
+\midrule
+\rvhex{0x118} & \rvhex{0xEF} & \rvhex{0xCD} & \rvhex{0xAB} & \rvhex{0x89} \\
+\rvhex{0x114} & \rvhex{0xB0} & \rvhex{0xBA} & \rvhex{0x20} & \rvhex{0x43} \\
+\rvhex{0x110} & \rvhex{0x44} & \rvhex{0x33} & \rvhex{0x9F} & \rvhex{0x11} \\
+\rvhex{0x10C} & \rvhex{0x49} & \rvhex{0x52} & \rvhex{0xCA} & \rvhex{0xFE} \\
+\rvhex{0x108} & \rvhex{0x00} & \rvhex{0x56} & \rvhex{0x42} & \rvhex{0x53} \\
+\rvhex{0x104} & \rvhex{0x01} & \rvhex{0x02} & \rvhex{0x03} & \rvhex{0x04} \\
+\rvhex{0x100} & \rvhex{0x12} & \rvhex{0x34} & \rvhex{0x56} & \rvhex{0x78} \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.36\linewidth}
+\centering
+\caption{Tabel register awal Tutorial.}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Register} & \textbf{Isi} \\
+\midrule
+\code{x2} & \rvhex{0x100} \\
+\code{x3} & \rvhex{0x108} \\
+\code{x4} & \rvhex{0x10C} \\
+\code{x5} & \rvhex{0x10F} \\
+\code{x6} & \rvhex{0x1234567} \\
+\code{x7} & \rvhex{0xABCDEF} \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{arsktable}
+
+Isi tabel berikut yang memperlihatkan hasil setelah instruksi dieksekusi. Catatan: instruksi tidak saling berkaitan (setiap instruksi menggunakan kondisi awal memori dan register di atas).
+\begin{center}
+\small
+\begin{tabular}{@{}l p{4.6cm} p{4.9cm}@{}}
+\toprule
+\textbf{Instruksi} & \textbf{Alamat memori /\newline Register Tujuan} & \textbf{Nilai pada setiap alamat\newline memori / register yang dituju} \\
+\midrule
+\code{slli x2, x2, 2} & & \\
+\code{addi x3, x0, 0xFF} & & \\
+\code{lw x6, 8(x3)} & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{examproblem}
+
+\clearpage
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN LENGKAP MANDIRI & AUDIT ARSIP
+% ==============================================================================
+\arskpartbanner{BAGIAN II: PEMBAHASAN LENGKAP MANDIRI DAN AUDIT ARSIP}{Setiap soal diselesaikan tuntas dari prinsip dasar RV32I dengan pelacakan register dan memori Little-Endian per siklus, diagram bit-field vektor, serta catatan audit naskah asli.}
+
+\section{Pembahasan Latihan \#2 : RISCV DATA TRANSFER (EL3011 - K03)}
+
+Dalam arsitektur RISC-V RV32I, seluruh register tujuan dan sumber berukuran $32$ bit (\code{x0}--\code{x31}) dan pengalamatan memori mengikuti skema \textit{Little-Endian}: alamat lebih kecil (\code{+0}) menyimpan \textit{Least Significant Byte} (LSB) dan alamat paling besar (\code{+3}) menyimpan \textit{Most Significant Byte} (MSB). Selain itu, konvensi ABI memetakan nama simbolik register pada kode program ke nomor register fisik: \code{zero}=\code{x0}, \code{sp}=\code{x2}, \code{t0}=\code{x5}, \code{t1}=\code{x6}, \code{t2}=\code{x7}, \code{s0}=\code{x8}, \code{s1}=\code{x9}, \code{a0}=\code{x10}, dan \code{a1}=\code{x11}.
+
+\subsection{Pelacakan Instruksi demi Instruksi (\textit{Setup}, \textit{Calc1}, dan \textit{Calc2})}
+
+Kondisi awal program menetapkan \code{sp} (\code{x2}) $=\rvhex{0x0000011C}$, \code{t0} (\code{x5}) $=\rvhex{0x00000009}$ ($9_{10}$), \code{t1} (\code{x6}) $=\rvhex{0x00000004}$ ($4_{10}$), serta \code{s0} (\code{x8}) $=\rvhex{0x00000100}$. Blok \code{Setup} menghitung dua ukuran \textit{array} dan memindahkan \textit{stack pointer} ke bawah untuk mengalokasikan ruang kedua \textit{array} tersebut secara berurutan di memori:
+\begin{enumerate}
+  \item \code{slli t2, t1, 2}: menggeser \code{t1} ($4$) ke kiri sebanyak $2$ bit (setara perkalian $4$), menghasilkan \code{t2} $= 4 \times 4 = 16 = \rvhex{0x00000010}$.
+  \item \code{sub t2, t2, t1}: menghitung $4\cdot\code{t1} - \code{t1} = 3\cdot\code{t1}$, menghasilkan \code{t2} $= 16 - 4 = 12 = \rvhex{0x0000000C}$.
+  \item \code{sub a0, t2, t0}: mengurangkan nilai awal \code{t0} ($9$), menghasilkan \code{a0} $= 12 - 9 = 3 = \rvhex{0x00000003}$. Nilai $3$ ini menyatakan jumlah elemen \textit{array} bertipe \textit{word} $32$-bit.
+  \item \code{addi a1, t1, 1}: menjumlahkan \code{t1} ($4$) dengan konstanta $1$, menghasilkan \code{a1} $= 4 + 1 = 5 = \rvhex{0x00000005}$. Nilai $5$ ini menyatakan jumlah elemen \textit{array} bertipe \textit{byte} $8$-bit.
+  \item \code{slli t0, a0, 2}: mengalikan jumlah elemen \textit{word} (\code{a0} $= 3$) dengan $4$ byte per elemen untuk memperoleh total ukuran alokasi \textit{stack} sehingga \code{t0} $= 3 \times 4 = 12 = \rvhex{0x0000000C}$. Nilai awal \code{t0} ($9$) tertimpa pada langkah ini.
+  \item \code{sub sp, sp, t0}: menurunkan \textit{stack pointer} sejauh $12$ byte sehingga \code{sp} $= \rvhex{0x0000011C} - \rvhex{0xC} = \rvhex{0x00000110}$.
+  \item \code{add s0, sp, zero}: menyimpan alamat dasar blok pertama (\code{0x110..0x11B}) ke \code{s0} $= \rvhex{0x00000110}$.
+  \item \code{sub sp, sp, a1}: menurunkan kembali \textit{stack pointer} sejauh $5$ byte untuk alokasi blok kedua sehingga \code{sp} $= \rvhex{0x00000110} - 5 = \rvhex{0x0000010B}$.
+  \item \code{add s1, sp, zero}: menyimpan alamat dasar blok kedua (\code{0x10B..0x10F}) ke \code{s1} $= \rvhex{0x0000010B}$.
+\end{enumerate}
+
+Selanjutnya, blok \code{Calc1} membaca tiga elemen \textit{word} $32$-bit dari \textit{array} pertama yang ditunjuk \code{s0} ($=\rvhex{0x110}$):
+\begin{enumerate}[resume]
+  \item \code{lw t0, 0(s0)}: membaca $4$ byte pada alamat \rvhex{0x110}--\rvhex{0x113}. Dalam format \textit{Little-Endian}, byte \code{+3} menjadi MSB dan byte \code{+0} menjadi LSB sehingga \code{t0} $= \rvhex{0x000010A3}$ ($+4259_{10}$).
+  \item \code{lw t1, 8(s0)}: membaca $4$ byte pada alamat $\rvhex{0x110} + 8 = \rvhex{0x118}$--\rvhex{0x11B} sehingga \code{t1} $= \rvhex{0x0000104F}$ ($+4175_{10}$).
+  \item \code{add t0, t0, t1}: menjumlahkan kedua \textit{word} tersebut: $\rvhex{0x000010A3} + \rvhex{0x0000104F} = \rvhex{0x000020F2}$ ($8434_{10}$).
+  \item \code{lw t1, 4(s0)}: membaca $4$ byte pada alamat $\rvhex{0x110} + 4 = \rvhex{0x114}$--\rvhex{0x117}, menghasilkan \code{t1} $= \rvhex{0xFFFFE118}$. Sebagai bilangan bertanda \textit{two's complement} $32$-bit, nilai ini adalah $-(0\text{x}00001\text{EE}8) = -7912_{10}$.
+  \item \code{sub t0, t0, t1}: mengurangkan \code{t1} dari \code{t0}. Dalam aritmetika $32$-bit, $8434 - (-7912) = 16346_{10}$, atau dalam heksadesimal:
+  \[
+    \rvhex{0x000020F2} - \rvhex{0xFFFFE118} \equiv \rvhex{0x000020F2} + \rvhex{0x00001EE8} = \rvhex{0x00003FDA}.
+  \]
+  \item \code{sw t0, 8(s0)}: menuliskan hasil \code{t0} $= \rvhex{0x00003FDA}$ ke alamat $\rvhex{0x118}$--\rvhex{0x11B} secara \textit{Little-Endian}. Keempat byte pada baris \rvhex{0x118} berubah menjadi \code{+3}=\rvhex{0x00}, \code{+2}=\rvhex{0x00}, \code{+1}=\rvhex{0x3F}, dan \code{+0}=\rvhex{0xDA}.
+\end{enumerate}
+
+Blok \code{Calc2} mengekstraksi satu byte dari elemen pertama \textit{array} \code{s0}, membacanya bersama dua byte tak bertanda (\textit{unsigned}) dari \textit{array} \code{s1} ($=\rvhex{0x10B}$), lalu menyimpan hasilnya ke elemen kelima \textit{array} \code{s1}:
+\begin{enumerate}[resume]
+  \item \code{lw t0, 0(s0)}: memuat ulang \textit{word} di \rvhex{0x110}, menghasilkan \code{t0} $= \rvhex{0x000010A3}$.
+  \item \code{srli t0, t0, 8}: menggeser logis ke kanan sebanyak $8$ bit (\textit{zero-fill}) sehingga \code{t0} $= \rvhex{0x00000010}$ (byte \code{+1} bernilai \rvhex{0x10} bergeser ke posisi byte terbawah).
+  \item \code{andi t0, t0, 0xFF}: melakukan \textit{bitmask} $8$ bit terbawah, mempertahankan \code{t0} $= \rvhex{0x00000010}$ ($16_{10}$).
+  \item \code{lbu t1, 1(s1)}: menghitung alamat efektif $\rvhex{0x10B} + 1 = \rvhex{0x10C}$. Byte pada \rvhex{0x10C} (kolom \code{+0} dari baris \rvhex{0x10C}) adalah \rvhex{0x6C}, yang diperpanjang dengan nol menjadi \code{t1} $= \rvhex{0x0000006C}$ ($108_{10}$).
+  \item \code{lbu t2, 2(s1)}: menghitung alamat efektif $\rvhex{0x10B} + 2 = \rvhex{0x10D}$ (kolom \code{+1} dari baris \rvhex{0x10C}) bernilai \rvhex{0x55} sehingga \code{t2} $= \rvhex{0x00000055}$ ($85_{10}$).
+  \item \code{add t1, t1, t2}: menjumlahkan kedua byte: $\rvhex{0x6C} + \rvhex{0x55} = \rvhex{0x000000C1}$ ($108 + 85 = 193_{10}$).
+  \item \code{sub t1, t1, t0}: mengurangkan byte hasil ekstraksi: $\rvhex{0x000000C1} - \rvhex{0x00000010} = \rvhex{0x000000B1}$ ($193 - 16 = 177_{10}$).
+  \item \code{sb t1, 4(s1)}: menghitung alamat efektif $\rvhex{0x10B} + 4 = \rvhex{0x10F}$ (kolom \code{+3} dari baris \rvhex{0x10C}) dan menyimpan $8$ bit terbawah dari \code{t1} (\rvhex{0xB1}) menggantikan nilai lama \rvhex{0x2A}.
+\end{enumerate}
+
+Tabel~\ref{tab:lat2_trace} dan Gambar~\ref{fig:lat2_memmap} merangkum riwayat eksekusi dan tata letak memori \textit{stack} secara menyeluruh, sedangkan Tabel~\ref{tab:lat2_final_reg} dan Tabel~\ref{tab:lat2_final_mem} menyajikan keadaan akhir seluruh register dan memori.
+
+\begin{arsktable}
+\centering
+\caption{Ringkasan perubahan register dan memori per instruksi pada Latihan \#2.}\label{tab:lat2_trace}
+\footnotesize
+\begin{tabular}{@{}r l l l l@{}}
+\toprule
+\textbf{No} & \textbf{Blok} & \textbf{Instruksi} & \textbf{Tujuan / Alamat Efektif} & \textbf{Nilai Baru ($32$-bit / Byte)} \\
+\midrule
+1 & Setup & \code{slli t2, t1, 2} & \code{t2} (\code{x7}) & \rvhex{0x00000010} ($16$) \\
+2 & Setup & \code{sub t2, t2, t1} & \code{t2} (\code{x7}) & \rvhex{0x0000000C} ($12$) \\
+3 & Setup & \code{sub a0, t2, t0} & \code{a0} (\code{x10}) & \rvhex{0x00000003} ($3$) \\
+4 & Setup & \code{addi a1, t1, 1} & \code{a1} (\code{x11}) & \rvhex{0x00000005} ($5$) \\
+5 & Setup & \code{slli t0, a0, 2} & \code{t0} (\code{x5}) & \rvhex{0x0000000C} ($12$) \\
+6 & Setup & \code{sub sp, sp, t0} & \code{sp} (\code{x2}) & \rvhex{0x00000110} \\
+7 & Setup & \code{add s0, sp, zero} & \code{s0} (\code{x8}) & \rvhex{0x00000110} \\
+8 & Setup & \code{sub sp, sp, a1} & \code{sp} (\code{x2}) & \rvhex{0x0000010B} \\
+9 & Setup & \code{add s1, sp, zero} & \code{s1} (\code{x9}) & \rvhex{0x0000010B} \\
+\midrule
+10 & Calc1 & \code{lw t0, 0(s0)} & \code{t0} $\leftarrow$ \code{M[0x110..0x113]} & \rvhex{0x000010A3} ($4259$) \\
+11 & Calc1 & \code{lw t1, 8(s0)} & \code{t1} $\leftarrow$ \code{M[0x118..0x11B]} & \rvhex{0x0000104F} ($4175$) \\
+12 & Calc1 & \code{add t0, t0, t1} & \code{t0} (\code{x5}) & \rvhex{0x000020F2} ($8434$) \\
+13 & Calc1 & \code{lw t1, 4(s0)} & \code{t1} $\leftarrow$ \code{M[0x114..0x117]} & \rvhex{0xFFFFE118} ($-7912$) \\
+14 & Calc1 & \code{sub t0, t0, t1} & \code{t0} (\code{x5}) & \rvhex{0x00003FDA} ($16346$) \\
+15 & Calc1 & \code{sw t0, 8(s0)} & \code{M[0x118..0x11B]} $\leftarrow$ \code{t0} & \rvhex{0x00 | 0x00 | 0x3F | 0xDA} \\
+\midrule
+16 & Calc2 & \code{lw t0, 0(s0)} & \code{t0} $\leftarrow$ \code{M[0x110..0x113]} & \rvhex{0x000010A3} \\
+17 & Calc2 & \code{srli t0, t0, 8} & \code{t0} (\code{x5}) & \rvhex{0x00000010} ($16$) \\
+18 & Calc2 & \code{andi t0, t0, 0xFF} & \code{t0} (\code{x5}) & \rvhex{0x00000010} ($16$) \\
+19 & Calc2 & \code{lbu t1, 1(s1)} & \code{t1} $\leftarrow$ \code{M[0x10C]} & \rvhex{0x0000006C} ($108$) \\
+20 & Calc2 & \code{lbu t2, 2(s1)} & \code{t2} $\leftarrow$ \code{M[0x10D]} & \rvhex{0x00000055} ($85$) \\
+21 & Calc2 & \code{add t1, t1, t2} & \code{t1} (\code{x6}) & \rvhex{0x000000C1} ($193$) \\
+22 & Calc2 & \code{sub t1, t1, t0} & \code{t1} (\code{x6}) & \rvhex{0x000000B1} ($177$) \\
+23 & Calc2 & \code{sb t1, 4(s1)} & \code{M[0x10F]} $\leftarrow$ \code{t1[7:0]} & \rvhex{0xB1} \\
+\bottomrule
+\end{tabular}
+\end{arsktable}
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.86, transform shape]
+  % Array B (bytes at 0x10B..0x10F)
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 2.44) {Blok \code{s1} ($5$ byte)};
+  \rvfield{0.00}{2.05}{2.20}{0.78}{ArskSubtle}{{\small\code{B[0]} (\rvhex{0x10B})}\\[1pt]\rvhex{0xF1}}
+  \rvfield{2.20}{2.05}{2.20}{0.78}{ArskTint}{{\small\code{B[1]} (\rvhex{0x10C})}\\[1pt]\rvhex{0x6C}}
+  \rvfield{4.40}{2.05}{2.20}{0.78}{ArskTint}{{\small\code{B[2]} (\rvhex{0x10D})}\\[1pt]\rvhex{0x55}}
+  \rvfield{6.60}{2.05}{2.20}{0.78}{ArskSubtle}{{\small\code{B[3]} (\rvhex{0x10E})}\\[1pt]\rvhex{0xB4}}
+  \rvfield{8.80}{2.05}{3.50}{0.78}{ArskAccent!22}{{\small\textbf{\code{B[4]} (\rvhex{0x10F})}}\\[1pt]\rvhex{0x2A} $\to$ \textbf{\rvhex{0xB1}}}
+
+  % Array A (3 words at 0x110..0x11B)
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 0.61) {Blok \code{s0} ($3$ word)};
+  \rvfield{0.00}{0.20}{4.10}{0.82}{ArskTint}{{\small\code{A[0]} (\rvhex{0x110..0x113})}\\[1pt]{\scriptsize\rvhex{0x000010A3} (byte+1: \rvhex{0x10})}}
+  \rvfield{4.10}{0.20}{4.10}{0.82}{ArskSubtle}{{\small\code{A[1]} (\rvhex{0x114..0x117})}\\[1pt]{\scriptsize\rvhex{0xFFFFE118} ($-7912$)}}
+  \rvfield{8.20}{0.20}{4.10}{0.82}{ArskPrimary!16}{{\small\textbf{\code{A[2]} (\rvhex{0x118..0x11B})}}\\[1pt]{\scriptsize\rvhex{0x0000104F} $\to$ \textbf{\rvhex{0x00003FDA}}}}
+
+  % Stack pointer markers
+  \draw[active wire] (0.00, 3.30) -- (0.00, 2.86) node[pos=0.0, above=1pt, active label] {\code{sp}=\code{s1}=\rvhex{0x10B}};
+  \draw[active wire] (0.00, 1.48) -- (0.00, 1.05) node[pos=0.0, above=1pt, active label] {\code{s0}=\rvhex{0x110}};
+  \draw[ctrl wire] (12.30, 1.48) -- (12.30, 1.05) node[pos=0.0, above=1pt, ctrl label] {\code{sp} awal=\rvhex{0x11C}};
+\end{tikzpicture}
+\caption{Peta memori \textit{stack} \textit{Little-Endian} Latihan \#2 setelah alokasi dua \textit{array} dan eksekusi \code{Calc1} serta \code{Calc2}.}\label{fig:lat2_memmap}
+\end{arskfig}
+
+\begin{arsktable}
+\centering
+\small
+\begin{minipage}[t]{0.37\linewidth}
+\centering
+\caption{Nilai akhir tabel register \mbox{Latihan \#2.}}\label{tab:lat2_final_reg}
+\begin{tabular}{@{}l l@{}}
+\toprule
+\textbf{Register} & \textbf{Nilai Akhir} \\
+\midrule
+\code{x2} (\code{sp}) & \rvhex{0x0000010B} \\
+\code{x5} (\code{t0}) & \rvhex{0x00000010} \\
+\code{x6} (\code{t1}) & \rvhex{0x000000B1} \\
+\code{x7} (\code{t2}) & \rvhex{0x00000055} \\
+\code{x8} (\code{s0}) & \rvhex{0x00000110} \\
+\code{x9} (\code{s1}) & \rvhex{0x0000010B} \\
+\code{x10} (\code{a0}) & \rvhex{0x00000003} \\
+\code{x11} (\code{a1}) & \rvhex{0x00000005} \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.59\linewidth}
+\centering
+\caption{Nilai akhir tabel memori Latihan \#2 (sel berubah dicetak tebal).}\label{tab:lat2_final_mem}
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+\textbf{Alamat Memori} & \textbf{+3} & \textbf{+2} & \textbf{+1} & \textbf{+0} \\
+\midrule
+\rvhex{0x100} & \rvhex{0xAA} & \rvhex{0x12} & \rvhex{0x23} & \rvhex{0x45} \\
+\rvhex{0x104} & \rvhex{0xFF} & \rvhex{0x98} & \rvhex{0xAB} & \rvhex{0xCD} \\
+\rvhex{0x108} & \rvhex{0xF1} & \rvhex{0x11} & \rvhex{0x73} & \rvhex{0x24} \\
+\rvhex{0x10C} & \textbf{\rvhex{0xB1}} & \rvhex{0xB4} & \rvhex{0x55} & \rvhex{0x6C} \\
+\rvhex{0x110} & \rvhex{0x00} & \rvhex{0x00} & \rvhex{0x10} & \rvhex{0xA3} \\
+\rvhex{0x114} & \rvhex{0xFF} & \rvhex{0xFF} & \rvhex{0xE1} & \rvhex{0x18} \\
+\rvhex{0x118} & \textbf{\rvhex{0x00}} & \textbf{\rvhex{0x00}} & \textbf{\rvhex{0x3F}} & \textbf{\rvhex{0xDA}} \\
+\rvhex{0x11C} & \rvhex{0x00} & \rvhex{0x00} & \rvhex{0x00} & \rvhex{0x00} \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{arsktable}
+
+\subsection{Rekonstruksi Kode C yang Merepresentasikan Algoritma}
+
+Dari pola blok \code{Setup}, kedua nilai masukan awal di \code{t0} ($9$) dan \code{t1} ($4$) berfungsi sebagai parameter dimensi lokal (misalkan \code{x} $= 9$ dan \code{y} $= 4$). Blok tersebut menghitung panjang \textit{array} bertipe integer $32$-bit sebanyak $n_A = 3y - x = 3$ elemen (dialokasikan pada \code{s0} sebagai \code{int32\_t A[3]}) dan panjang \textit{array} bertipe byte tak bertanda $8$-bit sebanyak $n_B = y + 1 = 5$ elemen (dialokasikan pada \code{s1} sebagai \code{uint8\_t B[5]}). Blok \code{Calc1} melakukan operasi aritmetika integer penuh pada \code{A}, sedangkan \code{Calc2} mengekstraksi byte ke-$1$ (\textit{bit} $15{:}8$) dari \code{A[0]} dengan pergeseran logis tak bertanda (\code{srli}) dan memproses elemen \code{B}. Implementasi C yang setara adalah:
+\begin{lstlisting}[style=riscvc]
+#include <stdint.h>
+
+void latihan2_proc(int32_t x, int32_t y) {
+  int32_t len_A = 3 * y - x;      // a0 = 3*4 - 9 = 3 elemen
+  int32_t len_B = y + 1;          // a1 = 4 + 1 = 5 elemen
+  int32_t A[len_A];               // dialokasikan 12 byte di sp -> s0
+  uint8_t B[len_B];               // dialokasikan  5 byte di sp -> s1
+
+  // Calc1: operasi word 32-bit pada array A
+  A[2] = A[0] + A[2] - A[1];
+
+  // Calc2: ekstraksi byte ke-1 (bits [15:8]) dari A[0] secara unsigned
+  uint32_t byte1 = ((uint32_t)A[0] >> 8) & 0xFFU;
+  B[4] = (uint8_t)(B[1] + B[2] - byte1);
+}
+\end{lstlisting}
+Pada kasus uji Latihan \#2, fungsi dipanggil dengan \code{x} $= 9$ dan \code{y} $= 4$ ketika isi memori awal bertumpu pada posisi \code{sp} $= \rvhex{0x11C}$ sebelum alokasi kedua VLA (\textit{variable-length array}) pada \textit{stack}.
+
+\begin{auditnote}{Audit Naskah Latihan \#2}
+Pada alamat \rvhex{0x114} kolom \code{+2}, naskah asli mencetak \rvhex{0XFF} dengan huruf \code{X} kapital yang identik secara nilai dengan \rvhex{0xFF}. Nilai awal register \code{x8} (\code{s0} $= \rvhex{0x100}$) tidak dipakai sebelum ditimpa oleh \code{add s0, sp, zero} pada baris ke-$7$ \code{Setup}.
+\end{auditnote}
+
+% ==============================================================================
+\section{Pembahasan Tugas 6 : RISC-V INSTRUCTION FORMATS}
+
+\subsection{Bagian 1a: Dekode Bahasa Mesin Heksadesimal ke Assembly RV32I}
+
+Proses dekode diawali dengan mengubah setiap kata $32$-bit menjadi biner, membaca \textit{field} \code{opcode} pada bit \code{[6:0]} untuk menentukan tipe format (\code{R}, \code{I}, atau \code{S}), lalu memecah sisa bit sesuai format tersebut:
+
+\begin{enumerate}
+  \item \textbf{\rvhex{0x41FE83B3}:} biner \code{0100000 11111 11110 000 00111 0110011}.
+  \begin{itemize}
+    \item \code{opcode} $= \code{0110011}_2$ $\rightarrow$ format \textbf{R-type}.
+    \item \code{funct7} $= \code{0100000}_2$, \code{funct3} $= \code{000}_2$ $\rightarrow$ instruksi \code{sub}.
+    \item \code{rs2} $= \code{11111}_2 = 31$ (\code{t6}), \code{rs1} $= \code{11101}_2 = 29$ (\code{t4}), \code{rd} $= \code{00111}_2 = 7$ (\code{t2}).
+    \item Hasil assembly: \textbf{\code{sub t2, t4, t6}} (atau \code{sub x7, x29, x31}).
+  \end{itemize}
+
+  \item \textbf{\rvhex{0xFDA48393}:} biner \code{111111011010 01001 000 00111 0010011}.
+  \begin{itemize}
+    \item \code{opcode} $= \code{0010011}_2$, \code{funct3} $= \code{000}_2$ $\rightarrow$ format \textbf{I-type}, instruksi \code{addi}.
+    \item \code{rs1} $= \code{01001}_2 = 9$ (\code{s1}), \code{rd} $= \code{00111}_2 = 7$ (\code{t2}).
+    \item \code{imm[11:0]} $= \code{111111011010}_2 = \rvhex{0xFDA}$. Karena MSB bernilai $1$, nilai bertanda \textit{two's complement} $12$-bit adalah $\rvhex{0xFDA} - 4096 = 4058 - 4096 = -38$.
+    \item Hasil assembly: \textbf{\code{addi t2, s1, -38}} (atau \code{addi x7, x9, -38}).
+  \end{itemize}
+
+  \item \textbf{\rvhex{0xFFA9A383}:} biner \code{111111111010 10011 010 00111 0000011}.
+  \begin{itemize}
+    \item \code{opcode} $= \code{0000011}_2$, \code{funct3} $= \code{010}_2$ $\rightarrow$ format \textbf{I-type} (\textit{load}), instruksi \code{lw}.
+    \item \code{rs1} $= \code{10011}_2 = 19$ (\code{s3}), \code{rd} $= \code{00111}_2 = 7$ (\code{t2}).
+    \item \code{imm[11:0]} $= \code{111111111010}_2 = \rvhex{0xFFA}$, bernilai $4090 - 4096 = -6$.
+    \item Hasil assembly: \textbf{\code{lw t2, -6(s3)}} (atau \code{lw x7, -6(x19)}).
+  \end{itemize}
+
+  \item \textbf{\rvhex{0x01429BA3}:} biner \code{0000000 10100 00101 001 10111 0100011}.
+  \begin{itemize}
+    \item \code{opcode} $= \code{0100011}_2$, \code{funct3} $= \code{001}_2$ $\rightarrow$ format \textbf{S-type} (\textit{store}), instruksi \code{sh}.
+    \item \code{rs2} $= \code{10100}_2 = 20$ (\code{s4}), \code{rs1} $= \code{00101}_2 = 5$ (\code{t0}).
+    \item Gabungkan \code{imm[11:5]} $= \code{0000000}_2$ dan \code{imm[4:0]} $= \code{10111}_2$ menjadi \code{imm[11:0]} $= \code{000000010111}_2 = 23_{10}$ (\rvhex{0x17}).
+    \item Hasil assembly: \textbf{\code{sh s4, 23(t0)}} (atau \code{sh x20, 23(x5)}).
+  \end{itemize}
+\end{enumerate}
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.90, transform shape]
+  % (1) 0x41FE83B3 (R-type)
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.1, 4.11) {1a.1 (\code{sub})};
+  \rvfield{0.0}{3.74}{2.4}{0.74}{ArskTint}{\code{0100000}\\[1pt]{\scriptsize\code{funct7}}}
+  \rvfield{2.4}{3.74}{1.8}{0.74}{ArskSubtle}{\code{11111}\\[1pt]{\scriptsize\code{t6 (x31)}}}
+  \rvfield{4.2}{3.74}{1.8}{0.74}{ArskSubtle}{\code{11101}\\[1pt]{\scriptsize\code{t4 (x29)}}}
+  \rvfield{6.0}{3.74}{1.2}{0.74}{ArskTint}{\code{000}\\[1pt]{\scriptsize\code{f3}}}
+  \rvfield{7.2}{3.74}{1.8}{0.74}{ArskSubtle}{\code{00111}\\[1pt]{\scriptsize\code{t2 (x7)}}}
+  \rvfield{9.0}{3.74}{2.4}{0.74}{ArskPrimary!16}{\code{0110011}\\[1pt]{\scriptsize\code{opcode}}}
+  \node[font=\ttfamily\footnotesize\bfseries, text=ArskPrimary, anchor=west] at (11.55, 4.11) {0x41FE83B3};
+
+  % (2) 0xFDA48393 (I-type)
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.1, 2.93) {1a.2 (\code{addi})};
+  \rvfield{0.0}{2.56}{4.2}{0.74}{ArskAccent!16}{\code{111111011010}\\[1pt]{\scriptsize\code{imm[11:0] = -38}}}
+  \rvfield{4.2}{2.56}{1.8}{0.74}{ArskSubtle}{\code{01001}\\[1pt]{\scriptsize\code{s1 (x9)}}}
+  \rvfield{6.0}{2.56}{1.2}{0.74}{ArskTint}{\code{000}\\[1pt]{\scriptsize\code{f3}}}
+  \rvfield{7.2}{2.56}{1.8}{0.74}{ArskSubtle}{\code{00111}\\[1pt]{\scriptsize\code{t2 (x7)}}}
+  \rvfield{9.0}{2.56}{2.4}{0.74}{ArskPrimary!16}{\code{0010011}\\[1pt]{\scriptsize\code{opcode}}}
+  \node[font=\ttfamily\footnotesize\bfseries, text=ArskPrimary, anchor=west] at (11.55, 2.93) {0xFDA48393};
+
+  % (3) 0xFFA9A383 (I-type load)
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.1, 1.75) {1a.3 (\code{lw})};
+  \rvfield{0.0}{1.38}{4.2}{0.74}{ArskAccent!16}{\code{111111111010}\\[1pt]{\scriptsize\code{imm[11:0] = -6}}}
+  \rvfield{4.2}{1.38}{1.8}{0.74}{ArskSubtle}{\code{10011}\\[1pt]{\scriptsize\code{s3 (x19)}}}
+  \rvfield{6.0}{1.38}{1.2}{0.74}{ArskTint}{\code{010}\\[1pt]{\scriptsize\code{f3}}}
+  \rvfield{7.2}{1.38}{1.8}{0.74}{ArskSubtle}{\code{00111}\\[1pt]{\scriptsize\code{t2 (x7)}}}
+  \rvfield{9.0}{1.38}{2.4}{0.74}{ArskPrimary!16}{\code{0000011}\\[1pt]{\scriptsize\code{opcode}}}
+  \node[font=\ttfamily\footnotesize\bfseries, text=ArskPrimary, anchor=west] at (11.55, 1.75) {0xFFA9A383};
+
+  % (4) 0x01429BA3 (S-type)
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.1, 0.57) {1a.4 (\code{sh})};
+  \rvfield{0.0}{0.20}{2.4}{0.74}{ArskAccent!16}{\code{0000000}\\[1pt]{\scriptsize\code{imm[11:5]}}}
+  \rvfield{2.4}{0.20}{1.8}{0.74}{ArskSubtle}{\code{10100}\\[1pt]{\scriptsize\code{s4 (x20)}}}
+  \rvfield{4.2}{0.20}{1.8}{0.74}{ArskSubtle}{\code{00101}\\[1pt]{\scriptsize\code{t0 (x5)}}}
+  \rvfield{6.0}{0.20}{1.2}{0.74}{ArskTint}{\code{001}\\[1pt]{\scriptsize\code{f3}}}
+  \rvfield{7.2}{0.20}{1.8}{0.74}{ArskAccent!16}{\code{10111}\\[1pt]{\scriptsize\code{imm[4:0]}}}
+  \rvfield{9.0}{0.20}{2.4}{0.74}{ArskPrimary!16}{\code{0100011}\\[1pt]{\scriptsize\code{opcode}}}
+  \node[font=\ttfamily\footnotesize\bfseries, text=ArskPrimary, anchor=west] at (11.55, 0.57) {0x01429BA3};
+\end{tikzpicture}
+\caption{Pemecahan bit-field $32$-bit keempat instruksi pada Bagian 1a.}\label{fig:fmt_1a}
+\end{arskfig}
+
+\subsection{Bagian 1b: Enkode Assembly RV32I ke Bahasa Mesin Heksadesimal}
+
+\begin{enumerate}
+  \item \textbf{\code{sub t2, t4, t6}} (R-type): \code{funct7=0100000}, \code{rs2=31} (\code{11111}), \code{rs1=29} (\code{11101}), \code{funct3=000}, \code{rd=7} (\code{00111}), \code{opcode=0110011}. Pengelompokan per $4$ bit menghasilkan \code{0100 0001 1111 1110 1000 0011 1011 0011}$_2 =$ \textbf{\rvhex{0x41FE83B3}}.
+
+  \item \textbf{\code{addi t2, s1, -38}} (I-type): \code{imm} $= -38_{10} = 4096 - 38 = 4058 = \rvhex{0xFDA}$ (\code{1111 1101 1010}$_2$), \code{rs1=9} (\code{01001}), \code{funct3=000}, \code{rd=7} (\code{00111}), \code{opcode=0010011}. Pengelompokan per $4$ bit menghasilkan \code{1111 1101 1010 0100 1000 0011 1001 0011}$_2 =$ \textbf{\rvhex{0xFDA48393}}.
+
+  \item \textbf{\code{lb s4, 0x1F(s4)}} (I-type): \code{imm} $= \rvhex{0x1F} = 31_{10}$ (\code{0000 0001 1111}$_2$), \code{rs1=20} (\code{10100}), \code{funct3=000}, \code{rd=20} (\code{10100}), \code{opcode=0000011}. Pengelompokan per $4$ bit menghasilkan \code{0000 0001 1111 1010 0000 1010 0000 0011}$_2 =$ \textbf{\rvhex{0x01FA0A03}}.
+
+  \item \textbf{\code{sw t2, -6(s3)}} (S-type): \code{imm} $= -6_{10} = 4096 - 6 = 4090 = \rvhex{0xFFA}$ (\code{1111111 11010}$_2$) sehingga \code{imm[11:5]} $= \code{1111111}_2$ dan \code{imm[4:0]} $= \code{11010}_2$. Register \code{rs2} (\code{t2}) $= 7$ (\code{00111}), \code{rs1} (\code{s3}) $= 19$ (\code{10011}), \code{funct3=010}, \code{opcode=0100011}. Pengelompokan per $4$ bit menghasilkan \code{1111 1110 0111 1001 1010 1101 0010 0011}$_2 =$ \textbf{\rvhex{0xFE79AD23}}.
+\end{enumerate}
+
+\subsection{Bagian 2a: Enkode B-Type untuk \code{bne s8, s9, L1}}
+
+\begin{enumerate}
+  \item \textbf{Format, \code{opcode}, dan \code{funct3} untuk \code{bne}:} Instruksi \code{bne} menggunakan format \textbf{B-type} dengan \code{opcode} $= \code{1100011}_2$ dan \code{funct3} $= \code{001}_2$.
+  \item \textbf{Nilai register:} Dari tabel ABI, \code{s8} $=\code{x24} = 24_{10} = \code{11000}_2$ (masuk ke \code{rs1}) dan \code{s9} $=\code{x25} = 25_{10} = \code{11001}_2$ (masuk ke \code{rs2}).
+  \item \textbf{Perhitungan \textit{branch offset} dan pengacakan bit \textit{immediate}:} Pada RISC-V, alamat lompatan dihitung relatif terhadap alamat instruksi percabangan saat ini (\code{PC}):
+  \[
+    \text{offset} = \text{Alamat}(\code{L1}) - \text{Alamat}(\code{bne}) = \rvhex{0x00354} - \rvhex{0x00EB0} = -\rvhex{0x0B5C} = -2908_{10}.
+  \]
+  Nilai positifnya adalah $2908_{10} = \code{0\_1011\_0101\_1100}_2$ ($13$ bit). Membalik seluruh bit menghasilkan \code{1\_0100\_1010\_0011}$_2$, lalu ditambah $1$ memberikan representasi \textit{two's complement} $13$-bit:
+  \[
+    \code{imm[12:0]} = \code{1\_0100\_1010\_0100}_2 = \rvhex{0x14A4}.
+  \]
+  Bit paling rendah \code{imm[0]} $= 0$ tidak dikodekan di instruksi karena setiap alamat instruksi standar berjarak kelipatan $2$ byte. Sisa $12$ bit ditempatkan ke dua ruang pada B-type: \code{imm[12]} $= 1$ di bit \code{[31]}, \code{imm[10:5]} $= \code{100101}_2$ di bit \code{[30:25]}, \code{imm[4:1]} $= \code{0010}_2$ di bit \code{[11:8]}, dan \code{imm[11]} $= 0$ di bit \code{[7]}, seperti dilukiskan pada Gambar~\ref{fig:fmt_2a_bne}.
+  \item \textbf{Kode heksadesimal:} Menggabungkan seluruh \textit{field} (\code{1 | 100101 | 11001 | 11000 | 001 | 0010 | 0 | 1100011}) menghasilkan \code{1100\_1011\_1001\_1100\_0001\_0010\_0110\_0011}$_2 =$ \textbf{\rvhex{0xCB9C1263}}.
+\end{enumerate}
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.86, transform shape]
+  % Top row: 13-bit signed offset imm[12:0] = 1 0 100101 0010 0
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 2.55) {Offset $13$-bit};
+  \rvfield{0.00}{2.20}{1.15}{0.64}{ArskPrimary!18}{\code{1}\\[-1pt]{\tiny\code{i[12]}}}
+  \rvfield{1.15}{2.20}{1.15}{0.64}{ArskAccent!20}{\code{0}\\[-1pt]{\tiny\code{i[11]}}}
+  \rvfield{2.30}{2.20}{3.10}{0.64}{ArskAccent!14}{\code{100101}\\[-1pt]{\tiny\code{imm[10:5]}}}
+  \rvfield{5.40}{2.20}{2.30}{0.64}{ArskTint}{\code{0010}\\[-1pt]{\tiny\code{imm[4:1]}}}
+  \rvfield{7.70}{2.20}{1.40}{0.64}{ArskRule!40}{\code{0}\\[-1pt]{\tiny\code{[0]} drop}}
+  \node[font=\footnotesize, text=ArskSlate, anchor=west] at (9.30, 2.52) {$= -2908_{10}$ (\rvhex{0x14A4})};
+
+  % Bottom row: 32-bit B-type instruction
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 0.55) {Word B-Type};
+  \rvfield{0.00}{0.20}{1.15}{0.66}{ArskPrimary!18}{\code{1}\\[-1pt]{\tiny\code{i[12]}}}
+  \rvfield{1.15}{0.20}{2.20}{0.66}{ArskAccent!14}{\code{100101}\\[-1pt]{\tiny\code{imm[10:5]}}}
+  \rvfield{3.35}{0.20}{1.70}{0.66}{ArskSubtle}{\code{11001}\\[-1pt]{\tiny\code{rs2: s9}}}
+  \rvfield{5.05}{0.20}{1.70}{0.66}{ArskSubtle}{\code{11000}\\[-1pt]{\tiny\code{rs1: s8}}}
+  \rvfield{6.75}{0.20}{1.30}{0.66}{ArskTint}{\code{001}\\[-1pt]{\tiny\code{f3:bne}}}
+  \rvfield{8.05}{0.20}{1.70}{0.66}{ArskTint}{\code{0010}\\[-1pt]{\tiny\code{i[4:1]}}}
+  \rvfield{9.75}{0.20}{1.15}{0.66}{ArskAccent!20}{\code{0}\\[-1pt]{\tiny\code{i[11]}}}
+  \rvfield{10.90}{0.20}{1.95}{0.66}{ArskPrimary!16}{\code{1100011}\\[-1pt]{\tiny\code{opcode}}}
+
+  % Bit-scrambling arrows
+  \draw[scramble wire] (0.575, 2.20) -- (0.575, 0.86);
+  \draw[scramble arrow] (3.85, 2.20) -- (3.85, 1.55) -| (2.25, 0.86);
+  \draw[scramble wire] (6.55, 2.20) -- (6.55, 1.38) -| (8.90, 0.86);
+  \draw[scramble arrow] (1.725, 2.20) -- (1.725, 1.18) -| (10.325, 0.86);
+\end{tikzpicture}
+\caption{Pemetaan bit \textit{immediate} B-type untuk \code{bne s8, s9, L1} menghasilkan \rvhex{0xCB9C1263}.}\label{fig:fmt_2a_bne}
+\end{arskfig}
+
+\subsection{Bagian 2b: Enkode J-Type untuk \code{jal ra, L2}}
+
+\begin{enumerate}
+  \item \textbf{Format dan \code{opcode} untuk \code{jal}:} Instruksi \code{jal} menggunakan format \textbf{J-type} dengan \code{opcode} $= \code{1101111}_2$.
+  \item \textbf{Nilai register:} Register tujuan \code{rd} adalah \code{ra} $=\code{x1} = 1_{10} = \code{00001}_2$.
+  \item \textbf{Perhitungan \textit{jump offset} dan pengacakan bit \textit{immediate}:} Dihitung dari selisih alamat tujuan \code{L2} terhadap instruksi \code{jal}:
+  \[
+    \text{offset} = \text{Alamat}(\code{L2}) - \text{Alamat}(\code{jal}) = \rvhex{0xABC04} - \rvhex{0x0540C} = +\rvhex{0xA67F8} = +681976_{10}.
+  \]
+  Dalam $21$ bit bertanda (\code{imm[20:0]}), nilai $+\rvhex{0x0A67F8}$ berbentuk \code{0\_10100110\_0\_1111111100\_0}$_2$. Bit \code{imm[0]} $= 0$ kembali dihilangkan, sedangkan $20$ bit tersisa dipetakan ke bit \code{[31:12]} format J-type: \code{imm[20]} $= 0$ di \code{[31]}, \code{imm[10:1]} $= \code{1111111100}_2$ di \code{[30:21]}, \code{imm[11]} $= 0$ di \code{[20]}, dan \code{imm[19:12]} $= \code{10100110}_2$ di \code{[19:12]}, seperti pada Gambar~\ref{fig:fmt_2b_jal}.
+  \item \textbf{Kode heksadesimal:} Penggabungan seluruh \textit{field} (\code{0 | 1111111100 | 0 | 10100110 | 00001 | 1101111}) menghasilkan \code{0111\_1111\_1000\_1010\_0110\_0000\_1110\_1111}$_2 =$ \textbf{\rvhex{0x7F8A60EF}}.
+\end{enumerate}
+
+\begin{arskfig}
+\begin{tikzpicture}[scale=0.86, transform shape]
+  % Top row: 21-bit signed jump offset imm[20:0] = 0 10100110 0 1111111100 0
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 2.55) {Offset $21$-bit};
+  \rvfield{0.00}{2.20}{1.20}{0.64}{ArskPrimary!18}{\code{0}\\[-1pt]{\tiny\code{i[20]}}}
+  \rvfield{1.20}{2.20}{2.95}{0.64}{ArskAccent!14}{\code{10100110}\\[-1pt]{\tiny\code{imm[19:12]}}}
+  \rvfield{4.15}{2.20}{1.20}{0.64}{ArskAccent!22}{\code{0}\\[-1pt]{\tiny\code{i[11]}}}
+  \rvfield{5.35}{2.20}{3.70}{0.64}{ArskTint}{\code{1111111100}\\[-1pt]{\tiny\code{imm[10:1]}}}
+  \rvfield{9.05}{2.20}{1.40}{0.64}{ArskRule!40}{\code{0}\\[-1pt]{\tiny\code{[0]} drop}}
+  \node[font=\footnotesize, text=ArskSlate, anchor=west] at (10.65, 2.52) {$= +\rvhex{0xA67F8}$};
+
+  % Bottom row: 32-bit J-type instruction
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.15, 0.55) {Word J-Type};
+  \rvfield{0.00}{0.20}{1.20}{0.66}{ArskPrimary!18}{\code{0}\\[-1pt]{\tiny\code{i[20]}}}
+  \rvfield{1.20}{0.20}{3.70}{0.66}{ArskTint}{\code{1111111100}\\[-1pt]{\tiny\code{imm[10:1]}}}
+  \rvfield{4.90}{0.20}{1.20}{0.66}{ArskAccent!22}{\code{0}\\[-1pt]{\tiny\code{i[11]}}}
+  \rvfield{6.10}{0.20}{2.90}{0.66}{ArskAccent!14}{\code{10100110}\\[-1pt]{\tiny\code{imm[19:12]}}}
+  \rvfield{9.00}{0.20}{1.85}{0.66}{ArskSubtle}{\code{00001}\\[-1pt]{\tiny\code{rd: ra}}}
+  \rvfield{10.85}{0.20}{1.95}{0.66}{ArskPrimary!16}{\code{1101111}\\[-1pt]{\tiny\code{opcode}}}
+
+  % Bit-scrambling arrows
+  \draw[scramble wire] (0.60, 2.20) -- (0.60, 0.86);
+  \draw[scramble arrow] (2.675, 2.20) -- (2.675, 1.56) -| (7.55, 0.86);
+  \draw[scramble arrow] (4.75, 2.20) -- (4.75, 1.38) -| (5.50, 0.86);
+  \draw[scramble wire] (7.20, 2.20) -- (7.20, 1.18) -| (3.05, 0.86);
+\end{tikzpicture}
+\caption{Pemetaan bit \textit{immediate} J-type untuk \code{jal ra, L2} menghasilkan \rvhex{0x7F8A60EF}.}\label{fig:fmt_2b_jal}
+\end{arskfig}
+
+\begin{auditnote}{Audit Naskah Tugas 6 (RISC-V Instruction Formats)}
+Empat catatan verifikasi pada soal ini: (1) alamat \rvhex{0x00354} mencetak register dengan huruf kapital (\code{S1, S1}) yang dalam ABI RISC-V merujuk ke \code{s1} (\code{x9}); (2) butir 1b, 2a, dan 2b menggunakan titik dua ganda (\code{::}); (3) butir 2b poin ketiga menyebut istilah \textit{branch offset} meskipun instruksinya berupa \textit{unconditional jump and link} (\code{jal}, tipe-J); dan (4) untuk butir 2a (\code{bne s8, s9, L1}), pada sebagian salindia kuliah klasik terdapat kesalahan tukar posisi \code{rs1} dan \code{rs2} yang menghasilkan \rvhex{0xCB8C9263} (sebenarnya mendekode menjadi \code{bne s9, s8, -2908}), sedangkan pengkodean yang benar untuk \code{bne s8, s9, L1} adalah \rvhex{0xCB9C1263}.
+\end{auditnote}
+
+% ==============================================================================
+\section{Pembahasan Tugas 5 RISC-V Assembly}
+
+\subsection{Pembahasan Nomor 1: Eksekusi 8 Instruksi Independen}
+
+Setiap nomor menggunakan kondisi awal memori \textit{Little-Endian} dan isi register awal yang sama persis, tanpa akumulasi dari nomor sebelumnya:
+\begin{enumerate}
+  \item \code{slli x2, x2, 2}: \code{x2} awal bernilai \rvhex{0x00000100}. Menggeser ke kiri $2$ bit (kali $4$) menghasilkan nilai baru di register tujuan \code{x2} $= \rvhex{0x00000400}$.
+  \item \code{addi x3, x0, 0xFF}: \code{x0} selalu bernilai $0$. Konstanta $12$-bit \rvhex{0x0FF} ($255$) memiliki bit tanda $0$ sehingga diperpanjang nol menjadi \rvhex{0x000000FF}. Register tujuan \code{x3} $= \rvhex{0x000000FF}$.
+  \item \code{lw x6, 8(x3)}: alamat efektif $= \rvhex{0x108} + 8 = \rvhex{0x110}$. Dari tabel memori \textit{Little-Endian}, baris \rvhex{0x110} memuat byte \code{+3}=\rvhex{0x44}, \code{+2}=\rvhex{0x33}, \code{+1}=\rvhex{0x9F}, dan \code{+0}=\rvhex{0x11} sehingga \code{x6} $= \rvhex{0x44339F11}$.
+  \item \code{sw x7, 4(x2)}: alamat efektif $= \rvhex{0x100} + 4 = \rvhex{0x104}$ (empat byte pada \rvhex{0x104}--\rvhex{0x107}). Nilai \code{x7} dalam $32$ bit adalah \rvhex{0x00ABCDEF} sehingga tersimpan ke memori sebagai \code{M[0x104]}=\rvhex{0xEF}, \code{M[0x105]}=\rvhex{0xCD}, \code{M[0x106]}=\rvhex{0xAB}, dan \code{M[0x107]}=\rvhex{0x00}.
+  \item \code{sub x5, x4, x3}: mengurangkan \code{x3} (\rvhex{0x108}) dari \code{x4} (\rvhex{0x10C}), menghasilkan \code{x5} $= \rvhex{0x0000010C} - \rvhex{0x00000108} = \rvhex{0x00000004}$.
+  \item \code{lb x6, 2(x5)}: alamat efektif $= \rvhex{0x10F} + 2 = \rvhex{0x111}$ (byte \code{+1} dari baris \rvhex{0x110}), bernilai \rvhex{0x9F} ($1001\,1111_2$). Karena \code{lb} melakukan \textit{sign-extension} dan MSB bernilai $1$, register \code{x6} terisi \rvhex{0xFFFFFF9F}.
+  \item \code{sb x6, 12(x2)}: alamat efektif $= \rvhex{0x100} + 12 = \rvhex{0x10C}$ (byte \code{+0} dari baris \rvhex{0x10C}). Instruksi \code{sb} mengambil $8$ bit terbawah dari \code{x6} (\rvhex{0x01234567}[7:0] $=$ \rvhex{0x67}) dan menuliskannya ke \code{M[0x10C]}, menggantikan \rvhex{0xFE} menjadi \rvhex{0x67}.
+  \item \code{lbu x7, 1(x4)}: alamat efektif $= \rvhex{0x10C} + 1 = \rvhex{0x10D}$ (byte \code{+1} dari baris \rvhex{0x10C}), bernilai \rvhex{0xCA}. Karena \code{lbu} melakukan \textit{zero-extension} (tanpa melihat bit tanda), register \code{x7} terisi \rvhex{0x000000CA}.
+\end{enumerate}
+
+Tabel~\ref{tab:t5_n1_sol} merangkum seluruh jawaban isian tabel untuk Tugas 5 Nomor 1.
+
+\begin{arsktable}
+\centering
+\caption{Kunci tabel eksekusi instruksi independen Tugas 5 Nomor 1.}\label{tab:t5_n1_sol}
+\small
+\begin{tabular}{@{}c l l l@{}}
+\toprule
+\textbf{No} & \textbf{Instruksi} & \textbf{Alamat Memori / Register Tujuan} & \textbf{Nilai Tujuan Setelah Eksekusi} \\
+\midrule
+1 & \code{slli x2, x2, 2} & Register \code{x2} & \rvhex{0x00000400} \\
+2 & \code{addi x3, x0, 0xFF} & Register \code{x3} & \rvhex{0x000000FF} \\
+3 & \code{lw x6, 8(x3)} & Register \code{x6} (dari \rvhex{0x110}--\rvhex{0x113}) & \rvhex{0x44339F11} \\
+4 & \code{sw x7, 4(x2)} & Memori \rvhex{0x104}--\rvhex{0x107} & \code{+3}=\rvhex{0x00}, \code{+2}=\rvhex{0xAB}, \code{+1}=\rvhex{0xCD}, \code{+0}=\rvhex{0xEF} \\
+5 & \code{sub x5, x4, x3} & Register \code{x5} & \rvhex{0x00000004} \\
+6 & \code{lb x6, 2(x5)} & Register \code{x6} (dari \rvhex{0x111}) & \rvhex{0xFFFFFF9F} \\
+7 & \code{sb x6, 12(x2)} & Memori \rvhex{0x10C} (byte \code{+0} baris \rvhex{0x10C}) & \rvhex{0x67} (baris \rvhex{0x10C}: \rvhex{0x49|0x52|0xCA|0x67}) \\
+8 & \code{lbu x7, 1(x4)} & Register \code{x7} (dari \rvhex{0x10D}) & \rvhex{0x000000CA} \\
+\bottomrule
+\end{tabular}
+\end{arsktable}
+
+\begin{auditnote}{Audit Naskah Tugas 5 Nomor 1}
+Pada tabel register awal naskah asli, \code{x6} dicetak $7$ digit (\rvhex{0x1234567}) dan \code{x7} dicetak $6$ digit (\rvhex{0xABCDEF}). Dalam register $32$-bit, digit yang tidak ditulis di sisi kiri bernilai nol, yakni \code{x6} $= \rvhex{0x01234567}$ dan \code{x7} $= \rvhex{0x00ABCDEF}$ sehingga pada instruksi \code{sw x7, 4(x2)} byte paling tinggi di alamat \rvhex{0x107} bernilai \rvhex{0x00}.
+\end{auditnote}
+
+\subsection{Pembahasan Nomor 2: Analisis Baris demi Baris dan Kode C Ekuivalen}
+
+Pemetaan awal adalah \code{f} $\leftrightarrow \code{x5}$, \code{g} $\leftrightarrow \code{x6}$, \code{h} $\leftrightarrow \code{x7}$, \code{i} $\leftrightarrow \code{x28}$, \code{j} $\leftrightarrow \code{x29}$, alamat dasar \code{A} $\leftrightarrow \code{x10}$, dan alamat dasar \code{B} $\leftrightarrow \code{x11}$.
+
+\paragraph{(a) Makna Setiap Baris Instruksi RISC-V.}
+\begin{enumerate}
+  \item \code{slli x5, x5, 2}: menggeser \code{x5} ke kiri $2$ bit ($f \leftarrow 4f$) untuk mengubah indeks elemen menjadi \textit{offset} byte karena setiap elemen berukuran $4$ byte.
+  \item \code{add x7, x10, x5}: menjumlahkan alamat dasar \code{A} (\code{x10}) dengan \textit{offset} byte $4f$ sehingga \code{x7} menunjuk alamat elemen \code{\&A[f]}.
+  \item \code{lw x28, 0(x7)}: membaca $1$ \textit{word} dari alamat \code{\&A[f] + 0} ke register \code{x28}, setara dengan \code{i = A[f]}.
+  \item \code{lw x29, 4(x7)}: membaca $1$ \textit{word} dari alamat \code{\&A[f] + 4} ke register \code{x29}. Penambahan $4$ byte berarti bergeser $1$ elemen ke kanan, setara dengan \code{j = A[f + 1]}.
+  \item \code{add x7, x28, x29}: menjumlahkan \code{i} (\code{x28}) dan \code{j} (\code{x29}), lalu menimpa \code{x7} dengan hasil \code{h = A[f] + A[f + 1]}.
+  \item \code{slli x6, x6, 2}: menggeser \code{x6} ke kiri $2$ bit ($g \leftarrow 4g$) untuk memperoleh \textit{offset} byte pada \textit{array} \code{B}.
+  \item \code{add x6, x11, x6}: menjumlahkan alamat dasar \code{B} (\code{x11}) dengan \textit{offset} byte $4g$ sehingga \code{x6} menunjuk ke \code{\&B[g]}.
+  \item \code{sw x7, 0(x6)}: menyimpan hasil penjumlahan di \code{x7} ke alamat \code{\&B[g] + 0}, setara dengan menugaskan nilai ke \code{B[g]}.
+\end{enumerate}
+
+\paragraph{(b) Instruksi Bahasa C yang Ekuivalen.}
+Secara fungsional, seluruh urutan delapan instruksi tersebut mewujudkan satu pernyataan penugasan \textit{array} dalam bahasa C:
+\begin{lstlisting}[style=riscvc, numbers=none]
+B[g] = A[f] + A[f + 1];
+\end{lstlisting}
+Apabila menyertakan catatan penugasan ke variabel sementara \code{i}, \code{j}, dan \code{h}, rangkaiannya berbunyi \code{i = A[f]; j = A[f + 1]; h = i + j; B[g] = h;}. Dalam implementasi mesin tingkat rendah tersebut, register \code{x5} dan \code{x6} yang semula menampung \code{f} dan \code{g} ikut tertimpa oleh nilai \textit{offset} dan alamat efektif karena tidak menggunakan register sementara terpisah.
+
+% ==============================================================================
+\section{Pembahasan Tutorial 23/10/2026: Nomor 5 (Eksekusi Instruksi RISC-V)}
+
+Pada lembar Tutorial 23 Oktober 2026 Nomor 5, ketiga instruksi dievaluasi secara independen bertolak dari keadaan awal register (\code{x2}=\rvhex{0x100}, \code{x3}=\rvhex{0x108}) dan tabel memori \textit{Little-Endian} yang tercantum pada naskah soal:
+\begin{enumerate}
+  \item \code{slli x2, x2, 2}:
+  \begin{itemize}
+    \item \textbf{Register tujuan:} \code{x2}.
+    \item \textbf{Perhitungan:} \code{x2} awal bernilai $\rvhex{0x100} = 0001\,0000\,0000_2$. Pergeseran logis ke kiri sebanyak $2$ bit menyisipkan dua nol di sisi kanan (ekuivalen perkalian dengan $2^2 = 4$), menghasilkan $0100\,0000\,0000_2 = \rvhex{0x400}$. Dalam $32$ bit penuh, nilai akhir \code{x2} adalah \textbf{\rvhex{0x00000400}}.
+  \end{itemize}
+
+  \item \code{addi x3, x0, 0xFF}:
+  \begin{itemize}
+    \item \textbf{Register tujuan:} \code{x3}.
+    \item \textbf{Perhitungan:} Register \code{x0} terkunci bernilai nol (\rvhex{0x00000000}). Nilai \textit{immediate} $12$-bit \rvhex{0x0FF} (\code{0000 1111 1111}$_2$) memiliki MSB $0$ sehingga \textit{sign-extension} ke $32$ bit mengisi seluruh $24$ bit atas dengan nol (\rvhex{0x000000FF}). Hasil akhir adalah \code{x3} $= \rvhex{0x00000000} + \rvhex{0x000000FF} =$ \textbf{\rvhex{0x000000FF}}.
+  \end{itemize}
+
+  \item \code{lw x6, 8(x3)}:
+  \begin{itemize}
+    \item \textbf{Register tujuan:} \code{x6}.
+    \item \textbf{Perhitungan alamat efektif:} $\text{Alamat} = \code{x3} + 8 = \rvhex{0x108} + \rvhex{0x008} = \rvhex{0x110}$.
+    \item \textbf{Pembacaan memori \textit{Little-Endian}:} Pada baris alamat \rvhex{0x110}, byte tersusun dari alamat tertinggi ke terendah sebagai \code{+3}=\rvhex{0x44}, \code{+2}=\rvhex{0x33}, \code{+1}=\rvhex{0x9F}, dan \code{+0}=\rvhex{0x11}. Menggabungkannya dengan \code{+3} sebagai MSB hingga \code{+0} sebagai LSB menghasilkan \code{x6} $=$ \textbf{\rvhex{0x44339F11}}.
+  \end{itemize}
+\end{enumerate}
+
+\begin{auditnote}{Audit Konsistensi Soal Tutorial 23/10/2026 Nomor 5}
+Lembar soal tutorial menomori subbagian dengan angka \code{7.} setelah judul \code{5. Eksekusi Instruksi RISC-V} dan hanya mencantumkan tiga baris instruksi pertama dari delapan instruksi pada tabel lengkap tugas kelas. Kunci tulisan tangan resmi tutorial pada halaman 3 menghasilkan \code{x2}=\rvhex{0x00000400}, \code{x3}=\rvhex{0x000000FF}, dan \code{x6}=\rvhex{0x44339F11}, seluruhnya konsisten tepat dengan pelacakan biner \textit{Little-Endian} tersebut.
+\end{auditnote}
+
+\end{document}
