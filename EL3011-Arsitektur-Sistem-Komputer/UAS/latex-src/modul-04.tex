@@ -17,28 +17,9 @@ Dalam perancangan komputer modern, kecepatan eksekusi prosesor tumbuh jauh lebih
 Untuk menjembatani kesenjangan kecepatan dan biaya tersebut, komputer menyusun memori secara bertingkat membentuk \textbf{hierarki memori} seperti pada Gambar~\ref{fig:mem_hierarchy}. Prinsip dasarnya sederhana: setiap tingkat ke-$k$ yang lebih kecil, lebih cepat, dan lebih mahal per byte berfungsi sebagai penyangga sementara (\textit{cache}) bagi sebagian data yang tersimpan di tingkat ke-$(k+1)$ yang lebih besar, lebih lambat, dan jauh lebih murah.
 
 \begin{arskfig}
-\begin{tikzpicture}[scale=0.88, transform shape]
-  % Pyramid levels from top (L0) to bottom (L6)
-  \foreach \lvl/\w/\y/\fillc/\lbl/\lat in {
-    0/2.6/5.4/ArskPrimary!22/\textbf{L0: Register CPU}/$0$ siklus tambahan,
-    1/4.2/4.5/ArskPrimary!14/\textbf{L1 Cache} (On-chip SRAM)/$\sim 1\text{--}4$ siklus,
-    2/5.8/3.6/ArskTint/\textbf{L2 Cache} (On-chip SRAM)/$\sim 10$ siklus,
-    3/7.4/2.7/ArskSubtle/\textbf{L3 Cache} (Shared SRAM)/$\sim 40\text{--}75$ siklus,
-    4/9.2/1.8/ArskAccent!16/\textbf{L4: Memori Utama} (DRAM)/$\sim 50\text{--}200$ siklus,
-    5/11.0/0.9/ArskRule!45/\textbf{L5: Penyimpanan Lokal} (SSD \& Disk)/$\sim 10^4\text{--}10^7$ siklus,
-    6/12.8/0.0/ArskRule!25/\textbf{L6: Penyimpanan Jaringan} (Server)/$\sim 10^9$ siklus
-  } {
-    \fill[\fillc] ({-\w/2},\y) rectangle ({\w/2},{\y+0.78});
-    \draw[line width=0.7pt, color=ArskDark] ({-\w/2},\y) rectangle ({\w/2},{\y+0.78});
-    \node[font=\sffamily\footnotesize, text=ArskInk] at (0, {\y+0.39}) {\lbl};
-    \node[font=\sffamily\scriptsize, text=ArskSlate, anchor=west] at (6.75, {\y+0.39}) {\lat};
-  }
-  % Side trend arrows
-  \draw[active wire] (-6.8, 0.2) -- (-6.8, 5.9) node[midway, left=4pt, align=center, font=\sffamily\scriptsize\bfseries, text=ArskPrimary]{Lebih cepat\\Lebih kecil\\Lebih mahal/bit};
-  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=west] at (6.75, 6.45) {Latensi Akses Khas};
-\end{tikzpicture}
-\caption{Hierarki memori modern dari tingkat tercepat (L0 register di dalam inti prosesor) hingga tingkat berkapasitas terbesar (disk dan jaringan): setiap tingkat menyimpan himpunan bagian blok data dari tingkat di bawahnya.}
-\label{fig:mem_hierarchy}
+  \includegraphics[width=0.76\linewidth, trim=0 48bp 0 0, clip]{fig_m4_memory_hierarchy.png}
+  \caption{Hierarki memori modern dari tingkat tercepat (\texttt{L0} register di dalam inti prosesor) hingga tingkat berkapasitas terbesar (penyimpanan lokal dan jaringan): setiap tingkat menyimpan himpunan bagian blok data dari tingkat di bawahnya. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~6.21.}
+  \label{fig:mem_hierarchy}
 \end{arskfig}
 
 \subsection{Teknologi Memori Semikonduktor (SRAM, DRAM) dan Disk Magnetik}
@@ -46,8 +27,14 @@ Untuk menjembatani kesenjangan kecepatan dan biaya tersebut, komputer menyusun m
 Pemilihan perangkat keras untuk tiap tingkat hierarki bertumpu pada perbedaan fisik rangkaian penyimpanannya (Tabel~\ref{tab:sram_dram}):
 \begin{itemize}
   \item \textbf{SRAM (\textit{Static RAM}):} Setiap sel menyimpan 1 bit menggunakan rangkaian \textit{flip-flop} beranggotakan $6$ hingga $8$ transistor. Selama catu daya aktif, data bertahan stabil tanpa perlu penyegaran ulang (\textit{refresh}) dan memiliki waktu akses sangat cepat ($1\times$ patokan). Karena membutuhkan 6 transistor per bit, biaya per gigabit dan kebutuhan luas cipnya jauh lebih tinggi sehingga SRAM dikhususkan untuk \textit{cache} L1, L2, dan L3.
-  \item \textbf{DRAM (\textit{Dynamic RAM}):} Setiap sel hanya memakai $1$ transistor akses dan $1$ kapasitor berukuran sangat kecil untuk menyimpan muatan listrik sebagai representasi bit. Kerapatan memorinya sangat tinggi dan biayanya murah, tetapi muatan kapasitor bocor secara alami dalam puluhan milidetik sehingga seluruh baris sel wajib dibaca dan ditulis ulang secara periodik (\textit{refresh}). Pembacaan DRAM konvensional berlangsung dalam dua fase alamat termultipleks: sinyal \textit{Row Access Strobe} (\texttt{RAS}) menyalin satu baris sel penuh ke \textit{internal row buffer}, kemudian \textit{Column Access Strobe} (\texttt{CAS}) memilih kolom data target. Varian modern seperti \textbf{SDRAM} dan \textbf{DDR SDRAM} menyinkronkan transfer dengan clock dan mengirim data pada tepi naik sekaligus tepi turun clock.
+  \item \textbf{DRAM (\textit{Dynamic RAM}):} Setiap sel hanya memakai $1$ transistor akses dan $1$ kapasitor berukuran sangat kecil untuk menyimpan muatan listrik sebagai representasi bit. Kerapatan memorinya sangat tinggi dan biayanya murah, tetapi muatan kapasitor bocor secara alami dalam puluhan milidetik sehingga seluruh baris sel wajib dibaca dan ditulis ulang secara periodik (\textit{refresh}). Pembacaan DRAM konvensional berlangsung dalam dua fase alamat termultipleks (Gambar~\ref{fig:dram_supercell}): sinyal \textit{Row Access Strobe} (\texttt{RAS}) menyalin satu baris sel penuh ke \textit{internal row buffer}, kemudian \textit{Column Access Strobe} (\texttt{CAS}) memilih kolom \textit{supercell} target. Varian modern seperti \textbf{SDRAM} dan \textbf{DDR SDRAM} menyinkronkan transfer dengan clock dan mengirim data pada tepi naik sekaligus tepi turun clock.
 \end{itemize}
+
+\begin{arskfig}
+  \includegraphics[width=0.60\linewidth]{fig_m4_dram_supercell.png}
+  \caption{Organisasi matriks sel DRAM $4 \times 4$ \textit{supercell} dengan penyangga baris internal (\textit{internal row buffer}) untuk pengalamatan dua tahap \texttt{RAS}/\texttt{CAS}. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~6.3.}
+  \label{fig:dram_supercell}
+\end{arskfig}
 
 \begin{arsktable}
   \caption{Perbandingan teknologi SRAM dan DRAM pada sistem komputer.}
@@ -122,107 +109,55 @@ Seperti diilustrasikan pada Gambar~\ref{fig:cache_org}, pengendali cache memecah
 Memakai pemecahan bidang Persamaan~\eqref{eq:addr_decomp}, ketika CPU meminta data pada alamat tertentu, proses pencarian berlangsung dalam tiga langkah cepat: (1) bidang \texttt{CI} selebar $s$ bit memilih tepat satu dari $S$ set; (2) seluruh $E$ baris di dalam set terpilih diperiksa serempak untuk melihat apakah ada baris yang berstatus \texttt{V = 1} sekaligus memiliki nilai \texttt{Tag} sama persis dengan \texttt{CT} alamat permintaan; (3) jika cocok (\textbf{\textit{Cache Hit}}), bidang \texttt{CO} selebar $b$ bit memilih byte atau word yang diminta dari blok berukuran $B$ byte. Jika tidak ada yang cocok (\textbf{\textit{Cache Miss}}), pengendali mengambil seluruh blok berukuran $B$ byte dari tingkat memori di bawahnya lalu menyimpannya ke salah satu baris pada set tersebut.
 
 \begin{arskfig}
-\begin{tikzpicture}[scale=0.84, transform shape]
-  % Address bit breakdown raised cleanly above Struktur Cache
-  \node[font=\sffamily\bfseries\small, text=ArskDark, anchor=east] at (-0.2, 4.92) {Alamat $m$-bit:};
-  \addrfield{0.0}{4.52}{4.20}{0.76}{ArskPrimary!15}{\texttt{Tag} (\texttt{CT})\\$t = m-s-b$ bit}{$m-1 \dots s+b$}
-  \addrfield{4.20}{4.52}{2.85}{0.76}{ArskAccent!18}{\texttt{Index} (\texttt{CI})\\$s$ bit}{$s+b-1 \dots b$}
-  \addrfield{7.05}{4.52}{2.85}{0.76}{ArskTint}{\texttt{Offset} (\texttt{CO})\\$b$ bit}{$b-1 \dots 0$}
-
-  % Cache sets grid
-  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=west] at (0.0, 3.25) {Struktur Cache ($S = 2^s$ set $\times$ $E$ \textit{way} per set $\times$ $B$ byte blok):};
-  \draw[line width=0.8pt, color=ArskDark, fill=ArskSubtle] (0.0, -0.3) rectangle (12.8, 2.95);
-
-  % Highlight Set i
-  \fill[ArskTint] (0.15, 0.70) rectangle (12.65, 2.15);
-  \draw[line width=0.85pt, color=ArskPrimary] (0.15, 0.70) rectangle (12.65, 2.15);
-  \node[font=\sffamily\bfseries\scriptsize, text=ArskPrimary, anchor=west] at (0.25, 1.42) {Set \texttt{i} ($E$ baris)};
-
-  % Way 0 and Way 1 inside Set i
-  \rvfield{2.20}{1.52}{0.75}{0.48}{white}{\scriptsize\texttt{V=1}}
-  \rvfield{2.95}{1.52}{0.75}{0.48}{white}{\scriptsize\texttt{D}}
-  \rvfield{3.70}{1.52}{2.20}{0.48}{ArskPrimary!14}{\scriptsize\texttt{Tag} ($t$ bit)}
-  \rvfield{5.90}{1.52}{6.50}{0.48}{white}{\scriptsize Blok Data: Byte $0 \;\;|\;\; 1 \;\;|\;\; \dots \;\;|\;\; B-1$ ($B$ byte)}
-
-  \rvfield{2.20}{0.85}{0.75}{0.48}{white}{\scriptsize\texttt{V}}
-  \rvfield{2.95}{0.85}{0.75}{0.48}{white}{\scriptsize\texttt{D}}
-  \rvfield{3.70}{0.85}{2.20}{0.48}{ArskPrimary!14}{\scriptsize\texttt{Tag} ($t$ bit)}
-  \rvfield{5.90}{0.85}{6.50}{0.48}{white}{\scriptsize Blok Data: Byte $0 \;\;|\;\; 1 \;\;|\;\; \dots \;\;|\;\; B-1$ ($B$ byte)}
-
-  \node[font=\footnotesize, text=ArskSlate] at (6.4, 2.55) {$\vdots$ \quad Set $0$ sampai Set $i-1$ \quad $\vdots$};
-  \node[font=\footnotesize, text=ArskSlate] at (6.4, 0.20) {$\vdots$ \quad Set $i+1$ sampai Set $S-1$ \quad $\vdots$};
-
-  % Tag comparator & Offset MUX at bottom
-  \node[std block, minimum width=2.8cm, minimum height=0.68cm, font=\sffamily\bfseries\scriptsize, align=center] (cmp) at (4.2, -1.35) {Pembanding \texttt{Tag} ($=$)\\$\land$ \texttt{Valid = 1}};
-  \node[active block, minimum width=2.6cm, minimum height=0.68cm, font=\sffamily\bfseries\scriptsize, align=center] (omux) at (9.2, -1.35) {MUX \textit{Block Offset}\\Pilih Byte/Word};
-
-  % Wires routed cleanly in gap y=3.70..4.52 and from BOTTOM of Way 1 (y=0.85) so zero box crossings!
-  \draw[active wire] (5.62, 4.52) -- (5.62, 3.80) -- (-0.45, 3.80) |- (0.15, 1.42);
-  \draw[std wire] (2.10, 4.52) -- (2.10, 4.08) -- (-0.85, 4.08) |- (cmp.west);
-  \draw[std wire] (4.80, 0.85) -- (4.80, -0.55) -- (4.2, -0.55) -- (cmp.north);
-  \draw[std wire] (8.48, 4.52) -- (8.48, 3.80) -- (13.35, 3.80) |- (omux.east);
-  \draw[std wire] (9.20, 0.85) -- (omux.north);
-  \draw[active wire] (cmp.south) -- ++(0,-0.40) node[below=1pt, font=\sffamily\bfseries\scriptsize, text=ArskPrimary]{Hit / Miss};
-  \draw[active wire] (omux.south) -- ++(0,-0.40) node[below=1pt, font=\sffamily\bfseries\scriptsize, text=ArskPrimary]{Data ke CPU};
-\end{tikzpicture}
-\caption{Organisasi perangkat keras cache $(S, E, B)$ dan alur pembacaannya: \texttt{CI} memilih satu set, seluruh \texttt{Tag} pada $E$ baris dalam set itu dibandingkan secara paralel dengan \texttt{CT}, dan \texttt{CO} mengekstrak byte sasaran.}
-\label{fig:cache_org}
+  \includegraphics[width=0.66\linewidth]{fig_m4_cache_org_sebm.png}
+  \caption{Organisasi perangkat keras cache $(S, E, B)$ dan pemecahan alamat $m$-bit menjadi \texttt{Tag} ($t$ bit), \texttt{Set Index} ($s$ bit), dan \texttt{Block Offset} ($b$ bit). Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~6.25.}
+  \label{fig:cache_org}
 \end{arskfig}
 
 \subsection{Mengapa \textit{Set Index} Menggunakan Bit Tengah (\texttt{TTSSBB}), Bukan Bit Tinggi (\texttt{SSTTBB})?}
 
-Pertanyaan mendasar dalam desain pemetaan cache adalah mengapa bit indeks \texttt{CI} diletakkan di tengah alamat tepat di sisi kiri \textit{offset} (\texttt{TTSSBB}), alih-alih di bit paling tinggi (\texttt{SSTTBB}). Gambar~\ref{fig:mid_vs_high} menguji kedua cara tersebut pada memori $64\text{ byte}$ ($m = 6$ bit) dan cache \textit{Direct-Mapped} $16\text{ byte}$ berblok $B = 4\text{ byte}$ ($S = 4$ set, $t = 2$, $s = 2$, $b = 2$):
+Pertanyaan mendasar dalam desain pemetaan cache adalah mengapa bit indeks \texttt{CI} diletakkan di tengah alamat tepat di sisi kiri \textit{offset} (\texttt{TTSSBB}), alih-alih di bit paling tinggi (\texttt{SSTTBB}). Gambar~\ref{fig:mid_vs_high} mengilustrasikan perbandingan tersebut secara umum untuk $16$ blok pada $S=4$ set, dan perilaku nyatanya langsung terlihat saat kedua pola tersebut diuji pada memori $64\text{ byte}$ ($m = 6$ bit) serta cache \textit{Direct-Mapped} $16\text{ byte}$ berblok $B = 4\text{ byte}$ ($S = 4$ set, $t = 2$, $s = 2$, $b = 2$):
 \begin{itemize}
   \item \textbf{Pengindeksan Bit Tengah (\texttt{TTSSBB}):} Blok-blok memori berurutan (\texttt{0000xx}, \texttt{0001xx}, \texttt{0010xx}, \texttt{0011xx}) memetakan secara bergantian ke Set \texttt{00}, Set \texttt{01}, Set \texttt{10}, dan Set \texttt{11}. Dengan pola ini, akses sekuensial $4$ blok berurutan (\texttt{0x00, 0x04, 0x08, 0x0C}) terdistribusi merata menempati seluruh kapasitas cache dan semuanya menjadi \textit{hit} saat dibaca kembali pada putaran kedua ($4$ hit dari $8$ akses, \textit{hit rate} $50\%$).
   \item \textbf{Pengindeksan Bit Tinggi (\texttt{SSTTBB}):} Keempat blok berurutan pertama justru memiliki dua bit teratas sama persis (\texttt{00}) sehingga semuanya berebut masuk ke \textbf{Set 0} saja, sementara Set 1, 2, dan 3 menganggur kosong. Setiap blok baru langsung mengusir blok sebelumnya sehingga pembacaan sekuensial \texttt{0x00, 0x04, 0x08, 0x0C} berulang memicu \textit{conflict miss} $100\%$ ($0$ hit dari $8$ akses).
 \end{itemize}
 
 \begin{arskfig}
-\begin{tikzpicture}[scale=0.86, transform shape]
-  % Left: TTSSBB
-  \node[font=\sffamily\bfseries\small, text=ArskPrimary] at (2.8, 2.85) {(a) \textit{Middle-Bit Indexing} (\texttt{TTSSBB})};
-  \foreach \k/\bin/\set/\fc in {
-    0/\texttt{00\textbf{\color{ArskPrimary}00}xx}/Set 0/ArskPrimary!16,
-    1/\texttt{00\textbf{\color{ArskPrimary}01}xx}/Set 1/ArskAccent!16,
-    2/\texttt{00\textbf{\color{ArskPrimary}10}xx}/Set 2/ArskTint,
-    3/\texttt{00\textbf{\color{ArskPrimary}11}xx}/Set 3/ArskSubtle,
-    4/\texttt{01\textbf{\color{ArskPrimary}00}xx}/Set 0/ArskPrimary!16
-  } {
-    \pgfmathsetmacro{\yy}{2.05 - \k*0.52}
-    \rvfield{0.2}{\yy}{2.3}{0.44}{white}{\scriptsize\bin}
-    \draw[std wire] (2.55, {\yy+0.22}) -- (3.45, {\yy+0.22});
-    \rvfield{3.50}{\yy}{1.6}{0.44}{\fc}{\scriptsize\bfseries \set}
-  }
-  \node[font=\sffamily\scriptsize, text=ArskSlate, align=center] at (2.8, -0.45) {Blok bersebelahan tersebar merata;\\akses ulang \texttt{0,4,8,12} $\to$ \textbf{50\% hit}.};
-
-  % Right: SSTTBB
-  \node[font=\sffamily\bfseries\small, text=ArskAccent] at (10.5, 2.85) {(b) \textit{High-Bit Indexing} (\texttt{SSTTBB})};
-  \foreach \k/\bin/\set in {
-    0/\texttt{\textbf{\color{ArskAccent}00}00xx}/Set 0,
-    1/\texttt{\textbf{\color{ArskAccent}00}01xx}/Set 0,
-    2/\texttt{\textbf{\color{ArskAccent}00}10xx}/Set 0,
-    3/\texttt{\textbf{\color{ArskAccent}00}11xx}/Set 0,
-    4/\texttt{\textbf{\color{ArskAccent}01}00xx}/Set 1
-  } {
-    \pgfmathsetmacro{\yy}{2.05 - \k*0.52}
-    \rvfield{7.9}{\yy}{2.3}{0.44}{white}{\scriptsize\bin}
-    \draw[active ctrl] (10.25, {\yy+0.22}) -- (11.15, {\yy+0.22});
-    \rvfield{11.20}{\yy}{1.6}{0.44}{ArskAccent!14}{\scriptsize\bfseries \set}
-  }
-  \node[font=\sffamily\scriptsize, text=ArskAccent, align=center] at (10.5, -0.45) {4 blok awal menumpuk di Set 0;\\akses ulang \texttt{0,4,8,12} $\to$ \textbf{0\% hit}.};
-\end{tikzpicture}
-\caption{Perbandingan pemetaan alamat 6-bit ($M=64\text{ B}$, $C=16\text{ B}$, $B=4\text{ B}$, $S=4$): (a) bit indeks tengah (\texttt{TTSSBB}) menjaga \textit{spatial locality}; (b) bit indeks tinggi (\texttt{SSTTBB}) menimbulkan bentrokan fatal pada array berurutan.}
-\label{fig:mid_vs_high}
+  \includegraphics[width=0.70\linewidth]{fig_m4_cache_middle_bit_indexing.png}
+  \caption{Perbandingan pemetaan indeks set pada cache $4$-set: bit indeks tengah (\textit{Middle-order bit indexing}, \texttt{TTSSBB}) memetakan blok bersebelahan ke set berbeda agar \textit{spatial locality} terjaga, sedangkan bit indeks tinggi (\textit{High-order bit indexing}, \texttt{SSTTBB}) menumpuk blok berurutan di set yang sama. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~6.31.}
+  \label{fig:mid_vs_high}
 \end{arskfig}
 
-\subsection{Tiga Topologi Pemetaan Cache dan Studi Kasus Nyata}
+\subsection{Tiga Topologi Pemetaan Cache, Perangkat Keras Pencocokan, dan Studi Kasus \mbox{Nyata}}
 
-Bergantung pada nilai $E$ untuk kapasitas $C$ dan ukuran blok $B$ yang sama, cache terbagi ke dalam tiga topologi utama:
+Bergantung pada nilai $E$ untuk kapasitas $C$ dan ukuran blok $B$ yang sama, cache terbagi ke dalam tiga topologi utama (Gambar~\ref{fig:dm_vs_sa_hw}):
 \begin{enumerate}
-  \item \textbf{\textit{Direct-Mapped Cache} ($E = 1$, $S = C/B$):} Setiap set hanya berisi $1$ baris. Blok memori hanya boleh menempati tepat satu indeks set $(\text{Nomor Blok}) \bmod S$. Perangkat kerasnya paling sederhana dan cepat karena hanya memerlukan satu komparator tag, tetapi paling rentan terhadap konflik apabila dua blok berjarak kelipatan $S \cdot B$ diakses bergantian.
-  \item \textbf{\textit{$N$-Way Set-Associative Cache} ($E = N$, $S = C/(N \cdot B)$):} Setiap set menyediakan $N$ tempat (\textit{way}) sehingga dapat menampung hingga $N$ blok beralamat indeks sama secara bersamaan. Semakin besar $N$, semakin rendah \textit{conflict miss}, dengan kompensasi bertambahnya jumlah komparator paralel ($N$ buah) serta kebutuhan bit kendali penggantian.
+  \item \textbf{\textit{Direct-Mapped Cache} ($E = 1$, $S = C/B$):} Setiap set hanya berisi $1$ baris (Gambar~\ref{fig:cache_line_match}(a)). Blok memori hanya boleh menempati tepat satu indeks set $(\text{Nomor Blok}) \bmod S$. Perangkat kerasnya paling sederhana dan cepat karena hanya memerlukan satu komparator tag (Gambar~\ref{fig:dm_vs_sa_hw}(a)), tetapi paling rentan terhadap konflik apabila dua blok berjarak kelipatan $S \cdot B$ diakses bergantian.
+  \item \textbf{\textit{$N$-Way Set-Associative Cache} ($E = N$, $S = C/(N \cdot B)$):} Setiap set menyediakan $N$ tempat (\textit{way}) sehingga dapat menampung hingga $N$ blok beralamat indeks sama secara bersamaan (Gambar~\ref{fig:cache_line_match}(b)). Semakin besar $N$, semakin rendah \textit{conflict miss}, dengan kompensasi bertambahnya jumlah komparator paralel ($N$ buah beserta multiplexer $N$-ke-$1$ seperti pada Gambar~\ref{fig:dm_vs_sa_hw}(b)) serta kebutuhan bit kendali penggantian.
   \item \textbf{\textit{Fully Associative Cache} ($S = 1, s = 0, E = C/B$):} Seluruh cache hanya berupa satu set raksasa sehingga setiap blok dapat diletakkan di baris mana pun. Bidang \texttt{CI} menghilang ($s = 0$) dan seluruh bit non-offset menjadi \texttt{Tag} ($t = m - b$). Topologi ini meniadakan \textit{conflict miss}, tetapi biaya $E$ komparator paralelnya hanya praktis untuk memori kecil seperti TLB atau \textit{victim cache}.
 \end{enumerate}
+
+\begin{arskfig}
+\subcaptionbox{Pencocokan baris \textit{Direct-Mapped} ($E=1$): validitas dan tag satu baris diperiksa langsung. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~6.29.\label{fig:dm_match}}[0.48\linewidth]{%
+  \includegraphics[width=\linewidth]{fig_m4_cache_dm_line_match.png}%
+}\hfill
+\subcaptionbox{Pencocokan baris \textit{Set-Associative} ($E=2$): seluruh tag di set terpilih diperiksa serempak. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~6.34.\label{fig:sa_match}}[0.48\linewidth]{%
+  \includegraphics[width=\linewidth]{fig_m4_cache_sa_line_match.png}%
+}
+\caption{Mekanisme pencocokan bit \texttt{Valid} serta \texttt{Tag} di dalam satu set terpilih pada topologi \textit{Direct-Mapped} vs \textit{Set-Associative}.}
+\label{fig:cache_line_match}
+\end{arskfig}
+
+\begin{arskfig}
+\subcaptionbox{Rangkaian perangkat keras \textit{Direct-Mapped} $4\text{ KiB}$ ($1024$ baris $\times$ $1$ komparator). Sumber: Patterson \& Hennessy, \textit{COD} Ed.~5, Fig.~5.10 (ISA-agnostik).\label{fig:dm_hw}}[0.46\linewidth]{%
+  \includegraphics[width=\linewidth]{fig_m4_cache_direct_mapped_hw.png}%
+}\hfill
+\subcaptionbox{Rangkaian perangkat keras $4$-\textit{Way Set-Associative} ($256$ set $\times$ $4$ komparator paralel + MUX $4$-ke-$1$). Sumber: Patterson \& Hennessy, \textit{COD} Ed.~5, Fig.~5.18 (ISA-agnostik).\label{fig:sa_hw}}[0.51\linewidth]{%
+  \includegraphics[width=\linewidth]{fig_m4_cache_4way_sa_hw.png}%
+}
+\caption{Perbandingan kompleksitas gerbang logika antara implementasi cache \textit{Direct-Mapped} dan $4$-\textit{Way Set-Associative} pada pengalamatan $32\text{ bit}$.}
+\label{fig:dm_vs_sa_hw}
+\end{arskfig}
 
 Sebagai gambaran nyata pada prosesor modern, L1 \textit{data cache} \textbf{Intel Core i7} memiliki kapasitas $C = 32\text{ KiB} = 32768\text{ B}$, asosiatif $E = 8$ ($e = 3$), dan ukuran blok $B = 64\text{ B}$ ($b = 6$) pada ruang alamat fisik $m = 47\text{ bit}$. Dari Persamaan~\eqref{eq:cache_capacity}, jumlah setnya adalah $S = 32768 / (8 \times 64) = 64$ ($s = 6$), menyisakan lebar tag $t = 47 - 6 - 6 = 35\text{ bit}$. Ketika program mengakses alamat stack \rvhex{0x00007f7262a1e010}, $6$ bit terbawah (\code{010000}) memberikan $\texttt{CO} = \rvhex{0x10}$, $6$ bit tengah (\code{000000}) memberikan $\texttt{CI} = \rvhex{0x0}$, dan $35$ bit teratas memberikan $\texttt{CT} = \rvhex{0x7f7262a1e}$.
 
@@ -407,9 +342,15 @@ Penalti miss L1 efektif turun menjadi $P_{L1} = 10 + 0{,}20 \times 150 = 40\text
 Penambahan L2 cache mempercepat prosesor sebesar $6{,}25 / 2{,}40 \approx \mathbf{2{,}60\times}$.
 \end{arskexample}
 
-\subsection{Dampak Urutan Loop C pada Lokalitas: Analisis Perkalian Matriks dan \textit{Blocking}}
+\subsection{Dampak Urutan Loop C pada Lokalitas: \textit{Memory Mountain} dan Perkalian Matriks}
 
-Struktur perulangan perangkat lunak menentukan secara langsung seberapa besar \textit{miss rate} L1 yang terjadi pada perangkat keras cache yang sama. Untuk membuktikannya secara kuantitatif, tinjau perkalian dua matriks $N \times N$ bertipe \code{double} ($8\text{ byte/elemen}$) berdimensi besar ($1/N \approx 0$) pada cache berblok $B = 32\text{ byte}$ (muat tepat $4$ elemen \code{double} per baris cache) dan kapasitas tidak cukup menampung satu baris utuh matriks. Dari $6$ kemungkinan permutasi urutan loop $(i, j, k)$, terdapat tiga kelas pola akses memori di dalam loop terdalam seperti ditampilkan pada potongan kode C serta Gambar~\ref{fig:matmul_locality}(a):
+Struktur perulangan perangkat lunak menentukan secara langsung apakah akses program mampu bertumpu di puncak \textit{bandwidth} cache L1 atau jatuh ke lereng latensi DRAM. Gambar~\ref{fig:memory_mountain} memperlihatkan kurva terukur \textbf{\textit{Memory Mountain}} sebagai fungsi dari ukuran \textit{working set} (\textit{temporal locality}) dan jarak lompatan \textit{stride} (\textit{spatial locality}). Untuk membuktikan dampaknya secara kuantitatif pada kode nyata, tinjau perkalian dua matriks $N \times N$ bertipe \code{double} ($8\text{ byte/elemen}$) berdimensi besar ($1/N \approx 0$) pada cache berblok $B = 32\text{ byte}$ (muat tepat $4$ elemen \code{double} per baris cache) dan kapasitas tidak cukup menampung satu baris utuh matriks. Dari $6$ kemungkinan permutasi urutan loop $(i, j, k)$, terdapat tiga kelas pola akses memori di dalam loop terdalam seperti ditampilkan pada potongan kode C serta Gambar~\ref{fig:matmul_locality}(a):
+
+\begin{arskfig}
+  \includegraphics[width=0.72\linewidth]{fig_m4_memory_mountain.png}
+  \caption{\textit{Memory Mountain} pada prosesor Intel Core i7: puncak datar (\textit{ridges}) menunjukkan \textit{temporal locality} saat \textit{working set} muat di L1/L2/L3, sedangkan penurunan curam sepanjang sumbu \textit{stride} mencerminkan hilangnya \textit{spatial locality}. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~6.41.}
+  \label{fig:memory_mountain}
+\end{arskfig}
 
 \begin{lstlisting}[style=riscvc, caption={Tiga varian representatif urutan loop perkalian matriks $C = A \times B$ dalam bahasa C.}]
 /* Kelas 1: ijk (dan jik) - inner loop sepanjang k */
@@ -541,28 +482,28 @@ Tabel~\ref{tab:m04_summary} meringkas seluruh persamaan perancangan hierarki mem
 \subsection*{Latihan Mandiri}
 
 \begin{arskexercise}{4.1 (Dekomposisi Alamat 32-Bit dan Anggaran Bit SRAM)}
-Sebuah sistem RV32I beralamat fisik $32\text{ bit}$ dilengkapi L1 cache $32\text{ KiB}$, $4$-\textit{way set-associative}, ukuran blok $64\text{ byte}$, kebijakan tulis \textit{Write-Back}, dan menyimpan $2\text{ bit}$ status LRU per baris. Tentukan nilai $(S, E, B)$, lebar bit \texttt{Tag}/\texttt{Index}/\texttt{Offset}, serta total kapasitas SRAM fisiknya dalam bit dan byte.
-\arskanswer{$S = 32768 / (4 \times 64) = 128$, $E = 4$, $B = 64\text{ B}$. Bidang alamat: $b = 6\text{ bit}$, $s = 7\text{ bit}$, $t = 32 - 7 - 6 = 19\text{ bit}$. Per baris $= 512 + 19 + 1 + 1 + 2 = 535\text{ bit}$ sehingga total untuk $128 \times 4 = 512$ baris adalah $512 \times 535 = 273920\text{ bit} = 34240\text{ byte}$.}
+Sebuah sistem RV32I beralamat fisik $32\text{ bit}$ dilengkapi L1 cache $32\text{ KiB}$, $4$-\textit{way set-associative}, blok $64\text{ byte}$, kebijakan tulis \textit{Write-Back}, dan $2\text{ bit}$ status LRU per baris. Tentukan $(S, E, B)$, lebar bit \texttt{Tag}/\texttt{Index}/\texttt{Offset}, serta total kapasitas SRAM fisiknya dalam bit dan byte.
+\arskanswer{$S = 32768 / (4 \times 64) = 128$, $E = 4$, $B = 64\text{ B}$. Bidang alamat: $b = 6\text{ bit}$, $s = 7\text{ bit}$, $t = 32 - 7 - 6 = 19\text{ bit}$. Per baris $= 512 + 19 + 1 + 1 + 2 = 535\text{ bit}$ sehingga untuk $512$ baris totalnya $512 \times 535 = 273920\text{ bit} = 34240\text{ byte}$.}
 \end{arskexercise}
 
 \begin{arskexercise}{4.2 (Trace \textit{Direct-Mapped} vs 2-\textit{Way} pada Konflik Set)}
-Diberikan cache awal kosong berkapasitas $C = 16\text{ B}$ dan blok $B = 4\text{ B}$ pada alamat 8-bit. Telusuri urutan akses byte \rvhex{0x04, 0x24, 0x05, 0x25, 0x04} pada konfigurasi (a) \textit{Direct-Mapped} ($S=4, E=1$) dan (b) $2$-\textit{Way Set-Associative} LRU ($S=2, E=2$).
-\arskanswer{Alamat \rvhex{0x04}/\rvhex{0x05} berada di Blok $1$ dan \rvhex{0x24}/\rvhex{0x25} di Blok $9$; keduanya memetakan ke Set $1$ baik pada DM ($1 \bmod 4 = 9 \bmod 4 = 1$) maupun 2-Way ($1 \bmod 2 = 9 \bmod 2 = 1$). Pada (a) DM, setiap akses saling menggusur sehingga menghasilkan \textbf{$0$ Hit dan $5$ Miss} ($0\%$). Pada (b) 2-Way, Blok $1$ dan Blok $9$ muat berdampingan di Set $1$ sehingga tiga akses terakhir menjadi \textit{hit} (\textbf{$3$ Hit dan $2$ Miss}, \textit{hit rate} $= 60\%$).}
+Diberikan cache awal kosong berkapasitas $C = 16\text{ B}$ dan blok $B = 4\text{ B}$ pada alamat 8-bit. Telusuri urutan akses byte \rvhex{0x04, 0x24, 0x05, 0x25, 0x04} pada (a) \textit{Direct-Mapped} ($S=4, E=1$) dan (b) $2$-\textit{Way} LRU ($S=2, E=2$).
+\arskanswer{Alamat \rvhex{0x04}/\rvhex{0x05} di Blok $1$ dan \rvhex{0x24}/\rvhex{0x25} di Blok $9$ sama-sama menuju Set $1$ pada DM ($1 \bmod 4 = 9 \bmod 4$) maupun 2-Way. Pada (a) DM, setiap akses saling menggusur (\textbf{$0$ Hit, $5$ Miss}; $0\%$). Pada (b) 2-Way, kedua blok muat di Set $1$ sehingga tiga akses terakhir \textit{hit} (\textbf{$3$ Hit, $2$ Miss}, \textit{hit rate} $= 60\%$).}
 \end{arskexercise}
 
 \begin{arskexercise}{4.3 (AMAT 2-Level dan $\text{CPI}_{\text{total}}$ Prosesor)}
-Suatu sistem memakai L1 terpadu dengan $t_{\text{hit}, L1} = 1\text{ siklus}$ dan $\text{MR}_{L1} = 4\%$, L2 cache dengan $t_{\text{hit}, L2} = 12\text{ siklus}$ dan $\text{MR}_{L2,\text{local}} = 25\%$, serta penalti DRAM $160\text{ siklus}$. Hitung $\text{MR}_{L2,\text{global}}$, AMAT, dan $\text{CPI}_{\text{total}}$ apabila $\text{CPI}_{\text{base}} = 1{,}0$ serta rata-rata terdapat $1{,}4$ akses memori per instruksi (dengan siklus hit L1 sudah termasuk dalam $\text{CPI}_{\text{base}}$).
+Suatu sistem memakai L1 terpadu ($t_{\text{hit}, L1} = 1\text{ siklus}$, $\text{MR}_{L1} = 4\%$), L2 cache ($t_{\text{hit}, L2} = 12\text{ siklus}$, $\text{MR}_{L2,\text{local}} = 25\%$), dan penalti DRAM $160\text{ siklus}$. Hitung $\text{MR}_{L2,\text{global}}$, AMAT, dan $\text{CPI}_{\text{total}}$ bila $\text{CPI}_{\text{base}} = 1{,}0$ serta terdapat $1{,}4$ akses memori/instruksi (siklus hit L1 termasuk $\text{CPI}_{\text{base}}$).
 \arskanswer{$\text{MR}_{L2,\text{global}} = 0{,}04 \times 0{,}25 = 0{,}01$ ($1\%$). Penalti miss L1 efektif $P_{L1} = 12 + 0{,}25 \times 160 = 52\text{ siklus}$, menghasilkan $\text{AMAT} = 1 + 0{,}04 \times 52 = 3{,}08\text{ siklus}$ dan $\text{CPI}_{\text{total}} = 1{,}0 + 1{,}4 \times 0{,}04 \times 52 = 1{,}0 + 2{,}912 = 3{,}912$.}
 \end{arskexercise}
 
 \begin{arskexercise}{4.4 (Analisis Miss Rate Akses Array 2D C)}
 Array \code{int32\_t A[N][N]} berukuran besar ($4\text{ byte/elemen}$) dijumlahkan pada cache berblok $B = 32\text{ byte}$. Bandingkan \textit{miss rate} pembacaan antara traversal \textit{row-major} (indeks kolom berubah di loop terdalam) dengan \textit{column-major} (indeks baris berubah di loop terdalam).
-\arskanswer{Satu blok $32\text{ B}$ menampung $32/4 = 8$ elemen \code{int32\_t} bersebelahan. Pada traversal \textit{row-major}, setiap $8$ akses berturut-turut hanya memicu $1$ miss (\textit{miss rate} $= 4/32 = 12{,}5\%$). Pada traversal \textit{column-major} untuk $N$ besar, setiap elemen berjarak $4N$ byte di memori sehingga gagal memanfaatkan \textit{spatial locality} blok dan memicu \textit{miss rate} $100\%$.}
+\arskanswer{Satu blok $32\text{ B}$ menampung $32/4 = 8$ elemen \code{int32\_t} bersebelahan. Pada traversal \textit{row-major}, tiap $8$ akses beruntun memicu $1$ miss (\textit{miss rate} $= 4/32 = 12{,}5\%$). Pada \textit{column-major} ($N$ besar), jarak antarakses $4N\text{ B}$ menggagalkan \textit{spatial locality} blok dan memicu \textit{miss rate} $100\%$.}
 \end{arskexercise}
 
 \begin{arskexercise}{4.5 (Klasifikasi 3C \textit{Misses} pada Cache Kapasitas Kecil)}
-Sebuah cache \textit{Direct-Mapped} berkapasitas total $C = 8\text{ B}$ dan ukuran blok $B = 4\text{ B}$ ($S = 2, E = 1$) menerima urutan akses alamat 8-bit: \rvhex{0x00, 0x08, 0x00, 0x08, 0x00, 0x08}. Tentukan jumlah seluruh miss lalu klasifikasikan menjadi \textit{Compulsory}, \textit{Capacity}, dan \textit{Conflict Miss}.
-\arskanswer{Blok $0$ (\rvhex{0x00}) dan Blok $2$ (\rvhex{0x08}) keduanya memetakan ke Set $0$ ($0 \bmod 2 = 2 \bmod 2 = 0$) sehingga kesemua $6$ akses pada \textit{Direct-Mapped} mengalami miss. Karena terdapat $2$ blok unik, \textit{Compulsory Miss} $= 2$. Pada cache \textit{Fully Associative} berkapasitas sama ($S=1, E=2$), kedua blok muat bersamaan sehingga hanya timbul $2$ miss. Oleh karena itu, \textit{Capacity Miss} $= 2 - 2 = 0$ dan \textit{Conflict Miss} $= 6 - 2 = 4$.}
+Cache \textit{Direct-Mapped} berkapasitas $C = 8\text{ B}$ dan blok $B = 4\text{ B}$ ($S = 2, E = 1$) menerima akses alamat 8-bit: \rvhex{0x00, 0x08, 0x00, 0x08, 0x00, 0x08}. Tentukan total miss beserta rincian \textit{Compulsory}, \textit{Capacity}, dan \textit{Conflict Miss}.
+\arskanswer{Blok $0$ (\rvhex{0x00}) dan Blok $2$ (\rvhex{0x08}) sama-sama menuju Set $0$ ($0 \bmod 2 = 2 \bmod 2 = 0$) sehingga kesemua $6$ akses pada DM mengalami miss. Karena ada $2$ blok unik, \textit{Compulsory Miss} $= 2$. Pada \textit{Fully Associative} berkapasitas sama ($S=1, E=2$), kedua blok muat bersamaan sehingga hanya timbul $2$ miss. Jadi, \textit{Capacity Miss} $= 0$ dan \textit{Conflict Miss} $= 6 - 2 = 4$.}
 \end{arskexercise}
 
 \end{document}

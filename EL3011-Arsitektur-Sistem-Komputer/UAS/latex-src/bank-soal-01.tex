@@ -4,7 +4,7 @@
 
 \begin{document}
 
-\makearskheader{BS-01}{Bank Soal 01 $\cdot$ Latihan K03 \& Tugas RV32I}{Bank Soal 01: Latihan Resmi K03, Tugas 5, dan Tutorial RISC-V 2026}{Bagian I: Naskah Soal Resmi Verbatim $\cdot$ Bagian II: Penyelesaian Langkah demi Langkah Terverifikasi Tanpa Lompatan Logika}
+\makearskheader{BS-01}{Bank Soal 01 $\cdot$ Latihan K03, Datapath \& Dasar Komputer}{Bank Soal 01: Latihan Resmi K03, Datapath, Tugas 2--6, Kuis 01, dan Tutorial 2026}{Bagian I: Naskah Soal Resmi Verbatim $\cdot$ Bagian II: Penyelesaian Langkah demi Langkah Terverifikasi Tanpa Lompatan Logika}
 
 % ==============================================================================
 % BAGIAN I: NASKAH SOAL RESMI (LATIHAN MANDIRI)
@@ -316,6 +316,161 @@ Isi tabel berikut yang memperlihatkan hasil setelah instruksi dieksekusi. Catata
 \bottomrule
 \end{tabular}
 \end{center}
+\end{examproblem}
+
+\section*{5. Latihan Resmi: RISC-V Datapath and Control}
+
+\begin{examproblem}{Latihan Datapath \& Control (EL3011)}{Single-Cycle RISC-V CPU: Pelacakan Tahapan \& Tabel Sinyal Kendali}
+\textbf{Single Cycle RISC-V CPU.} Diagram berikut memperlihatkan datapath pada suatu \textit{Single-Cycle CPU}. Terdapat lima langkah dasar (\textit{stages of datapath}) \code{IF}, \code{ID}, \code{EX}, \code{MEM}, \code{WB} untuk menyelesaikan satu siklus instruksi (\textit{instruction cycle}).
+
+\begin{arskfig}
+  \includegraphics[width=0.92\linewidth]{fig_m1_cs61c_single_cycle_control.png}
+  \caption{Datapath dan sinyal kendali \textit{Single-Cycle} RV32I (adaptasi CS61C Berkeley, Gambar 1 Handout EL3011). Sumber: Handout Resmi EL3011.}
+\end{arskfig}
+
+\begin{arskfig}
+  \includegraphics[width=0.88\linewidth]{fig_m1_harris_rv32i_datapath.png}
+  \caption{Datapath RISC-V versi Harris and Harris (\textit{Digital Design and Computer Architecture}, Gambar 2 Handout EL3011). Sumber: Handout Resmi EL3011.}
+\end{arskfig}
+
+\begin{arskfig}
+  \includegraphics[width=0.82\linewidth]{fig_m1_handout_cod_mips_audit.png}
+  \caption{Diagram datapath pembanding dari buku rujukan klasik arsitektur komputer (Gambar 3 Handout EL3011; lihat catatan audit ISA pada Bagian II). Sumber: Handout Resmi EL3011.}
+\end{arskfig}
+
+\textbf{Soal 1.} Diketahui instruksi RISC-V sebagai berikut:
+\begin{lstlisting}[style=riscvasm, numbers=none, aboveskip=3pt, belowskip=3pt, basicstyle=\ttfamily\footnotesize\linespread{0.92}\selectfont]
+#Alamat     # Instruksi
+0x0000540C  addi x10, x0, 1000
+0x00005410  lw   x13, 4(x10)
+0x00005414  lw   x14, 8(x10)
+0x00005418  add  x15, x13, x14
+0x0000541C  sw   x15, 24(x10)
+\end{lstlisting}
+Uraikan setiap tahapan (\textit{stages}) pada RISC-V datapath untuk instruksi: \code{lw x13, 4(x10)}
+\begin{center}
+\small
+\begin{tabular}{@{}c p{11.5cm}@{}}
+\toprule
+\textbf{Stages} & \textbf{Datapath} \\
+\midrule
+1 & \\[6pt]
+2 & \\[6pt]
+3 & \\[6pt]
+4 & \\[6pt]
+5 & \\[6pt]
+\bottomrule
+\end{tabular}
+\end{center}
+
+\needspace{11\baselineskip}
+\textbf{Soal 2.} Isilah tabel sinyal kendali (\textit{control signal}) untuk setiap instruksi di bawah ini. Catatan: \textit{Don't care} dapat ditulis dengan \code{*}.
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}l *{9}{c}@{}}
+\toprule
+\multirow{2}{*}{\textbf{Instruction}} & \multicolumn{9}{c}{\textbf{Control Signal}} \\
+\cmidrule(lr){2-10}
+ & \textbf{PCSel} & \textbf{ImmSel} & \textbf{RegWEn} & \textbf{BrUn} & \textbf{ASel} & \textbf{BSel} & \textbf{ALUSel} & \textbf{MemRW} & \textbf{WBSel} \\
+\midrule
+\code{addi x15, x1, -50} & & & & & & & & & \\[3pt]
+\code{lw x14, 8(x12)} & & & & & & & & & \\[3pt]
+\code{sw x15, 36(x10)} & & & & & & & & & \\[3pt]
+\code{beq x19, x10, L2} & & & & & & & & & \\[3pt]
+\bottomrule
+\end{tabular}
+\end{center}
+\end{examproblem}
+
+\section*{6. Kurasi Soal Singkat Teori Dasar Komputer (Kuis 01, Tugas 2--4, \& Tutorial No. 1--4)}
+
+\begin{examproblem}{Kuis 01 (16/09/2026) \& Tugas 3}{Representasi Integer 4-Bit, Operator Logika C, dan Shifting/Casting 32-Bit}
+\begin{enumerate}[label=\textbf{\alph*.}, itemsep=2pt, parsep=0pt, topsep=2pt]
+  \item (\textbf{Tugas 3a}) Consider word size $w = 4$ bits. Fill in the table indicating representation of $\text{Umax}_w$, $\text{Tmax}_w$, $\text{Tmin}_w$, $-1$, and $0$ in hexadecimal and give its numeric value (decimal):
+  \begin{center}
+  \footnotesize
+  \begin{tabular}{@{}l c c@{}}
+  \toprule
+  \textbf{Konstanta} & \textbf{Hexadecimal} & \textbf{Numeric value (decimal)} \\
+  \midrule
+  $\text{Umax}_4$, $\text{Tmax}_4$, $\text{Tmin}_4$, $-1$, $0$ & (lengkapi 5 baris) & (lengkapi 5 baris) \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \item (\textbf{Kuis 01 \& Tugas 3b}) Apabila diketahui variabel $x$ dan variabel $y$ memiliki tipe data $4$-bit, isilah nilai-nilai pada tabel di bawah ini (pada Tugas 3b, baris keenam menggunakan ekspresi \code{x \&\& \textasciitilde y}; pada Kuis 01, baris keenam menggunakan ekspresi \code{x * (\textasciitilde y)}):
+  \begin{center}
+  \footnotesize
+  \begin{tabular}{@{}c c l c c c@{}}
+  \toprule
+  \textbf{$x$ (biner)} & \textbf{$y$ (biner)} & \textbf{Operation} & \textbf{Binary} & \textbf{Unsigned} & \textbf{Two's comp} \\
+  \midrule
+  \code{1010} & \code{0101} & \code{(x+y)} & & & \\
+  \code{1111} & \code{0100} & \code{(y\&x) + (\textasciitilde x)} & & & \\
+  \code{1001} & \code{1000} & \code{(x\textasciicircum x) | y} & & & \\
+  \code{1000} & \code{0000} & \code{x \&\& (y-x)} & & & \\
+  \code{0110} & \code{1001} & \code{\verbatimexam{x \& (!y)}} & & & \\
+  \code{0110} & \code{0011} & \code{x * (\textasciitilde y)} \textit{vs} \code{x \&\& \textasciitilde y} & & & \\
+  \bottomrule
+  \end{tabular}
+  \end{center}
+
+  \item (\textbf{Tugas 3c}) Consider the following C functions on a $32$-bit two's-complement machine (right shift of \code{signed} is arithmetic, \code{unsigned} is logical). Fill in \code{fun1(w)} and \code{fun2(w)} for $w \in \{15, 16, 31, 32\}$:
+\begin{lstlisting}[style=riscvc, numbers=none, aboveskip=3pt, belowskip=3pt, basicstyle=\ttfamily\footnotesize\linespread{0.92}\selectfont]
+int fun1(unsigned word) { return (int)((word << 27) >> 27); }
+int fun2(unsigned word) { return ((int)word << 27) >> 27; }
+\end{lstlisting}
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Tugas 2 (Representasi Bit)}{Konversi Basis, Aritmetika Heksadesimal, Logika C Byte, dan Shift 8-Bit}
+\begin{enumerate}[label=\arabic*., itemsep=2pt, parsep=0pt, topsep=2pt]
+  \item Lakukan konversi bilangan berikut: A. \rvhex{0x39A7F8} ke biner; B. Biner \code{1100100101111011} ke heksadesimal; C. \rvhex{0xD5E4C} ke biner; D. Biner \code{1001101110011110110101} ke heksadesimal.
+  \item Lengkapi tabel pola $1$ byte ($8$-bit) dalam desimal, biner, dan heksadesimal untuk: desimal $0, 167, 62, 188$; biner \code{0011 0111}, \code{1000 1000}, \code{1111 0011}; serta heksadesimal \rvhex{0x52}, \rvhex{0xAC}, \rvhex{0xE7}.
+  \item Hitung aritmetika basis-$16$ langsung: (a) \rvhex{0x503C} + \rvhex{0x8}; (b) \rvhex{0x503C} $-$ \rvhex{0x40}; (c) \rvhex{0x503C} + $64_{10}$; (d) \rvhex{0x50EA} $-$ \rvhex{0x503C}.
+  \item Diketahui vektor bit \code{a=[01101001]} dan \code{b=[01010101]}. Hitung \code{\textasciitilde a}, \code{\textasciitilde b}, \code{a\&b}, \code{a|b}, dan \code{a\textasciicircum b}.
+  \item Pengodean warna RGB $3$-bit (\code{000}=Black, \code{001}=Blue, \code{010}=Green, \code{011}=Cyan, \code{100}=Red, \code{101}=Magenta, \code{110}=Yellow, \code{111}=White): (a) tentukan komplemen tiap warna; (b) evaluasi \code{Blue | Green}, \code{Yellow \& Cyan}, dan \code{Red \textasciicircum{} Magenta}.
+  \item Jika $x = \rvhex{0x66}$ dan $y = \rvhex{0x39}$ bertipe $1$ byte, tentukan hasil ekspresi C: \code{x\&y}, \code{x|y}, \code{\textasciitilde x|\textasciitilde y}, \code{\verbatimexam{x\&!y}}, \code{x\&\&y}, \code{x||y}, \code{\verbatimexam{!x||!y}}, dan \code{x\&\&\textasciitilde y}.
+  \item Lengkapi tabel pergeseran $8$-bit (\code{x << 3}, \code{x >> 2} \textit{Logical}, dan \code{x >> 2} \textit{Arithmetic}) dalam biner dan hex untuk $x \in \{\rvhex{0xC3}, \rvhex{0x75}, \rvhex{0x87}, \rvhex{0x66}\}$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Tugas 4 (Floating Point)}{Format IEEE-754 Single Precision 32-Bit ($s$, $M$, $E$, dan Kode Hex)}
+Bilangan \textit{floating point} dengan format IEEE $32$-bit \textit{single precision} terdiri dari $1$ bit tanda (\textit{sign}), $8$ bit eksponen, dan $23$ bit pecahan (\textit{fraction}). Tentukan nilai $s$, $M$, dan $E$ pada persamaan $V = (-1)^s \times M \times 2^E$, serta kode heksadesimalnya untuk butir (a)--(j) berikut (contoh baris $*$: $-0 \to s=1, M=0, E=-126$, kode \rvhex{0x80000000}):
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}c l c c c c@{}}
+\toprule
+\textbf{No.} & \textbf{Deskripsi / Nilai} & \textbf{$s$} & \textbf{$M$} & \textbf{$E$} & \textbf{Kode Hex} \\
+\midrule
+a & $-1$ & & & & \\
+b & \textit{Smallest Positive Value} $> 1$ & & & & \\
+c & \textit{Smallest Positive Value} $> 0$ & & & & \\
+d & \textit{Largest Positive Denorm} & & & & \\
+e & \textit{Largest Positive Norm} & & & & \\
+f & $+\text{INFINITY}$ & & & & \\
+g & $2^{-128}$ & & & & \\
+h & $-2^{-68}$ & & & & \\
+i & $1536$ & & & & \\
+j & $-3{,}75$ & & & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{examproblem}
+
+\begin{examproblem}{Tutorial 23/10/2026 $\cdot$ Nomor 1--4}{Ringkasan Soal Teori Dasar Komputer (Integer, Perkalian, Shift, Bitwise, \& Half-Precision)}
+\begin{enumerate}[label=\textbf{\arabic*.}, itemsep=2pt, parsep=0pt, topsep=2pt]
+  \item \textbf{Representasi Integer:} (a) Untuk $w=6$, nyatakan $\text{UMax}_6$, $\text{TMax}_6$, $\text{TMin}_6$, dan $-1$ dalam hex serta desimal. (b) Bilangan $8$-bit \rvhex{0xB7}: bentuk biner, nilai \textit{unsigned}, dan nilai \textit{signed}. (c) Untuk $w=5$ bit, hitung $x +_5^u y$ dan $x +_5^t y$ serta tandai \code{*} bila \textit{overflow} bagi pasangan $(11010,10110)$, $(01101,00110)$, $(10011,01110)$, dan $(11111,00001)$.
+  \item \textbf{Perkalian Integer 3-Bit:} Dua bilangan $3$-bit dikalikan dan hasilnya dipotong menjadi $3$-bit untuk pasangan $(101, 110)$ dan $(011, 111)$ masing-masing dalam mode \textit{Unsigned} dan \textit{Signed}. Tentukan pada baris mana hasil $3$-bit berbeda dari perkalian matematis sebenarnya.
+  \item \textbf{Shifting \& Casting 32-Bit:} Diberikan \code{fun1(w) = (int)((w << 26) >> 26)} dan \code{fun2(w) = ((int)w << 26) >> 26} pada mesin $32$-bit. Lengkapi nilai keluaran untuk $\code{word} \in \{31, 32, 63, 100\}$ dan jelaskan operasi pada $6$ bit terbawah \code{word}.
+  \item \textbf{Operator Bitwise Little-Endian \& Half-Precision Floating Point:} Memori \textit{Little-Endian} memuat byte \rvhex{0x2000}--\rvhex{0x2007}: \rvhex{F4, 01, 38, FF, 40, C5, 00, 3E}.
+  \begin{enumerate}[label=\textbf{\alph*.}, itemsep=1pt, parsep=0pt]
+    \item $A$ adalah \code{short} ($16$-bit \textit{signed}) di \rvhex{0x2000} dan $B$ di \rvhex{0x2002}. Tentukan $A, B$, lalu evaluasi ke alamat \rvhex{0x2008}: \code{(A >> 2) + (\textasciitilde B)}, \rvhex{0x200A}: \code{A \& B}, dan \rvhex{0x200C}: \code{(A \textasciicircum{} B) < (A | B)}, serta isi byte di \rvhex{0x2008} dan \rvhex{0x2009}.
+    \item $C$ adalah \textit{half-precision} IEEE-754 ($1$-bit sign, $5$-bit exp, $10$-bit frac) di \rvhex{0x2004} dan $D$ di \rvhex{0x2006}. Lengkapi $(s, \text{Exp}, \text{Frac}, \text{Bias}, M, E, V)$ untuk $C$, $D$, \rvhex{0x0280}, dan \rvhex{0x7C00}.
+    \item Hitung $C \times D$ dan tuliskan representasi \textit{half-precision}-nya dalam heksadesimal.
+  \end{enumerate}
+\end{enumerate}
 \end{examproblem}
 
 \clearpage
@@ -783,5 +938,209 @@ Pada lembar Tutorial 23 Oktober 2026 Nomor 5, ketiga instruksi dievaluasi secara
 \begin{auditnote}{Audit Konsistensi Soal Tutorial 23/10/2026 Nomor 5}
 Lembar soal tutorial menomori subbagian dengan angka \code{7.} setelah judul \code{5. Eksekusi Instruksi RISC-V} dan hanya mencantumkan tiga baris instruksi pertama dari delapan instruksi pada tabel lengkap tugas kelas. Kunci tulisan tangan resmi tutorial pada halaman 3 menghasilkan \code{x2}=\rvhex{0x00000400}, \code{x3}=\rvhex{0x000000FF}, dan \code{x6}=\rvhex{0x44339F11}, seluruhnya konsisten tepat dengan pelacakan biner \textit{Little-Endian} tersebut.
 \end{auditnote}
+
+% ==============================================================================
+\section{Pembahasan Latihan Resmi: RISC-V Datapath and Control}
+
+Berdasarkan referensi arsitektur \textit{Single-Cycle} RV32I model CS61C (Gambar 1 handout) dan Harris--Harris (Gambar 2 handout), seluruh jalur kontrol dan data bersifat kombinasional dalam satu periode \textit{clock}, kecuali penulisan keadaan baru ke \code{PC}, \code{RegFile}, dan \code{DMEM} yang dipicu serentak pada tepi naik \textit{clock}.
+
+\subsection{Pembahasan Soal 1: Pelacakan Lima Tahapan \texorpdfstring{\code{lw x13, 4(x10)}}{lw x13, 4(x10)}}
+
+Dari instruksi sebelumnya (\rvhex{0x0000540C}: \code{addi x10, x0, 1000}), register \code{x10} telah menampung alamat dasar $1000_{10} = \rvhex{0x000003E8}$. Ketika register \code{PC} menunjuk alamat \rvhex{0x00005410}, kode mesin untuk \code{lw x13, 4(x10)} berformat I-type dengan enkode \rvhex{0x00452683} (\code{opcode=0000011}, \code{rd=13}, \code{funct3=010}, \code{rs1=10}, \code{imm=4}).
+
+\begin{arsktable}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}c l p{10.6cm}@{}}
+\toprule
+\textbf{Tahap} & \textbf{Nama} & \textbf{Uraian Aliran Data \& Sinyal Kendali Aktif pada Datapath} \\
+\midrule
+1 & \code{IF} & Register \code{PC} mengirim alamat \rvhex{0x00005410} ke \code{IMEM}; memori instruksi mengeluarkan kata $32$-bit \code{inst} = \rvhex{0x00452683}. Secara paralel, penambah \code{+4} menghitung \code{PC+4} = \rvhex{0x00005414}. \\
+2 & \code{ID} & Unit \textit{Control Logic} membaca \code{inst[31:0]} dan membangkitkan sinyal untuk \code{lw}: \code{ImmSel=I}, \code{ASel=0}, \code{BSel=1}, \code{ALUSel=Add}, \code{MemRW=Read}, \code{WBSel=0}, \code{RegWEn=1}, \code{PCSel=0}. \code{RegFile} membaca port \code{rs1=x10} (\code{rdata1} = $1000_{10}$); sementara \code{Imm. Gen} mengambil \code{inst[31:20] = 0x004} dan melakukan \textit{sign-extension} menjadi \code{imm[31:0]} = \rvhex{0x00000004} ($+4$). \\
+3 & \code{EX} & Multiplekser \code{ASel=0} memilih \code{R[rs1] = 1000}, sedangkan multiplekser \code{BSel=1} memilih \code{imm[31:0] = 4}. Unit \code{ALU} (\code{ALUSel=Add}) menjumlahkan keduanya menghasilkan alamat efektif memori \code{alu} $= 1000 + 4 = 1004_{10} = \rvhex{0x000003EC}$. \\
+4 & \code{MEM} & Keluaran \code{ALU} menggerakkan port \code{addr = 1004} pada \code{DMEM}. Dengan \code{MemRW=Read}, memori data membaca word $32$-bit secara \textit{Little-Endian} dari alamat byte $1004..1007$ dan menyajikannya pada bus \code{rdata} (\code{mem}). \\
+5 & \code{WB} & Multiplekser \code{WBSel=0} memilih jalur \code{mem} (\code{rdata}) menuju port \code{wdata} pada \code{RegFile}. Pada tepi naik \textit{clock} berikutnya, karena \code{RegWEn=1}, nilai tersebut ditulis ke \code{rd=x13}, sementara \code{PCSel=0} memutakhirkan \code{PC} $\leftarrow \rvhex{0x00005414}$. \\
+\bottomrule
+\end{tabular}
+\caption{Pelacakan lengkap 5 tahapan \textit{Single-Cycle} datapath untuk \code{lw x13, 4(x10)} pada \code{PC} = \rvhex{0x00005410}.}
+\end{arsktable}
+
+\subsection{Pembahasan Soal 2: Tabel Sinyal Kendali Datapath Model CS61C}
+
+Pada Gambar 1 handout, konvensi pilihan multiplekser adalah: \code{PCSel} ($0$ = \code{pc+4}, $1$ = \code{alu}), \code{ASel} ($0$ = \code{R[rs1]}, $1$ = \code{pc}), \code{BSel} ($0$ = \code{R[rs2]}, $1$ = \code{imm[31:0]}), dan \code{WBSel} ($0$ = \code{mem}, $1$ = \code{alu}, $2$ = \code{pc+4}). Nilai \code{*} menyatakan \textit{don't care}.
+
+\begin{arsktable}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}l *{9}{c}@{}}
+\toprule
+\textbf{Instruksi (Kode Hex)} & \textbf{PCSel} & \textbf{ImmSel} & \textbf{RegWEn} & \textbf{BrUn} & \textbf{ASel} & \textbf{BSel} & \textbf{ALUSel} & \textbf{MemRW} & \textbf{WBSel} \\
+\midrule
+\code{addi x15, x1, -50} (\rvhex{0xFCE08793}) & $0$ & \code{I} & $1$ & \code{*} & $0$ & $1$ & \code{Add} & \code{Read (0)} & $1$ \\
+\code{lw x14, 8(x12)} (\rvhex{0x00862703}) & $0$ & \code{I} & $1$ & \code{*} & $0$ & $1$ & \code{Add} & \code{Read (0)} & $0$ \\
+\code{sw x15, 36(x10)} (\rvhex{0x02F52223}) & $0$ & \code{S} & $0$ & \code{*} & $0$ & $1$ & \code{Add} & \code{Write (1)} & \code{*} \\
+\code{beq x19, x10, L2} (\textit{taken}) & $1$ & \code{B} & $0$ & $0$ / \code{*} & $1$ & $1$ & \code{Add} & \code{Read (0)} & \code{*} \\
+\code{beq x19, x10, L2} (\textit{not taken}) & $0$ & \code{B} & $0$ & $0$ / \code{*} & $1$ & $1$ & \code{Add} & \code{Read (0)} & \code{*} \\
+\bottomrule
+\end{tabular}
+\caption{Kunci tabel sinyal kendali model CS61C Berkeley untuk keempat instruksi Soal 2.}
+\end{arsktable}
+
+\noindent\textbf{Penjelasan Kunci Pilihan Sinyal:}
+\begin{itemize}
+  \item \textbf{\code{addi x15, x1, -50}:} \code{ImmGen} membentuk $-50$ dari format \code{I}. \code{ALU} menjumlahkan \code{R[x1]} (\code{ASel=0}) dengan konstanta \code{imm} (\code{BSel=1}), dan hasilnya ditulis kembali ke \code{x15} melalui \code{WBSel=1} (\code{alu}). \code{MemRW} bernilai \code{Read} agar isi \code{DMEM} tidak tertimpa.
+  \item \textbf{\code{lw x14, 8(x12)} dan \code{sw x15, 36(x10)}:} Keduanya memakai \code{ALU} sebagai penambah alamat dasar (\code{ASel=0}, \code{BSel=1}, \code{ALUSel=Add}). Perbedaannya: \code{lw} memakai \code{ImmSel=I}, membaca memori (\code{MemRW=Read}), dan menulis balik via \code{WBSel=0} (\code{RegWEn=1}); sebaliknya \code{sw} memakai \code{ImmSel=S}, menulis ke memori (\code{MemRW=Write}), menonaktifkan penulisan register (\code{RegWEn=0}) sehingga \code{WBSel=*}.
+  \item \textbf{\code{beq x19, x10, L2}:} Komparator cabang (\textit{Branch Comp.}) membandingkan \code{R[x19]} dan \code{R[x10]} secara paralel. Karena kesamaan bit (\code{BrEq}) tidak bergantung pada interpretasi tanda, \code{BrUn} boleh diisi \code{0} (\textit{signed} konvensional) maupun \code{*} (\textit{don't care}). Untuk menghitung \textit{branch target} $\code{PC} + \text{imm}$, \code{ASel=1} memilih \code{pc} dan \code{BSel=1} memilih \code{imm} berformat \code{B} dengan \code{ALUSel=Add}. Jika \code{BrEq=1} (\textit{taken}), \code{PCSel=1}; jika \code{BrEq=0} (\textit{not taken}), \code{PCSel=0}.
+\end{itemize}
+
+\begin{auditnote}{Audit Ketidaksesuaian ISA pada Gambar 3 dan Detail Gambar 2 Handout Resmi}
+Terdapat dua catatan penting pada tiga gambar datapath handout resmi:
+\begin{enumerate}[label=\arabic*., itemsep=1pt, parsep=0pt]
+  \item \textbf{Gambar 3 handout bukanlah RISC-V:} Meskipun keterangan asli handout menyebut diagram ketiga sebagai datapath RISC-V dari buku teks rujukan klasik, diagram yang tercetak (medan \code{Instruction [31-26]}, \code{Instruction [25-21]}, \code{Instruction [20-16]}, \code{Instruction [15-11]}, \code{RegDst}, \code{Shift left 2}, dan \code{16 -> 32 Sign-extend}) sesungguhnya merupakan datapath arsitektur \textbf{MIPS $32$-bit}, bukan RV32I.
+  \item \textbf{Variasi \code{ResultSrc} pada Gambar 2 handout:} Diagram Harris--Harris pada Gambar 2 menampilkan bentuk dasar \textit{Single-Cycle} tanpa instruksi \code{jal}/\code{jalr} sehingga multiplekser \code{ResultSrc} hanya memiliki $2$ masukan ($0$ = \code{ALUResult}, $1$ = \code{ReadData}) berbeda dengan Gambar 1 CS61C yang sudah menyediakan $3$ masukan pada \code{WBSel} ($0, 1, 2$) dan jalur \code{ASel} untuk \code{auipc}/\code{jal}. Soal 2 menggunakan konvensi lengkap Gambar 1 CS61C.
+\end{enumerate}
+\end{auditnote}
+
+% ==============================================================================
+\section{Pembahasan Kurasi Soal Teori Dasar Komputer (Kuis 01, Tugas 2--4, \& Tutorial No. 1--4)}
+
+\subsection{Pembahasan Kuis 01 (16/09/2026) dan Tugas 3: Integer 4-Bit \& Shift/Cast 32-Bit}
+
+\textbf{Bagian (a) Konstanta 4-Bit (Tugas 3a):} Untuk lebar $w=4$ bit, rentang \textit{unsigned} adalah $[0, 2^4-1]=[0, 15]$ dan \textit{two's complement} adalah $[-2^3, 2^3-1]=[-8, +7]$: $\text{Umax}_4 = \rvhex{0xF}$ ($15$), $\text{Tmax}_4 = \rvhex{0x7}$ ($7$), $\text{Tmin}_4 = \rvhex{0x8}$ ($-8$), $-1 = \rvhex{0xF}$ ($-1$), dan $0 = \rvhex{0x0}$ ($0$).
+
+\textbf{Bagian (b) Ekspresi 4-Bit Kuis 01 \& Tugas 3b:} Perhatikan perbedaan penting antara operator \textit{bitwise} (\code{\&}, \code{|}, \code{\textasciicircum}, \code{\textasciitilde}) yang bekerja bit per bit dengan operator logika C (\code{\&\&}, \code{||}, \verbatimexam{!}) yang mengembalikan nilai Boolean \code{0001} ($1$) jika benar atau \code{0000} ($0$) jika salah (semua nilai bukan nol dianggap benar).
+
+\begin{arsktable}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}c c l l c c c@{}}
+\toprule
+\textbf{$x$} & \textbf{$y$} & \textbf{Operasi} & \textbf{Langkah Perhitungan (Mod $16$)} & \textbf{Biner} & \textbf{Unsigned} & \textbf{Two's comp} \\
+\midrule
+\code{1010} & \code{0101} & \code{x + y} & $1010 + 0101 = 1111_2$ & \code{1111} & $15$ & $-1$ \\
+\code{1111} & \code{0100} & \code{(y\&x)+(\textasciitilde x)} & $\code{0100} + \code{0000} = 0100_2$ & \code{0100} & $4$ & $4$ \\
+\code{1001} & \code{1000} & \code{(x\textasciicircum x)|y} & $\code{0000} \mid \code{1000} = 1000_2$ & \code{1000} & $8$ & $-8$ \\
+\code{1000} & \code{0000} & \code{x\&\&(y-x)} & $x\neq 0$ dan $y-x=\code{1000}\neq 0 \implies \text{Benar}$ & \code{0001} & $1$ & $1$ \\
+\code{0110} & \code{1001} & \code{\verbatimexam{x\&(!y)}} & $y\neq 0 \implies \verbatimexam{!y}=0 \implies \code{0110}\&\code{0000}$ & \code{0000} & $0$ & $0$ \\
+\code{0110} & \code{0011} & \code{x*(\textasciitilde y)} \textit{(Kuis)} & $x=6$, $\textasciitilde y=\code{1100}$ ($12$ u / $-4$ s) $\to 72\bmod 16=8$ & \code{1000} & $8$ & $-8$ \\
+\code{0110} & \code{0011} & \code{x\&\&\textasciitilde y} \textit{(T3b)} & $x\neq 0$ dan $\textasciitilde y=\code{1100}\neq 0 \implies \text{Benar}$ & \code{0001} & $1$ & $1$ \\
+\bottomrule
+\end{tabular}
+\caption{Penyelesaian lengkap ekspresi 4-bit Kuis 01 (16/09/2026) dan pembanding Tugas 3(b).}
+\end{arsktable}
+
+\textbf{Bagian (c) Shifting \& Casting 32-Bit (Tugas 3c):} Pada \code{fun1}, \code{word << 27} menggeser ke kiri sehingga hanya $5$ bit terbawah yang tersisa di posisi bit $[31:27]$. Karena \code{word} bertipe \code{unsigned}, geser kanan \code{>> 27} adalah \textit{logical right shift} (mengisi nol dari kiri), mengekstrak $5$ bit terbawah sebagai bilangan $0..31$. Pada \code{fun2}, \textit{cast} \code{(int)} lebih dahulu membuat \code{>> 27} bersifat \textit{arithmetic right shift} (mengulang bit-31 sebagai tanda) sehingga bit ke-4 ($2^4=16$) dari \code{word} menjadi bit tanda ($[-16, +15]$):
+\begin{itemize}
+  \item $w = 15$ (\rvhex{0x0000000F}): \code{fun1(15)} $= 15$ (\rvhex{0x0000000F}); \code{fun2(15)} $= 15$ (\rvhex{0x0000000F}).
+  \item $w = 16$ (\rvhex{0x00000010}): \code{w << 27} = \rvhex{0x80000000} (MSB $=1$) $\implies$ \code{fun1(16)} $= 16$, \code{fun2(16)} $= -16$ (\rvhex{0xFFFFFFF0}).
+  \item $w = 31$ (\rvhex{0x0000001F}): \code{w << 27} = \rvhex{0xF8000000} $\implies$ \code{fun1(31)} $= 31$, \code{fun2(31)} $= -1$ (\rvhex{0xFFFFFFFF}).
+  \item $w = 32$ (\rvhex{0x00000020}): $5$ bit terbawah nol (\code{w << 27 = 0}) $\implies$ \code{fun1(32)} $= 0$, \code{fun2(32)} $= 0$.
+\end{itemize}
+
+\subsection{Pembahasan Tugas 2: Representasi Bit, Aritmetika Hex, Logika Byte, \& Shift}
+
+\begin{enumerate}[label=\textbf{\arabic*.}, itemsep=2pt, parsep=0pt]
+  \item \textbf{Konversi Hex $\leftrightarrow$ Biner:} A. \rvhex{0x39A7F8} = \code{0011 1001 1010 0111 1111 1000}; B. \code{1100 1001 0111 1011} = \rvhex{0xC97B}; C. \rvhex{0xD5E4C} = \code{1101 0101 1110 0100 1100}; D. \code{0010 0110 1110 0111 1011 0101} = \rvhex{0x26E7B5}.
+  \item \textbf{Tabel 1 Byte (Desimal | Biner | Hex):}
+  $0 \leftrightarrow \code{0000 0000} \leftrightarrow \rvhex{0x00}$;
+  $167 \leftrightarrow \code{1010 0111} \leftrightarrow \rvhex{0xA7}$;
+  $62 \leftrightarrow \code{0011 1110} \leftrightarrow \rvhex{0x3E}$;
+  $188 \leftrightarrow \code{1011 1100} \leftrightarrow \rvhex{0xBC}$;
+  $55 \leftrightarrow \code{0011 0111} \leftrightarrow \rvhex{0x37}$;
+  $136 \leftrightarrow \code{1000 1000} \leftrightarrow \rvhex{0x88}$;
+  $243 \leftrightarrow \code{1111 0011} \leftrightarrow \rvhex{0xF3}$;
+  $82 \leftrightarrow \code{0101 0010} \leftrightarrow \rvhex{0x52}$;
+  $172 \leftrightarrow \code{1010 1100} \leftrightarrow \rvhex{0xAC}$;
+  $231 \leftrightarrow \code{1110 0111} \leftrightarrow \rvhex{0xE7}$.
+  \item \textbf{Aritmetika Hex Langsung:} (a) \rvhex{0x503C} + \rvhex{0x8} = \rvhex{0x5044}; (b) \rvhex{0x503C} $-$ \rvhex{0x40} = \rvhex{0x4FFC}; (c) \rvhex{0x503C} + $64_{10}$ (\rvhex{0x40}) = \rvhex{0x507C}; (d) \rvhex{0x50EA} $-$ \rvhex{0x503C} = \rvhex{0xAE}.
+  \item \textbf{Bit-Vektor (\code{a=01101001}, \code{b=01010101}):} \code{\textasciitilde a=10010110}, \code{\textasciitilde b=10101010}, \code{a\&b=01000001}, \code{a|b=01111101}, \code{a\textasciicircum b=00111100}.
+  \item \textbf{Warna RGB:} (a) Komplemen: Black $\leftrightarrow$ White, Blue $\leftrightarrow$ Yellow, Green $\leftrightarrow$ Magenta, Cyan $\leftrightarrow$ Red; (b) \code{Blue | Green} = \code{001 | 010 = 011} (Cyan); \code{Yellow \& Cyan} = \code{110 \& 011 = 010} (Green); \code{Red \textasciicircum{} Magenta} = \code{100 \textasciicircum{} 101 = 001} (Blue).
+  \item \textbf{Ekspresi Byte C ($x=\rvhex{0x66}=\code{01100110}_2$, $y=\rvhex{0x39}=\code{00111001}_2$):}
+  \code{x\&y}=\rvhex{0x20}, \code{x|y}=\rvhex{0x7F}, \code{\textasciitilde x|\textasciitilde y}=\rvhex{0xDF} (karena \code{\textasciitilde x=0x99}, \code{\textasciitilde y=0xC6}), \code{\verbatimexam{x\&!y}}=\rvhex{0x00}, \code{x\&\&y}=\rvhex{0x01}, \code{x||y}=\rvhex{0x01}, \code{\verbatimexam{!x||!y}}=\rvhex{0x00}, \code{x\&\&\textasciitilde y}=\rvhex{0x01}.
+  \item \textbf{Pergeseran 8-Bit (geser kiri menyisipkan 0; logika kanan menyisipkan 0; aritmetika kanan menyalin MSB):}
+\end{enumerate}
+\begin{arsktable}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l c | c c | c c | c c@{}}
+\toprule
+\textbf{x (Hex)} & \textbf{x (Biner)} & \textbf{x << 3 (Bin)} & \textbf{Hex} & \textbf{x >> 2 Log (Bin)} & \textbf{Hex} & \textbf{x >> 2 Arith (Bin)} & \textbf{Hex} \\
+\midrule
+\rvhex{0xC3} & \code{1100 0011} & \code{0001 1000} & \rvhex{0x18} & \code{0011 0000} & \rvhex{0x30} & \code{1111 0000} & \rvhex{0xF0} \\
+\rvhex{0x75} & \code{0111 0101} & \code{1010 1000} & \rvhex{0xA8} & \code{0001 1101} & \rvhex{0x1D} & \code{0001 1101} & \rvhex{0x1D} \\
+\rvhex{0x87} & \code{1000 0111} & \code{0011 1000} & \rvhex{0x38} & \code{0010 0001} & \rvhex{0x21} & \code{1110 0001} & \rvhex{0xE1} \\
+\rvhex{0x66} & \code{0110 0110} & \code{0011 0000} & \rvhex{0x30} & \code{0001 1001} & \rvhex{0x19} & \code{0001 1001} & \rvhex{0x19} \\
+\bottomrule
+\end{tabular}
+\caption{Hasil pergeseran 8-bit kiri, kanan logis, dan kanan aritmetika untuk Tugas 2 Nomor 7.}
+\end{arsktable}
+
+\subsection{Pembahasan Tugas 4: IEEE-754 Single Precision 32-Bit \texorpdfstring{($\text{Bias} = 127$)}{(Bias = 127)}}
+
+Format IEEE-754 $32$-bit membagi bit menjadi $1$ bit $s$, $8$ bit $\text{exp}$, dan $23$ bit $\text{frac}$. Untuk kasus \textit{Normalized} ($1 \le \text{exp} \le 254$): $E = \text{exp} - 127$ dan $M = 1 + f$; untuk \textit{Denormalized} ($\text{exp} = 0$): $E = 1 - 127 = -126$ dan $M = 0 + f$.
+
+\begin{arsktable}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}c l c c c c >{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+\textbf{No.} & \textbf{Deskripsi / Nilai} & \textbf{$s$} & \textbf{$M$} & \textbf{$E$} & \textbf{Kode Hex} & \textbf{Catatan $\text{exp}$ \& $\text{frac}$} \\
+\midrule
+a & $-1$ & $1$ & $1$ & $0$ & \rvhex{0xBF800000} & $\text{exp}=127$, $\text{frac}=0$ \\
+b & \textit{Smallest $> 1$} & $0$ & $1+2^{-23}$ & $0$ & \rvhex{0x3F800001} & $\text{exp}=127$, $\text{frac}=\rvhex{0x000001}$ \\
+c & \textit{Smallest $> 0$} & $0$ & $2^{-23}$ & $-126$ & \rvhex{0x00000001} & \textit{Denorm}: $\text{exp}=0$, $\text{frac}=\rvhex{0x000001}$ \\
+d & \textit{Largest Denorm} & $0$ & $1-2^{-23}$ & $-126$ & \rvhex{0x007FFFFF} & \textit{Denorm}: $\text{exp}=0$, $\text{frac}=\rvhex{0x7FFFFF}$ \\
+e & \textit{Largest Norm} & $0$ & $2-2^{-23}$ & $127$ & \rvhex{0x7F7FFFFF} & $\text{exp}=254$, $\text{frac}=\rvhex{0x7FFFFF}$ \\
+f & $+\text{INFINITY}$ & $0$ & -- & -- & \rvhex{0x7F800000} & Spesial: $\text{exp}=255$, $\text{frac}=0$ \\
+g & $2^{-128} = 2^{-2}\times 2^{-126}$ & $0$ & $2^{-2}=0{,}25$ & $-126$ & \rvhex{0x00200000} & \textit{Denorm}: bit-21 $=1$ ($\text{frac}=2^{-2}$) \\
+h & $-2^{-68}$ & $1$ & $1$ & $-68$ & \rvhex{0x9D800000} & $\text{exp}=-68+127=59=\code{00111011}_2$ \\
+i & $1536 = 1{,}5 \times 2^{10}$ & $0$ & $1{,}5$ & $10$ & \rvhex{0x44C00000} & $\text{exp}=137$, $\text{frac}=0{,}5$ (bit-22 $=1$) \\
+j & $-3{,}75 = -1{,}875 \times 2^1$ & $1$ & $1{,}875$ & $1$ & \rvhex{0xC0700000} & $\text{exp}=128$, $\text{frac}=\code{1110...0}_2$ \\
+\bottomrule
+\end{tabular}
+\caption{Penyelesaian lengkap tabel IEEE-754 32-bit Tugas 4.}
+\end{arsktable}
+
+\subsection{Pembahasan Tutorial 23/10/2026 Nomor 1--4}
+
+\begin{enumerate}[label=\textbf{\arabic*.}, itemsep=2pt, parsep=0pt]
+  \item \textbf{Representasi Integer (No. 1):}
+  \begin{itemize}
+    \item \textbf{1(a) ($w=6$):} $\text{UMax}_6 = 2^6-1 = 63$ (\rvhex{0x3F}), $\text{TMax}_6 = 2^5-1 = 31$ (\rvhex{0x1F}), $\text{TMin}_6 = -2^5 = -32$ (\rvhex{0x20}), dan $-1 = \code{111111}_2 = \rvhex{0x3F}$.
+    \item \textbf{1(b) (\rvhex{0xB7} $8$-bit):} Biner $= \code{1011 0111}_2$; nilai \textit{unsigned} $= 183$; nilai \textit{signed} $= 183 - 256 = -73$.
+    \item \textbf{1(c) Penjumlahan $5$-bit ($\text{UMax}_5=31$, $\text{TMin}_5=-16$, $\text{TMax}_5=15$, tanda \code{*} = \textit{overflow}):}
+    (i) $\code{11010}+\code{10110}$ ($26+22=48$, $-6+(-10)=-16$): $x+_5^u y = 16\code{*}$ (\textit{overflow}), $x+_5^t y = -16$ (aman);
+    (ii) $\code{01101}+\code{00110}$ ($13+6=19$, $13+6=19$): $x+_5^u y = 19$ (aman), $x+_5^t y = -13\code{*}$ (\textit{overflow} positif);
+    (iii) $\code{10011}+\code{01110}$ ($19+14=33$, $-13+14=1$): $x+_5^u y = 1\code{*}$ (\textit{overflow}), $x+_5^t y = 1$ (aman);
+    (iv) $\code{11111}+\code{00001}$ ($31+1=32$, $-1+1=0$): $x+_5^u y = 0\code{*}$ (\textit{overflow}), $x+_5^t y = 0$ (aman).
+  \end{itemize}
+
+  \item \textbf{Perkalian Integer 3-Bit (No. 2):}
+  (i) Unsigned $\code{101} \times \code{110} = 5 \times 6 = 30 = \code{11110}_2 \to 3$-bit bawah \code{110} ($6$);
+  (ii) Signed $\code{101} \times \code{110} = (-3) \times (-2) = +6 \to 3$-bit \code{110} ($-2$);
+  (iii) Unsigned $\code{011} \times \code{111} = 3 \times 7 = 21 = \code{10101}_2 \to 3$-bit bawah \code{101} ($5$);
+  (iv) Signed $\code{011} \times \code{111} = 3 \times (-1) = -3 \to 3$-bit \code{101} ($-3$).
+  \textbf{Baris yang berbeda dari nilai matematis sebenarnya:} Baris 1, 2, dan 3 berbeda karena pemotongan ke $3$ bit menyebabkan \textit{overflow}; hanya baris 4 ($3 \times (-1) = -3 \in [-4, +3]$) yang tepat sama.
+
+  \item \textbf{Shifting \& Casting 32-Bit (No. 3, geser 26 bit $\implies$ menyisakan 6 bit terbawah):}
+  \code{fun1(w)} selalu mengekstrak $w \bmod 64$ ($[0, 63]$); \code{fun2(w)} melakukan \textit{sign-extension} bit ke-5 ($[-32, +31]$):
+  \begin{itemize}
+    \item $w=31$: \code{fun1}= $31$, \code{fun2}= $31$; $w=32$: \code{fun1}= $32$, \code{fun2}= $-32$;
+    \item $w=63$: \code{fun1}= $63$, \code{fun2}= $-1$; $w=100$ (\code{...1100100}$_2$, $6$ bit bawah \code{100100}$_2 = 36$): \code{fun1}= $36$, \code{fun2}= $36 - 64 = -28$.
+  \end{itemize}
+
+  \item \textbf{Bitwise Little-Endian \& Half-Precision IEEE-754 (No. 4, $\text{Bias} = 2^{5-1}-1 = 15$):}
+  \begin{itemize}
+    \item \textbf{4(a):} Dari memori \textit{Little-Endian}: $A = \rvhex{0x01F4} = +500$ dan $B = \rvhex{0xFF38} = -200$. Evaluasi:
+    (i) \rvhex{0x2008}: $(500 \gg 2) + (\textasciitilde (-200)) = 125 + 199 = 324 = \rvhex{0x0144}$ $\implies$ byte \rvhex{0x2008} = \rvhex{0x44}, \rvhex{0x2009} = \rvhex{0x01};
+    (ii) \rvhex{0x200A}: $A\,\&\,B = \rvhex{0x01F4}\,\&\,\rvhex{0xFF38} = \rvhex{0x0130} = 304$;
+    (iii) \rvhex{0x200C}: $A \oplus B = \rvhex{0xFECC} = -308 < A \mid B = \rvhex{0xFFFC} = -4$ (benar) $\implies$ nilai $= 1$ (\rvhex{0x0001}).
+    \item \textbf{4(b):} $C$ (\rvhex{0xC540} = \code{1 10001 0101000000}): $s=1$, $\text{Exp}=17$, $E=2$, $M=1+2^{-2}+2^{-4}=1{,}3125$, $V = -5{,}25$;
+    $D$ (\rvhex{0x3E00} = \code{0 01111 1000000000}): $s=0$, $\text{Exp}=15$, $E=0$, $M=1{,}5$, $V = +1{,}5$;
+    \rvhex{0x0280} (\code{0 00000 1010000000}, \textit{denorm}): $s=0$, $\text{Exp}=0$, $E=1-15=-14$, $M=2^{-1}+2^{-3}=0{,}625$, $V = 0{,}625 \times 2^{-14} \approx 3{,}8147 \times 10^{-5}$;
+    \rvhex{0x7C00} (\code{0 11111 0000000000}): $s=0$, $\text{Exp}=31$, $\text{Frac}=0 \implies V = +\infty$.
+    \item \textbf{4(c):} $C \times D = (-5{,}25) \times 1{,}5 = -7{,}875 = -(1 + \frac{31}{32}) \times 2^2 = -(1{,}1111100000_2) \times 2^2$. Dengan $s=1$, $\text{Exp} = 2 + 15 = 17 = \code{10001}_2$, dan $\text{Frac} = \code{1111100000}_2$, kode \textit{half-precision}-nya adalah \code{1 10001 1111100000}$_2$ $=$ \textbf{\rvhex{0xC7E0}}.
+  \end{itemize}
+\end{enumerate}
 
 \end{document}

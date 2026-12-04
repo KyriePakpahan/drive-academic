@@ -9,6 +9,7 @@ Independent Verification Engine for EL3011 Exam & Summary Packages:
 
 from __future__ import annotations
 import math
+import struct
 
 # ---------------------------------------------------------------------------
 # 1. RV32I ABI Register Table & Bit-Manipulation Helpers
@@ -468,7 +469,225 @@ def verify_bank_soal_01() -> None:
         mt = RV32Machine(regs_t5, mem_t5)
         mt.step(ins)
         assert check(mt), f"Failed Tugas 5: {ins}"
+
+    verify_latihan_datapath_control()
+    verify_uts_fundamentals()
     print("  Bank Soal 01 ALL CHECKS PASSED.")
+
+
+def u_bits(val: int, w: int) -> int:
+    return val & ((1 << w) - 1)
+
+
+def s_bits(val: int, w: int) -> int:
+    return sext(val, w)
+
+
+def fmt_bin(val: int, w: int) -> str:
+    return format(u_bits(val, w), f"0{w}b")
+
+
+def ieee754_single_decode(hex_word: int) -> dict[str, object]:
+    s = (hex_word >> 31) & 1
+    exp = (hex_word >> 23) & 0xFF
+    frac = hex_word & 0x7FFFFF
+    bias = 127
+    if exp == 0:
+        kind = "zero" if frac == 0 else "denorm"
+        E = 1 - bias
+        M = frac / (1 << 23)
+    elif exp == 0xFF:
+        kind = "inf" if frac == 0 else "nan"
+        E = None
+        M = None
+    else:
+        kind = "norm"
+        E = exp - bias
+        M = 1.0 + frac / (1 << 23)
+    val = struct.unpack(">f", struct.pack(">I", hex_word & 0xFFFFFFFF))[0]
+    return {"s": s, "exp": exp, "frac": frac, "kind": kind, "E": E, "M": M, "val": val}
+
+
+def ieee754_half_decode(hex_half: int) -> dict[str, object]:
+    s = (hex_half >> 15) & 1
+    exp = (hex_half >> 10) & 0x1F
+    frac = hex_half & 0x3FF
+    bias = 15
+    if exp == 0:
+        kind = "zero" if frac == 0 else "denorm"
+        E = 1 - bias
+        M = frac / (1 << 10)
+        V = ((-1) ** s) * M * (2.0 ** E)
+    elif exp == 0x1F:
+        kind = "inf" if frac == 0 else "nan"
+        E = None
+        M = None
+        V = ((-1) ** s) * math.inf if frac == 0 else math.nan
+    else:
+        kind = "norm"
+        E = exp - bias
+        M = 1.0 + frac / (1 << 10)
+        V = ((-1) ** s) * M * (2.0 ** E)
+    return {"s": s, "exp": exp, "frac": frac, "kind": kind, "E": E, "M": M, "V": V}
+
+
+def verify_latihan_datapath_control() -> None:
+    print("  [Latihan Datapath & Control] Verifying Soal 1 & Soal 2...")
+    w_addi = encode_i("addi", "x10", "x0", 1000)
+    w_lw1 = encode_i("lw", "x13", "x10", 4)
+    w_lw2 = encode_i("lw", "x14", "x10", 8)
+    w_add = encode_r("add", "x15", "x13", "x14")
+    w_sw = encode_s("sw", "x15", "x10", 24)
+    assert w_addi == 0x3E800513
+    assert w_lw1 == 0x00452683
+    assert w_lw2 == 0x00852703
+    assert w_add == 0x00E687B3
+    assert w_sw == 0x00F52C23
+    # Soal 1 trace for lw x13, 4(x10) at PC=0x00005410 after x10=1000
+    pc_lw = 0x00005410
+    pc_next = pc_lw + 4
+    rs1_val = 1000
+    imm_val = 4
+    ea = rs1_val + imm_val
+    assert pc_next == 0x00005414 and ea == 1004 == 0x000003EC
+
+    # Soal 2 encodings & CS61C signals
+    w_s2_addi = encode_i("addi", "x15", "x1", -50)
+    w_s2_lw = encode_i("lw", "x14", "x12", 8)
+    w_s2_sw = encode_s("sw", "x15", "x10", 36)
+    w_s2_beq = encode_b("beq", "x19", "x10", 16)
+    assert w_s2_addi == 0xFCE08793
+    assert w_s2_lw == 0x00862703
+    assert w_s2_sw == 0x02F52223
+    assert decode_rv32i(w_s2_beq)["asm_x"] == "beq x19, x10, 16"
+    print(f"    Latihan Datapath encoded: lw1=0x{w_lw1:08X}, addi=0x{w_s2_addi:08X}, sw=0x{w_s2_sw:08X}")
+
+
+def verify_uts_fundamentals() -> None:
+    print("  [UTS Fundamentals] Verifying Kuis 01, Tugas 2-4, Tutorial Nos 1-4...")
+
+    # Kuis 01 (16-09-2026): 4-bit operations
+    kuis_cases = [
+        (0b1010, 0b0101, lambda x, y: x + y, 0b1111),
+        (0b1111, 0b0100, lambda x, y: (y & x) + (~x & 0xF), 0b0100),
+        (0b1001, 0b1000, lambda x, y: (x ^ x) | y, 0b1000),
+        (0b1000, 0b0000, lambda x, y: int(bool(x) and bool(u_bits(y - x, 4))), 0b0001),
+        (0b0110, 0b1001, lambda x, y: x & (0 if y else 1), 0b0000),
+        (0b0110, 0b0011, lambda x, y: x * u_bits(~y, 4), 0b1000),
+    ]
+    for x, y, fn, exp_bin in kuis_cases:
+        res = u_bits(fn(x, y), 4)
+        assert res == exp_bin, f"Kuis mismatch for ({x:04b}, {y:04b}): got {res:04b}"
+    assert s_bits(0b1000, 4) == -8 and u_bits(0b1000, 4) == 8
+
+    # Tugas 2: Hex/Bin, Arith, C 8-bit boolean & shifts
+    assert int("1100100101111011", 2) == 0xC97B
+    assert int("1001101110011110110101", 2) == 0x26E7B5
+    assert [0x39A7F8, 0xD5E4C] == [int("001110011010011111111000", 2), int("11010101111001001100", 2)]
+    assert [167, 62, 188, 0b00110111, 0b10001000, 0b11110011, 0x52, 0xAC, 0xE7] == [
+        0xA7, 0x3E, 0xBC, 55, 136, 243, 82, 172, 231
+    ]
+    assert 0x503C + 0x8 == 0x5044
+    assert 0x503C - 0x40 == 0x4FFC
+    assert 0x503C + 64 == 0x507C
+    assert 0x50EA - 0x503C == 0xAE
+    # Q6 C byte expressions x=0x66, y=0x39
+    x2, y2 = 0x66, 0x39
+    assert (x2 & y2) == 0x20 and (x2 | y2) == 0x7F and ((~x2 & 0xFF) | (~y2 & 0xFF)) == 0xDF
+    assert (x2 & (0 if y2 else 1)) == 0x00
+    assert int(bool(x2) and bool(y2)) == 0x01
+    assert int(bool(x2) or bool(y2)) == 0x01
+    assert int((not bool(x2)) or (not bool(y2))) == 0x00
+    assert int(bool(x2) and bool(~y2 & 0xFF)) == 0x01
+    # Q7 8-bit shifts
+    shift_expected = {
+        0xC3: (0x18, 0x30, 0xF0),
+        0x75: (0xA8, 0x1D, 0x1D),
+        0x87: (0x38, 0x21, 0xE1),
+        0x66: (0x30, 0x19, 0x19),
+    }
+    for xv, (shl3, lshr2, ashr2) in shift_expected.items():
+        assert u_bits(xv << 3, 8) == shl3
+        assert u_bits(xv >> 2, 8) == lshr2
+        assert u_bits(s_bits(xv, 8) >> 2, 8) == ashr2
+
+    # Tugas 3: Integer w=4 & shift-27
+    assert (1 << 4) - 1 == 15 and (1 << 3) - 1 == 7 and -(1 << 3) == -8
+    assert int(bool(0b0110) and bool(u_bits(~0b0011, 4))) == 1  # Tugas 3b row 6 (x && ~y)
+    for w_in, e1, e2 in [(15, 15, 15), (16, 16, -16), (31, 31, -1), (32, 0, 0)]:
+        fun1 = s_bits(u32(w_in << 27) >> 27, 32)
+        fun2 = s_bits(u32(s_bits(w_in, 32) << 27), 32) >> 27
+        assert fun1 == e1 and fun2 == e2
+
+    # Tugas 4: IEEE-754 32-bit Single Precision
+    t4_cases = [
+        ("neg_zero", 0x80000000, 1, 0.0, -126, -0.0),
+        ("neg_one", 0xBF800000, 1, 1.0, 0, -1.0),
+        ("min_gt_1", 0x3F800001, 0, 1.0 + 2.0**-23, 0, 1.0 + 2.0**-23),
+        ("min_gt_0", 0x00000001, 0, 2.0**-23, -126, 2.0**-149),
+        ("max_denorm", 0x007FFFFF, 0, 1.0 - 2.0**-23, -126, (1.0 - 2.0**-23) * (2.0**-126)),
+        ("max_norm", 0x7F7FFFFF, 0, 2.0 - 2.0**-23, 127, (2.0 - 2.0**-23) * (2.0**127)),
+        ("pos_inf", 0x7F800000, 0, None, None, math.inf),
+        ("2_m128", 0x00200000, 0, 0.25, -126, 2.0**-128),
+        ("neg_2_m68", 0x9D800000, 1, 1.0, -68, -(2.0**-68)),
+        ("1536", 0x44C00000, 0, 1.5, 10, 1536.0),
+        ("neg_3_75", 0xC0700000, 1, 1.875, 1, -3.75),
+    ]
+    for name, hw, es, em, ee, eval_f in t4_cases:
+        dec = ieee754_single_decode(hw)
+        assert dec["s"] == es, f"{name} s"
+        if ee is not None:
+            assert dec["E"] == ee, f"{name} E"
+            assert abs(dec["M"] - em) < 1e-12, f"{name} M"
+        if math.isinf(eval_f):
+            assert math.isinf(dec["val"]) and dec["val"] > 0
+        else:
+            assert dec["val"] == eval_f, f"{name} val: {dec['val']} != {eval_f}"
+
+    # Tutorial 23/10/2026 Nos. 1-4
+    # No. 1c w=5 addition
+    tut_1c = [
+        (0b11010, 0b10110, 26, 22, -6, -10, 16, True, -16, False),
+        (0b01101, 0b00110, 13, 6, 13, 6, 19, False, -13, True),
+        (0b10011, 0b01110, 19, 14, -13, 14, 1, True, 1, False),
+        (0b11111, 0b00001, 31, 1, -1, 1, 0, True, 0, False),
+    ]
+    for x5, y5, xu, yu, xs, ys, sum_u, ov_u, sum_t, ov_t in tut_1c:
+        assert x5 == xu and y5 == yu
+        assert s_bits(x5, 5) == xs and s_bits(y5, 5) == ys
+        assert u_bits(x5 + y5, 5) == sum_u and ((x5 + y5) >= 32) == ov_u
+        assert s_bits(x5 + y5, 5) == sum_t and (not (-16 <= xs + ys <= 15)) == ov_t
+    # No. 2 3-bit multiplication
+    assert u_bits(0b101 * 0b110, 3) == 0b110  # 5*6=30 -> 6
+    assert s_bits(s_bits(0b101, 3) * s_bits(0b110, 3), 3) == -2  # (-3)*(-2)=6 -> -2 (110)
+    assert u_bits(0b011 * 0b111, 3) == 0b101  # 3*7=21 -> 5
+    assert s_bits(s_bits(0b011, 3) * s_bits(0b111, 3), 3) == -3  # 3*(-1)=-3 -> 101 (-3, exact!)
+    # No. 3 shift-26
+    for w_in, e1, e2 in [(31, 31, 31), (32, 32, -32), (63, 63, -1), (100, 36, -28)]:
+        fun1 = s_bits(u32(w_in << 26) >> 26, 32)
+        fun2 = s_bits(u32(s_bits(w_in, 32) << 26), 32) >> 26
+        assert fun1 == e1 and fun2 == e2
+    # No. 4a Little-Endian 16-bit & 4b/4c Half-Precision
+    A_hex = (0x01 << 8) | 0xF4
+    B_hex = (0xFF << 8) | 0x38
+    A_s = s_bits(A_hex, 16)
+    B_s = s_bits(B_hex, 16)
+    assert A_s == 500 and B_s == -200
+    v_2008 = s_bits((A_s >> 2) + (~B_s), 16)
+    v_200A = s_bits(A_s & B_s, 16)
+    v_200C = int((A_s ^ B_s) < (A_s | B_s))
+    assert v_2008 == 324 and u_bits(v_2008, 16) == 0x0144
+    assert v_200A == 304 and u_bits(v_200A, 16) == 0x0130
+    assert v_200C == 1
+    C_dec = ieee754_half_decode(0xC540)
+    D_dec = ieee754_half_decode(0x3E00)
+    assert C_dec["V"] == -5.25 and D_dec["V"] == 1.5
+    prod_val = C_dec["V"] * D_dec["V"]  # -7.875 = -1.96875 * 2^2 = -(1 + 31/32)*4 -> frac=0b1111100000, exp=17=0b10001
+    prod_dec = ieee754_half_decode(0xC7E0)
+    assert prod_val == -7.875 and prod_dec["V"] == -7.875
+    assert abs(ieee754_half_decode(0x0280)["V"] - 0.625 * (2.0 ** -14)) < 1e-12
+    assert math.isinf(ieee754_half_decode(0x7C00)["V"])
+    print("    UTS Fundamentals ALL CHECKS PASSED.")
 
 
 # ---------------------------------------------------------------------------
@@ -647,186 +866,127 @@ def verify_bank_soal_02() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 6. Simulasi UAS Verification (5 Fresh Integrative Problems, 150 min, 100 pts)
+# 6. Simulasi UAS Verification (2026 Kisi-Kisi: Parts A, B, C, D - 150 min, 100 pts)
 # ---------------------------------------------------------------------------
 def verify_simulasi_uas() -> None:
-    print("=== [Simulasi UAS] Verifying All 5 Integrative Problems ===")
+    print("=== [Simulasi UAS 2026 Kisi-Kisi] Verifying Parts A, B, C, D ===")
 
-    # SIM-1: RV32I Encoding/Decoding + Little-Endian Stack Trace
-    # Encode:
-    # (a.1) 0x0041C blt t0, t1, L_loop (L_loop at 0x003F0 -> offset = -44 = -0x2C)
-    # (a.2) 0x01008 jal ra, L_sub (L_sub at 0x01250 -> offset = +584 = +0x248)
-    # Decode:
-    # (a.3) srai t2, s1, 4 -> check exact hex word!
-    w_s1_1 = encode_b("blt", "t0", "t1", 0x003F0 - 0x0041C)
-    w_s1_2 = encode_j("ra", 0x01250 - 0x01008)
-    w_s1_3 = encode_i("srai", "t2", "s1", 4)
-    assert decode_rv32i(w_s1_1)["asm"] == "blt t0, t1, -44"
-    assert decode_rv32i(w_s1_2)["asm"] == "jal ra, 584"
-    assert decode_rv32i(w_s1_3)["asm"] == "srai t2, s1, 4"
-    print(f"  SIM-1 enc/dec: blt=0x{w_s1_1:08X}, jal=0x{w_s1_2:08X}, srai=0x{w_s1_3:08X}")
+    # Bagian A (Soal 1): Teori Dasar Komputer (25 pts)
+    # 1A: Iron Law & Amdahl
+    n_inst = 6.0e8
+    f0 = 2.0e9
+    cpi_avg = 0.50 * 1 + 0.30 * 4 + 0.20 * 3
+    t_exec = (n_inst * cpi_avg) / f0
+    f_mem = (0.30 * 4) / cpi_avg
+    speedup_amdahl = 1.0 / ((1.0 - f_mem) + (f_mem / 4.0))
+    t_new = t_exec / speedup_amdahl
+    assert abs(cpi_avg - 2.3) < 1e-12
+    assert abs(t_exec - 0.69) < 1e-12
+    assert abs(f_mem - 12.0 / 23.0) < 1e-12
+    assert abs(speedup_amdahl - 23.0 / 14.0) < 1e-12
+    assert abs(t_new - 0.42) < 1e-12
 
-    # SIM-1(b) Little-Endian trace:
-    # Initial: sp=0x2000, a0=0x00000200; Mem[0x200] = 0x80 | 0xA4 | 0x19 | 0xFC; Mem[0x204] = 0x00 | 0x01 | 0x7F | 0x22
-    mem_s1 = {0x200: (0x80, 0xA4, 0x19, 0xFC), 0x204: (0x00, 0x01, 0x7F, 0x22)}
-    ms1 = RV32Machine({"sp": 0x2000, "a0": 0x200}, mem_s1)
+    # 1B: 5-bit overflow & 32-bit C shift-25 casting
+    x5, y5 = 0b11011, 0b10110
+    assert x5 == 27 and y5 == 22
+    assert s_bits(x5, 5) == -5 and s_bits(y5, 5) == -10
+    assert u_bits(x5 + y5, 5) == 17 and (x5 + y5) > 31   # unsigned overflow!
+    assert s_bits(x5 + y5, 5) == -15 and (-16 <= (-5 + -10) <= 15)  # no signed overflow!
+    for w_in, e1, e2 in [(63, 63, 63), (64, 64, -64), (127, 127, -1)]:
+        funA = s_bits(u32(w_in << 25) >> 25, 32)
+        funB = s_bits(u32(s_bits(w_in, 32) << 25), 32) >> 25
+        assert funA == e1 and funB == e2
+
+    # 1C: IEEE-754 32-bit
+    d1 = ieee754_single_decode(0xC1560000)
+    d2 = ieee754_single_decode(0x3E400000)
+    d3 = ieee754_single_decode(0x00200000)
+    assert d1["val"] == -13.375 and d1["s"] == 1 and d1["E"] == 3 and d1["exp"] == 130
+    assert d2["val"] == 0.1875 and d2["E"] == -3 and d2["M"] == 1.5
+    assert d3["val"] == 2.0**-128 and d3["kind"] == "denorm" and d3["E"] == -126 and d3["M"] == 0.25
+
+    # Bagian B (Soal 2): RISC-V Assembly, Branching & Memori Little-Endian (25 pts)
+    # 2A: Little-Endian trace
+    mem_s2a = {
+        0x2000: (0x8C, 0x3A, 0xF1, 0x24),
+        0x2004: (0x7F, 0xB4, 0x90, 0x15),
+    }
+    ms2 = RV32Machine({"sp": 0x4000, "a0": 0x2000}, mem_s2a)
     for ins in [
         "addi sp, sp, -8",
         "lb t0, 3(a0)",
         "lhu t1, 4(a0)",
-        "add t2, t0, t1",
-        "sw t2, 0(sp)",
-        "sb t0, 4(sp)",
+        "srai t2, t0, 2",
+        "add t3, t1, t2",
+        "sw t3, 0(sp)",
+        "sh t0, 4(sp)",
     ]:
-        ms1.step(ins)
-    # t0 = sext(0x80) = 0xFFFFFF80 (-128)
-    # t1 = zext(0x7F22) = 0x00007F22 (32546)
-    # t2 = 32546 - 128 = 32418 = 0x00007EA2
-    # M[0x1FF8..0x1FFB] = 0x00007EA2; M[0x1FFC] = 0x80
-    assert ms1.get_reg("sp") == 0x00001FF8
-    assert ms1.get_reg("t0") == 0xFFFFFF80
-    assert ms1.get_reg("t1") == 0x00007F22
-    assert ms1.get_reg("t2") == 0x00007EA2
-    assert ms1.lw(0x1FF8) == 0x00007EA2
-    assert ms1.mem[0x1FFC] == 0x80
+        ms2.step(ins)
+    assert ms2.get_reg("sp") == 0x00003FF8
+    assert ms2.get_reg("t0") == 0xFFFFFF8C  # -116
+    assert ms2.get_reg("t1") == 0x00009015  # 36885
+    assert ms2.get_reg("t2") == 0xFFFFFFE3  # -29
+    assert ms2.get_reg("t3") == 0x00008FF8  # 36856
+    assert ms2.lw(0x3FF8) == 0x00008FF8
+    assert (ms2.mem[0x3FF8], ms2.mem[0x3FF9], ms2.mem[0x3FFA], ms2.mem[0x3FFB]) == (0xF8, 0x8F, 0x00, 0x00)
+    assert (ms2.mem[0x3FFC], ms2.mem[0x3FFD]) == (0x8C, 0xFF)
 
-    # SIM-2: Single-Cycle Datapath (sltiu imm=-1 pitfall, critical path with/without ori, new instruction)
-    # Suppose components: clk_q=20, IMEM=200, RegRead=90, ImmGen=40, BrComp=70, MUX=20, ALU=180, DMEM=220, setup=20, Add4=50
-    tc_lw = 20 + 200 + 90 + 20 + 180 + 220 + 20 + 20  # 770 ps
-    tc_r = 20 + 200 + 90 + 20 + 180 + 20 + 20         # 550 ps
-    tc_jalr = 20 + 200 + 90 + 20 + 180 + 20 + 20      # 550 ps (ALU computes rs1+imm -> PCSel, PC+4 -> WBSel)
-    assert tc_lw == 770 and tc_r == 550 and tc_jalr == 550
-    fmax_s2 = 1000.0 / tc_lw  # 1.2987 GHz
-    # Note: sltiu rd, rs1, -1 sign-extends imm to 0xFFFFFFFF (4294967295) before unsigned comparison!
-    assert u32(sext(-1, 12)) == 0xFFFFFFFF
+    # 2B: sum_above(arr, n, thr) for arr=[-4, 15, 7, 22, 3], n=5, thr=7
+    arr_2b = [-4, 15, 7, 22, 3]
+    thr_2b = 7
+    acc_2b = sum(v for v in arr_2b if v > thr_2b)
+    assert acc_2b == 37
+    # Branch counts in loop: bge t0, a1, done (5 not-taken, 1 taken exit = 6 evals)
+    # bge a2, t3, skip (for i=0:-4<=7 taken; i=1:15>7 not-taken; i=2:7<=7 taken; i=3:22>7 not-taken; i=4:3<=7 taken -> 3 taken, 2 not-taken)
 
-    # SIM-3: 5-Stage Pipeline Double Hazard + Load-Use + Control Hazard CPI
-    # Code:
-    # I1: lw  x10, 0(x11)
-    # I2: add x10, x10, x12   (load-use -> 1 stall CC3, forwards MEM/WB->EX at CC5; overwrites x10!)
-    # I3: sub x13, x10, x14   (depends on x10 from I2, NOT I1! ForwardA=10 from EX/MEM at CC6)
-    # I4: or  x15, x10, x16   (reads x10 produced by I2 -> ForwardA=01 from MEM/WB at CC7, since I3 doesn't write x10)
-    # I5: add x10, x15, x12   (double hazard example if followed by I6: and x17, x10, x14 -> I6 sees both EX/MEM=I5 and MEM/WB=I2? Wait: I2 is in WB at CC7, while I5 is in EX at CC8! Let's put I1..I5 cleanly!)
-    # Better double-hazard sequence:
-    # I1: add x10, x5, x6     (writes x10 -> MEM at CC4, WB at CC5)
-    # I2: add x10, x10, x7    (reads x10 via EX/MEM at CC4, writes x10 -> EX/MEM at CC5!)
-    # I3: sub x11, x10, x8    (EX at CC5: BOTH EX/MEM.rd==x10 (I2) AND MEM/WB.rd==x10 (I1)! ForwardA MUST pick 10 = EX/MEM!)
-    # I4: lw  x12, 4(x11)     (EX at CC6: reads x11 via EX/MEM from I3 -> 0 stall!)
-    # I5: xor x13, x12, x9    (load-use on x12 from I4 -> 1 stall CC6, EX at CC8 via MEM/WB->EX!)
-    # Total cycles for I1..I5 = 5 (base) + 4 (fill) + 1 (stall) = 10? Wait: I5 finishes WB at CC10!
-    # Check:
-    # I1: IF=1, ID=2, EX=3, MEM=4, WB=5
-    # I2: IF=2, ID=3, EX=4(FwdA=10 from I1), MEM=5, WB=6
-    # I3: IF=3, ID=4, EX=5(FwdA=10 from I2, priority over MEM/WB I1!), MEM=6, WB=7
-    # I4: IF=4, ID=5, EX=6(FwdA=10 from I3), MEM=7, WB=8
-    # I5: IF=5, ID=6, stall=7, EX=8(FwdA=01 from I4), MEM=9, WB=10!
-    # Exact! 5 instructions complete in 10 cycles!
-    # Control hazard CPI part: 20% branches, 2-bit predictor accuracy 85% (misprediction rate 15%),
-    # mispredict penalty = 2 cycles (branch resolved in EX) vs 1 cycle (branch resolved in ID):
-    cpi_ctrl_ex = 1.0 + 0.20 * 0.15 * 2  # 1.06
-    cpi_ctrl_id = 1.0 + 0.20 * 0.15 * 1  # 1.03
-    assert abs(cpi_ctrl_ex - 1.06) < 1e-12 and abs(cpi_ctrl_id - 1.03) < 1e-12
+    # Bagian C (Soal 3): Instruction Format R/I/S/B/U/J & Bit-Scrambling (25 pts)
+    w_c1 = encode_b("bne", "s3", "s4", 0x00401000 - 0x00401028)  # offset = -40 (0x1FD8)
+    w_c2 = encode_j("ra", 0x00402494 - 0x00402010)               # offset = +1156 (0x484)
+    w_c3 = encode_i("srai", "a2", "s1", 9)
+    w_c4 = encode_s("sw", "s0", "sp", -12)
+    w_c5 = encode_b("bltu", "t0", "t1", -16)
+    w_c6 = encode_i("lhu", "s1", "a0", -4)
+    assert decode_rv32i(w_c1)["asm"] == "bne s3, s4, -40"
+    assert decode_rv32i(w_c2)["asm"] == "jal ra, 1156"
+    assert decode_rv32i(w_c3)["asm"] == "srai a2, s1, 9"
+    assert decode_rv32i(w_c4)["asm"] == "sw s0, -12(sp)"
+    assert decode_rv32i(w_c5)["asm"] == "bltu t0, t1, -16"
+    assert decode_rv32i(w_c6)["asm"] == "lhu s1, -4(a0)"
+    # lui + addi for 0x12345800:
+    lui_val = 0x12346 << 12
+    addi_val = sext(0x800, 12)
+    assert u32(lui_val + addi_val) == 0x12345800
+    print(
+        f"  SIM-C Encoded: bne=0x{w_c1:08X}, jal=0x{w_c2:08X}, "
+        f"srai=0x{w_c3:08X}, sw=0x{w_c4:08X}, bltu=0x{w_c5:08X}, lhu=0x{w_c6:08X}"
+    )
 
-    # SIM-4: Cache Trace (16-bit addr, C=128B, E=2, B=16B -> S=4, b=4, s=2, t=10)
-    # Addresses: 0x1A04, 0x1A18, 0x2B04, 0x3C08, 0x1A0C, 0x2B10
-    # Wait: let's check tags/sets:
-    # 0x1A04: co=4, ci=(0x1A04>>4)&3 = 0, ct=0x1A0>>2 = 0x68! Let's check: 0x1A04 = 0001_1010_0000_0100 -> b[3:0]=4, s[5:4]=0, t[15:6]=0001101000 = 0x068!
-    # 0x1A18: b=8, s=1, t=0x068 -> Cold Miss in Set 1
-    # 0x2B04: 0010_1011_0000_0100 -> b=4, s=0, t=0x0AC -> Cold Miss in Set 0 (way 1)
-    # 0x3C08: 0011_1100_0000_1000 -> b=8, s=0, t=0x0F0 -> Conflict/Capacity? Set 0 full (0x068, 0x0AC). LRU is 0x068 (way 0) -> evicts 0x068! (Miss)
-    # 0x1A0C: b=C, s=0, t=0x068 -> Conflict Miss (was evicted by 0x3C08!), evicts 0x0AC (LRU)!
-    # 0x2B10: 0010_1011_0001_0000 -> b=0, s=1, t=0x0AC -> Cold Miss in Set 1 (way 1)!
-    #Wait: let's include at least 1 Hit too, e.g., replace 0x1A18 after 0x1A04 or add 0x1A0F right before 0x3C08 so LRU updates!
-    seq_s4 = [0x1A04, 0x2B04, 0x1A0C, 0x3C08, 0x2B08, 0x1A18]
-    sets_s4 = {i: [] for i in range(4)}  # list of tags in MRU order (tail = MRU, head = LRU)
-    trace_s4 = []
-    for addr in seq_s4:
-        ct, ci, co = decode_cache_addr(addr, 16, 4, 16)
-        ways = sets_s4[ci]
-        if ct in ways:
-            ways.remove(ct)
-            ways.append(ct)
-            trace_s4.append((addr, ct, ci, co, "Hit"))
-        else:
-            evicted = None
-            if len(ways) == 2:
-                evicted = ways.pop(0)
-            ways.append(ct)
-            trace_s4.append((addr, ct, ci, co, f"Miss (evict {hex(evicted) if evicted is not None else '-'})"))
-    print("  SIM-4 Cache Trace:")
-    for item in trace_s4:
-        print(f"    0x{item[0]:04X}: Tag=0x{item[1]:03X}, Idx={item[2]}, Off=0x{item[3]:X} -> {item[4]}")
-    # Check:
-    # 0x1A04 -> Miss (Set 0: [0x068])
-    # 0x2B04 -> Miss (Set 0: [0x068, 0x0AC])
-    # 0x1A0C -> Hit! (Set 0 updates LRU -> [0x0AC, 0x068])
-    # 0x3C08 -> Conflict Miss! Evicts LRU=0x0AC -> Set 0: [0x068, 0x0F0]
-    # 0x2B08 -> Conflict Miss! Evicts LRU=0x068 -> Set 0: [0x0F0, 0x0AC]
-    # 0x1A18 -> Cold Miss in Set 1 -> Set 1: [0x068]
-    # Hits = 1/6, Misses = 5/6 (3 Cold + 2 Conflict)!
-    s4_sram = 4 * 2 * (16 * 8 + 10 + 1 + 1) + 4 * 1  # Write-back + Valid + 1-bit LRU/set = 8*140 + 4 = 1124 bits
-    assert s4_sram == 1124
-    # 2-level AMAT: L1 hit=1 cyc, MR_L1=5%, L2 hit=8 cyc, MR_L2=25%, DRAM=120 cyc
-    amat_s4 = 1.0 + 0.05 * (8.0 + 0.25 * 120.0)  # 1 + 0.05*38 = 2.90 cycles
-    assert abs(amat_s4 - 2.90) < 1e-12
-
-    # SIM-5: Virtual Memory (16-bit VA, 14-bit PA, P=256B -> p=8, VPN=8, PPN=6)
-    # TLB: 8 entries, 2-way (T=4 sets -> t=2, TLBT=6 bits)
-    # Cache: Direct-Mapped, 64B, B=8B -> S=8 sets (s=3, b=3, CT=14-3-3=8 bits)
-    # VIPT check: s + b = 3 + 3 = 6 <= p = 8 -> YES, VIPT valid!
-    tlb_s5 = {
-        0: [(0x03, 0x12, 1), (0x0A, 0x00, 0)],
-        1: [(0x05, 0x2A, 1), (0x01, 0x09, 1)],
-        2: [(0x04, 0x1F, 1), (0x02, 0x00, 0)],
-        3: [(0x00, 0x00, 0), (0x06, 0x31, 1)],
+    # Bagian D (Soal 4): Single-Cycle Datapath (25 pts)
+    w_d1 = encode_s("sw", "s2", "sp", -8)
+    assert w_d1 == 0xFF212C23
+    pc_d = 0x00006014
+    ea_d = 0x00007FF8 - 8
+    assert ea_d == 0x00007FF0 and pc_d + 4 == 0x00006018
+    # Critical path latencies (ps): clk_q=20, IMEM=200, RegRead=90, ImmGen=40, BrComp=70, MUX=20, ALU=180, DMEM=250, Add4=50, setup=20
+    tcq, tim, treg, timg, tbrc, tmux, talu, tdm, tadd4, tsu = 20, 200, 90, 40, 70, 20, 180, 250, 50, 20
+    lat_orig = {
+        "R-type": tcq + tim + treg + tmux + talu + tmux + tsu,
+        "lw":     tcq + tim + max(treg, timg) + tmux + talu + tdm + tmux + tsu,
+        "sw":     tcq + tim + max(treg, timg) + tmux + talu + tdm + tsu,
+        "bgeu":   tcq + tim + max(treg + tbrc, timg + tmux + talu) + tmux + tsu,
+        "jalr":   tcq + tim + max(max(treg, timg) + tmux + talu, tadd4) + tmux + tsu,
     }
-    pt_s5 = {
-        0x0C: (0x12, 1),  # 0b000011_00 -> TLBT=0x03, TLBI=0
-        0x15: (0x2A, 1),  # 0b000101_01 -> TLBT=0x05, TLBI=1
-        0x02: (0x2C, 1),  # 0b000000_10 -> TLBT=0x00, TLBI=2 (TLB Miss, PT Hit!)
-        0x07: (None, 0),  # 0b000001_11 -> TLBT=0x01, TLBI=3 (TLB Miss, Page Fault!)
-    }
-    cache_s5 = {
-        2: (0x2C, 0, []),  # valid=0 -> Miss for 0x0213 -> PA=0x2C13 -> CI=(0x2C13>>3)&7 = 2, CT=0x2C13>>6=0xB0!
-        # Wait: let's check PA bits! PA is 14-bit: PPN[13:8]=6 bits, PPO[7:0]=8 bits.
-        # Cache is 64B, B=8B -> b=3, s=3, CT = 14 - 3 - 3 = 8 bits!
-        # If VA = 0x152A: VPN=0x15 (TLBI=1, TLBT=5 -> TLB Hit PPN=0x2A), VPO=0x2A -> PA=(0x2A<<8)|0x2A = 0x2A2A!
-        # Check Cache bits of 0x2A2A: CO = 0x2, CI = (0x2A>>3)&7 = 5, CT = (0x2A2A>>6) = 0xA8!
-        5: (0xA8, 1, [0x10, 0x22, 0x4E, 0x77, 0x81, 0x93, 0xA5, 0xB7]),
-        # Let's check VA = 0x0294: VPN=0x02 (TLBI=2, TLBT=0 -> TLB Miss, PT Hit PPN=0x2C), VPO=0x94 -> PA=0x2C94
-        # Check Cache bits of 0x2C94: CO = 4, CI = (0x94>>3)&7 = 0b10010 & 7 = 2, CT = 0x2C94>>6 = 0xB2!
-        # Put Tag 0x4F valid=1 in Cache[2] -> Cache Miss!
-    }
-    cache_s5[2] = (0x4F, 1, [0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x01, 0x02])
-
-    def s5_lookup(va: int):
-        vpn = (va >> 8) & 0xFF
-        vpo = va & 0xFF
-        tlbi = vpn & 0x3
-        tlbt = (vpn >> 2) & 0x3F
-        ppn, tlb_hit = None, False
-        for tag, p, v in tlb_s5[tlbi]:
-            if v == 1 and tag == tlbt:
-                tlb_hit, ppn = True, p
-                break
-        pf = False
-        if not tlb_hit:
-            p, v = pt_s5[vpn]
-            if v == 0:
-                pf = True
-            else:
-                ppn = p
-        if pf:
-            return (vpn, tlbi, tlbt, tlb_hit, True, None, None, None, None, None, False, None)
-        pa = (ppn << 8) | vpo
-        ct, ci, co = decode_cache_addr(pa, 14, 8, 8)
-        c_tag, c_v, c_bytes = cache_s5[ci]
-        c_hit = (c_v == 1 and c_tag == ct)
-        return (vpn, tlbi, tlbt, tlb_hit, pf, ppn, pa, ct, ci, co, c_hit, c_bytes[co] if c_hit else None)
-
-    assert s5_lookup(0x152A) == (0x15, 1, 0x05, True, False, 0x2A, 0x2A2A, 0xA8, 5, 2, True, 0x4E)
-    assert s5_lookup(0x0294) == (0x02, 2, 0x00, False, False, 0x2C, 0x2C94, 0xB2, 2, 4, False, None)
-    assert s5_lookup(0x0710) == (0x07, 3, 0x01, False, True, None, None, None, None, None, False, None)
+    assert lat_orig == {"R-type": 550, "lw": 800, "sw": 780, "bgeu": 500, "jalr": 550}
+    fmax_orig = 1000.0 / max(lat_orig.values())  # 1000 / 800 = 1.2500 GHz
+    lat_fast_dmem = dict(
+        lat_orig,
+        lw=tcq + tim + max(treg, timg) + tmux + talu + 150 + tmux + tsu,
+        sw=tcq + tim + max(treg, timg) + tmux + talu + 150 + tsu,
+    )
+    assert lat_fast_dmem["lw"] == 700 and lat_fast_dmem["sw"] == 680
+    fmax_new = 1000.0 / max(lat_fast_dmem.values())
+    assert abs(fmax_orig - 1.25) < 1e-9 and abs(fmax_new - 1000.0 / 700.0) < 1e-9
+    print(f"  SIM-D Critical Path: orig lw=800ps (fmax={fmax_orig:.4f}GHz), fast_dmem lw=700ps (fmax={fmax_new:.4f}GHz)")
     print("  Simulasi UAS ALL CHECKS PASSED.")
 
 

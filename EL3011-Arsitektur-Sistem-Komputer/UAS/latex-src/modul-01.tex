@@ -135,18 +135,6 @@
         \draw[active wire] (wbsel-out) -- ++(0.32,0) -- ++(0,3.24) -| ($(rf-wd)+(-0.55,0)$) -- (rf-wd);
       }
     }
-    % Label kesembilan sinyal kontrol CS61C ditampilkan langsung pada diagram master (#9=all)
-    \ifstrequal{#9}{all}{%
-      \draw[ctrl wire] (0.20, 1.38) node[ctrl label, above=1pt]{\code{PCSel}} -- (pcsel-selT);
-      \draw[ctrl wire] (6.75, 1.88) node[ctrl label, above=1pt]{\code{RegWEn}} -- (rf.north);
-      \draw[ctrl wire] (6.75, -1.12) node[ctrl label, above=1pt]{\code{ImmSel}} -- (imm.north);
-      \draw[ctrl wire] (9.32, -0.25) node[ctrl label, above=1pt]{\code{BrUn}} -- ($(bcomp.north)+(0.17,0)$);
-      \draw[ctrl wire] (10.55, 1.88) node[ctrl label, above=1pt]{\code{ASel}} -- (asel-selT);
-      \draw[ctrl wire] (10.55, -1.30) node[ctrl label, below=1pt]{\code{BSel}} -- (bsel-selB);
-      \draw[ctrl wire] (12.05, 1.56) node[ctrl label, above=1pt]{\code{ALUSel}} -- (alu-ctrlT);
-      \draw[ctrl wire] (14.45, -1.80) node[ctrl label, below=1pt]{\code{MemRW}} -- (dmem.south);
-      \draw[ctrl wire] (16.55, 1.48) node[ctrl label, above=1pt]{\code{WBSel}} -- (wbsel-selT);
-    }{}
   \end{tikzpicture}%
 }
 
@@ -159,80 +147,31 @@
 % ==============================================================================
 \section{Desain ALU 32-Bit dan \textit{Carry-Lookahead Adder} (CLA)}
 
-Setiap instruksi aritmetika, pembanding cabang, maupun penghitungan alamat memori pada prosesor RV32I bertumpu pada satu unit kombinasional utama, yakni \textit{Arithmetic Logic Unit} (ALU). Karena operasi penjumlahan menentukan jalur waktu kritis di dalam ALU, perancangan perangkat keras ALU dimulai dari membangun satu irisan 1-bit yang seragam, kemudian mempercepat perambatan \textit{carry} antarbit melalui teknik \textit{Carry-Lookahead}.
+Setiap instruksi aritmetika, pembanding cabang, maupun penghitungan alamat memori pada prosesor RV32I bertumpu pada satu unit kombinasional utama, yakni \textit{Arithmetic Logic Unit} (ALU). Karena operasi penjumlahan menentukan jalur waktu kritis di dalam ALU, perancangan perangkat keras ALU dimulai dari membangun satu unit ALU 1-bit (\textit{ALU slice}) yang seragam, kemudian mempercepat perambatan \textit{carry} antarbit melalui teknik \textit{Carry-Lookahead}.
 
-\subsection{Irisan ALU 1-Bit (\textit{AND, OR, Add, Sub, NOR, NAND, SLT}) dan Bendera \textit{Zero}}
+\subsection{ALU 1-Bit (\textit{1-Bit ALU Slice}: \textit{AND, OR, Add, Sub, NOR, NAND, SLT}) dan \textit{Flag Zero}}
 
 Blok dasar penjumlahan biner adalah \textit{Full Adder} 1-bit yang menjumlahkan dua bit operand $a_i, b_i$ beserta masukan pindahan $c_{\text{in},i}$ untuk menghasilkan bit jumlah $s_i$ dan pindahan keluar $c_{\text{out},i}$:
 \begin{equation}
   s_i = a_i \oplus b_i \oplus c_{\text{in},i}, \qquad c_{\text{out},i} = a_i b_i + a_i c_{\text{in},i} + b_i c_{\text{in},i}. \label{eq:full_adder}
 \end{equation}
-Dengan menambahkan gerbang \code{AND}, gerbang \code{OR}, pembalik masukan \code{Ainvert} ($A_i$), pembalik masukan \code{Binvert} ($B_n$), serta \textit{multiplexer} keluaran 2-bit \code{Operation} (\code{Op}), diperoleh sebuah irisan ALU 1-bit seperti pada Gambar~\ref{fig:alu_1bit}. Pengurangan $a - b$ diwujudkan langsung menggunakan aritmetika \textit{two's complement} ($a + \overline{b} + 1$): sinyal \code{Binvert = 1} membalik seluruh bit $b$ sekaligus mengumpankan $c_{\text{in},0} = 1$ ke irisan bit ke-$0$. Melalui kombinasi kontrol yang sama, berlakunya hukum De Morgan ($\overline{a}\cdot\overline{b} = \overline{a+b}$ dan $\overline{a}+\overline{b} = \overline{ab}$) memungkinkan irisan yang identik menghasilkan operasi \code{NOR} dan \code{NAND} tanpa menambah gerbang baru.
+Dengan menambahkan gerbang \code{AND}, gerbang \code{OR}, pembalik masukan \code{Ainvert} ($A_i$), pembalik masukan \code{Binvert} ($B_n$), serta \textit{multiplexer} keluaran 2-bit \code{Operation} (\code{Op}), diperoleh satu unit ALU 1-bit (\textit{ALU slice}) seperti pada Gambar~\ref{fig:alu_1bit}. Pengurangan $a - b$ diwujudkan langsung menggunakan aritmetika \textit{two's complement} ($a + \overline{b} + 1$): sinyal \code{Binvert = 1} membalik seluruh bit $b$ sekaligus mengumpankan $c_{\text{in},0} = 1$ ke bit ke-$0$. Melalui kombinasi kontrol yang sama, berlakunya hukum De Morgan ($\overline{a}\cdot\overline{b} = \overline{a+b}$ dan $\overline{a}+\overline{b} = \overline{ab}$) memungkinkan rangkaian ALU 1-bit yang identik menghasilkan operasi \code{NOR} dan \code{NAND} tanpa menambah gerbang baru.
 
 \begin{arskfig}
-\begin{tikzpicture}[scale=0.90, transform shape]
-  % Kiri: Irisan bit 0..30 dengan judul dinaikkan dan c_out / Less dipisah bersih
-  \node[font=\sffamily\bfseries\small, text=ArskDark, anchor=west] at (-0.2, 4.05) {(a) Irisan ALU 1-Bit Standar (Bit $0\dots 30$)};
-  \node[datap label] (inA) at (0, 2.50) {$a_i$};
-  \node[datap label] (inB) at (0, 1.15) {$b_i$};
-  \rvmuxtwo{mxA}{1.35}{2.35}{0.52}{0.95}{0}{1}{std block}
-  \rvmuxtwo{mxB}{1.35}{1.00}{0.52}{0.95}{0}{1}{std block}
-  \node[ctrl label, anchor=south] at (mxA-selT) {\code{Ai}};
-  \node[ctrl label, anchor=south] at (mxB-selT) {\code{Bn}};
-
-  \draw[std wire] (inA) -- (mxA-in0);
-  \draw[std wire] (inA) -- ++(0.45,0) |- (mxA-in1);
-  \node[font=\tiny\sffamily, fill=white, draw=ArskDark, inner sep=1pt] at (0.78, 2.15) {NOT};
-  \draw[std wire] (inB) -- (mxB-in0);
-  \draw[std wire] (inB) -- ++(0.45,0) |- (mxB-in1);
-  \node[font=\tiny\sffamily, fill=white, draw=ArskDark, inner sep=1pt] at (0.78, 0.80) {NOT};
-
-  \node[std block, minimum width=1.15cm, minimum height=0.46cm, font=\scriptsize\sffamily] (uand) at (3.55, 2.75) {AND};
-  \node[std block, minimum width=1.15cm, minimum height=0.46cm, font=\scriptsize\sffamily] (uor)  at (3.55, 2.05) {OR};
-  \node[active block, minimum width=1.15cm, minimum height=0.64cm, font=\scriptsize\sffamily, align=center] (ufad) at (3.55, 1.18) {Full\\Adder};
-  \node[datap label] (uless) at (4.45, 0.25) {$\text{Less}_i$};
-
-  \draw[std wire] (mxA-out) -- ++(0.55,0) coordinate (tapA);
-  \draw[std wire] (mxB-out) -- ++(0.75,0) coordinate (tapB);
-  \draw[std wire] (tapA) |- ($(uand.west)+(0,0.09)$);
-  \draw[std wire] (tapA) |- ($(uor.west)+(0,0.09)$);
-  \draw[std wire] (tapA) |- ($(ufad.west)+(0,0.14)$);
-  \draw[std wire] (tapB) |- ($(uand.west)+(0,-0.09)$);
-  \draw[std wire] (tapB) |- ($(uor.west)+(0,-0.09)$);
-  \draw[std wire] (tapB) |- ($(ufad.west)+(0,-0.14)$);
-
-  \draw[ctrl wire] (3.55, 3.25) node[above, ctrl label]{$c_{\text{in},i}$} -- (ufad.north);
-  \draw[ctrl wire] (3.30, 0.86) -- (3.30, 0.10) node[below, ctrl label]{$c_{\text{out},i}$};
-
-  % 4-to-1 Result MUX
-  \node[std block, minimum width=0.82cm, minimum height=2.75cm, font=\sffamily\scriptsize, align=center] (resmux) at (5.80, 1.50) {0: AND\\[4pt]1: OR\\[4pt]2: Add\\[4pt]3: Less};
-  \draw[std wire] (uand.east) -- (uand.east -| resmux.west);
-  \draw[std wire] (uor.east) -- (uor.east -| resmux.west);
-  \draw[active wire] (ufad.east) -- (ufad.east -| resmux.west);
-  \draw[std wire] (uless.east) -- (uless.east -| resmux.west);
-  \draw[active wire] (resmux.east) -- ++(0.60,0) node[right, active label]{$\text{Result}_i$};
-  \draw[active ctrl] (resmux.north) ++(0,0.36) node[above, ctrl label]{\code{Op[1:0]}} -- (resmux.north);
-
-  % Kanan: Mekanisme SLT bit 31 -> bit 0 & Zero flag
-  \draw[dashed, color=ArskRule] (7.55, -0.35) -- (7.55, 4.15);
-  \node[font=\sffamily\bfseries\small, text=ArskDark, anchor=west] at (7.85, 4.05) {(b) Rangkaian \code{SLT} dan Bendera \code{Zero}};
-  \node[active block, minimum width=2.35cm, minimum height=0.85cm, align=center, font=\sffamily\scriptsize] (b31) at (9.25, 2.55) {\textbf{ALU Bit 31}\\Deteksi \textit{Overflow} $V$};
-  \node[std block, minimum width=2.35cm, minimum height=0.72cm, align=center, font=\sffamily\scriptsize] (b0) at (9.25, 0.65) {\textbf{ALU Bit 0}\\Masukan $\text{Less}_0$};
-  \draw[active wire] (b31.south) -- node[right=3pt, font=\scriptsize\sffamily, text=ArskPrimary, align=left]{$\text{Set} = s_{31} \oplus V$\\($\text{Less}_{31..1}=0$)} (b0.north);
-
-  \node[std block, minimum width=2.25cm, minimum height=1.25cm, align=center, font=\sffamily\scriptsize] (znor) at (12.70, 1.60) {\textbf{NOR 32-Masukan}\\$\overline{R_0 + R_1 + \dots + R_{31}}$};
-  \draw[std wire] (b31.east) -| (11.15, 1.80) -- ($(znor.west)+(0,0.20)$);
-  \draw[std wire] (b0.east) -| (11.15, 1.40) -- ($(znor.west)+(0,-0.20)$);
-  \draw[active wire] (znor.east) -- ++(0.55,0) node[right, active label]{\code{Zero}};
-\end{tikzpicture}
-\caption{Rancangan internal ALU RV32I: (a) irisan 1-bit menggabungkan logika \code{AND/OR}, \textit{Full Adder}, inverter masukan \code{Ai}/\code{Bn}, dan jalur \code{Less}; (b) operasi \code{slt} menyalurkan sinyal tanda terkoreksi \textit{overflow} dari bit ke-31 menuju \code{Less}$_0$, sedangkan bendera \code{Zero} bernilai $1$ hanya jika seluruh 32 bit hasil bernilai nol.}
+\subcaptionbox{ALU 1-bit standar (atas) dan bit MSB ke-31 dengan deteksi \textit{overflow} serta sinyal \code{Set} (bawah).\label{fig:alu_1bit_src}}[0.39\linewidth]{%
+  \includegraphics[width=0.92\linewidth]{fig_m1_alu_1bit_msb.png}%
+}\hfill
+\subcaptionbox{ALU 32-bit lengkap dengan \textit{flag Zero} NOR dan umpan balik $\text{Set} \to \text{Less}_0$.\label{fig:alu_32bit_src}}[0.57\linewidth]{%
+  \includegraphics[width=0.96\linewidth]{fig_m1_alu_32bit_zero.png}%
+}
+\caption{Rancangan internal ALU 32-bit: (a) \textit{ALU slice} 1-bit (\code{Ainvert}, \code{Binvert}/\code{Bnegate}, \code{Operation}); (b) penggabungan 32 bit dengan \textit{flag Zero} dan jalur perbandingan \code{slt}. Sumber: Patterson \& Hennessy, \textit{COD Ed. 5}, Fig. B.5.10 dan B.5.12 (ISA-agnostik).}
 \label{fig:alu_1bit}
 \end{arskfig}
 
-Untuk mendukung instruksi perbandingan bertanda \code{slt rd, rs1, rs2} ($1$ jika $a < b$, $0$ sebaliknya), ALU melakukan pengurangan $a - b$ lalu memeriksa apakah hasilnya negatif. Apabila terjadi \textit{signed overflow} (ditandai oleh perbedaan antara pindahan masuk dan pindahan keluar bit tanda, $V = c_{\text{in},31} \oplus c_{\text{out},31}$), bit tanda hasil pengurangan $s_{31}$ terbalik sehingga sinyal pembanding yang benar adalah $\text{Set} = s_{31} \oplus V$. Sinyal $\text{Set}$ dari irisan ke-$31$ diumpankan kembali ke masukan $\text{Less}_0$ pada irisan ke-$0$, sementara seluruh $\text{Less}_{31..1}$ diikat permanen ke $0$ sehingga keluaran 32-bit menjadi \rvhex{0x00000001} atau \rvhex{0x00000000} ketika \code{Op = 11}. Ringkasan pengaturan jalur kontrol ALU dirangkum pada Tabel~\ref{tab:alu_1bit_ctrl}.
+Sebagaimana terlihat pada Gambar~\ref{fig:alu_1bit} (Gambar~\ref{fig:alu_1bit_src} dan Gambar~\ref{fig:alu_32bit_src}), untuk mendukung instruksi perbandingan bertanda \code{slt rd, rs1, rs2} ($1$ jika $a < b$, $0$ sebaliknya), ALU melakukan pengurangan $a - b$ lalu memeriksa apakah hasilnya negatif. Apabila terjadi \textit{signed overflow} (ditandai oleh perbedaan antara pindahan masuk dan pindahan keluar bit tanda, $V = c_{\text{in},31} \oplus c_{\text{out},31}$), bit tanda hasil pengurangan $s_{31}$ terbalik sehingga sinyal pembanding yang benar adalah $\text{Set} = s_{31} \oplus V$. Sinyal $\text{Set}$ dari \textit{ALU slice} ke-$31$ diumpankan kembali ke masukan $\text{Less}_0$ pada \textit{ALU slice} ke-$0$, sementara seluruh $\text{Less}_{31..1}$ diikat permanen ke $0$ sehingga keluaran 32-bit menjadi \rvhex{0x00000001} atau \rvhex{0x00000000} ketika \code{Op = 11}. Ringkasan pengaturan jalur kontrol ALU dirangkum pada Tabel~\ref{tab:alu_1bit_ctrl}.
 
 \begin{arsktable}
-  \caption{Tabel kontrol irisan ALU 1-bit (\code{Ainvert}, \code{Binvert}, dan \code{Op[1:0]}) untuk delapan operasi standar.}
+  \caption{Tabel kontrol ALU 1-bit (\textit{ALU slice}: \code{Ainvert}, \code{Binvert}, dan \code{Op[1:0]}) untuk delapan operasi standar.}
   \label{tab:alu_1bit_ctrl}
   \small
   \begin{tabularx}{\linewidth}{@{}lccclX@{}}
@@ -252,7 +191,7 @@ Untuk mendukung instruksi perbandingan bertanda \code{slt rd, rs1, rs2} ($1$ jik
 
 \subsection{Percepatan Penjumlah dengan \textit{Carry-Lookahead Adder} (CLA)}
 
-Apabila $32$ buah irisan ALU dihubungkan berantai sebagai \textit{Ripple-Carry Adder}, sinyal \textit{carry} harus merambat secara berurutan melewati $2$ tingkat gerbang (AND lalu OR) di setiap bit sehingga total tunda untuk penjumlahan 32-bit mencapai $2 \times 32 = 64$ tingkat gerbang (dan $32$ tingkat untuk penjumlah 16-bit). Mengurai persamaan $c_{\text{out}}$ langsung menjadi bentuk \textit{Sum-of-Products} dua tingkat memang hanya memakan $2$ langkah gerbang, tetapi menuntut gerbang AND dan OR raksasa dengan puluhan masukan pada bit-bit teratas.
+Apabila $32$ buah \textit{ALU slice} 1-bit dihubungkan berantai sebagai \textit{Ripple-Carry Adder}, sinyal \textit{carry} harus merambat secara berurutan melewati $2$ tingkat gerbang (AND lalu OR) di setiap bit sehingga total tunda untuk penjumlahan 32-bit mencapai $2 \times 32 = 64$ tingkat gerbang (dan $32$ tingkat untuk penjumlah 16-bit). Mengurai persamaan $c_{\text{out}}$ langsung menjadi bentuk \textit{Sum-of-Products} dua tingkat memang hanya memakan $2$ langkah gerbang, tetapi menuntut gerbang AND dan OR raksasa dengan puluhan masukan pada bit-bit teratas.
 
 Teknik \textbf{\textit{Carry-Lookahead Adder}} (CLA) menyelesaikan kompromi tersebut dengan menulis ulang Persamaan~\eqref{eq:full_adder} memakai sinyal \textit{generate} ($g_i = a_i \cdot b_i$, pasangan bit pasti menghasilkan \textit{carry}) dan \textit{propagate} ($p_i = a_i + b_i$, pasangan bit meneruskan \textit{carry} masuk):
 \begin{equation}
@@ -266,7 +205,13 @@ Untuk penjumlah 16-bit yang terdiri atas empat blok 4-bit (grup $0$ hingga $3$),
 \begin{equation}
   C_1 = G_0 + P_0\,c_0, \qquad C_2 = G_1 + P_1\,G_0 + P_1\,P_0\,c_0, \qquad C_4 = G_3 + P_3\,G_2 + P_3\,P_2\,G_1 + P_3\,P_2\,P_1\,G_0 + P_3\,P_2\,P_1\,P_0\,c_0. \label{eq:cla_carries}
 \end{equation}
-Total waktu tunda berurutan hingga seluruh pindahan 16-bit stabil hanyalah \textbf{5 langkah gerbang}: $1$ tunda gerbang untuk $(g_i, p_i)$, $2$ tunda gerbang (AND lalu OR) untuk $(P_j, G_j)$, dan $2$ tunda gerbang (AND lalu OR) untuk $(C_1\dots C_4)$, jauh lebih cepat dibandingkan $32$ langkah gerbang pada \textit{Ripple-Carry Adder} 16-bit.
+Total waktu tunda berurutan hingga seluruh pindahan 16-bit stabil hanyalah \textbf{5 langkah gerbang}: $1$ tunda gerbang untuk $(g_i, p_i)$, $2$ tunda gerbang (AND lalu OR) untuk $(P_j, G_j)$, dan $2$ tunda gerbang (AND lalu OR) untuk $(C_1\dots C_4)$ sebagaimana arsitektur empat grup pada Gambar~\ref{fig:cla_16bit}, jauh lebih cepat dibandingkan $32$ langkah gerbang pada \textit{Ripple-Carry Adder} 16-bit.
+
+\begin{arskfig}
+\includegraphics[width=0.38\linewidth]{fig_m1_cla_16bit.png}
+\caption{Arsitektur penjumlah \textit{Carry-Lookahead Adder} (CLA) 16-bit terdiri atas empat grup ALU 4-bit dan satu unit \textit{carry-lookahead} paralel untuk $C_1 \dots C_4$. Sumber: Patterson \& Hennessy, \textit{COD Ed. 5}, Fig. B.6.3 (ISA-agnostik).}
+\label{fig:cla_16bit}
+\end{arskfig}
 
 \begin{arskexample}{1.1}{Perhitungan \textit{Super-Propagate/Generate} dan Pindahan CLA 16-Bit}
 Hitung nilai $g, p$, pasangan $(P_j, G_j)$ untuk keempat grup 4-bit (dari grup terendah $j=0$ hingga tertinggi $j=3$), serta seluruh pindahan antarblok $C_1, C_2, C_3, C_4$ pada penjumlahan 16-bit dengan $c_0 = 0$:
@@ -302,28 +247,45 @@ Dengan $c_0 = 0$: $C_1 = G_0 + P_0 c_0 = 0$, $C_2 = G_1 + P_1 G_0 + 0 = 1$, $C_3
 Prosesor \textbf{\textit{Single-Cycle}} mengeksekusi setiap instruksi secara tuntas dalam tepat satu siklus \textit{clock} ($\text{CPI} = 1$). Untuk membangunnya, komponen kombinasional (ALU, adder, \textit{multiplexer}, \code{ImmGen}, \code{BrComp}) digabungkan dengan elemen penyimpan berkeadaan (\textit{state elements}) yang diperbarui serempak hanya pada tepi naik \textit{clock}: register \code{PC}, bank register \code{RegFile} (penulisan pada \code{RegWEn = 1}), serta memori data \code{DMEM} (penulisan pada \code{MemRW = 1}). Memori instruksi (\code{IMEM}) dan memori data (\code{DMEM}) dipisahkan secara logis dalam satu siklus agar prosesor dapat mengambil instruksi sekaligus membaca atau menulis data tanpa bentrok struktural.
 
 \begin{arskfig}
-\drawscdatapath{active}{active}{active}{active}{active}{active}{active}{active}{all}
-\caption{Diagram lengkap \textit{Datapath Single-Cycle} RV32I mengikuti standar \textit{CS61C Reference Card v5.0.2}: seluruh sinyal kontrol (\code{PCSel}, \code{RegWEn}, \code{ImmSel}, \code{BrUn}, \code{BSel}, \code{ASel}, \code{ALUSel}, \code{MemRW}, \code{WBSel}) dibangkitkan secara kombinasional oleh Unit Kontrol dari \code{inst[31:0]} dan hasil pembanding \code{BrEq}/\code{BrLT}.}
+\includegraphics[width=0.95\linewidth]{fig_m1_cs61c_single_cycle_control.png}
+\caption{Diagram lengkap \textit{Datapath Single-Cycle} RV32I versi CS61C Berkeley beserta kesembilan sinyal \textit{Control Logic} (\code{PCSel}, \code{ImmSel}, \code{RegWEn}, \code{BrUn}, \code{BrEq}, \code{BrLT}, \code{BSel}, \code{ASel}, \code{ALUSel}, \code{MemRW}, \code{WBSel}). Sumber: Handout EL3011 (adaptasi CS61C UC Berkeley).}
 \label{fig:sc_master}
 \end{arskfig}
 
-Gambar~\ref{fig:sc_master} menampilkan arsitektur utuh \textit{Datapath Single-Cycle} RV32I beserta peran setiap blok fungsionalnya:
+\begin{arskfig}
+\includegraphics[width=0.88\linewidth]{fig_m1_harris_rv32i_datapath.png}
+\caption{Alternatif arsitektur \textit{Datapath Single-Cycle} RV32I versi Harris \& Harris menggunakan \textit{Control Unit} terpisah serta penjumlah \code{PCTarget} khusus untuk \textit{branch}. Sumber: Handout EL3011 (Harris \& Harris, \textit{DDCA}).}
+\label{fig:sc_harris}
+\end{arskfig}
+
+Gambar~\ref{fig:sc_master} dan Gambar~\ref{fig:sc_harris} menampilkan dua representasi standar \textit{Datapath Single-Cycle} RV32I beserta peran lima tahapan eksekusi (\textit{stages of datapath}: \code{IF}, \code{ID}, \code{EX}, \code{MEM}, \code{WB}). Sebagai ilustrasi alur sinyal pada satu siklus penuh, perhatikan eksekusi instruksi \code{lw x13, 4(x10)} (\rvhex{0x00452683}) yang berada di alamat \rvhex{0x00005410}:
 \begin{enumerate}
-  \item \textbf{Pengambilan Instruksi (\code{PC}, \code{+4}, \code{IMEM}):} Pada awal siklus, \code{PC} mengalamatkan \code{IMEM} untuk mengeluarkan kata instruksi 32-bit \code{inst[31:0]}. Bersamaan dengan itu, penjumlah \code{+4} menghitung alamat sekuensial berikutnya \code{PC + 4}.
-  \item \textbf{Pembacaan Register, \code{ImmGen}, dan \code{BrComp}:} Bidang \code{rs1} (\texttt{[19:15]}) dan \code{rs2} (\texttt{[24:20]}) langsung dibaca ke port \code{rdata1} dan \code{rdata2}. Secara paralel, \code{ImmGen} menyusun dan memperluas tanda \textit{immediate} 32-bit berdasarkan kode \code{ImmSel} (untuk tipe I, S, B, U, atau J), sedangkan pembanding cabang \code{BrComp} membandingkan \code{rdata1} dengan \code{rdata2} (secara bertanda saat \code{BrUn = 0}, atau tak bertanda saat \code{BrUn = 1}) dan mengeluarkan status \code{BrEq} serta \code{BrLT}.
-  \item \textbf{Eksekusi ALU (\code{ASel}, \code{BSel}, \code{ALU}):} \textit{Multiplexer} \code{ASel} memilih operan pertama antara \code{rdata1} (\code{0}) dan \code{PC} (\code{1}, dipakai oleh cabang/lompat dan \code{auipc}), sedangkan \code{BSel} memilih operan kedua antara \code{rdata2} (\code{0}) dan keluaran \code{ImmGen} (\code{1}). ALU mengerjakan operasi sesuai \code{ALUSel}.
-  \item \textbf{Akses Memori (\code{DMEM}) dan Penulisan Balik (\code{WBSel}, \code{PCSel}):} Hasil ALU dapat mengalamatkan \code{DMEM} (\code{MemRW = 0} untuk baca \textit{load}, \code{MemRW = 1} untuk tulis \textit{store}). Pada akhir siklus, \code{WBSel} 3-ke-1 memilih data yang ditulis kembali ke register \code{rd} jika \code{RegWEn = 1} (\code{0 = Mem}, \code{1 = ALU}, \code{2 = PC+4}), sementara \code{PCSel} menentukan nilai \code{PC} siklus berikutnya (\code{0 = PC+4}, \code{1 = ALU}).
+  \item \textbf{Tahap 1: Pengambilan Instruksi (\code{IF}: \code{PC}, \code{+4}, \code{IMEM}).} Register \code{PC} mengumpankan alamat \rvhex{0x00005410} ke \code{IMEM} untuk membaca kata instruksi 32-bit \code{inst[31:0] = 0x00452683}, sementara penjumlah \code{+4} menghitung alamat sekuensial \code{PC + 4 = 0x00005414} menuju masukan port \code{0} pada \code{PCSel}.
+  \item \textbf{Tahap 2: Dekode dan Baca Register (\code{ID}: \code{RegFile}, \code{ImmGen}, \code{BrComp}).} Bidang \code{rs1 = inst[19:15] = 10} dibaca dari \code{RegFile} ke \code{rdata1} (berisi \code{R[x10]}), bidang tujuan \code{rd = inst[11:7] = 13} (\code{x13}) disiapkan ke port tulis \code{rd}, dan unit \code{ImmGen} (pada mode \code{ImmSel = I}) memperluas tanda konstanta 12-bit \rvhex{0x004} menjadi $+4$ (\rvhex{0x00000004}). Unit \code{BrComp} membaca \code{rs1/rs2} secara pasif tanpa memengaruhi kontrol cabang.
+  \item \textbf{Tahap 3: Eksekusi ALU (\code{EX}: \code{ASel}, \code{BSel}, \code{ALU}).} Sinyal \code{ASel = 0} memilih \code{rdata1} (\code{R[x10]}), sinyal \code{BSel = 1} memilih keluaran \code{ImmGen} ($+4$), dan \code{ALUSel = Add} menghitung alamat efektif memori $\text{addr} = \code{R[x10]} + 4$.
+  \item \textbf{Tahap 4: Akses Memori Data (\code{MEM}: \code{DMEM}).} Hasil ALU mengalamatkan port \code{addr} milik \code{DMEM} dengan sinyal \code{MemRW = 0 (Read)} sehingga kata 32-bit \code{DMEM[R[x10] + 4]} keluar pada port \code{rdata}.
+  \item \textbf{Tahap 5: Penulisan Balik (\code{WB}: \code{WBSel}, \code{PCSel}, tepi naik \code{clock}).} Pemilih \code{WBSel = 0 (mem)} mengarahkan \code{DMEM.rdata} ke \code{RegFile.wdata} dengan \code{RegWEn = 1}, sedangkan \code{PCSel = 0 (pc+4)} mengarahkan \code{0x00005414} ke \code{PC}. Kedua elemen penyimpan (\code{x13} dan \code{PC}) diperbarui serempak tepat pada tepi naik \textit{clock} berikutnya.
 \end{enumerate}
+
+\begin{auditnote}{Audit Gambar 3 Handout Kuliah: Perbandingan Datapath MIPS versus RV32I}
+Pada handout resmi \textit{Latihan RISC-V Datapath and Control} (hal.~2), diagram berjudul ``RISC-V Datapath versi Patterson and Hennessy'' (Gambar~\ref{fig:handout_cod_mips_audit}) sejatinya berasal dari arsitektur \textbf{MIPS} (\textit{COD Ed.~5, Fig.~4.17}), terlihat jelas dari bidang \texttt{Instruction [31-26]}, \texttt{[25-21]}, \texttt{[20-16]}, \texttt{[15-11]}, \textit{multiplexer} \code{RegDst}, blok \code{16->32 Sign-extend}, blok \code{Shift left 2}, dan strobo baca \code{MemRead}. Pada prosesor \textbf{RV32I sejati} (Gambar~\ref{fig:sc_master} dan Gambar~\ref{fig:sc_harris}): (i) posisi \code{rd = inst[11:7]} selalu tetap sehingga \code{RegDst} tidak diperlukan; (ii) \code{ImmGen}/\code{Extend} menyusun konstanta 32-bit secara langsung dari format I/S/B/U/J dengan \code{imm[0]=0} implisit pada cabang sehingga blok \code{Shift left 2} dihapus; dan (iii) pembanding cabang CS61C (\code{BrComp}) membebaskan ALU agar tetap dipakai menghitung $\text{PC} + \text{imm}_B$.
+\end{auditnote}
+
+\begin{arskfig}
+\includegraphics[width=0.60\linewidth]{fig_m1_handout_cod_mips_audit.png}
+\caption{Diagram Handout EL3011 Gambar~3 yang berlabel COD RISC-V, tetapi sebenarnya menggunakan arsitektur MIPS (\code{Instruction [31-26]}, \code{RegDst}, \code{Shift left 2}, \code{16->32 Sign-extend}). Sumber: Handout EL3011 Gambar~3 (adaptasi P\&H \textit{COD Ed. 5}, Fig.~4.17 MIPS).}
+\label{fig:handout_cod_mips_audit}
+\end{arskfig}
 
 % ==============================================================================
 % SEKSI 3: UNIT KONTROL DAN PENELUSURAN JALUR AKTIF
 % ==============================================================================
 \section{Unit Kontrol dan Penelusuran Jalur Aktif Instruksi}
 
-Unit Kontrol bersifat murni kombinasional: menerima \code{opcode}, \code{funct3}, \code{funct7[5]} (\code{inst[30]}), serta umpan balik \code{BrEq} dan \code{BrLT} dari \code{BrComp}, lalu menyetel sembilan sinyal kontrol datapath untuk siklus berjalan. Tabel~\ref{tab:sc_ctrl_cs61c} merangkum nilai seluruh sinyal kontrol CS61C bagi setiap kelas instruksi RV32I, sedangkan Tabel~\ref{tab:two_level_decoder} memperlihatkan bagaimana rancangan \textit{Main Decoder + ALU Decoder} dua tingkat memetakan \code{ALUOp} ke \code{ALUSel}.
+Unit Kontrol bersifat murni kombinasional: menerima \code{opcode}, \code{funct3}, \code{funct7[5]} (\code{inst[30]}), serta umpan balik kondisi percabangan (\code{BrEq}/\code{BrLT} dari \code{BrComp} pada versi CS61C, atau \code{Zero} dari ALU pada versi Harris \& Harris), lalu menyetel sinyal kontrol datapath untuk siklus berjalan. Tabel~\ref{tab:sc_ctrl_cs61c} merangkum nilai kesembilan sinyal kontrol CS61C (Gambar~\ref{fig:sc_master}), Tabel~\ref{tab:sc_ctrl_harris} menyajikan tujuh sinyal kontrol Harris \& Harris (Gambar~\ref{fig:sc_harris}), sedangkan Tabel~\ref{tab:two_level_decoder} memperlihatkan rancangan \textit{Main Decoder + ALU Decoder} dua tingkat untuk memetakan \code{ALUOp} ke \code{ALUControl[2:0]}/\code{ALUSel}.
 
 \begin{arsktable}
-  \caption{Tabel kebenaran sinyal kontrol \textit{Single-Cycle} RV32I (\textit{CS61C Reference Card v5.0.2}). Tanda \code{*} menyatakan \textit{don't care}.}
+  \caption{Tabel kebenaran sinyal kontrol \textit{Single-Cycle} RV32I (\textit{CS61C Reference Card v5.0.2}, Gambar~\ref{fig:sc_master}). Tanda \code{*} menyatakan \textit{don't care}.}
   \label{tab:sc_ctrl_cs61c}
   \scriptsize
   \setlength{\tabcolsep}{2.8pt}
@@ -335,9 +297,9 @@ Unit Kontrol bersifat murni kombinasional: menerima \code{opcode}, \code{funct3}
     I-arith (\code{addi/...}) & \code{0 (PC+4)} & \code{I} & \code{*} & \code{0 (rs1)} & \code{1 (Imm)} & sesuai \code{f3} & \code{0 (Read)} & \code{1} & \code{1 (ALU)} \\
     Load (\code{lw/lh/lb}) & \code{0 (PC+4)} & \code{I} & \code{*} & \code{0 (rs1)} & \code{1 (Imm)} & \code{Add} & \code{0 (Read)} & \code{1} & \code{0 (Mem)} \\
     Store (\code{sw/sh/sb}) & \code{0 (PC+4)} & \code{S} & \code{*} & \code{0 (rs1)} & \code{1 (Imm)} & \code{Add} & \code{1 (Write)} & \code{0} & \code{*} \\
-    \code{beq/bne} (diambil) & \code{1 (ALU)} & \code{B} & \code{*} & \code{1 (PC)} & \code{1 (Imm)} & \code{Add} & \code{0 (Read)} & \code{0} & \code{*} \\
-    \code{blt/bge} (diambil) & \code{1 (ALU)} & \code{B} & \code{0} & \code{1 (PC)} & \code{1 (Imm)} & \code{Add} & \code{0 (Read)} & \code{0} & \code{*} \\
-    \code{bltu/bgeu} (diambil) & \code{1 (ALU)} & \code{B} & \code{1} & \code{1 (PC)} & \code{1 (Imm)} & \code{Add} & \code{0 (Read)} & \code{0} & \code{*} \\
+    \code{beq/bne} (\textit{taken}) & \code{1 (ALU)} & \code{B} & \code{*} & \code{1 (PC)} & \code{1 (Imm)} & \code{Add} & \code{0 (Read)} & \code{0} & \code{*} \\
+    \code{blt/bge} (\textit{taken}) & \code{1 (ALU)} & \code{B} & \code{0} & \code{1 (PC)} & \code{1 (Imm)} & \code{Add} & \code{0 (Read)} & \code{0} & \code{*} \\
+    \code{bltu/bgeu} (\textit{taken}) & \code{1 (ALU)} & \code{B} & \code{1} & \code{1 (PC)} & \code{1 (Imm)} & \code{Add} & \code{0 (Read)} & \code{0} & \code{*} \\
     \code{jal} & \code{1 (ALU)} & \code{J} & \code{*} & \code{1 (PC)} & \code{1 (Imm)} & \code{Add} & \code{0 (Read)} & \code{1} & \code{2 (PC+4)} \\
     \code{jalr} & \code{1 (ALU)} & \code{I} & \code{*} & \code{0 (rs1)} & \code{1 (Imm)} & \code{Add} & \code{0 (Read)} & \code{1} & \code{2 (PC+4)} \\
     \code{lui} & \code{0 (PC+4)} & \code{U} & \code{*} & \code{*} & \code{1 (Imm)} & \code{B (Pass B)} & \code{0 (Read)} & \code{1} & \code{1 (ALU)} \\
@@ -347,20 +309,40 @@ Unit Kontrol bersifat murni kombinasional: menerima \code{opcode}, \code{funct3}
 \end{arsktable}
 
 \begin{arsktable}
-  \caption{Dekode dua tingkat (\textit{Main Decoder} menghasilkan \code{ALUOp}, diikuti \textit{ALU Decoder} memetakan ke \code{ALUSel}).}
+  \caption{Tabel kebenaran Unit Kontrol Harris \& Harris (\textit{DDCA RISC-V} / Handout Gambar~2, merujuk Gambar~\ref{fig:sc_harris}). Pada rancangan ini \code{PCSrc = Branch \& Zero}, sedangkan penambahan instruksi \code{jal} memperluas \code{ResultSrc} menjadi 2 bit (\code{10} memilih \code{PCPlus4}) dengan \code{ImmSrc=11}.}
+  \label{tab:sc_ctrl_harris}
+  \scriptsize
+  \setlength{\tabcolsep}{3.0pt}
+  \begin{tabularx}{\linewidth}{@{}ll*{7}{c}>{\centering\arraybackslash}X@{}}
+    \toprule
+    \textbf{Instruksi} & \textbf{\code{op[6:0]}} & \textbf{\code{RegWrite}} & \textbf{\code{ImmSrc[1:0]}} & \textbf{\code{ALUSrc}} & \textbf{\code{MemWrite}} & \textbf{\code{ResultSrc}} & \textbf{\code{Branch}} & \textbf{\code{ALUOp}} & \textbf{\code{PCSrc}} \\
+    \midrule
+    \code{lw} & \code{0000011} & \code{1} & \code{00 (I)} & \code{1} & \code{0} & \code{1 (Mem)} & \code{0} & \code{00} & \code{0} \\
+    \code{sw} & \code{0100011} & \code{0} & \code{01 (S)} & \code{1} & \code{1} & \code{*} & \code{0} & \code{00} & \code{0} \\
+    R-type & \code{0110011} & \code{1} & \code{**} & \code{0} & \code{0} & \code{0 (ALU)} & \code{0} & \code{10} & \code{0} \\
+    \code{I-arith} (\code{addi/...}) & \code{0010011} & \code{1} & \code{00 (I)} & \code{1} & \code{0} & \code{0 (ALU)} & \code{0} & \code{10} & \code{0} \\
+    \code{beq} & \code{1100011} & \code{0} & \code{10 (B)} & \code{0} & \code{0} & \code{*} & \code{1} & \code{01} & \code{Zero} \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+Sebagai aplikasi langsung Handout Soal~2 pada Gambar~\ref{fig:sc_harris}: untuk \code{addi x15, x1, -50} (\code{0xFCE08793}), blok \code{Extend} menghasilkan \code{ImmExt = -50} dengan \code{ImmSrc=00}, \code{ALUSrc=1}, \code{ALUControl=000 (add)}, \code{ResultSrc=0}, \code{RegWrite=1}; untuk \code{lw x14, 8(x12)} (\code{0x00862703}), \code{ImmExt = +8}, \code{ResultSrc=1}, \code{RegWrite=1}; untuk \code{sw x15, 36(x10)} (\code{0x02F52223}), \code{ImmSrc=01}, \code{MemWrite=1}, \code{RegWrite=0}; dan untuk \code{beq x19, x10, L2}, \code{ImmSrc=10}, \code{ALUSrc=0}, \code{ALUControl=001 (sub)} sehingga \code{PCSrc = Zero}.
+
+\begin{arsktable}
+  \caption{Dekode dua tingkat (\textit{Main Decoder} menghasilkan \code{ALUOp}, diikuti \textit{ALU Decoder} memetakan ke \code{ALUControl[2:0]} pada Harris \& Harris maupun \code{ALUSel} pada CS61C).}
   \label{tab:two_level_decoder}
   \small
-  \begin{tabularx}{\linewidth}{@{}ccllX@{}}
+  \begin{tabularx}{\linewidth}{@{}cclclX@{}}
     \toprule
-    \textbf{\code{ALUOp}} & \textbf{\code{funct3}} & \textbf{\code{op[5], f7[5]}} & \textbf{\code{ALUSel}} & \textbf{Keterangan Pemetaan} \\
+    \textbf{\code{ALUOp}} & \textbf{\code{funct3}} & \textbf{\code{op[5], f7[5]}} & \textbf{\code{ALUControl}} & \textbf{\code{ALUSel}} & \textbf{Keterangan Pemetaan} \\
     \midrule
-    \code{00} & \code{***} & \code{*, *} & \code{Add} & Dipakai \code{lw}, \code{sw}, \code{jal}, \code{jalr}, \code{auipc}, dan hitung target cabang \\
-    \code{01} & \code{***} & \code{*, *} & \code{Sub} & Dipakai pada datapath H\&P/DDCA tanpa \code{BrComp} terpisah untuk uji \code{Zero} \\
-    \code{10} & \code{000} & \code{1, 1} & \code{Sub} & \code{sub} (baik \code{op[5]=1} maupun \code{funct7[5]=1} aktif) \\
-    \code{10} & \code{000} & selain \code{1, 1} & \code{Add} & \code{add} dan \code{addi} (\code{op[5]=0} mencegah bit \code{imm[10]} memicu \code{Sub}) \\
-    \code{10} & \code{010} & \code{*, *} & \code{SLT} & \code{slt}, \code{slti} \\
-    \code{10} & \code{110} & \code{*, *} & \code{OR} & \code{or}, \code{ori} \\
-    \code{10} & \code{111} & \code{*, *} & \code{AND} & \code{and}, \code{andi} \\
+    \code{00} & \code{***} & \code{*, *} & \code{000} & \code{Add} & Dipakai \code{lw}, \code{sw}, dan hitung target pada CS61C \\
+    \code{01} & \code{***} & \code{*, *} & \code{001} & \code{Sub} & Dipakai \code{beq} pada datapath Harris \& Harris untuk uji \code{Zero} \\
+    \code{10} & \code{000} & \code{1, 1} & \code{001} & \code{Sub} & \code{sub} (baik \code{op[5]=1} maupun \code{funct7[5]=1} aktif) \\
+    \code{10} & \code{000} & selain \code{1, 1} & \code{000} & \code{Add} & \code{add} dan \code{addi} (\code{op[5]=0} mencegah \code{imm[10]} memicu \code{Sub}) \\
+    \code{10} & \code{010} & \code{*, *} & \code{101} & \code{SLT} & \code{slt}, \code{slti} \\
+    \code{10} & \code{110} & \code{*, *} & \code{011} & \code{OR} & \code{or}, \code{ori} \\
+    \code{10} & \code{111} & \code{*, *} & \code{010} & \code{AND} & \code{and}, \code{andi} \\
     \bottomrule
   \end{tabularx}
 \end{arsktable}
@@ -384,7 +366,7 @@ Untuk memahami aliran data nyata selama satu siklus \textit{clock}, Gambar~\ref{
   \drawscdatapath{active}{dim}{active}{dim}{dim}{dim}{dim}{active}{none}%
 }
 \par\vspace{6pt}
-\subcaptionbox{Jalur aktif \code{beq} (cabang diambil): \code{BrEq=1} $\Rightarrow$ \code{PCSel=1, ASel=1, BSel=1, ALUSel=Add, RegWEn=0}.}[0.98\linewidth]{%
+\subcaptionbox{Jalur aktif \code{beq} (\textit{branch taken}): \code{BrEq=1} $\Rightarrow$ \code{PCSel=1, ASel=1, BSel=1, ALUSel=Add, RegWEn=0}.}[0.98\linewidth]{%
   \drawscdatapath{dim}{active}{dim}{active}{dim}{dim}{dim}{dim}{beq}%
 }
 \caption{Sorotan jalur aktif pada instruksi R-type (a) yang melewati \code{DMEM} dan menulis hasil ALU melalui \code{WBSel = 1}, serta percabangan \code{beq} (b) yang memakai \code{BrComp} untuk keputusan cabang sementara ALU menghitung target $\text{PC} + \text{imm}$.}
@@ -400,7 +382,7 @@ Untuk memahami aliran data nyata selama satu siklus \textit{clock}, Gambar~\ref{
 \begin{arskexample}{1.2}{Dekode Sinyal Kontrol Lengkap pada Urutan Instruksi RV32I}
 Tentukan nilai kesembilan sinyal kontrol CS61C (\code{PCSel, ImmSel, BrUn, ASel, BSel, ALUSel, MemRW, RegWEn, WBSel}) untuk urutan tiga instruksi berikut: (a) \code{bltu t0, t1, target} ketika kondisi \code{t0 < t1} tak bertanda terpenuhi, (b) \code{jalr ra, 8(s0)}, dan (c) \code{auipc a0, 0x10}.
 \arsksolution
-\textbf{Langkah 1 (\code{bltu t0, t1, target} dengan cabang diambil):}
+\textbf{Langkah 1 (\code{bltu t0, t1, target} dengan \textit{branch taken}):}
 Instruksi perbandingan tak bertanda mewajibkan \code{BrUn = 1} agar \code{BrComp} membandingkan sebagai bilangan tak bertanda; karena terpenuhi, \code{BrLT = 1} sehingga \code{PCSel = 1}. Sinyal lainnya mengikuti Tabel~\ref{tab:sc_ctrl_cs61c}: \code{ImmSel = B}, \code{ASel = 1 (PC)}, \code{BSel = 1 (Imm)}, \code{ALUSel = Add}, \code{MemRW = 0}, \code{RegWEn = 0}, \code{WBSel = *}.
 
 \noindent\textbf{Langkah 2 (\code{jalr ra, 8(s0)}):}
@@ -545,19 +527,19 @@ Waktu eksekusi rata-rata per instruksi pada desain \textit{Multicycle} adalah $T
 \subsection*{Latihan Mandiri}
 
 \begin{arskexercise}{1.1 (Kontrol ALU 1-Bit dan \textit{Carry-Lookahead Adder})}
-Tentukan sinyal kontrol \code{(Ainvert, Binvert, Op[1:0])} agar irisan ALU 1-bit pada Gambar~\ref{fig:alu_1bit} melaksanakan operasi \code{sub}, \code{nor}, dan \code{slt}. Jelaskan pula mengapa \textit{Carry-Lookahead Adder} 16-bit dengan blok 4-bit hanya membutuhkan $5$ langkah gerbang berurutan dibandingkan $32$ langkah pada \textit{Ripple-Carry Adder}.
+Tentukan sinyal kontrol \code{(Ainvert, Binvert, Op[1:0])} agar ALU 1-bit pada Gambar~\ref{fig:alu_1bit} melaksanakan operasi \code{sub}, \code{nor}, dan \code{slt}. Jelaskan pula mengapa \textit{Carry-Lookahead Adder} 16-bit dengan blok 4-bit hanya membutuhkan $5$ langkah gerbang berurutan dibandingkan $32$ langkah pada \textit{Ripple-Carry Adder}.
 \arskanswer{\code{sub}: \code{(0, 1, 10)}; \code{nor}: \code{(1, 1, 00)}; \code{slt}: \code{(0, 1, 11)}. Pada CLA 16-bit, seluruh $(g_i, p_i)$ dihitung serempak dalam $1$ langkah, $(P_{\text{grp}}, G_{\text{grp}})$ tiap blok 4-bit selesai dalam $2$ langkah, dan seluruh \textit{carry} blok $C_1..C_4$ selesai dalam $2$ langkah tambahan (total $1+2+2=5$ langkah).}
 \end{arskexercise}
 
 \begin{arskexercise}{1.2 (Sinyal Kontrol CS61C untuk \code{sw}, \code{jal}, dan \code{blt})}
 Mengacu Tabel~\ref{tab:sc_ctrl_cs61c}, tuliskan nilai sinyal \code{(PCSel, ImmSel, BrUn, ASel, BSel, ALUSel, MemRW, RegWEn, WBSel)} untuk instruksi \code{sw t0, 12(sp)} dan \code{blt a0, a1, L1} apabila hasil perbandingan bertanda memenuhi \code{a0 < a1}.
-\arskanswer{\code{sw}: \code{(0, S, *, 0, 1, Add, 1, 0, *)}; \code{blt} diambil: \code{(1, B, 0, 1, 1, Add, 0, 0, *)} dengan \code{BrUn = 0} (perbandingan bertanda) dan \code{BrLT = 1} memicu \code{PCSel = 1}.}
+\arskanswer{\code{sw}: \code{(0, S, *, 0, 1, Add, 1, 0, *)}; \code{blt} (\textit{branch taken}): \code{(1, B, 0, 1, 1, Add, 0, 0, *)} dengan \code{BrUn = 0} (perbandingan bertanda) dan \code{BrLT = 1} memicu \code{PCSel = 1}.}
 \end{arskexercise}
 
 \needspace{12\baselineskip}
 \begin{arskexercise}{1.3 (Analisis Jalur Kritis dan Dampak Optimasi Memori)}
 Pada prosesor \textit{Single-Cycle} dengan rincian tunda Contoh~1.3, apabila perancang berhasil mengganti memori data dengan \textit{cache} yang dua kali lebih cepat sehingga $t_{\text{DMEM}}$ turun dari $250\text{ ps}$ menjadi $125\text{ ps}$ (sedangkan komponen lain tetap), tentukan jalur kritis baru, $T_{\text{single}}$ baru, dan peningkatan frekuensi \textit{clock}-nya.
-\arskanswer{Dengan $t_{\text{DMEM}} = 125\text{ ps}$, $t_{\text{lw}}$ menyusut menjadi $950 - 125 = 825\text{ ps}$ (masih lebih besar dari $t_{\text{sw}} = 780\text{ ps}$ dan $t_{\text{R}} = 700\text{ ps}$). Oleh karena itu, $T_{\text{single}} = 825\text{ ps}$ dan $f_{\max}$ meningkat dari $1052{,}63\text{ MHz}$ menjadi $1212{,}12\text{ MHz}$ ($+15{,}15\%$).}
+\arskanswer{Dengan $t_{\text{DMEM}} = 125\text{ ps}$, $t_{\text{lw}}$ menyusut menjadi $950 - 125 = 825\text{ ps}$ (masih lebih besar dari $t_{\text{sw}} = 905 - 125 = 780\text{ ps}$ dan $t_{\text{R}} = 700\text{ ps}$). Oleh karena itu, $T_{\text{single}} = 825\text{ ps}$ dan $f_{\max}$ meningkat dari $1052{,}63\text{ MHz}$ menjadi $1212{,}12\text{ MHz}$ ($+15{,}15\%$).}
 \end{arskexercise}
 
 \begin{arskexercise}{1.4 (Fungsi \code{op[5]} pada Dekoder ALU Dua Tingkat)}

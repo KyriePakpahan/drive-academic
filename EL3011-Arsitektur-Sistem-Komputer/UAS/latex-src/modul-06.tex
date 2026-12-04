@@ -1,0 +1,427 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3011-riscv}
+\usepackage{el3011-datapath}
+\arsksetchapterseq{6}
+
+\begin{document}
+
+\makearskheader{MOD-06}{Bab 6 $\cdot$ Teori Dasar Komputer}{Suplemen Kisi-Kisi UAS: Abstraksi Sistem, Kinerja CPU, Integer, dan IEEE-754}{Referensi Utama: Materi Kuliah EL3011 ITB (Tugas 2--4, Kuis 01, Tutorial 2026), R.\ E.\ Bryant \& D.\ R.\ O'Hallaron (\textit{CS:APP3e}), serta D.\ A.\ Patterson \& J.\ L.\ Hennessy (\textit{COD})}
+
+% ==============================================================================
+% SEKSI 1: ABSTRAKSI KOMPUTER, ALUR KOMPILASI C, DAN KINERJA CPU
+% ==============================================================================
+\section{Abstraksi Sistem Komputer, Alur Kompilasi C, dan Kinerja CPU}
+
+Meskipun ujian akhir semester EL3011 berfokus utama pada bahasa rakitan RISC-V, pengkodean format instruksi, dan datapath \textit{single-cycle}, pemahaman terhadap teori dasar komputer merupakan fondasi wajib karena soal singkat pengayaan serta analisis biner/perangkat keras kerap memadukan prinsip dasar tersebut ke dalam persoalan prosesor. Bagian pembuka ini menyatukan arsitektur dasar komputer, perjalanan kode C hingga dieksekusi prosesor, serta hukum-hukum kuantitatif kinerja CPU.
+
+\subsection{Tujuh Lapis Abstraksi, Arsitektur Von Neumann vs Harvard, dan Organisasi Dasar}
+
+Sistem komputer modern dikelola melalui prinsip \textbf{abstraksi berlapis} agar perancang pada suatu lapisan tidak perlu terbebani oleh detail fisik di bawahnya:
+\begin{enumerate}
+  \item \textbf{Lapisan Perangkat Keras Bawah:} Fisika semikonduktor dan transistor menyusun gerbang logika kombinasional serta sekuensial, yang kemudian membentuk register, ALU, dan modul memori.
+  \item \textbf{Mikroarsitektur (\textit{Microarchitecture}):} Organisasi konkret jalur data (\textit{datapath}) dan unit kendali (\textit{control unit}) yang mengimplementasikan suatu set instruksi (misalnya prosesor \textit{single-cycle}, \textit{multicycle}, atau \textit{pipeline} lima tahap).
+  \item \textbf{Arsitektur Set Instruksi (\textit{Instruction Set Architecture}, ISA):} Antarmuka kontrak antara perangkat keras dan perangkat lunak (seperti RV32I) yang menetapkan daftar instruksi mesin, jumlah serta lebar register, mode pengalamatan, dan tata letak memori.
+  \item \textbf{Lapisan Perangkat Lunak Sistem:} Sistem operasi (mengelola \textit{virtual memory}, proses, dan interupsi) beserta rantai kompilator yang menerjemahkan bahasa tingkat tinggi menjadi instruksi mesin.
+\end{enumerate}
+
+Pada tingkat makro organisasi komputer (Gambar~\ref{fig:hw_org_csapp}), seluruh instruksi maupun data mengalir antara CPU (\textit{Program Counter}, \textit{Register File}, ALU, dan antarmuka bus), \textit{I/O Bridge}, \textit{Main Memory} (DRAM), serta pengontrol I/O (USB, layar grafis, disk penyimpanan). Secara klasik terdapat dua model penyimpanan memori utama:
+\begin{itemize}
+  \item \textbf{Arsitektur Von Neumann:} Memori fisik tunggal dan bus tunggal menampung instruksi program sekaligus data. Desain ini menyederhanakan rangkaian sistem memori utama, tetapi memunculkan \textbf{\textit{Von Neumann bottleneck}} karena CPU tidak dapat mengambil instruksi dan membaca/menulis data dalam siklus bus yang bersamaan.
+  \item \textbf{Arsitektur Harvard (dan \textit{Modified Harvard}):} Memori instruksi (\texttt{IMEM}) dan memori data (\texttt{DMEM}) dipisahkan secara fisik melalui dua bus independen sehingga pengambilan instruksi dan akses data berjalan serempak. Prosesor modern seperti RISC-V ber-\textit{pipeline} menerapkan model \textbf{\textit{Modified Harvard}}: DRAM utama tetap terpadu secara logis (mengikuti Von Neumann), sedangkan pada tingkat terdekat ke inti prosesor terdapat \texttt{L1 I-Cache} dan \texttt{L1 D-Cache} yang terpisah secara fisik.
+\end{itemize}
+
+\begin{arskfig}
+  \includegraphics[width=0.68\linewidth]{fig_m6_system_hw_organization.png}
+  \caption{Organisasi perangkat keras komputer dasar yang menghubungkan inti CPU (\texttt{PC}, \textit{Register File}, \texttt{ALU}), \textit{I/O Bridge}, memori utama DRAM, dan perangkat I/O melalui bus sistem. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~1.4.}
+  \label{fig:hw_org_csapp}
+\end{arskfig}
+
+\subsection{Alur Kompilasi Bahasa C: \textit{Preprocessor} hingga \textit{Loader}}
+
+Sebelum sebuah program bahasa C (misalnya \code{hello.c}) dapat dijalankan pada perangkat keras CPU, kode sumber wajib melewati empat tahap transformasi berurutan (Gambar~\ref{fig:c_comp_flow}(a)) sebelum dimuat oleh \textit{Loader} ke memori utama (Gambar~\ref{fig:c_comp_flow}(b)):
+\begin{enumerate}
+  \item \textbf{\textit{Preprocessor} (\code{cpp}):} Memproses arahan praprosesor berawalan \code{\#} seperti \code{\#include} (menyisipkan isi berkas \textit{header}) dan \code{\#define} (ekspansi makro), lalu menghasilkan berkas sumber termodifikasi bertipe teks murni (\code{.i}).
+  \item \textbf{\textit{Compiler} (\code{cc1}):} Menerjemahkan berkas \code{.i} menjadi bahasa rakitan (\textit{assembly language}) sesuai ISA sasaran (misalnya instruksi RV32I) dalam berkas teks \code{.s}, sekaligus menerapkan optimasi register dan pengurutan instruksi.
+  \item \textbf{\textit{Assembler} (\code{as}):} Mengubah setiap mnemonik instruksi rakitan menjadi kata mesin biner $32\text{ bit}$ serta membungkusnya ke dalam berkas objek relokasi (\textit{relocatable object file}, \code{.o}).
+  \item \textbf{\textit{Linker} (\code{ld}) dan \textit{Loader}:} \textit{Linker} menggabungkan berbagai berkas \code{.o} milik pemrogram bersama modul pustaka standar siap pakai (seperti \code{printf.o} dari \code{libc}) serta menyelesaikan seluruh alamat fungsi dan variabel global menjadi satu berkas \textit{executable} utuh di disk. Saat pengguna mengeksekusi berkas tersebut, komponen sistem operasi bernama \textbf{\textit{Loader}} mengalokasikan ruang alamat virtual, menyalin segmen kode (\texttt{.text}) serta data (\texttt{.data}) ke memori, lalu mengarahkan register \texttt{PC} ke titik masuk awal program.
+\end{enumerate}
+
+\begin{arskfig}
+\subcaptionbox{Empat tahap rantai kompilasi GCC dari berkas sumber C hingga program eksekusi biner. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~1.3.\label{fig:csapp_compile}}[0.96\linewidth]{%
+  \includegraphics[width=0.88\linewidth]{fig_m6_c_compilation_system.png}%
+}\\[6pt]
+\subcaptionbox{Hierarki terjemahan hingga pemuatan \textit{executable} ke memori utama oleh \textit{Loader}. Sumber: Patterson \& Hennessy, \textit{COD} Ed.~5, Fig.~2.21.\label{fig:cod_loader}}[0.78\linewidth]{%
+  \includegraphics[width=0.72\linewidth]{fig_m6_translation_hierarchy_loader.png}%
+}
+\caption{Perjalanan program C menuju eksekusi di prosesor: (a) tahapan \textit{preprocessor}, \textit{compiler}, \textit{assembler}, dan \textit{linker}; (b) peran penggabungan rutin pustaka serta pemuatan ke memori oleh \textit{loader}.}
+\label{fig:c_comp_flow}
+\end{arskfig}
+
+\subsection{Hukum Kinerja CPU (\textit{Iron Law}) dan Hukum Amdahl}
+
+Waktu eksekusi nyata (\textit{CPU execution time}) sebuah program bergantung secara serempak pada tiga parameter arsitektural yang dikenal sebagai \textbf{\textit{Iron Law of CPU Performance}}:
+\begin{equation}
+  T_{\text{CPU}} = \text{IC} \times \text{CPI}_{\text{avg}} \times T_{\text{clk}} = \frac{\text{IC} \times \text{CPI}_{\text{avg}}}{f_{\text{clk}}}, \label{eq:iron_law}
+\end{equation}
+dengan $\text{IC}$ (\textit{Instruction Count}) adalah jumlah total instruksi yang dieksekusi sepanjang berjalannya program (ditentukan oleh algoritme, kompilator, dan ISA), $\text{CPI}_{\text{avg}}$ adalah rata-rata siklus clock per instruksi (ditentukan oleh mikroarsitektur, struktur pipeline, dan kinerja cache), serta $T_{\text{clk}} = 1/f_{\text{clk}}$ adalah periode siklus clock perangkat keras. Apabila program terdiri atas beberapa kelas instruksi $i$ dengan fraksi kemunculan $f_i = \text{IC}_i/\text{IC}$ dan biaya siklus masing-masing $\text{CPI}_i$, nilai rata-rata berbobotnya dihitung melalui:
+\begin{equation}
+  \text{CPI}_{\text{avg}} = \sum_{i} f_i \cdot \text{CPI}_i = \frac{\sum_{i} \text{IC}_i \cdot \text{CPI}_i}{\text{IC}}. \label{eq:weighted_cpi}
+\end{equation}
+Mengukur kinerja semata-mata dari frekuensi clock $f_{\text{clk}}$ (\textit{GHz myth}) atau semata-mata dari $\text{IC}$ sangat menyesatkan, sebab prosesor berfrekuensi tinggi dapat menjadi lebih lambat jika $\text{CPI}_{\text{avg}}$-nya membengkak akibat jalur pipeline terlalu dalam atau \textit{cache miss}. Percepatan relatif suatu sistem B terhadap sistem patokan A didefinisikan sebagai rasio $S = T_{\text{CPU},A} / T_{\text{CPU},B}$.
+
+\begin{arskexample}{6.1}{Perbandingan Dua Rancangan CPU via \textit{Iron Law} dan $\text{CPI}$ Berbobot}
+Sebuah program acuan pada \textbf{Prosesor A} ($f_{\text{clk},A} = 2{,}5\text{ GHz}$) mengeksekusi $\text{IC}_A = 2{,}0 \times 10^9$ instruksi dengan komposisi: $50\%$ instruksi ALU ($1$ siklus), $20\%$ \code{load} ($3$ siklus), $10\%$ \code{store} ($2$ siklus), dan $20\%$ \code{branch} ($2$ siklus). Sebuah kompilator baru untuk \textbf{Prosesor B} ($f_{\text{clk},B} = 3{,}0\text{ GHz}$) berhasil memangkas jumlah instruksi ALU sebesar $20\%$ tanpa mengubah jumlah kelas instruksi lainnya, tetapi kenaikan frekuensi memaksa biaya siklus \code{load} pada Prosesor B naik menjadi $4$ siklus (kelas lain tetap). Hitung waktu eksekusi kedua prosesor serta percepatan (\textit{speedup}) Prosesor B terhadap A.
+\arsksolution
+\textbf{Langkah 1 (Evaluasi Prosesor A):}
+Menggunakan Persamaan~\eqref{eq:weighted_cpi} dan \eqref{eq:iron_law}:
+\[
+  \text{CPI}_A = 0{,}50(1) + 0{,}20(3) + 0{,}10(2) + 0{,}20(2) = 0{,}50 + 0{,}60 + 0{,}20 + 0{,}40 = 1{,}70,
+\]
+\[
+  T_{\text{CPU},A} = \frac{2{,}0 \times 10^9 \times 1{,}70}{2{,}5 \times 10^9\text{ Hz}} = \mathbf{1{,}36\text{ detik}}.
+\]
+
+\noindent\textbf{Langkah 2 (Evaluasi Prosesor B dan Rasio Percepatan):}
+Pada Prosesor A terdapat $1{,}0\times 10^9$ ALU, $0{,}4\times 10^9$ \code{load}, $0{,}2\times 10^9$ \code{store}, dan $0{,}4\times 10^9$ \code{branch}. Pemangkasan $20\%$ instruksi ALU menurunkan $\text{IC}_{\text{ALU},B}$ menjadi $0{,}8\times 10^9$ sehingga total $\text{IC}_B = 1{,}8 \times 10^9$:
+\[
+  \text{Total Siklus}_B = (0{,}8\times 10^9)(1) + (0{,}4\times 10^9)(4) + (0{,}2\times 10^9)(2) + (0{,}4\times 10^9)(2) = 3{,}6 \times 10^9\text{ siklus},
+\]
+\[
+  \text{CPI}_B = \frac{3{,}6\times 10^9}{1{,}8\times 10^9} = 2{,}00, \qquad T_{\text{CPU},B} = \frac{3{,}6 \times 10^9}{3{,}0 \times 10^9\text{ Hz}} = \mathbf{1{,}20\text{ detik}}.
+\]
+Dengan demikian, Prosesor B lebih cepat sebesar $S = 1{,}36 / 1{,}20 \approx \mathbf{1{,}13\times}$ daripada Prosesor A meskipun $\text{CPI}_B$ lebih besar.
+\end{arskexample}
+
+Ketika arsitek hanya mempercepat satu subsistem (misalnya unit \textit{floating-point} atau akselerator vektor) sebesar faktor $s$, percepatan keseluruhan sistem dibatasi secara ketat oleh fraksi waktu eksekusi $f_{\text{enh}}$ yang benar-benar memakai subsistem tersebut menurut \textbf{Hukum Amdahl}:
+\begin{equation}
+  T_{\text{improved}} = \frac{T_{\text{affected}}}{s} + T_{\text{unaffected}}, \qquad S_{\text{overall}} = \frac{1}{(1 - f_{\text{enh}}) + \dfrac{f_{\text{enh}}}{s}}. \label{eq:amdahl}
+\end{equation}
+Walaupun komponen yang ditingkatkan dibuat berkecepatan tak hingga ($s \to \infty$), sisa waktu tak tersentuh $(1 - f_{\text{enh}})$ tidak pernah hilang sehingga batas atas absolut percepatan adalah $S_{\max} = \frac{1}{1 - f_{\text{enh}}}$.
+
+\begin{arskexample}{6.2}{Batas Peningkatan Kinerja dengan Hukum Amdahl}
+Sebuah program simulasi berjalan selama $100\text{ detik}$, dengan $60\text{ detik}$ habis di unit \textit{floating-point} ($f_{\text{enh}} = 0{,}60$) dan $40\text{ detik}$ sisanya berupa kontrol serta akses I/O. (a) Hitung waktu eksekusi baru dan percepatan total jika unit \textit{floating-point} dipercepat $s = 4\times$. (b) Apakah target percepatan keseluruhan $3\times$ mungkin dicapai hanya dengan mempercepat unit \textit{floating-point}?
+\arsksolution
+\textbf{Langkah 1 (Percepatan $s = 4\times$):}
+Dengan Persamaan~\eqref{eq:amdahl}, $T_{\text{improved}} = 60/4 + 40 = 15 + 40 = \mathbf{55\text{ detik}}$ dan $S_{\text{overall}} = 100 / 55 \approx \mathbf{1{,}82\times}$.
+
+\noindent\textbf{Langkah 2 (Uji Batas Asimtotik $s \to \infty$):}
+Batas maksimum teoritis apabila waktu \textit{floating-point} ditekan menjadi $0\text{ detik}$ adalah $S_{\max} = 1/(1 - 0{,}60) = 1/0{,}40 = \mathbf{2{,}50\times}$. Karena $2{,}50\times < 3{,}00\times$, target percepatan keseluruhan $3\times$ \textbf{mustahil dicapai} tanpa ikut mempercepat bagian lain di luar unit \textit{floating-point}.
+\end{arskexample}
+
+% ==============================================================================
+% SEKSI 2: BINER, HEKSADESIMAL, BITWISE VS LOGIKA, SHIFTING, DAN ENDIANNESS
+% ==============================================================================
+\section{Representasi Bit, Heksadesimal, Operasi Logika/Bitwise, dan \textit{Shifting}}
+
+Pada level ISA dan bahasa C, setiap isi register maupun alamat memori tersimpan sebagai vektor bit biner berukuran $w$ bit (pada RV32I dan C $32\text{-bit}$, $w = 32$; pada contoh ringkas tugas/kuis, kerap dipakai $w = 4, 5, 6, 8,$ atau $16$). Penulisan dalam basis \textbf{heksadesimal} (basis $16$, digit \texttt{0--9} dan \texttt{A--F}) memampatkan setiap kelompok $4\text{ bit}$ (\textit{nibble}) menjadi tepat satu digit hex (Tabel~\ref{tab:hex_nibble}).
+
+\begin{arsktable}
+  \caption{Pemetaan lengkap $4\text{-bit}$ biner (\textit{nibble}), desimal tak bertanda, dan digit heksadesimal.}
+  \label{tab:hex_nibble}
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\linewidth}{@{}l|*{8}{>{\centering\arraybackslash}X}@{}}
+    \toprule
+    \textbf{Hex} & \textbf{0} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{6} & \textbf{7} \\
+    \textbf{Des} & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\
+    \textbf{Bin} & \texttt{0000} & \texttt{0001} & \texttt{0010} & \texttt{0011} & \texttt{0100} & \texttt{0101} & \texttt{0110} & \texttt{0111} \\
+    \midrule
+    \textbf{Hex} & \textbf{8} & \textbf{9} & \textbf{A} & \textbf{B} & \textbf{C} & \textbf{D} & \textbf{E} & \textbf{F} \\
+    \textbf{Des} & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
+    \textbf{Bin} & \texttt{1000} & \texttt{1001} & \texttt{1010} & \texttt{1011} & \texttt{1100} & \texttt{1101} & \texttt{1110} & \texttt{1111} \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+Konversi antarbasis maupun penjumlahan/pengurangan langsung dalam heksadesimal menuntut ketelitian nilai tempat berbasis $16$:
+\begin{itemize}
+  \item \textbf{Biner $\leftrightarrow$ Heksadesimal:} Kelompokkan biner per $4\text{ bit}$ dimulai dari bit paling kanan (LSB); tambahkan bit nol di kiri bila kelompok paling kiri kurang dari $4\text{ bit}$. Contohnya, $\code{1100100101111011}_2 = \code{1100 1001 0111 1011}_2 = \rvhex{0xC97B}$, sedangkan $\rvhex{0xD5E4C} = \code{1101\_0101\_1110\_0100\_1100}_2$.
+  \item \textbf{Aritmetika Heksadesimal Langsung:} Penjumlahan membawa \textit{carry} setiap kelipatan $16$, dan peminjaman (\textit{borrow}) mengambil $16$ dari digit sebelah kiri. Untuk bilangan desimal pangkat dua, ingat bahwa $64 = 4 \times 16 = \rvhex{0x40}$ dan $256 = \rvhex{0x100}$.
+\end{itemize}
+
+\subsection{Operator \textit{Bitwise} versus Operator Logika C, dan \textit{Shifting}}
+
+Kesalahan paling umum pada soal C sistem tingkat rendah adalah tertukarnya operator \textbf{\textit{bitwise}} (bekerja bit-demi-bit pada seluruh $w$ posisi) dengan operator \textbf{logika boolean} (memandang keseluruhan nilai $0$ sebagai \textit{False} dan nilai apa pun $\neq 0$ sebagai \textit{True}, lalu hanya menghasilkan nilai skalar \rvhex{0x01} atau \rvhex{0x00}):
+\begin{itemize}
+  \item \textbf{Operator \textit{Bitwise} (\code{\&}, \code{|}, \code{\textasciitilde}, \code{\^{}}):} Masing-masing melakukan AND, OR, komplemen NOT bit-per-bit, dan XOR pada seluruh bit pasangan operand. Operasi masking \code{x \& 0xFF} mengekstrak byte terendah, sedangkan \code{x \^{} x = 0} meniadakan seluruh bit identik.
+  \item \textbf{Operator Logika C (\code{\&\&}, \code{||}, \code{{!}}):} Operator \code{{!}x} bernilai \texttt{1} hanya jika \code{x == 0}, dan \texttt{0} untuk semua \code{x != 0} (jadi \code{{!}0x66 = 0x00}, sementara \code{\textasciitilde 0x66 = 0x99} pada byte 8-bit). Ekspresi gabungan seperti \code{x \& {!}y} mengevaluasi \code{{!}y} terlebih dahulu menjadi \texttt{0} atau \texttt{1}, lalu melakukan AND bit-per-bit dengan \code{x}.
+  \item \textbf{Operasi Geser (\textit{Bit Shifting}):} Geser kiri \code{x << k} menggeser ke kiri sebanyak $k$ posisi dengan mengisi $k$ bit LSB baru memakai nol (ekuivalen RV32I \code{slli}, secara matematis mengalikan dengan $2^k \bmod 2^w$). Sebaliknya, geser kanan \code{x >> k} terbagi dua bergantung tipe datanya: \textbf{\textit{Logical Right Shift}} pada tipe \code{unsigned} (RV32I \code{srli}) selalu menyisipkan bit \texttt{0} dari kiri (MSB), sedangkan \textbf{\textit{Arithmetic Right Shift}} pada tipe \code{signed} (RV32I \code{srai}) menyalin bit tanda MSB ke kanan sehingga bilangan negatif tetap bernilai negatif.
+\end{itemize}
+
+Dalam organisasi memori \textbf{\textit{Little-Endian}} (bawaan RISC-V dan x86-64), byte paling tidak berarti (LSB) dari suatu \textit{halfword} ($2\text{ byte}$) atau \textit{word} ($4\text{ byte}$) disimpan pada alamat memori terendah (misalnya byte \code{0xF4} di alamat \rvhex{0x2000} dan \code{0x01} di \rvhex{0x2001} membentuk bilangan $16\text{-bit}$ \rvhex{0x01F4} $= 500$).
+
+\begin{arskexample}{6.3}{Aritmetika Heksadesimal, Operasi \textit{Bitwise}/Logika, dan Jebakan \textit{Casting Shift}}
+Selesaikan tiga evaluasi perangkat lunak tingkat rendah berikut tanpa alat bantu hitung:
+(a) hitung \rvhex{0x503C - 0x40} dan \rvhex{0x503C + 64} langsung dalam heksadesimal;
+(b) diketahui byte 8-bit $x = \rvhex{0xC3}$ ($\code{1100\_0011}_2$), tentukan hasil 8-bit dalam hex untuk \code{x << 3}, \code{x >> 2} (\textit{logical}), dan \code{x >> 2} (\textit{arithmetic}); serta
+(c) pada mesin 32-bit \textit{two's complement}, bandingkan keluaran \code{fun1(w) = (int)((w << 27) >> 27)} vs \code{fun2(w) = ((int)w << 27) >> 27} (bertipe argumen \code{unsigned w}) untuk $w = 15, 16, 31, 32$.
+\arsksolution
+\textbf{Langkah 1 (Aritmetika Heksadesimal Langsung):}
+Karena $64_{10} = 4 \times 16 = \rvhex{0x40}$:
+\begin{itemize}
+  \item $\rvhex{0x503C} - \rvhex{0x40}$: digit ke-2 hex (\texttt{3}) meminjam $1$ dari digit di kirinya (\texttt{0} yang meminjam dari \texttt{5} sehingga \texttt{5} menjadi \texttt{4} dan \texttt{0} menjadi \texttt{F}) sehingga diperoleh $16 + 3 - 4 = 15 = \texttt{F}$ dengan hasil akhir \rvhex{0x4FFC}.
+  \item $\rvhex{0x503C} + 64 = \rvhex{0x503C} + \rvhex{0x40} = \rvhex{0x507C}$.
+\end{itemize}
+
+\noindent\textbf{Langkah 2 (Pergeseran 8-Bit pada \rvhex{0xC3}):}
+Dalam biner 8-bit, $\rvhex{0xC3} = \code{1100\_0011}_2$:
+\begin{itemize}
+  \item \code{x << 3}: buang 3 MSB (\texttt{110}) dan sisipkan tiga \texttt{0} di kanan $\to \code{0001\_1000}_2 = \rvhex{0x18}$.
+  \item \code{x >> 2} (\textit{logical}): sisipkan dua \texttt{0} di kiri $\to \code{0011\_0000}_2 = \rvhex{0x30}$.
+  \item \code{x >> 2} (\textit{arithmetic}): karena MSB asli $= 1$, sisipkan dua \texttt{1} di kiri $\to \code{1111\_0000}_2 = \rvhex{0xF0}$ ($-16$).
+\end{itemize}
+
+\noindent\textbf{Langkah 3 (Analisis Ekstraksi 5-Bit \code{fun1} vs \code{fun2}):}
+Menggeser kiri $27$ bit pada register $32\text{-bit}$ mendorong $5$ bit terbawah dari \code{w} tepat ke posisi MSB $[31:27]$. Pada \code{fun1}, tipe variabel sebelum \code{>> 27} masih \code{unsigned} sehingga dilakukan \textbf{\textit{logical right shift}} (mengisi \texttt{0} dari kiri, setara ekstensi nol 5-bit ke rentang $[0, 31]$); baru sesudah itu dicast menjadi \code{int}. Sebaliknya, pada \code{fun2}, \code{w} terlebih dahulu dicast ke \code{int} (\code{signed}) sebelum digeser kanan $27$ bit sehingga terjadi \textbf{\textit{arithmetic right shift}} (ekstensi tanda dari bit ke-4 menuju rentang $[-16, +15]$):
+\begin{itemize}
+  \item $w = 15$ ($\code{01111}_2$): bit ke-4 $= 0 \implies \code{fun1(15)} = \mathbf{15}$, $\code{fun2(15)} = \mathbf{15}$.
+  \item $w = 16$ ($\code{10000}_2$): bit ke-4 $= 1 \implies \code{fun1(16)} = \mathbf{16}$, $\code{fun2(16)} = \mathbf{-16}$.
+  \item $w = 31$ ($\code{11111}_2$): bit ke-4 $= 1 \implies \code{fun1(31)} = \mathbf{31}$, $\code{fun2(31)} = \mathbf{-1}$.
+  \item $w = 32$ ($\code{100000}_2$): $5$ bit terbawah adalah $\code{00000}_2 \implies \code{fun1(32)} = \mathbf{0}$, $\code{fun2(32)} = \mathbf{0}$.
+\end{itemize}
+\end{arskexample}
+
+% ==============================================================================
+% SEKSI 3: INTEGER UNSIGNED, TWO'S COMPLEMENT, OVERFLOW, DAN CASTING
+% ==============================================================================
+\section{Integer \textit{Unsigned}, \textit{Two's Complement}, \textit{Overflow}, dan Perkalian Modular}
+
+Himpunan pola bit $w$-bit $\vec{x} = [x_{w-1}, x_{w-2}, \dots, x_0]$ yang identik di dalam register perangkat keras dapat ditafsirkan sebagai bilangan tak bertanda (\textit{unsigned}) atau bilangan bertanda (\textit{two's complement}) menurut dua fungsi pemetaan berikut:
+\begin{equation}
+  B2U_w(\vec{x}) = \sum_{i=0}^{w-1} x_i 2^i, \qquad B2T_w(\vec{x}) = -x_{w-1} 2^{w-1} + \sum_{i=0}^{w-2} x_i 2^i. \label{eq:b2u_b2t}
+\end{equation}
+Pada representasi \textit{two's complement}, bit paling kiri $x_{w-1}$ berperan sebagai bit tanda berbobot negatif $-2^{w-1}$ sedangkan seluruh bit sisanya tetap berbobot positif. Perbedaan bobot MSB tersebut menyebabkan nilai negatif $-k$ pada $B2T_w$ berselisih tepat $+2^w$ apabila dibaca secara \textit{unsigned} (Gambar~\ref{fig:t2u_shift}):
+\begin{equation}
+  T2U_w(x) = \begin{cases} x + 2^w, & x < 0 \\ x, & x \ge 0 \end{cases}, \qquad U2T_w(u) = \begin{cases} u, & u \le T\text{Max}_w \\ u - 2^w, & u > T\text{Max}_w \end{cases}. \label{eq:t2u_u2t}
+\end{equation}
+
+\begin{arskfig}
+  \includegraphics[width=0.66\linewidth]{fig_m6_twos_complement_vs_unsigned.png}
+  \caption{Hubungan \textit{two's complement} vs \textit{unsigned} pada $w = 4\text{ bit}$: mengubah bobot MSB dari $-8$ menjadi $+8$ menggeser seluruh bilangan negatif ke kanan sebesar $+2^4 = +16$ (\code{1011}: $-5 \leftrightarrow 11$; \code{1111}: $-1 \leftrightarrow 15$). Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~2.16.}
+  \label{fig:t2u_shift}
+\end{arskfig}
+
+Nilai batas ekstrem $w$-bit yang wajib dikuasai dalam aljabar komputer dirangkum pada Tabel~\ref{tab:int_bounds}. Perhatikan sifat asimetri penting bahwa $|T\text{Min}_w| = T\text{Max}_w + 1$ sehingga negasi $-T\text{Min}_w$ (melalui rumus komplemen dua $-x = \text{\textasciitilde} x + 1$) justru kembali menghasilkan $T\text{Min}_w$ itu sendiri. Dalam bahasa C, bila suatu ekspresi relasional menggabungkan operand \code{signed} dan \code{unsigned} (seperti \code{-1 < 0U}), kompilator mempromosikan operand \code{signed} menjadi \code{unsigned} lewat Persamaan~\eqref{eq:t2u_u2t}: \code{-1} berubah menjadi $U\text{Max}_{32} = \rvhex{0xFFFFFFFF} = 4294967295 > 0$ sehingga perbandingan \code{-1 < 0U} mengevaluasi nilai \textbf{0 (\textit{False})}.
+
+\begin{arsktable}
+  \caption{Nilai batas integer $w$-bit beserta contoh konkret $w = 4$, $w = 6$, dan $w = 32$.}
+  \label{tab:int_bounds}
+  \small
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\linewidth}{@{}lcccc@{}}
+    \toprule
+    \textbf{Konstanta} & \textbf{Rumus Umum $w$-Bit} & \textbf{$w = 4$ (Hex / Des)} & \textbf{$w = 6$ (Hex / Des)} & \textbf{$w = 32$ (Hex)} \\
+    \midrule
+    $U\text{Max}_w$ & $2^w - 1$ & \rvhex{0xF} / $15$ & \rvhex{0x3F} / $63$ & \rvhex{0xFFFFFFFF} \\
+    $T\text{Max}_w$ & $2^{w-1} - 1$ & \rvhex{0x7} / $7$ & \rvhex{0x1F} / $31$ & \rvhex{0x7FFFFFFF} \\
+    $T\text{Min}_w$ & $-2^{w-1}$ & \rvhex{0x8} / $-8$ & \rvhex{0x20} / $-32$ & \rvhex{0x80000000} \\
+    $-1$ & $2^w - 1$ (pola bit) & \rvhex{0xF} / $-1$ & \rvhex{0x3F} / $-1$ & \rvhex{0xFFFFFFFF} \\
+    $0$ & $0$ & \rvhex{0x0} / $0$ & \rvhex{0x00} / $0$ & \rvhex{0x00000000} \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+\subsection{Ekstensi Bit (\textit{Zero/Sign Extension}), Penjumlahan Modular, dan Aturan \textit{Overflow}}
+
+Saat nilai lebar kecil dipindahkan ke register yang lebih lebar, \textbf{\textit{Zero Extension}} menambahkan bit \texttt{0} di kiri (dipakai untuk tipe \code{unsigned}, instruksi \code{lbu}/\code{lhu}), sedangkan \textbf{\textit{Sign Extension}} menggandakan bit tanda $x_{w-1}$ di kiri (dipakai untuk tipe \code{signed}, instruksi \code{lb}/\code{lh}) agar nilai matematis Persamaan~\eqref{eq:b2u_b2t} tetap utuh. Sebaliknya, pada penjumlahan dua bilangan $w$-bit dalam register berlebar tetap $w$, hasil sejati yang melampaui rentang akan terpotong modulo $2^w$ (\textbf{\textit{overflow}}):
+\begin{enumerate}
+  \item \textbf{Penjumlahan \textit{Unsigned} ($s = x +_w^u y = (x + y) \bmod 2^w$):} \textit{Overflow} terjadi apabila $x + y \ge 2^w$ (menimbulkan \textit{carry-out} $= 1$ dari MSB), yang ekuivalen dengan kondisi hasil terpotong menjadi lebih kecil dari operand asal ($s < x$ atau $s < y$) sehingga $s = x + y - 2^w$.
+  \item \textbf{Penjumlahan \textit{Two's Complement} ($s = x +_w^t y$):} Mengacu pada Gambar~\ref{fig:twos_ovf_surface}, \textit{overflow} hanya mungkin muncul ketika kedua operand bertanda sama:
+  \begin{itemize}
+    \item \textbf{\textit{Positive Overflow}:} $x \ge 0$ dan $y \ge 0$, tetapi $x + y \ge 2^{w-1}$ sehingga bit tanda hasil berbalik menjadi negatif ($s = x + y - 2^w < 0$).
+    \item \textbf{\textit{Negative Overflow}:} $x < 0$ dan $y < 0$, tetapi $x + y < -2^{w-1}$ sehingga hasil membungkus menjadi non-negatif ($s = x + y + 2^w \ge 0$).
+    \item Apabila $x$ dan $y$ berbeda tanda, penjumlahannya selalu muat di $[-2^{w-1}, 2^{w-1}-1]$ dan \textbf{tidak pernah \textit{overflow}}.
+  \end{itemize}
+  \item \textbf{Perkalian Modular ($w$-Bit):} Perkalian dua bilangan $w$-bit menghasilkan produk eksak $2w$-bit, lalu perangkat keras memotongnya mengambil tepat $w$ bit terbawah ($(x \cdot y) \bmod 2^w$). Oleh sebab itu, pola bit hasil $w$-bit tingkat perangkat keras identik untuk \code{unsigned} dan \code{signed} (cukup satu instruksi dasar RV32I \code{mul}), tetapi penafsiran \textit{overflow}-nya berbeda bergantung pada hasil desimalnya.
+\end{enumerate}
+
+\begin{arskfig}
+  \includegraphics[width=0.64\linewidth]{fig_m6_twos_complement_overflow.png}
+  \caption{Permukaan fungsi penjumlahan \textit{two's complement} $w=5$ terhadap sumbu bilangan \textit{unsigned} ($0..31$): daerah normal memanjang miring di tengah, sedangkan \textit{Negative overflow} ($x, y < 0 \to s \ge 0$) melompat naik $+32$ dan \textit{Positive overflow} ($x, y \ge 0 \to s < 0$) terjun turun $-32$. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~2.26.}
+  \label{fig:twos_ovf_surface}
+\end{arskfig}
+
+\begin{arskexample}{6.4}{Evaluasi 4-Bit, Penjumlahan \textit{Overflow} 5-Bit, dan Perkalian 3-Bit}
+Selesaikan dua persoalan klasik kuis dan tutorial berikut:
+(a) pada tipe $w = 4\text{ bit}$, tentukan keluaran dalam Biner, \textit{Unsigned}, dan \textit{Two's Complement} untuk operasi: (i) \code{(y \& x) + (\textasciitilde x)} dengan $x = \code{1111}_2, y = \code{0100}_2$, (ii) \code{x \&\& (y - x)} dengan $x = \code{1000}_2, y = \code{0000}_2$, dan (iii) \code{x * (\textasciitilde y)} dengan $x = \code{0110}_2, y = \code{0011}_2$; serta
+(b) untuk $w = 5\text{ bit}$, hitung $x +_5^u y$ dan $x +_5^t y$ beserta tanda bintang (\code{*}) jika terjadi \textit{overflow} bagi pasangan $(x, y) = (\code{11010}_2, \code{10110}_2)$ dan $(\code{01101}_2, \code{00110}_2)$.
+\arsksolution
+\textbf{Langkah 1 (Operasi 4-Bit Ala Kuis 01):}
+\begin{itemize}
+  \item[(i)] $y \,\&\, x = \code{0100 \& 1111} = \code{0100}$; $\text{\textasciitilde} x = \code{0000}$; penjumlahannya adalah $\code{0100}_2$ (Biner \code{0100}, \textit{Unsigned} \textbf{4}, \textit{Two's Comp} \textbf{4}).
+  \item[(ii)] $(y - x) \bmod 16 = (0 - 8) \bmod 16 = \code{1000}_2 \neq 0$ dan $x = \code{1000}_2 \neq 0$. Operator logika \code{\&\&} menghasilkan nilai boolean skalar \textbf{1} (Biner \code{0001}, \textit{Unsigned} \textbf{1}, \textit{Two's Comp} \textbf{1}).
+  \item[(iii)] $x = \code{0110}_2 = 6$; $\text{\textasciitilde} y = \text{\textasciitilde}\code{0011}_2 = \code{1100}_2 = 12$ ($-4$); produk eksaknya $6 \times 12 = 72 = \rvhex{0x48}$. Pemotongan $4\text{ bit}$ terbawah memberikan $\code{1000}_2$ (Biner \code{1000}, \textit{Unsigned} \textbf{8}, \textit{Two's Comp} \textbf{-8}).
+\end{itemize}
+
+\noindent\textbf{Langkah 2 (Analisis \textit{Overflow} Penjumlahan 5-Bit, $2^5 = 32$, Rentang Bertanda $[-16, +15]$):}
+\begin{itemize}
+  \item \textbf{Pasangan ($\code{11010}_2$, $\code{10110}_2$):} Secara \textit{unsigned}, $26 + 22 = 48 \ge 32 \implies x +_5^u y = 48 - 32 = \mathbf{16^*}$ (\textit{overflow} \textit{unsigned}). Secara \textit{two's complement}, $-6 + (-10) = -16$ tepat di batas $T\text{Min}_5 = -16$ (pola $\code{10000}_2$) sehingga $x +_5^t y = \mathbf{-16}$ (\textbf{tidak \textit{overflow}}).
+  \item \textbf{Pasangan ($\code{01101}_2$, $\code{00110}_2$):} Secara \textit{unsigned}, $13 + 6 = \mathbf{19} < 32$ (\textbf{tidak \textit{overflow}}). Secara \textit{two's complement}, $+13 + (+6) = +19 > T\text{Max}_5 = 15$ sehingga MSB menyala menjadi pola $\code{10011}_2$, yakni $x +_5^t y = 19 - 32 = \mathbf{-13^*}$ (\textbf{\textit{positive overflow}}).
+\end{itemize}
+\end{arskexample}
+
+% ==============================================================================
+% SEKSI 4: FLOATING POINT IEEE 754 DAN ROUND-TO-EVEN
+% ==============================================================================
+\section{Bilangan \textit{Floating-Point} IEEE 754 dan Aturan \textit{Round-to-Even}}
+
+Untuk merepresentasikan bilangan pecahan bernilai sangat kecil hingga sangat besar, standar \textbf{IEEE 754} menyusun representasi bit dalam tiga bidang berurutan dari MSB ke LSB: $1$ bit tanda ($s$), $k$ bit eksponen tak bertanda ($exp$), dan $n$ bit pecahan ($frac$), dengan parameter penggeser $\text{Bias} = 2^{k-1} - 1$:
+\begin{equation}
+  V = (-1)^s \times M \times 2^E. \label{eq:ieee_value}
+\end{equation}
+Format standar yang wajib dikuasai diperlihatkan pada Gambar~\ref{fig:ieee_formats} beserta varian 16-bit (\textit{Half Precision}, sering dipakai pada tutorial dan mesin AI):
+\begin{itemize}
+  \item \textbf{32-Bit \textit{Single Precision} (\code{float}):} $s = 1\text{ bit}$, $k = 8\text{ bit}$ ($exp$), $n = 23\text{ bit}$ ($frac$), $\text{Bias} = 2^{7} - 1 = \mathbf{127}$.
+  \item \textbf{64-Bit \textit{Double Precision} (\code{double}):} $s = 1\text{ bit}$, $k = 11\text{ bit}$, $n = 52\text{ bit}$, $\text{Bias} = 2^{10} - 1 = \mathbf{1023}$.
+  \item \textbf{16-Bit \textit{Half Precision} (\code{fp16}):} $s = 1\text{ bit}$, $k = 5\text{ bit}$, $n = 10\text{ bit}$, $\text{Bias} = 2^{4} - 1 = \mathbf{15}$.
+\end{itemize}
+
+\begin{arskfig}
+  \includegraphics[width=0.72\linewidth]{fig_m6_ieee754_formats.png}
+  \caption{Tata letak bidang bit standar IEEE 754 untuk \textit{Single Precision} 32-bit ($1|8|23$) dan \textit{Double Precision} 64-bit ($1|11|52$). Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~2.32.}
+  \label{fig:ieee_formats}
+\end{arskfig}
+
+\subsection{Empat Kategori Nilai IEEE 754 dan Kasus Batas Ekstrem}
+
+Bergantung pada pola bit di bidang $exp$ (Gambar~\ref{fig:ieee_categories}), definisi nilai $E$ dan signifikand $M$ pada Persamaan~\eqref{eq:ieee_value} terbagi atas empat kasus yang sangat ketat:
+\begin{enumerate}
+  \item \textbf{\textit{Normalized} ($0 < exp < 2^k - 1$; pada 32-bit, $1 \le exp \le 254$):}
+  \[
+    E = exp - \text{Bias}, \qquad M = 1 + f = (1.f_{n-1}f_{n-2}\dots f_0)_2 \in [1,\, 2).
+  \]
+  Bit depan bernilai $1$ (\textit{implied leading 1}) tidak perlu disimpan di memori karena selalu bisa dinormalisasi dengan menggeser eksponen $E$, memberi $1\text{ bit}$ presisi ekstra secara gratis.
+  \item \textbf{\textit{Denormalized} ($exp = 0$; seluruh bit eksponen bernilai \texttt{0}):}
+  \[
+    E = 1 - \text{Bias}, \qquad M = f = (0.f_{n-1}f_{n-2}\dots f_0)_2 \in [0,\, 1).
+  \]
+  Perhatikan bahwa pangkatnya memakai \textbf{$E = 1 - \text{Bias}$} (pada 32-bit, $E = -126$), bukan $0 - \text{Bias}$, agar bilangan \textit{denormalized} terbesar berjarak tepat satu langkah presisi di bawah bilangan \textit{normalized} terkecil (\textit{gradual underflow}). Selain mewakili nilai sangat dekat nol ($< 2^{-126}$ pada 32-bit), kategori ini menyajikan \textbf{+0.0} (\rvhex{0x00000000}) dan \textbf{-0.0} (\rvhex{0x80000000}) ketika $frac = 0$.
+  \item \textbf{\textit{Infinity} ($exp = 2^k - 1$ seluruhnya \texttt{1}, dan $frac = 0$):} Mewakili \textbf{$+\infty$} bila $s = 0$ (\rvhex{0x7F800000} pada 32-bit) dan \textbf{$-\infty$} bila $s = 1$ (\rvhex{0xFF800000}), misalnya hasil pembagian dengan nol atau \textit{overflow} perkalian besar.
+  \item \textbf{\textit{NaN} (\textit{Not a Number}; $exp = 2^k - 1$ seluruhnya \texttt{1}, dan $frac \neq 0$):} Mewakili hasil operasi matematika tak terdefinisi seperti $\sqrt{-1}$, $0/0$, atau $\infty - \infty$.
+\end{enumerate}
+
+\begin{arskfig}
+  \includegraphics[width=0.72\linewidth]{fig_m6_ieee754_categories.png}
+  \caption{Empat kategori nilai IEEE 754 \textit{Single Precision} berdasarkan pola bit $exp$ ($0$, $1\dots 254$, atau $255$) dan $frac$. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~2.33.}
+  \label{fig:ieee_categories}
+\end{arskfig}
+
+\begin{arskexample}{6.5}{Konversi dan Kasus Ekstrem IEEE 754 \textit{Single Precision} (Acuan Tugas 4)}
+Dengan menggunakan format IEEE 754 32-bit ($k=8$, $n=23$, $\text{Bias}=127$), tentukan nilai $s$, $M$, $E$, serta kode heksadesimal 32-bit lengkap bagi delapan kasus klasik Tugas 4 berikut:
+(a) \textit{Smallest Positive Value $> 1$}, (b) \textit{Smallest Positive Value $> 0$}, (c) \textit{Largest Positive Denormalized}, (d) \textit{Largest Positive Normalized}, (e) $-2^{-68}$, (f) $1536$, (g) $-3{,}75$, dan (h) $2^{-128}$.
+\arsksolution
+Tabel~\ref{tab:tugas4_fp} meringkas seluruh jawaban eksak bersama penurunannya per langkah di bawah ini:
+\begin{itemize}
+  \item \textbf{Kasus (a)--(d) Nilai Ekstrem:} \textit{Smallest $>1$} menaikkan 1 LSB tepat melebihi $1{,}0$ ($s=0, E=0 \Rightarrow exp=127, frac=\rvhex{0x000001} \implies \rvhex{0x3F800001}$). \textit{Smallest $>0$} terletak di rentang \textit{denormalized} ($exp=0, E=-126, M=2^{-23} \implies V=2^{-149}, \rvhex{0x00000001}$). \textit{Largest Denorm} mengisi seluruh $23\text{ bit}$ \textit{frac} dengan \texttt{1} ($exp=0 \implies \rvhex{0x007FFFFF}$). \textit{Largest Norm} mengambil $exp$ terbesar sebelum $\infty$ ($exp=254=\rvhex{0xFE}, E=127$) dengan $frac$ penuh \texttt{1} ($\rvhex{0x7F7FFFFF}$).
+  \item \textbf{Kasus (e) $-2^{-68}$:} $s=1$, $M=1{,}0$ ($frac=0$), $E=-68 \implies exp = -68 + 127 = 59 = \code{00111011}_2$. Menyusun $\code{1 | 00111011 | 000...0}_2$ menghasilkan $\rvhex{0x9D800000}$.
+  \item \textbf{Kasus (f) $1536$:} $1536 = 1024 + 512 = 1{,}5 \times 2^{10}$ sehingga $s=0$, $M=1{,}5$ ($frac = 0{,}1_2 \implies \rvhex{0x400000}$), $E=10 \implies exp = 137 = \code{10001001}_2 \implies \rvhex{0x44C00000}$.
+  \item \textbf{Kasus (g) $-3{,}75$:} $|{-3{,}75}| = 3{,}75 = \code{11.11}_2 = \code{1.111}_2 \times 2^1$. Diperoleh $s=1$, $E=1 \implies exp = 128 = \code{10000000}_2$, $frac = \code{1110...0}_2 = \rvhex{0x700000} \implies \rvhex{0xC0700000}$.
+  \item \textbf{Kasus (h) $2^{-128}$:} Karena $-128 < -126$ ($E_{\min,\text{norm}}$), angka ini masuk kategori \textbf{\textit{denormalized}} dengan $E = 1 - 127 = -126$ ($exp = 0$). Agar $(-1)^0 \times M \times 2^{-126} = 2^{-128}$, wajib $M = f = 2^{-2} = \code{0.01}_2 \implies frac = \rvhex{0x200000}$ dan kode lengkapnya adalah $\rvhex{0x00200000}$.
+\end{itemize}
+
+\begin{arsktable}
+  \caption{Ringkasan terverifikasi delapan kasus nilai dan konversi IEEE 754 \textit{Single Precision}.}
+  \label{tab:tugas4_fp}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.28}
+  \begin{tabularx}{\linewidth}{@{}lcccX@{}}
+    \toprule
+    \textbf{Kasus / Nilai} & \textbf{$s$} & \textbf{$M$} & \textbf{$E$} & \textbf{Kode Hex 32-Bit / Nilai Eksak} \\
+    \midrule
+    (a) \textit{Smallest $> 1$} & $0$ & $1 + 2^{-23}$ & $0$ & \rvhex{0x3F800001} \\
+    (b) \textit{Smallest $> 0$} & $0$ & $2^{-23}$ & $-126$ & \rvhex{0x00000001} ($V = 2^{-149}$) \\
+    (c) \textit{Largest Denorm} & $0$ & $1 - 2^{-23}$ & $-126$ & \rvhex{0x007FFFFF} ($V = (1-2^{-23})2^{-126}$) \\
+    (d) \textit{Largest Norm} & $0$ & $2 - 2^{-23}$ & $+127$ & \rvhex{0x7F7FFFFF} ($V = (2-2^{-23})2^{127}$) \\
+    (e) $-2^{-68}$ & $1$ & $1{,}0$ & $-68$ & \rvhex{0x9D800000} \\
+    (f) $1536$ & $0$ & $1{,}5$ & $+10$ & \rvhex{0x44C00000} \\
+    (g) $-3{,}75$ & $1$ & $1{,}875$ & $+1$ & \rvhex{0xC0700000} \\
+    (h) $2^{-128}$ (\textit{Denorm}) & $0$ & $0{,}25$ & $-126$ & \rvhex{0x00200000} \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+\end{arskexample}
+
+\subsection{Pembulatan IEEE 754: Aturan \textit{Round-to-Even}}
+
+Karena lebar bidang pecahan terbatas $n$ bit, bilangan riil yang jatuh di antara dua nilai terwakilkan harus dibulatkan. Mode baku IEEE 754 adalah \textbf{\textit{Round-to-Even}} (\textit{round-to-nearest, ties to even}) guna mencegah penyimpangan statistik (\textit{bias}) saat ribuan nilai dijumlahkan:
+\begin{itemize}
+  \item Jika sisa bit di kanan batas pemotongan bernilai \textbf{kurang dari setengah langkah} ($< \frac{1}{2}\text{ ULP}$, yaitu bit pertama yang dibuang $= 0$), bulatkan ke bawah (\textit{truncate}).
+  \item Jika sisa bit bernilai \textbf{lebih dari setengah langkah} ($> \frac{1}{2}\text{ ULP}$, yaitu bit pertama yang dibuang $= 1$ dan masih ada setidaknya satu bit \texttt{1} di belakangnya), bulatkan ke atas (tambah $1$ ULP).
+  \item Jika sisa bit bernilai \textbf{tepat di titik tengah} ($= \frac{1}{2}\text{ ULP}$, pola ekor $\code{1000...}_2$ persis), bulatkan ke arah nilai yang membuat \textbf{bit paling kanan hasil akhir bernilai genap (\texttt{0})}: biarkan tetap jika LSB $= 0$, dan tambahkan $1$ ULP jika LSB $= 1$.
+\end{itemize}
+
+\begin{arskexample}{6.6}{Pembulatan \textit{Round-to-Even} Biner dan Perkalian \textit{Half Precision}}
+(a) Bulatkan dua bilangan biner $\code{10.10100}_2$ ($2\frac{5}{8}$) dan $\code{10.11100}_2$ ($2\frac{7}{8}$) ke $2\text{ bit}$ pecahan di kanan titik biner memakai aturan \textit{Round-to-Even}.
+(b) Pada format 16-bit \textit{Half Precision} ($k=5$, $n=10$, $\text{Bias}=15$), dekodekan $C = \rvhex{0xC540}$ dan $D = \rvhex{0x3E00}$, lalu tentukan kode hex hasil kali $C \times D$.
+\arsksolution
+\textbf{Langkah 1 (Pembulatan \textit{Round-to-Even} ke Seperempatan):}
+Batas pemotongan terletak di dua bit di kanan titik biner:
+\begin{itemize}
+  \item $\code{10.10|100}_2$: bit sisa tepat $\code{100}_2$ (titik tengah $\frac{1}{2}\text{ ULP}$). Karena bit terakhir yang dipertahankan bernilai \texttt{0} (sudah genap), hasil dibulatkan ke bawah menjadi $\mathbf{\code{10.10}_2} = 2{,}5$.
+  \item $\code{10.11|100}_2$: bit sisa juga tepat $\code{100}_2$, tetapi bit terakhir yang dipertahankan bernilai \texttt{1} (ganjil). Penambahan $1\text{ ULP}$ ($\code{0.01}_2$) membuatnya genap menjadi $\mathbf{\code{11.00}_2} = 3{,}0$.
+\end{itemize}
+
+\noindent\textbf{Langkah 2 (Dekode dan Perkalian \textit{Half Precision} $1\text{-}5\text{-}10$):}
+\begin{itemize}
+  \item $C = \rvhex{0xC540} = \code{1\_10001\_0101000000}_2$: $s=1$, $exp = 17 \implies E = 17 - 15 = 2$, $M = 1 + \frac{1}{4} + \frac{1}{16} = 1{,}3125$ sehingga $C = -1{,}3125 \times 4 = \mathbf{-5{,}25}$.
+  \item $D = \rvhex{0x3E00} = \code{0\_01111\_1000000000}_2$: $s=0$, $exp = 15 \implies E = 15 - 15 = 0$, $M = 1 + \frac{1}{2} = 1{,}5$ sehingga $D = \mathbf{+1{,}5}$.
+  \item Produk $C \times D = -5{,}25 \times 1{,}5 = -7{,}875 = -(1{,}96875) \times 2^2 = -\code{1.11111}_2 \times 2^2$. Diperoleh $s=1$, $exp = 2 + 15 = 17 = \code{10001}_2$, dan $frac = \code{1111100000}_2 \implies \code{1\_10001\_1111100000}_2 = \mathbf{\rvhex{0xC7E0}}$.
+\end{itemize}
+\end{arskexample}
+
+% ==============================================================================
+% SEKSI 5: RANGKUMAN RUMUS DAN LATIHAN MANDIRI
+% ==============================================================================
+\section{Rangkuman Persamaan Dasar dan Latihan Mandiri}
+
+Tabel~\ref{tab:m06_summary} menghimpun seluruh persamaan inti kinerja CPU, batasan integer $w$-bit, aturan \textit{overflow}, serta klasifikasi standar IEEE 754 yang wajib dikuasai.
+
+\begin{arsktable}
+  \caption{Rangkuman rumus kinerja CPU, representasi integer $w$-bit, dan standar IEEE 754.}
+  \label{tab:m06_summary}
+  \small
+  \renewcommand{\arraystretch}{1.38}
+  \begin{tabularx}{\linewidth}{@{}llX@{}}
+    \toprule
+    \textbf{Konsep} & \textbf{Persamaan / Definisi} & \textbf{Catatan Kritis Ujian} \\
+    \midrule
+    \textit{Iron Law} CPU & $T_{\text{CPU}} = \text{IC}\cdot\text{CPI}_{\text{avg}}/f_{\text{clk}}$ & Gunakan $\text{CPI}_{\text{avg}} = \sum f_i\text{CPI}_i$; jangan tertipu GHz saja. \\
+    Hukum Amdahl & $S = \big[(1 - f_{\text{enh}}) + f_{\text{enh}}/s\big]^{-1}$ & Batas asimtotik absolut $S_{\max} = 1/(1 - f_{\text{enh}})$. \\
+    Batas $w$-Bit & $U\text{Max} = 2^w-1$; $T\text{Min} = -2^{w-1}$ & $-1$ sama pola bit dengan $U\text{Max}$; $|T\text{Min}| = T\text{Max} + 1$. \\
+    \textit{Overflow} $w$-Bit & Unsigned: $s < x$; Signed: tanda sama berbalik & Tanda berlawanan pada $x +_w^t y$ tidak pernah \textit{overflow}. \\
+    \textit{Shift} \& Cast & \code{unsigned >> k} logika; \code{signed >> k} aritmetika & Promosi campuran memaksa komparasi ke \code{unsigned}. \\
+    IEEE 754 & $V = (-1)^s \cdot M \cdot 2^E$, $\text{Bias} = 2^{k-1}-1$ & Norm: $E = exp-\text{Bias}, M=1+f$; Denorm: $E=1-\text{Bias}, M=f$. \\
+    \textit{Round-to-Even} & Tie ($\code{100...}_2$) $\to$ LSB hasil genap (\texttt{0}) & LSB \texttt{0} dipertahankan; LSB \texttt{1} ditambah $1\text{ ULP}$. \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+\subsection*{Latihan Mandiri}
+
+\begin{arskexercise}{6.1 (Analisis Gabungan \textit{Iron Law} dan Hukum Amdahl)}
+Sebuah program berjalan selama $100\text{ detik}$, dengan $70\%$ waktunya dihabiskan pada unit komputasi vektor yang dipercepat sebesar $5\times$ oleh prosesor baru. Hitung waktu eksekusi baru, \textit{speedup} totalnya, serta batas \textit{speedup} maksimum teoritis apabila bagian vektor dibuat tak terhingga cepatnya.
+\arskanswer{Dengan Persamaan~\eqref{eq:amdahl}, $T_{\text{improved}} = 70/5 + 30 = 14 + 30 = 44\text{ detik}$ sehingga $S_{\text{overall}} = 100/44 = 25/11 \approx 2{,}27\times$. Batas maksimum asimtotik ($s \to \infty$) hanyalah $S_{\max} = 1/(1 - 0{,}70) = 10/3 \approx 3{,}33\times$.}
+\end{arskexercise}
+
+\begin{arskexercise}{6.2 (\textit{Bitwise}, Logika C, dan Penafsiran Memori \textit{Little-Endian})}
+Memori \textit{Little-Endian} di alamat $\rvhex{0x2000}$--$\rvhex{0x2003}$ berturut-turut menyimpan empat byte $\rvhex{0xF4}, \rvhex{0x01}, \rvhex{0x38}, \rvhex{0xFF}$. Jika \code{A} adalah \code{short} ($16\text{-bit}$ \textit{signed}) di \rvhex{0x2000} dan \code{B} adalah \code{short} di \rvhex{0x2002}, hitung dalam desimal dan heksadesimal 16-bit untuk: (a) \code{(A >> 2) + (\textasciitilde B)}, (b) \code{A \& B}, dan (c) \code{(A \^{} B) < (A | B)}.
+\arskanswer{Dalam \textit{Little-Endian}, $A = \rvhex{0x01F4} = +500$ dan $B = \rvhex{0xFF38} = -200$. (a) $A \gg 2 = 125$ (\rvhex{0x007D}) dan $\text{\textasciitilde} B = -B - 1 = 199$ (\rvhex{0x00C7}) sehingga jumlahnya $324 = \rvhex{0x0144}$ (disimpan di memori sebagai \rvhex{0x44}, lalu \rvhex{0x01}); (b) $\rvhex{0x01F4} \& \rvhex{0xFF38} = \rvhex{0x0130} = 304$; (c) $A \oplus B = \rvhex{0xFECC} = -308$ dan $A \mid B = \rvhex{0xFFFC} = -4$; karena $-308 < -4$ bernilai benar, hasilnya $1 = \rvhex{0x0001}$.}
+\end{arskexercise}
+
+\begin{arskexercise}{6.3 (Aritmetika 5-Bit \textit{Overflow} dan \textit{Shifting} 26-Bit)}
+(a) Untuk $w = 5\text{ bit}$, hitung $x +_5^u y$ dan $x +_5^t y$ bagi $x = \code{10110}_2$ dan $y = \code{10101}_2$ beserta identifikasi jenis \textit{overflow}-nya. (b) Pada mesin 32-bit, tentukan \code{fun1(100) = (int)((w << 26) >> 26)} dan \code{fun2(100) = ((int)w << 26) >> 26} untuk input \code{unsigned w = 100}.
+\arskanswer{(a) Pola $\code{10110}_2$ bernilai $22$ (\textit{unsigned}) / $-10$ (\textit{signed}), dan $\code{10101}_2$ bernilai $21$ / $-11$. Jumlah bit $22 + 21 = 43 \equiv 11$ ($\code{01011}_2$ mod $32$). Secara \textit{unsigned}, $43 \ge 32$ memicu \textit{overflow} ($11^*$); secara \textit{signed}, $-10 + (-11) = -21 < -16$ membungkus menjadi $+11^*$ (\textbf{\textit{negative overflow}}). (b) Karena $100 = \code{0110\_0100}_2$, $6$ bit terbawahnya adalah $\code{100100}_2$ ($36$ dengan MSB ke-$5 = 1$): \code{fun1(100)} menggeser logika menghasilkan $36$, sedangkan \code{fun2(100)} melakukan \textit{sign extension} dari bit ke-5 menghasilkan $36 - 64 = -28$.}
+\end{arskexercise}
+
+\begin{arskexercise}{6.4 (Konversi IEEE 754 32-Bit \textit{Single Precision})}
+Ubah bilangan desimal $-3{,}75$ dan $2^{-128}$ ke kode heksadesimal IEEE 754 32-bit lengkap, lalu tentukan kategori serta nilai eksak dari kode heksadesimal $\rvhex{0x9D800000}$.
+\arskanswer{$-3{,}75 = -\code{11.11}_2 = -\code{1.111}_2 \times 2^1$ ($s=1$, $exp = 128$, $frac = \rvhex{0x700000}$) memberi $\rvhex{0xC0700000}$. Nilai $2^{-128}$ memiliki eksponen $< -126$ sehingga termasuk \textbf{\textit{denormalized}} ($exp = 0, E = -126, M = 0{,}25 = \code{0.01}_2$) dengan kode $\rvhex{0x00200000}$. Kode $\rvhex{0x9D800000}$ bernilai $s = 1$, $exp = \code{00111011}_2 = 59$ ($E = 59 - 127 = -68$), $frac = 0$ ($M = 1{,}0$) sehingga mewakili bilangan \textit{normalized} $-1{,}0 \times 2^{-68} = -2^{-68}$.}
+\end{arskexercise}
+
+\begin{arskexercise}{6.5 (Format \textit{Floating-Point} Kustom 8-Bit dan \textit{Round-to-Even})}
+Suatu format 8-bit ala IEEE 754 menggunakan $1$ bit tanda, $k = 4$ bit eksponen ($\text{Bias} = 7$), dan $n = 3$ bit pecahan. (a) Dekodekan pola bit \rvhex{0x5A}, \rvhex{0xCA}, dan \rvhex{0x05}. (b) Bulatkan nilai $\code{1.101100}_2$ dan $\code{1.100100}_2$ ke $3$ bit pecahan memakai aturan \textit{Round-to-Even}.
+\arskanswer{(a) $\rvhex{0x5A} = \code{0\_1011\_010}_2$: $s=0, exp=11$ ($E=4$), $M = 1 + 2/8 = 1{,}25 \implies V = +20{,}0$. $\rvhex{0xCA} = \code{1\_1001\_010}_2$: $s=1, exp=9$ ($E=2$), $M = 1{,}25 \implies V = -5{,}0$. $\rvhex{0x05} = \code{0\_0000\_101}_2$: \textit{denormalized} ($exp=0, E = 1-7 = -6$), $M = 5/8 \implies V = (5/8) \times 2^{-6} = 5/512$. (b) Pada $n=3$ bit pecahan, $\code{1.101|100}_2$ berada di titik tengah dengan LSB pecahan $= 1$ sehingga dibulatkan naik menjadi $\code{1.110}_2$ ($1{,}75$); sedangkan $\code{1.100|100}_2$ memiliki LSB pecahan $= 0$ (genap) sehingga dibulatkan turun menjadi $\code{1.100}_2$ ($1{,}5$).}
+\end{arskexercise}
+
+\end{document}

@@ -247,6 +247,15 @@ def verify_modul00() -> None:
     assert decode_rv32i(0xFE7350E3) == "bge t1, t2, -32"
     assert enc_j(2048, "zero") == 0x0010006F
     assert decode_rv32i(0x0010006F) == "jal zero, 2048"
+    # Kisi-kisi C loop + if-else branch verification (0x00400..0x00424)
+    assert enc_b(28, "a1", "t1", 0b101) == 0x00B35E63   # bge t1, a1, +28
+    assert decode_rv32i(0x00B35E63) == "bge t1, a1, 28"
+    assert enc_b(8, "t2", "zero", 0b101) == 0x00705463  # bge zero, t2, +8
+    assert decode_rv32i(0x00705463) == "bge zero, t2, 8"
+    assert enc_b(-20, "a1", "t1", 0b100) == 0xFEB346E3  # blt t1, a1, -20
+    assert decode_rv32i(0xFEB346E3) == "blt t1, a1, -20"
+    arr_vals = [-3, 7, 0, 5]
+    assert sum(x for x in arr_vals if x > 0) == 12
 
     # B. Little-Endian memory simulation & lb/lbu/lh/lhu/lw/sb/sw
     mem = bytearray(8192)
@@ -420,6 +429,12 @@ def verify_modul01() -> None:
     t_avg_multi = t_multi * cpi_multi  # 325 * 4.05 = 1316.25 ps/instr
     assert_close(t_avg_multi, 1316.25, 1e-6, "Multicycle avg time ps")
     assert t_avg_multi > t_avg_single
+
+    # D. Handout Latihan_RISC-V_Datapath-and-Control.pdf machine codes & verification
+    assert enc_i(4, "x10", 0b010, "x13", 0b0000011) == 0x00452683     # lw x13, 4(x10)
+    assert enc_i(-50, "x1", 0b000, "x15", 0b0010011) == 0xFCE08793    # addi x15, x1, -50
+    assert enc_i(8, "x12", 0b010, "x14", 0b0000011) == 0x00862703     # lw x14, 8(x12)
+    assert enc_s(36, "x15", "x10", 0b010) == 0x02F52223               # sw x15, 36(x10)
 
     print(
         f"  PASS Modul 01: CLA 16-bit (5 vs 32 langkah), Single-Cycle T_c={t_single} ps "

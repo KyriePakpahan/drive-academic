@@ -4,434 +4,322 @@
 
 \begin{document}
 
-\makearskheader{SIM-01}{Simulasi Tutup Buku 150 Menit $\cdot$ 100 Poin}{Simulasi Prediksi UAS EL3011 (2026/2027)}{Bagian I: Naskah Ujian Prediksi RV32I (5 Soal Integratif) $\cdot$ Bagian II: Kunci Lengkap Terverifikasi, Figur Vektor, \& Rubrik 100 Poin}
+\makearskheader{SIM-01}{Simulasi Tutup Buku 150 Menit $\cdot$ 100 Poin}{Simulasi Prediksi UAS EL3011 (2026/2027)}{Bagian I: Naskah Ujian Prediksi Kisi-Kisi UAS 2026 (Bagian A--D) $\cdot$ Bagian II: Kunci Lengkap Terverifikasi, Figur Vektor, \& Rubrik 100 Poin}
 
 % ==============================================================================
 % BAGIAN I: NASKAH SIMULASI UJIAN (150 MENIT)
 % ==============================================================================
-\arskpartbanner{BAGIAN I: NASKAH SIMULASI UJIAN TUTUP BUKU (150 MENIT)}{Kerjakan seluruh lima soal di bawah ini secara mandiri (hanya memakai referensi kode opcode/register baku tanpa catatan tambahan) sebelum memeriksa kunci penyelesaian serta menghitung skor pada Bagian II.}
+\arskpartbanner{BAGIAN I: NASKAH SIMULASI UJIAN TUTUP BUKU (150 MENIT)}{Kerjakan keempat bagian di bawah ini secara mandiri (selaras kisi-kisi UAS 2026: Teori Dasar Komputer, Assembly/Branching RV32I, Format Instruksi, dan Single-Cycle Datapath) sebelum memeriksa kunci penyelesaian serta menghitung skor pada Bagian II.}
 
-\begin{examproblem}{SIM Soal 1 (20 Poin)}{Enkode/Dekode RV32I, Bit-Scrambling, dan Memori Little-Endian}
+\begin{examproblem}{Bagian A $\cdot$ Soal 1 (25 Poin)}{Teori Dasar Komputer: Kinerja CPU, Representasi Integer, \& IEEE-754}
 \begin{enumerate}[label=\textbf{\alph*.}]
-  \item \textbf{(10 poin)} Lakukan konversi bahasa mesin RV32I dan bahasa assembly berikut (sertakan pecahan bit setiap \textit{field} dan perhitungan offset):
+  \item \textbf{(9 poin $\cdot$ Kinerja CPU \& Hukum Amdahl)} Suatu prosesor RV32I \textit{single-cycle} beroperasi pada frekuensi \textit{clock} $f_0 = 2{,}0\text{ GHz}$ untuk menjalankan program uji dengan jumlah total $N = 6 \times 10^8$ instruksi. Komposisi dinamis dan CPI masing-masing kelas instruksi adalah: Aritmetika/Logika ($50\%$, $\text{CPI}=1$), Akses Memori \code{lw/sw} ($30\%$, $\text{CPI}=4$), dan Percabangan ($20\%$, $\text{CPI}=3$).
   \begin{enumerate}[label=\textbf{\roman*.}]
-    \item Ubah instruksi cabang pada alamat \rvhex{0x0041C}: \code{blt t0, t1, L\_loop} menuju label \code{L\_loop} di alamat \rvhex{0x003F0} menjadi kode heksadesimal $32$-bit (\code{opcode=1100011}, \code{funct3=100}).
-    \item Ubah instruksi lompat pada alamat \rvhex{0x01008}: \code{jal ra, L\_sub} menuju label \code{L\_sub} di alamat \rvhex{0x01250} menjadi kode heksadesimal $32$-bit (\code{opcode=1101111}).
-    \item Dekodekan kata mesin heksadesimal \rvhex{0x4044D393} menjadi instruksi assembly RV32I lengkap memakai nama register ABI (\code{opcode=0010011}, \code{funct3=101}, \code{funct7=0100000}).
+    \item Hitung $\text{CPI}_{\text{rata-rata}}$ serta total waktu eksekusi $T_0$ (dalam detik atau ms).
+    \item Tentukan proporsi waktu eksekusi ($f_{\text{mem}}$) yang dihabiskan untuk kelas Akses Memori. Apabila perancangan ulang hierarki memori mempercepat fase Akses Memori sebesar $4\times$, hitung \textit{speedup} total dan waktu eksekusi baru $T_{\text{baru}}$ menggunakan Hukum Amdahl.
   \end{enumerate}
 
-  \item \textbf{(10 poin)} Diberikan kondisi awal register \code{sp} $= \rvhex{0x00002000}$ dan \code{a0} $= \rvhex{0x00000200}$, serta isi memori \textit{Little-Endian} (\code{+3 | +2 | +1 | +0}):
+  \item \textbf{(8 poin $\cdot$ Integer $5$-Bit \& Shifting/Casting $32$-Bit C)}
+  \begin{enumerate}[label=\textbf{\roman*.}]
+    \item Pada sistem bilangan biner $w = 5$ bit, diketahui $x = \code{11011}_2$ dan $y = \code{10110}_2$. Tentukan nilai desimal \textit{unsigned} dan \textit{two's complement} kedua bilangan, kemudian hitung $x +_5^u y$ dan $x +_5^t y$ beserta status terjadinya \textit{overflow} pada masing-masing sistem.
+    \item Mesin $32$-bit memakai aritmetika \textit{two's complement} (geser kanan \code{signed} bersifat aritmetika, \code{unsigned} bersifat logis). Lengkapi keluaran desimal dan hex $32$-bit fungsi berikut untuk $w \in \{63, 64, 127\}$:
+\begin{lstlisting}[style=riscvc, numbers=none, aboveskip=3pt, belowskip=3pt, basicstyle=\ttfamily\footnotesize\linespread{0.92}\selectfont]
+int funA(unsigned w) { return (int)((w << 25) >> 25); }
+int funB(unsigned w) { return ((int)w << 25) >> 25; }
+\end{lstlisting}
+  \end{enumerate}
+
+  \item \textbf{(8 poin $\cdot$ Floating Point IEEE-754 Single Precision 32-Bit)}
+  \begin{enumerate}[label=\textbf{\roman*.}]
+    \item Konversikan bilangan desimal $V = -13{,}375$ ke kode heksadesimal $32$-bit IEEE-754 lengkap dengan nilai bit tanda ($s$), signifikan ($M$), eksponen sebenarnya ($E$), dan medan bias ($\text{exp}$).
+    \item Dekodekan dua kode heksadesimal $32$-bit IEEE-754 berikut ke nilai desimal eksaknya (nyatakan bentuk pangkat $2$ bila sangat kecil): \rvhex{0x3E400000} dan \rvhex{0x00200000}.
+  \end{enumerate}
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Bagian B $\cdot$ Soal 2 (25 Poin)}{Pemrograman Assembly RV32I, Percabangan, dan Memori Little-Endian}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item \textbf{(12 poin $\cdot$ Pelacakan Memori Little-Endian \& Operasi Bit)} Diberikan kondisi awal register \code{sp} $= \rvhex{0x00004000}$ dan \code{a0} $= \rvhex{0x00002000}$, serta isi memori \textit{Little-Endian} (\code{+3 | +2 | +1 | +0}):
   \begin{itemize}
-    \item Alamat \rvhex{0x200}: \rvhex{0x80} $\mid$ \rvhex{0xA4} $\mid$ \rvhex{0x19} $\mid$ \rvhex{0xFC}
-    \item Alamat \rvhex{0x204}: \rvhex{0x00} $\mid$ \rvhex{0x01} $\mid$ \rvhex{0x7F} $\mid$ \rvhex{0x22}
+    \item Baris \rvhex{0x2000}: \rvhex{0x8C} $\mid$ \rvhex{0x3A} $\mid$ \rvhex{0xF1} $\mid$ \rvhex{0x24}
+    \item Baris \rvhex{0x2004}: \rvhex{0x7F} $\mid$ \rvhex{0xB4} $\mid$ \rvhex{0x90} $\mid$ \rvhex{0x15}
   \end{itemize}
-  Tentukan nilai akhir register \code{sp}, \code{t0}, \code{t1}, \code{t2} dan isi byte pada lokasi memori \rvhex{0x1FF8}--\rvhex{0x1FFC} setelah urutan instruksi berikut dieksekusi:
-\begin{lstlisting}[style=riscvasm, numbers=none]
-addi sp, sp, -8
-lb   t0, 3(a0)
-lhu  t1, 4(a0)
-add  t2, t0, t1
-sw   t2, 0(sp)
-sb   t0, 4(sp)
+  Tentukan isi akhir register \code{sp}, \code{t0}, \code{t1}, \code{t2}, \code{t3} serta peta byte memori pada alamat \rvhex{0x3FF8}--\rvhex{0x3FFD} setelah urutan instruksi berikut dieksekusi:
+\begin{lstlisting}[style=riscvasm, numbers=none, aboveskip=3pt, belowskip=3pt, basicstyle=\ttfamily\footnotesize\linespread{0.92}\selectfont]
+  addi sp, sp, -8
+  lb   t0, 3(a0)
+  lhu  t1, 4(a0)
+  srai t2, t0, 2
+  add  t3, t1, t2
+  sw   t3, 0(sp)
+  sh   t0, 4(sp)
 \end{lstlisting}
+
+  \item \textbf{(13 poin $\cdot$ Konversi Loop C $\to$ Assembly RV32I \& Jejak Percabangan)} Terjemahkan fungsi C berikut menjadi prosedur assembly RV32I baku (hanya memakai instruksi inti RV32I tanpa pseudo-instruksi cabang; argumen \code{arr} di \code{a0}, \code{n} di \code{a1}, \code{thr} di \code{a2}, nilai balik di \code{a0}):
+\begin{lstlisting}[style=riscvc, numbers=none, aboveskip=3pt, belowskip=3pt, basicstyle=\ttfamily\footnotesize\linespread{0.92}\selectfont]
+int sum_above(int *arr, int n, int thr) {
+    int acc = 0;
+    for (int i = 0; i < n; i++) {
+        if (arr[i] > thr) { acc += arr[i]; }
+    }
+    return acc;
+}
+\end{lstlisting}
+  Selanjutnya, lacak nilai \code{acc} serta jumlah eksekusi kondisi \textit{branch taken} dan \textit{branch not taken} untuk masukan \code{arr = \{-4, 15, 7, 22, 3\}}, \code{n = 5}, dan \code{thr = 7}.
 \end{enumerate}
 \end{examproblem}
 
-\needspace{12\baselineskip}
-\begin{examproblem}{SIM Soal 2 (20 Poin)}{Datapath Single-Cycle RV32I, Jebakan Sign-Extension, dan Jalur Kritis}
-Sebuah prosesor RV32I \textit{single-cycle} memiliki sinyal kontrol \code{PCSel} ($0$: \code{PC+4}, $1$: \code{ALU}), \code{ImmSel}, \code{RegWEn}, \code{BrUn}, \code{ASel} ($0$: \code{rs1}, $1$: \code{PC}), \code{BSel} ($0$: \code{rs2}, $1$: \code{Imm}), \code{ALUSel}, \code{MemRW}, dan \code{WBSel} ($0$: \code{Mem}, $1$: \code{ALU}, $2$: \code{PC+4}). Latensi propagasi komponen adalah: $t_{\text{clk-q}} = 20\text{ ps}$, $t_{\text{IMEM}} = 200\text{ ps}$, $t_{\text{RegRead}} = 90\text{ ps}$, $t_{\text{ImmGen}} = 40\text{ ps}$, $t_{\text{BrComp}} = 70\text{ ps}$, $t_{\text{MUX}} = 20\text{ ps}$, $t_{\text{ALU}} = 180\text{ ps}$, $t_{\text{DMEM}} = 220\text{ ps}$, $t_{\text{Add4}} = 50\text{ ps}$, dan $t_{\text{setup}} = 20\text{ ps}$.
+\begin{examproblem}{Bagian C $\cdot$ Soal 3 (25 Poin)}{Format Instruksi RV32I (R/I/S/B/U/J), Bit-Scrambling, \& Enkode/Dekode}
 \begin{enumerate}[label=\textbf{\alph*.}]
-  \item \textbf{(6 poin)} Lengkapi nilai seluruh sinyal kontrol untuk instruksi \code{sltiu t0, s1, -1}, \code{blt t0, t1, L1} (saat cabang diambil), dan \code{jalr ra, 4(s0)}. Jelaskan pula hasil register \code{t0} pada \code{sltiu t0, s1, -1} apabila nilai awal \code{s1} $= \rvhex{0x00000005}$.
-  \item \textbf{(8 poin)} Hitung total latensi untuk kelas instruksi \code{R-type}, \code{lw}, dan \code{jalr}, kemudian tentukan periode \textit{clock} minimum $T_c$ dan frekuensi maksimum $f_{\max}$.
-  \item \textbf{(6 poin)} Agar prosesor dapat menjalankan instruksi \code{lui rd, immu} (\code{R[rd] = immu << 12}), perubahan apa yang harus ditambahkan pada bagian kontrol \code{ALUSel} atau multiplexer \code{ASel} (atau \code{WBSel})? Jelaskan kedua opsi implementasi minimal tersebut.
-\end{enumerate}
-\end{examproblem}
-
-\begin{examproblem}{SIM Soal 3 (20 Poin)}{Pipeline 5-Tahap: Double Data Hazard, Load-Use Stall, dan Prediksi Cabang}
-\begin{enumerate}[label=\textbf{\alph*.}]
-  \item \textbf{(14 poin)} Fragmen lima instruksi berikut dijalankan pada prosesor pipeline RV32I $5$ tahap (\code{IF-ID-EX-MEM-WB}) yang dilengkapi \textit{Forwarding Unit} standar (\code{ForwardA/B}: \code{00}=RegFile, \code{10}=\code{EX/MEM}, \code{01}=\code{MEM/WB}) serta \textit{Hazard Detection Unit} ($1$ siklus \textit{bubble} untuk \textit{load-use}):
-\begin{lstlisting}[style=riscvasm]
-I1: add x10, x5, x6
-I2: add x10, x10, x7
-I3: sub x11, x10, x8
-I4: lw  x12, 4(x11)
-I5: xor x13, x12, x9
-\end{lstlisting}
+  \item \textbf{(15 poin $\cdot$ Enkode B-Type, J-Type, S-Type, dan Shift I*-Type)} Konversikan empat instruksi assembly RV32I berikut menjadi kode mesin heksadesimal $32$-bit lengkap beserta rincian pecahan bit setiap medan:
   \begin{enumerate}[label=\textbf{\roman*.}]
-    \item Gambarkan tabel siklus \code{CC1} sampai \code{CC10} untuk \code{I1}--\code{I5}, lengkap dengan tanda \textit{stall} dan panah jalur \textit{forwarding}.
-    \item Tentukan nilai sinyal kontrol \code{ForwardA} dan \code{ForwardB} pada tahap \code{EX} untuk instruksi \code{I2}, \code{I3}, \code{I4}, dan \code{I5}. Jelaskan mengapa pada \code{I3} terjadi \textit{double data hazard} serta syarat logika mana yang memastikan \code{I3} menerima nilai yang benar.
+    \item Pada \code{PC = \rvhex{0x00401028}}: \code{bne s3, s4, L\_loop}, dengan label \code{L\_loop} berada di \rvhex{0x00401000} (\code{opcode=1100011}, \code{funct3=001}).
+    \item Pada \code{PC = \rvhex{0x00402010}}: \code{jal ra, L\_helper}, dengan label \code{L\_helper} berada di \rvhex{0x00402494} (\code{opcode=1101111}).
+    \item \code{srai a2, s1, 9} (\code{opcode=0010011}, \code{funct3=101}, \code{funct7=0100000}).
+    \item \code{sw s0, -12(sp)} (\code{opcode=0100011}, \code{funct3=010}).
   \end{enumerate}
 
-  \item \textbf{(6 poin)} Suatu program berjumlah besar memiliki proporsi instruksi cabang bersyarat sebesar $20\%$ yang diprediksi menggunakan prediktor dinamis $2$-bit dengan tingkat akurasi $85\%$ (tanpa \textit{data \mbox{hazard}}). Hitung $\text{CPI}_{\text{eff}}$ bila: (i) cabang diselesaikan di tahap \code{EX} (penalti salah prediksi $2$ siklus), dan (ii) cabang dipindahkan ke tahap \code{ID} (penalti salah prediksi $1$ siklus).
+  \item \textbf{(10 poin $\cdot$ Dekode Bahasa Mesin \& Konstruksi Konstanta 32-Bit)}
+  \begin{enumerate}[label=\textbf{\roman*.}]
+    \item Dekodekan kata mesin \rvhex{0xFE62E8E3} (\code{opcode=1100011}, \code{funct3=110}) dan \rvhex{0xFFC55483} (\code{opcode=0000011}, \code{funct3=101}) ke instruksi RV32I memakai nama register ABI serta \textit{offset} desimalnya.
+    \item Untuk memuat konstanta $32$-bit \rvhex{0x12345800} ke register \code{t0} menggunakan pasangan \code{lui t0, imm20} diikuti \code{addi t0, t0, imm12}, tentukan nilai tepat \code{imm20} dan \code{imm12}, lalu jelaskan mengapa \code{imm20 = 0x12345} gagal menghasilkan \rvhex{0x12345800}.
+  \end{enumerate}
 \end{enumerate}
 \end{examproblem}
 
-\begin{examproblem}{SIM Soal 4 (20 Poin)}{Cache 2-Way Set-Associative, Jejak LRU, Anggaran SRAM, dan AMAT}
-Suatu prosesor $16$-bit alamat (\textit{byte-addressable}) menggunakan L1 Cache berkapasitas total $128$ byte, $2$-\textit{way set-associative}, ukuran blok $16$ byte, kebijakan penggantian LRU (\textit{Least Recently Used}), dan kebijakan tulis \textit{Write-Back} dengan \textit{Write-Allocate}. Seluruh cache awalnya kosong (\code{Valid = 0}). Prosesor mengakses urutan enam alamat byte berikut secara berurutan:
-\[
-  \rvhex{0x1A04},\quad \rvhex{0x2B04},\quad \rvhex{0x1A0C},\quad \rvhex{0x3C08},\quad \rvhex{0x2B08},\quad \rvhex{0x1A18}.
-\]
-\begin{enumerate}[label=\textbf{\alph*.}]
-  \item \textbf{(4 poin)} Hitung jumlah set $S$, lebar bit \textit{Block Offset} ($b$), \textit{Set Index} ($s$), dan \textit{Tag} ($t$).
-  \item \textbf{(10 poin)} Lakukan pelacakan langkah demi langkah untuk keenam alamat tersebut: tentukan nilai \code{Tag}, \code{Index}, \code{Offset}, status \textit{Hit/Miss}, jenis \textit{miss} (3C: \textit{Compulsory/Capacity/Conflict}), serta blok mana yang digusur (\textit{evicted}) bila set penuh. Hitung pula \textit{hit rate} dan \textit{miss rate} akhir.
-  \item \textbf{(6 poin)} Hitung kebutuhan total bit SRAM fisik untuk L1 Cache ini (termasuk data, tag, \textit{valid}, \textit{dirty}, dan $1$ bit status LRU per set), lalu hitung AMAT total bila $t_{\text{hit},L1} = 1\text{ siklus}$, tingkat \textit{miss} jangka panjang $\text{MR}_{L1} = 5\%$, didukung L2 Cache ($t_{\text{hit},L2} = 8\text{ siklus}$, $\text{MR}_{L2} = 25\%$) dan DRAM ($t_{\text{mem}} = 120\text{ siklus}$).
-\end{enumerate}
-\end{examproblem}
+\begin{examproblem}{Bagian D $\cdot$ Soal 4 (25 Poin)}{Datapath Single-Cycle RV32I: Trace 5 Tahap, Sinyal Kendali, \& Jalur Kritis}
+Perhatikan datapath prosesor RV32I \textit{single-cycle} model CS61C Berkeley pada Gambar~\ref{fig:sim_cs61c_dp}.
 
-\begin{examproblem}{SIM Soal 5 (20 Poin)}{Virtual Memory, Page Table, Lookup TLB-ke-Cache, dan VIPT}
-Suatu sistem komputer memiliki alamat virtual $16$-bit, alamat fisik $14$-bit, ukuran halaman $256$ byte, TLB $8$-entri $2$-\textit{way associative}, dan L1 Cache \textit{direct-mapped} berkapasitas $64$ byte dengan blok $8$ byte. Isi snapshot TLB, bagian relevan Page Table, dan bagian relevan L1 Cache adalah sebagai berikut (heksadesimal kecuali \code{Valid}):
-\begin{center}
-\scriptsize
-\begin{minipage}[t]{0.48\linewidth}
-\centering
-\setlength{\tabcolsep}{3.0pt}
-\textbf{TLB (4 Set, 2-Way)}\\[2pt]
-\begin{tabular}{@{}c | c c c | c c c@{}}
-\toprule
-\textbf{Set} & \textbf{Tag} & \textbf{PPN} & \textbf{V} & \textbf{Tag} & \textbf{PPN} & \textbf{V} \\
-\midrule
-0 & \rvhex{03} & \rvhex{12} & 1 & \rvhex{0A} & - & 0 \\
-1 & \rvhex{05} & \rvhex{2A} & 1 & \rvhex{01} & \rvhex{09} & 1 \\
-2 & \rvhex{04} & \rvhex{1F} & 1 & \rvhex{02} & - & 0 \\
-3 & \rvhex{00} & - & 0 & \rvhex{06} & \rvhex{31} & 1 \\
-\bottomrule
-\end{tabular}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.49\linewidth}
-\centering
-\setlength{\tabcolsep}{3.0pt}
-\textbf{Page Table (Sebagian Entri)}\\[2pt]
-\begin{tabular}{@{}c c c | c c c@{}}
-\toprule
-\textbf{VPN} & \textbf{PPN} & \textbf{V} & \textbf{VPN} & \textbf{PPN} & \textbf{V} \\
-\midrule
-\rvhex{02} & \rvhex{2C} & 1 & \rvhex{0C} & \rvhex{12} & 1 \\
-\rvhex{07} & - & 0 & \rvhex{15} & \rvhex{2A} & 1 \\
-\bottomrule
-\end{tabular}
+\begin{arskfig}
+  \includegraphics[width=0.90\linewidth]{fig_m1_cs61c_single_cycle_control.png}
+  \caption{Arsitektur datapath dan seluruh sinyal kendali prosesor \textit{single-cycle} RV32I model CS61C Berkeley. Sumber: Diagram Referensi Kuliah EL3011.}\label{fig:sim_cs61c_dp}
+\end{arskfig}
 
-\vspace{4pt}
-\textbf{L1 Cache (Direct-Mapped, 8 Baris, 8B/Blok)}\\[2pt]
-\begin{tabular}{@{}c c c c c c c@{}}
-\toprule
-\textbf{Idx} & \textbf{Tag} & \textbf{V} & \textbf{B0..B1} & \textbf{B2} & \textbf{B3} & \textbf{B4..B7} \\
-\midrule
-2 & \rvhex{4F} & 1 & \rvhex{AA,BB} & \rvhex{CC} & \rvhex{DD} & \rvhex{EE,FF,01,02} \\
-5 & \rvhex{A8} & 1 & \rvhex{10,22} & \rvhex{4E} & \rvhex{77} & \rvhex{81,93,A5,B7} \\
-\bottomrule
-\end{tabular}
-\end{minipage}
-\end{center}
 \begin{enumerate}[label=\textbf{\alph*.}]
-  \item \textbf{(5 poin)} Tentukan pembagian bit pada VA (\code{VPN}, \code{VPO}, \code{TLBT}, \code{TLBI}) dan PA (\code{PPN}, \code{PPO}, \code{CT}, \code{CI}, \code{CO}).
-  \item \textbf{(10 poin)} Lakukan pelacakan penuh pembacaan $1$ byte pada tiga alamat virtual: \rvhex{0x152A}, \rvhex{0x0294}, dan \rvhex{0x0710} (nyatakan \code{VPN}, \code{TLBI/TLBT}, status TLB, status \textit{Page Fault}, \code{PPN}, \code{PA}, \code{CT/CI/CO}, status Cache, serta nilai byte yang dikembalikan).
-  \item \textbf{(5 poin)} Buktikan secara matematis apakah L1 Cache pada sistem ini dapat menggunakan skema pengindeksan paralel \textbf{VIPT} (\textit{Virtually Indexed, Physically Tagged}) tanpa menimbulkan masalah \textit{aliasing}.
+  \item \textbf{(10 poin $\cdot$ Pelacakan Lima Tahapan IF--ID--EX--MEM--WB)} Pada saat \code{PC = \rvhex{0x00006014}}, instruksi yang dieksekusi adalah \code{sw s2, -8(sp)} (kode mesin \rvhex{0xFF212C23}). Diketahui isi awal register \code{sp} $= \rvhex{0x00007FF8}$ dan \code{s2} $= \rvhex{0xABCD1234}$. Uraikan aliran data dan sinyal pada setiap tahap (\code{IF}, \code{ID}, \code{EX}, \code{MEM}, \code{WB}) lengkap dengan nilai heksadesimal pada setiap jalur keluar blok.
+  \item \textbf{(9 poin $\cdot$ Tabel Sinyal Kendali Lengkap)} Isilah nilai sinyal kendali (\code{PCSel}, \code{ImmSel}, \code{RegWEn}, \code{BrUn}, \code{ASel}, \code{BSel}, \code{ALUSel}, \code{MemRW}, \code{WBSel}; tulis \code{*} untuk \textit{don't care}) bagi instruksi berikut:
+  \begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \code{sub t0, t1, t2}
+    \item \code{lbu t3, 3(a0)}
+    \item \code{bgeu t0, t1, L1} (tinjau saat kondisi terpenuhi/\textit{taken} dan tidak terpenuhi/\textit{not taken})
+    \item \code{auipc s0, 0x10}
+    \item \code{jalr ra, 0(t0)}
+  \end{enumerate}
+  \item \textbf{(6 poin $\cdot$ Jalur Kritis \& Frekuensi Maksimum)} Diberikan latensi komponen: $t_{\text{clk-q}} = 20\text{ ps}$, \code{IMEM} $= 200\text{ ps}$, \code{RegRead} $= 90\text{ ps}$, \code{ImmGen} $= 40\text{ ps}$, \code{BrComp} $= 70\text{ ps}$, \code{MUX} $= 20\text{ ps}$, \code{ALU} $= 180\text{ ps}$, \code{DMEM} $= 250\text{ ps}$, Adder \code{+4} $= 50\text{ ps}$, dan $t_{\text{setup}} = 20\text{ ps}$. Hitung latensi kelas \code{R-type}, \code{lw}, \code{sw}, \code{bgeu}, dan \code{jalr}, tentukan $T_c$ dan $f_{\max}$ prosesor, lalu hitung persentase kenaikan frekuensi apabila latensi \code{DMEM} dipercepat menjadi $150\text{ ps}$.
 \end{enumerate}
 \end{examproblem}
 
 \clearpage
 
 % ==============================================================================
-% BAGIAN II: KUNCI LENGKAP TERVERIFIKASI & RUBRIK SKOR MANDIRI
+% BAGIAN II: KUNCI PENYELESAIAN LENGKAP & RUBRIK 100 POIN
 % ==============================================================================
-\arskpartbanner{BAGIAN II: KUNCI LENGKAP TERVERIFIKASI \& RUBRIK (100 POIN)}{Setiap butir soal diselesaikan lengkap langkah demi langkah secara mandiri, dilengkapi diagram vektor serta tabel rubrik penilaian $100$ poin.}
+\arskpartbanner{BAGIAN II: KUNCI PENYELESAIAN LENGKAP DAN RUBRIK PENILAIAN 100 POIN}{Setiap jawaban diselesaikan langkah demi langkah hingga nilai biner dan heksadesimal akhir tanpa lompatan logika, disertai figur pemetaan bit dan rubrik penilaian mandiri.}
 
-\section{Kunci SIM Soal 1 (20 Poin)}
+% ------------------------------------------------------------------------------
+\section{Kunci Bagian A \texorpdfstring{$\cdot$}{-} Soal 1: Teori Dasar Komputer (25 Poin)}
 
-\subsection{Bagian (a): Enkode dan Dekode RV32I (10 Poin)}
-\begin{enumerate}[label=\textbf{\roman*.}]
-  \item \textbf{\code{0x0041C: blt t0, t1, L\_loop} (\code{L\_loop = 0x003F0}):}
+\subsection{Subsoal (a): Kinerja CPU \& Hukum Amdahl (9 Poin)}
+\begin{enumerate}
+  \item \textbf{$\text{CPI}_{\text{rata-rata}}$ dan $T_0$ (4 poin):}
+  \[
+    \text{CPI}_{\text{rata-rata}} = 0{,}50(1) + 0{,}30(4) + 0{,}20(3) = 0{,}50 + 1{,}20 + 0{,}60 = \mathbf{2{,}3}.
+  \]
+  Dengan $N = 6 \times 10^8$ dan $f_0 = 2{,}0 \times 10^9\text{ Hz}$:
+  \[
+    T_0 = \frac{N \cdot \text{CPI}_{\text{rata-rata}}}{f_0} = \frac{6 \times 10^8 \times 2{,}3}{2{,}0 \times 10^9} = 0{,}3 \times 2{,}3 = \mathbf{0{,}69\text{ detik}} \;\; (690\text{ ms}).
+  \]
+  \item \textbf{Hukum Amdahl pada Akses Memori (5 poin):}
+  Fraksi waktu akses memori bukan $30\%$, melainkan kontribusi siklusnya terhadap total CPI:
+  \[
+    f_{\text{mem}} = \frac{0{,}30 \times 4}{2{,}3} = \frac{1{,}2}{2{,}3} = \frac{12}{23} \approx \mathbf{52{,}17\%}.
+  \]
+  Dengan percepatan $s = 4$:
+  \[
+    S_{\text{total}} = \frac{1}{\left(1 - \frac{12}{23}\right) + \frac{12/23}{4}} = \frac{1}{\frac{11}{23} + \frac{3}{23}} = \frac{23}{14} \approx \mathbf{1{,}6429\times}, \qquad
+    T_{\text{baru}} = \frac{0{,}69}{23/14} = 0{,}03 \times 14 = \mathbf{0{,}42\text{ detik}}.
+  \]
+\end{enumerate}
+
+\subsection{Subsoal (b): Representasi Integer 5-Bit \& Shift/Cast 32-Bit (8 Poin)}
+\begin{enumerate}
+  \item \textbf{Penjumlahan $5$-Bit ($x = \code{11011}_2$, $y = \code{10110}_2$) (4 poin):}
   \begin{itemize}
-    \item Offset cabang: $\text{offset} = \rvhex{0x003F0} - \rvhex{0x0041C} = -\rvhex{0x02C} = -44_{10}$.
-    \item Dalam $13$ bit \textit{two's complement}: $44 = \code{0\_0000\_0010\_1100}_2 \implies -44 = \code{1\_1111\_1101\_0100}_2$ (\rvhex{0x1FD4}).
-    \item Pecah \textit{immediate} B-type (membuang bit $[0]=0$): \code{imm[12]=1}, \code{imm[10:5]=111110}, \code{imm[4:1]=1010}, \code{imm[11]=1}.
-    \item Register: \code{rs1 = t0 = x5} (\code{00101}), \code{rs2 = t1 = x6} (\code{00110}), \code{funct3 = 100}, \code{opcode = 1100011}.
-    \item Kata biner: \code{1 111110 00110 00101 100 1010 1 1100011} $=$ \code{1111 1100 0110 0010 1100 1010 1110 0011}$_2 =$ \textbf{\rvhex{0xFC62CAE3}}.
+    \item $x = 16 + 8 + 2 + 1 = 27$ (\textit{unsigned}) atau $27 - 32 = -5$ (\textit{two's complement}).
+    \item $y = 16 + 4 + 2 = 22$ (\textit{unsigned}) atau $22 - 32 = -10$ (\textit{two's complement}).
+    \item \textit{Unsigned:} $27 + 22 = 49 = 1\,10001_2 \implies x +_5^u y = \code{10001}_2 = \mathbf{17}$ (\textbf{\textit{overflow}}, karena $49 > \text{UMax}_5 = 31$).
+    \item \textit{Two's complement:} $(-5) + (-10) = -15 \in [-16, +15] \implies x +_5^t y = \code{10001}_2 = \mathbf{-15}$ (\textbf{aman}, tidak \textit{overflow}).
   \end{itemize}
-
-  \item \textbf{\code{0x01008: jal ra, L\_sub} (\code{L\_sub = 0x01250}):}
+  \item \textbf{Evaluasi \code{funA(w)} dan \code{funB(w)} (geser $25 \implies$ menyisakan $7$ bit terbawah $[6{:}0]$) (4 poin):}
+  \code{funA} menggeser ke kanan secara logis (\code{unsigned}), mengekstrak $w \bmod 128 \in [0, 127]$; \code{funB} menggeser secara aritmetika (\textit{sign-extend} bit ke-$6$ ke bit $[31{:}7]$, rentang $[-64, +63]$):
   \begin{itemize}
-    \item Offset lompatan: $\text{offset} = \rvhex{0x01250} - \rvhex{0x01008} = +\rvhex{0x248} = +584_{10}$.
-    \item Dalam $21$ bit bertanda: $+\rvhex{0x00248} = \code{0\_00000000\_0\_0100100100\_0}_2$.
-    \item Pemecahan \textit{immediate} J-type (buang $[0]$): \code{imm[20]} $= 0$, \code{imm[10:1]} $= \code{0100100100}$, \code{imm[11]} $= 0$, dan \code{imm[19:12]} $= \code{00000000}$.
-    \item Register \code{rd = ra = x1} (\code{00001}), \code{opcode = 1101111}.
-    \item Kata biner: \code{0 0100100100 0 00000000 00001 1101111} $=$ \code{0010 0100 1000 0000 0000 0000 1110 1111}$_2 =$ \textbf{\rvhex{0x248000EF}}.
+    \item $w = 63$ (\rvhex{0x3F}, bit-6 $= 0$): \code{funA(63)} $= \mathbf{63}$ (\rvhex{0x0000003F}), \code{funB(63)} $= \mathbf{63}$ (\rvhex{0x0000003F}).
+    \item $w = 64$ (\rvhex{0x40}, bit-6 $= 1$): \code{funA(64)} $= \mathbf{64}$ (\rvhex{0x00000040}), \code{funB(64)} $= \mathbf{-64}$ (\rvhex{0xFFFFFFC0}).
+    \item $w = 127$ (\rvhex{0x7F}, bit-6 $= 1$): \code{funA(127)} $= \mathbf{127}$ (\rvhex{0x0000007F}), \code{funB(127)} $= \mathbf{-1}$ (\rvhex{0xFFFFFFFF}).
   \end{itemize}
+\end{enumerate}
 
-  \item \textbf{Dekode \rvhex{0x4044D393}:}
+\subsection{Subsoal (c): IEEE-754 Single Precision 32-Bit (8 Poin)}
+\begin{enumerate}
+  \item \textbf{Konversi $V = -13{,}375$ (4 poin):}
+  Nilai mutlak $13{,}375 = 8 + 4 + 1 + 0{,}25 + 0{,}125 = 1101{,}011_2 = 1{,}101011_2 \times 2^3$. Diperoleh $s = 1$, $E = 3$, $M = 1{,}101011_2 = 1{,}671875$, $\text{exp} = 3 + 127 = 130 = \code{10000010}_2$, dan $23$-bit $\text{frac} = \code{10101100000000000000000}_2$. Gabungan bit \code{1 10000010 1010110...0} $=$ \textbf{\rvhex{0xC1560000}}.
+  \needspace{6\baselineskip}
+  \item \textbf{Dekode Dua Kode Hex $32$-Bit (4 poin):}
   \begin{itemize}
-    \item Biner: \code{0100 0000 0100 0100 1101 0011 1001 0011}.
-    \item \code{opcode} (\code{[6:0]}) $= \code{0010011}_2$, \code{funct3} (\code{[14:12]}) $= \code{101}_2$, \code{funct7} (\code{[31:25]}) $= \code{0100000}_2$ $\rightarrow$ format \textbf{I*} instruksi \code{srai}.
-    \item \code{shamt} (\code{[24:20]}) $= \code{00100}_2 = 4$, \code{rs1} (\code{[19:15]}) $= \code{01001}_2 = 9$ (\code{s1}), \code{rd} (\code{[11:7]}) $= \code{00111}_2 = 7$ (\code{t2}).
-    \item Hasil assembly: \textbf{\code{srai t2, s1, 4}}.
+    \item \rvhex{0x3E400000} $= \code{0 01111100 100000...0}_2$: $s=0$, $\text{exp}=124 \in [1,254]$ (\textit{Normalized}), $E = 124 - 127 = -3$, $M = 1 + 2^{-1} = 1{,}5$. Jadi $V = +1{,}5 \times 2^{-3} = \mathbf{+0{,}1875} \; (+3/16)$.
+    \item \rvhex{0x00200000} $= \code{0 00000000 010000...0}_2$: $s=0$, $\text{exp}=0$ (\textit{Denormalized}), $E = 1 - 127 = -126$, $M = 0 + 2^{-2} = 0{,}25$. Jadi $V = +2^{-2} \times 2^{-126} = \mathbf{+2^{-128}}$.
   \end{itemize}
+\end{enumerate}
+
+% ------------------------------------------------------------------------------
+\section{Kunci Bagian B \texorpdfstring{$\cdot$}{-} Soal 2: Assembly RV32I, Branching, \& Little-Endian (25 Poin)}
+
+\subsection{Subsoal (a): Pelacakan Register \& Memori Little-Endian (12 Poin)}
+\begin{enumerate}
+  \item \code{addi sp, sp, -8}: $\code{sp} = \rvhex{0x00004000} - 8 = \mathbf{\rvhex{0x00003FF8}}$.
+  \item \code{lb t0, 3(a0)}: membaca byte di alamat $\rvhex{0x2000} + 3 = \rvhex{0x2003}$ (kolom \code{+3} baris \rvhex{0x2000} $=$ \rvhex{0x8C}). Karena MSB \rvhex{0x8C} bernilai $1$, \textit{sign-extension} menghasilkan $\code{t0} = \mathbf{\rvhex{0xFFFFFF8C}}$ ($-116_{10}$).
+  \item \code{lhu t1, 4(a0)}: membaca $2$ byte \textit{unsigned halfword} di $\rvhex{0x2004}$--\rvhex{0x2005} (kolom \code{+1} dan \code{+0} baris \rvhex{0x2004}: \rvhex{0x90} dan \rvhex{0x15}). Dengan \textit{zero-extension}, $\code{t1} = \mathbf{\rvhex{0x00009015}}$ ($+36\,885_{10}$).
+  \item \code{srai t2, t0, 2}: geser kanan aritmetika $2$ bit pada $-116_{10}$ menghasilkan $\lfloor -116 / 4 \rfloor = -29_{10} = \mathbf{\rvhex{0xFFFFFFE3}}$.
+  \item \code{add t3, t1, t2}: $\code{t3} = 36\,885 + (-29) = 36\,856_{10} = \mathbf{\rvhex{0x00008FF8}}$.
+  \item \code{sw t3, 0(sp)}: menulis \rvhex{0x00008FF8} ke \rvhex{0x3FF8}--\rvhex{0x3FFB} secara \textit{Little-Endian}:\\ \code{M[0x3FF8]}=\rvhex{0xF8}, \code{M[0x3FF9]}=\rvhex{0x8F}, \code{M[0x3FFA]}=\rvhex{0x00}, \code{M[0x3FFB]}=\rvhex{0x00}.
+  \item \code{sh t0, 4(sp)}: menulis $16$-bit terendah \code{t0} (\rvhex{0xFF8C}) ke \rvhex{0x3FFC}--\rvhex{0x3FFD}: \code{M[0x3FFC]}=\textbf{\rvhex{0x8C}}, \code{M[0x3FFD]}=\textbf{\rvhex{0xFF}}.
+\end{enumerate}
+
+\subsection{Subsoal (b): Translasi \texorpdfstring{\code{sum\_above}}{sum\_above} ke RV32I \& Pelacakan Loop (13 Poin)}
+Karena RV32I menyediakan \code{bge rs1, rs2} (\textit{branch if} $\code{rs1} \ge \code{rs2}$), syarat penghentian loop $i \ge n$ memakai \code{bge t0, a1, L\_done}, sedangkan komplemen percabangan \code{if (arr[i] > thr)} ($\equiv \code{thr} \ge \code{arr[i]}$) ditulis memakai \code{bge a2, t3, L\_skip}:
+\begin{lstlisting}[style=riscvasm, numbers=left, aboveskip=3pt, belowskip=3pt, basicstyle=\ttfamily\footnotesize\linespread{0.92}\selectfont]
+sum_above:
+  addi t1, zero, 0       # acc = 0
+  addi t0, zero, 0       # i = 0
+L_loop:
+  bge  t0, a1, L_done    # keluar jika i >= n
+  slli t2, t0, 2         # offset byte = i * 4
+  add  t2, a0, t2        # alamat &arr[i]
+  lw   t3, 0(t2)         # t3 = arr[i]
+  bge  a2, t3, L_skip    # lompat jika thr >= arr[i] (yakni arr[i] <= thr)
+  add  t1, t1, t3        # acc += arr[i]
+L_skip:
+  addi t0, t0, 1         # i++
+  jal  zero, L_loop      # lompat kembali ke awal loop
+L_done:
+  addi a0, t1, 0         # nilai balik di a0 = acc
+  jalr zero, 0(ra)       # return ke pemanggil
+\end{lstlisting}
+\textbf{Pelacakan untuk \code{arr=\{-4, 15, 7, 22, 3\}}, \code{n=5}, \code{thr=7}:}
+\begin{itemize}
+  \item Uji loop \code{bge t0, a1, L\_done}: dievaluasi $6$ kali ($i=0..4$ \textit{not taken} $5\times$; $i=5$ \textit{taken} $1\times$ untuk keluar).
+  \item Uji kondisi \code{bge a2, t3, L\_skip}: $i=0$ ($7 \ge -4$, \textit{taken}); $i=1$ ($7 \ge 15$ salah, \textit{not taken} $\implies \code{acc}=15$); $i=2$ ($7 \ge 7$, \textit{taken}); $i=3$ ($7 \ge 22$ salah, \textit{not taken} $\implies \code{acc}=15+22=37$); $i=4$ ($7 \ge 3$, \textit{taken}).
+  \item Nilai balik akhir: \code{a0} $= \mathbf{37}$. Total cabang kondisional: \code{bge} kondisi \textit{taken} $3\times$ dan \textit{not taken} $2\times$ (plus uji batas loop \textit{not taken} $5\times$, \textit{taken} $1\times$).
+\end{itemize}
+
+% ------------------------------------------------------------------------------
+\needspace{8\baselineskip}
+\section{Kunci Bagian C \texorpdfstring{$\cdot$}{-} Soal 3: Format Instruksi RV32I \& Bit-Scrambling (25 Poin)}
+
+\subsection{Subsoal (a): Enkode Mesin RV32I (15 Poin)}
+\begin{enumerate}
+  \item \textbf{\code{bne s3, s4, L\_loop}} (\code{PC = \rvhex{0x00401028}}, \code{Target = \rvhex{0x00401000}}):
+  $\text{offset} = \rvhex{0x00401000} - \rvhex{0x00401028} = -40_{10}$. Dalam biner $13$-bit: \code{1 111111 01100 0}$_2$, jadi \code{imm[12]=1}, \code{imm[10:5]=111110}, \code{imm[4:1]=1100}, \code{imm[11]=1}.\\ Register \code{rs1=s3=19} (\code{10011}), \code{rs2=s4=20} (\code{10100}), \code{f3=001}, \code{op=1100011}. Kata $32$-bit: \code{1 111110 10100 10011 001 1100 1 1100011}$_2$ $=$ \textbf{\rvhex{0xFD499CE3}}.
+  \item \textbf{\code{jal ra, L\_helper}} (\code{PC = \rvhex{0x00402010}}, \code{Target = \rvhex{0x00402494}}):
+  $\text{offset} = +\rvhex{0x484} = +1156_{10}$. Dalam $21$-bit: \code{0\_00000000\_0\_1001000010\_0}$_2$, jadi \code{imm[20]=0}, \code{imm[10:1]=1001000010}, \code{imm[11]=0}, \code{imm[19:12] = 00000000}. Register \code{rd=ra=1} (\code{00001}), \code{op=1101111}. Kata $32$-bit: \code{0 1001000010 0 00000000 00001 1101111}$_2$ $=$ \textbf{\rvhex{0x484000EF}}.
+  \item \textbf{\code{srai a2, s1, 9}}: format I*, \code{funct7=0100000}, \code{shamt=01001} ($9$), \code{rs1=s1=9} (\code{01001}), \code{f3=101}, \code{rd=a2=12} (\code{01100}), \code{op=0010011}. Gabungan bit $=$ \textbf{\rvhex{0x4094D613}}.
+  \item \textbf{\code{sw s0, -12(sp)}}: format S, \code{imm=-12} $= \code{111111110100}_2$ $\implies$ \code{imm[11:5]=1111111}, \code{imm[4:0]=10100}. Sumber \code{rs2=s0=8} (\code{01000}), basis \code{rs1=sp=2} (\code{00010}), \code{f3=010}, \code{op=0100011}. Gabungan bit $=$ \textbf{\rvhex{0xFE812A23}}.
 \end{enumerate}
 
 \begin{arskfig}
 \begin{tikzpicture}[scale=0.88, transform shape]
-  % B-type: 0xFC62CAE3
-  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.1, 1.61) {\code{blt} (\rvhex{0xFC62CAE3})};
+  % B-type: 0xFD499CE3
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.1, 1.61) {\code{bne} (\rvhex{0xFD499CE3})};
   \rvfield{0.00}{1.25}{0.90}{0.72}{ArskPrimary!18}{\code{1}\\[-1pt]{\tiny\code{i[12]}}}
   \rvfield{0.90}{1.25}{2.10}{0.72}{ArskAccent!14}{\code{111110}\\[-1pt]{\tiny\code{i[10:5]}}}
-  \rvfield{3.00}{1.25}{1.65}{0.72}{ArskSubtle}{\code{00110}\\[-1pt]{\tiny\code{rs2:t1}}}
-  \rvfield{4.65}{1.25}{1.65}{0.72}{ArskSubtle}{\code{00101}\\[-1pt]{\tiny\code{rs1:t0}}}
-  \rvfield{6.30}{1.25}{1.15}{0.72}{ArskTint}{\code{100}\\[-1pt]{\tiny\code{f3:blt}}}
-  \rvfield{7.45}{1.25}{1.55}{0.72}{ArskTint}{\code{1010}\\[-1pt]{\tiny\code{i[4:1]}}}
+  \rvfield{3.00}{1.25}{1.65}{0.72}{ArskSubtle}{\code{10100}\\[-1pt]{\tiny\code{rs2:s4}}}
+  \rvfield{4.65}{1.25}{1.65}{0.72}{ArskSubtle}{\code{10011}\\[-1pt]{\tiny\code{rs1:s3}}}
+  \rvfield{6.30}{1.25}{1.15}{0.72}{ArskTint}{\code{001}\\[-1pt]{\tiny\code{f3:bne}}}
+  \rvfield{7.45}{1.25}{1.55}{0.72}{ArskTint}{\code{1100}\\[-1pt]{\tiny\code{i[4:1]}}}
   \rvfield{9.00}{1.25}{0.95}{0.72}{ArskAccent!22}{\code{1}\\[-1pt]{\tiny\code{i[11]}}}
   \rvfield{9.95}{1.25}{1.85}{0.72}{ArskPrimary!16}{\code{1100011}\\[-1pt]{\tiny\code{opcode}}}
 
-  % J-type: 0x248000EF
-  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.1, 0.46) {\code{jal} (\rvhex{0x248000EF})};
+  % J-type: 0x484000EF
+  \node[font=\sffamily\bfseries\footnotesize, text=ArskDark, anchor=east] at (-0.1, 0.46) {\code{jal} (\rvhex{0x484000EF})};
   \rvfield{0.00}{0.10}{0.95}{0.72}{ArskPrimary!18}{\code{0}\\[-1pt]{\tiny\code{i[20]}}}
-  \rvfield{0.95}{0.10}{3.55}{0.72}{ArskTint}{\code{0100100100}\\[-1pt]{\tiny\code{imm[10:1]}}}
+  \rvfield{0.95}{0.10}{3.55}{0.72}{ArskTint}{\code{1001000010}\\[-1pt]{\tiny\code{imm[10:1]}}}
   \rvfield{4.50}{0.10}{1.00}{0.72}{ArskAccent!22}{\code{0}\\[-1pt]{\tiny\code{i[11]}}}
   \rvfield{5.50}{0.10}{2.85}{0.72}{ArskAccent!14}{\code{00000000}\\[-1pt]{\tiny\code{imm[19:12]}}}
   \rvfield{8.35}{0.10}{1.60}{0.72}{ArskSubtle}{\code{00001}\\[-1pt]{\tiny\code{rd:ra}}}
   \rvfield{9.95}{0.10}{1.85}{0.72}{ArskPrimary!16}{\code{1101111}\\[-1pt]{\tiny\code{opcode}}}
 \end{tikzpicture}
-\caption{Pemetaan bit mesin $32$-bit hasil enkode SIM Soal 1a.}\label{fig:sim1_bits}
+\caption{Pemetaan bit mesin $32$-bit hasil enkode Bagian C (a.i dan a.ii).}\label{fig:sim_c_bits}
 \end{arskfig}
 
-\subsection{Bagian (b): Pelacakan Memori Little-Endian (10 Poin)}
+\subsection{Subsoal (b): Dekode Bahasa Mesin \& Jebakan Konstanta 32-Bit (10 Poin)}
 \begin{enumerate}
-  \item \code{addi sp, sp, -8}: $\code{sp} = \rvhex{0x00002000} - 8 = \mathbf{\rvhex{0x00001FF8}}$.
-  \item \code{lb t0, 3(a0)}: membaca byte di alamat $\rvhex{0x200} + 3 = \rvhex{0x203}$ (kolom \code{+3} baris \rvhex{0x200} $=$ \rvhex{0x80}). Karena \code{lb} melakukan \textit{sign-extension} dan bit ke-$7$ dari \rvhex{0x80} bernilai $1$, register $\code{t0}$ terisi $\mathbf{\rvhex{0xFFFFFF80}}$ ($-128_{10}$).
-  \item \code{lhu t1, 4(a0)}: membaca $2$ byte \textit{unsigned halfword} di alamat $\rvhex{0x204}$--\rvhex{0x205} (kolom \code{+1} dan \code{+0} dari baris \rvhex{0x204}: \rvhex{0x7F} dan \rvhex{0x22}). Dengan \textit{zero-extension}, $\code{t1} = \mathbf{\rvhex{0x00007F22}}$ ($+32\,546_{10}$).
-  \item \code{add t2, t0, t1}: $\code{t2} = 32\,546 + (-128) = 32\,418_{10} = \mathbf{\rvhex{0x00007EA2}}$.
-  \item \code{sw t2, 0(sp)}: menulis \rvhex{0x00007EA2} ke \rvhex{0x1FF8}--\rvhex{0x1FFB} secara \textit{Little-Endian}: \code{M[0x1FF8]} = \rvhex{0xA2}, \code{M[0x1FF9]} = \rvhex{0x7E}, \code{M[0x1FFA]} = \rvhex{0x00}, \code{M[0x1FFB]} = \rvhex{0x00}.
-  \item \code{sb t0, 4(sp)}: menulis byte terbawah \code{t0} (\rvhex{0x80}) ke alamat $\rvhex{0x1FF8} + 4 = \rvhex{0x1FFC}$ sehingga \code{M[0x1FFC]}=\textbf{\rvhex{0x80}}.
+  \item \textbf{Dekode Mesin (6 poin):}
+  \begin{itemize}
+    \item \rvhex{0xFE62E8E3} $= \code{1 111111 00110 00101 110 1000 1 1100011}_2$: format B (\code{f3=110} $\implies$ \code{bltu}), \code{rs1=5} (\code{t0}), \code{rs2=6} (\code{t1}), \code{imm[12|11|10:5|4:1|0] = 1\_1\_111111\_1000\_0} $= -16_{10}$. Instruksi: \textbf{\code{bltu t0, t1, -16}}.
+    \item \rvhex{0xFFC55483} $= \code{111111111100 01010 101 01001 0000011}_2$: format I (\code{f3=101} $\implies$ \code{lhu}), \code{imm[11:0]} $= \rvhex{0xFFC}$ ($-4_{10}$), \code{rs1=10} (\code{a0}), \code{rd=9} (\code{s1}). Instruksi: \textbf{\code{lhu s1, -4(a0)}}.
+  \end{itemize}
+  \item \textbf{Konstanta \rvhex{0x12345800} via \code{lui + addi} (4 poin):}
+  Karena bit ke-$11$ pada $12$ bit terendah (\rvhex{0x800}) bernilai $1$, instruksi \code{addi} melakukan \textit{sign-extension} menjadi $-2048$ (\rvhex{0xFFFFF800}). Apabila \code{imm20 = 0x12345}, hasil akhir justru $\rvhex{0x12345000} + \rvhex{0xFFFFF800} = \rvhex{0x12344800}$ (kurang $4096$). Kompensasi yang benar mewajibkan \textbf{\code{imm20 = 0x12346}} dan \textbf{\code{imm12 = -2048}} (\rvhex{0x12346000} $+ (-2048) = \rvhex{0x12345800}$).
 \end{enumerate}
 
-% ==============================================================================
-\section{Kunci SIM Soal 2 (20 Poin)}
+% ------------------------------------------------------------------------------
+\section{Kunci Bagian D \texorpdfstring{$\cdot$}{-} Soal 4: Datapath Single-Cycle RV32I (25 Poin)}
 
-\paragraph{(a) Tabel Sinyal Kontrol dan Jebakan \code{sltiu} (6 Poin).}
-Sinyal kontrol masing-masing instruksi tercantum pada Tabel~\ref{tab:sim2_ctrl}. Pada \code{sltiu t0, s1, -1}, meskipun perbandingan dilakukan secara tak bertanda (\textit{unsigned}), konstanta $12$-bit $-1$ (\rvhex{0xFFF}) tetap mengalami \textit{sign-extension} lebih dulu menjadi \rvhex{0xFFFFFFFF} ($4\,294\,967\,295$). Karena $\rvhex{0x00000005} < \rvhex{0xFFFFFFFF}$ bernilai benar, register \code{t0} menerima nilai \textbf{\rvhex{0x00000001}}.
-
-\begin{arsktable}
-\centering
-\caption{Nilai sinyal kontrol datapath \textit{single-cycle} pada SIM Soal 2a.}\label{tab:sim2_ctrl}
-\footnotesize
-\setlength{\tabcolsep}{3.4pt}
-\begin{tabular}{@{}l c c c c c c c c c@{}}
-\toprule
-\textbf{Instruksi} & \textbf{\code{PCSel}} & \textbf{\code{ImmSel}} & \textbf{\code{RegWEn}} & \textbf{\code{BrUn}} & \textbf{\code{ASel}} & \textbf{\code{BSel}} & \textbf{\code{ALUSel}} & \textbf{\code{MemRW}} & \textbf{\code{WBSel}} \\
-\midrule
-\code{sltiu t0, s1, -1} & $0$ (\code{PC+4}) & \code{I} & $1$ & $\times$ & $0$ (\code{rs1}) & $1$ (\code{Imm}) & \code{SLTU} & $0$ & $1$ (\code{ALU}) \\
-\code{blt t0, t1, L1} (ya) & $1$ (\code{ALU}) & \code{B} & $0$ & $0$ (\textit{signed}) & $1$ (\code{PC}) & $1$ (\code{Imm}) & \code{ADD} & $0$ & $\times$ \\
-\code{jalr ra, 4(s0)} & $1$ (\code{ALU}) & \code{I} & $1$ & $\times$ & $0$ (\code{rs1}) & $1$ (\code{Imm}) & \code{ADD} & $0$ & $2$ (\code{PC+4}) \\
-\bottomrule
-\end{tabular}
-\end{arsktable}
-
-\paragraph{(b) Latensi Jalur dan Frekuensi Maksimum (8 Poin).}
-\begin{itemize}
-  \item \textbf{\code{R-type}:} $t_{\text{clk-q}} + t_{\text{IMEM}} + t_{\text{RegRead}} + t_{\text{MUX}} + t_{\text{ALU}} + t_{\text{MUX}} + t_{\text{setup}} = 20 + 200 + 90 + 20 + 180 + 20 + 20 = \mathbf{550\text{ ps}}$.
-  \item \textbf{\code{lw} (Jalur Kritis):} $20 + 200 + \max(90, 40) + 20 + 180 + 220 + 20 + 20 = \mathbf{770\text{ ps}}$.
-  \item \textbf{\code{jalr}:} jalur alamat target melewati \code{PC} $\to$ \code{IMEM} $\to$ \code{RegRead} $\to$ \code{MUX} $\to$ \code{ALU} $\to$ \code{MUX PCSel} $\to$ \code{PC}, berlatensi $20 + 200 + 90 + 20 + 180 + 20 + 20 = \mathbf{550\text{ ps}}$ (lebih lambat daripada jalur tulis \code{PC+4} ke \code{rd} yang hanya $20 + 50 + 20 + 20 = 110\text{ ps}$).
-\end{itemize}
-Periode minimum $T_c = 770\text{ ps}$ memberikan frekuensi maksimum $f_{\max} = \frac{1}{770 \times 10^{-12}\text{ s}} \approx \mathbf{1{,}299\text{ GHz}}$.
-
-\paragraph{(c) Dukungan Instruksi \code{lui rd, immu} (6 Poin).}
-Dengan \code{ImmSel = U}, unit \code{ImmGen} sudah menghasilkan \code{immu << 12}. Terdapat dua cara minimal agar nilai tersebut masuk ke \code{RegFile}:
+\subsection{Subsoal (a): Pelacakan Lima Tahapan \texorpdfstring{\code{sw s2, -8(sp)}}{sw s2, -8(sp)} (10 Poin)}
 \begin{enumerate}
-  \item \textbf{Opsi 1 (Penambahan mode \code{ALUSel = PassB}):} ubah logika \code{ALU} agar memiliki mode meneruskan input \code{B} tanpa penjumlahan (\code{Result = B}), lalu set \code{BSel = 1}, \code{WBSel = 1}, \code{RegWEn = 1}.
-  \item \textbf{Opsi 2 (Perluasan \code{ASel} atau \code{WBSel}):} tambahkan masukan konstanta \code{0} pada MUX \code{ASel} dengan \code{ALUSel = ADD} (\code{0 + Imm}), atau langsung tambahkan jalur ke-4 pada MUX \code{WBSel} (\code{WBSel = 3: Imm}).
+  \item \textbf{IF:} \code{PC} mengirim alamat \rvhex{0x00006014} ke \code{IMEM} yang mengeluarkan \code{inst} = \rvhex{0xFF212C23}; adder \code{+4} menghitung \code{PC+4} = \rvhex{0x00006018}.
+  \item \textbf{ID:} \textit{Control Logic} mendekode \code{sw} (\code{ImmSel=S}, \code{RegWEn=0}, \code{ASel=0}, \code{BSel=1}, \code{ALUSel=Add}, \code{MemRW=Write}, \code{PCSel=0}, \code{BrUn=*}, \code{WBSel=*}). \code{RegFile} membaca \code{rs1=x2(sp)} $\to \code{rdata1} = \rvhex{0x00007FF8}$ dan \code{rs2=x18(s2)} $\to \code{rdata2} = \rvhex{0xABCD1234}$. \code{Imm. Gen} merakit bit \code{[31:25]} dan \code{[11:7]} lalu melakukan \textit{sign-extension} menjadi \code{imm[31:0]} = \rvhex{0xFFFFFFF8} ($-8_{10}$).
+  \item \textbf{EX:} Multiplekser \code{ASel=0} menyalurkan \rvhex{0x00007FF8} dan \code{BSel=1} menyalurkan \rvhex{0xFFFFFFF8}. \code{ALU} menjumlahkan keduanya menghasilkan alamat efektif \code{alu} = \rvhex{0x00007FF0}.
+  \item \textbf{MEM:} Jalur \code{addr = \rvhex{0x00007FF0}} dan \code{wdata = R[s2] = \rvhex{0xABCD1234}} masuk ke \code{DMEM} dengan \code{MemRW = Write}. Pada tepi naik \textit{clock}, keempat byte tersimpan di \rvhex{0x7FF0}--\rvhex{0x7FF3} (\rvhex{34, 12, CD, AB}).
+  \item \textbf{WB:} Karena \code{RegWEn = 0}, tidak ada penulisan ke \code{RegFile} (\code{WBSel = *}); bersamaan itu \code{PCSel = 0} memutakhirkan \code{PC} $\leftarrow \rvhex{0x00006018}$.
 \end{enumerate}
 
-% ==============================================================================
-\section{Kunci SIM Soal 3 (20 Poin)}
-
-\paragraph{(a) Diagram Siklus Pipeline dan Sinyal Forwarding (14 Poin).}
-Urutan siklus eksekusi \code{I1}--\code{I5} ditunjukkan pada Gambar~\ref{fig:sim3_pipe}. Evaluasi sinyal \code{ForwardA} dan \code{ForwardB} di tahap \code{EX} masing-masing instruksi:
-\begin{itemize}
-  \item \textbf{\code{I2 (add x10, x10, x7)} di \code{CC4}:} membaca \code{x10} (\code{rs1}) yang baru selesai dihitung \code{I1} di \code{EX/MEM} $\implies \code{ForwardA = 10}$, $\code{ForwardB = 00}$.
-  \item \textbf{\code{I3 (sub x11, x10, x8)} di \code{CC5} (\textit{Double Data Hazard}):} baik \code{I2} di register \code{EX/MEM} maupun \code{I1} di register \code{MEM/WB} sama-sama memiliki tujuan $\code{rd} = \code{x10}$. Nilai yang benar secara sekuensial adalah hasil paling mutakhir milik \code{I2}. Syarat \code{MEM Hazard} pada \textit{Forwarding Unit} memuat klausa penolakan \code{!(EX/MEM.RegWEn \&\& (EX/MEM.rd != 0) \&\& (EX/MEM.rd == ID/EX.rs1))} sehingga memprioritaskan jalur \code{EX/MEM}: $\code{ForwardA = 10}$, $\code{ForwardB = 00}$.
-  \item \textbf{\code{I4 (lw x12, 4(x11))} di \code{CC6}:} mengambil \code{x11} (\code{rs1}) hasil \code{I3} dari \code{EX/MEM} $\implies \code{ForwardA = 10}$, $\code{ForwardB = 00}$ (input B memakai \code{Imm = 4} lewat \code{BSel = 1}).
-  \item \textbf{\code{I5 (xor x13, x12, x9)}:} karena \code{I4} adalah \code{lw}, unit deteksi hazard menahan \code{I5} selama $1$ siklus (\textit{bubble} pada \code{CC7}). Pada \code{CC8}, \code{I5} mengeksekusi \code{EX} dan mengambil \code{x12} dari \code{MEM/WB} $\implies \code{ForwardA = 01}$, $\code{ForwardB = 00}$.
-\end{itemize}
-
-\begin{arskfig}
-\begin{tikzpicture}[scale=0.84, transform shape]
-  \def\cw{0.95}
-  \def\rh{0.56}
-  \node[font=\sffamily\bfseries\scriptsize, text=ArskDark, anchor=east] at (-0.1, 3.70) {Instruksi};
-  \pipeheader{0}{3.44}{\cw}{0.50}{10}
-
-  \node[font=\ttfamily\scriptsize, anchor=east] at (-0.1, 3.08) {I1: add x10, x5, x6};
-  \pipecell{0*\cw}{2.80}{\cw}{\rh}{stage IF}{IF}
-  \pipecell{1*\cw}{2.80}{\cw}{\rh}{stage ID}{ID}
-  \pipecell{2*\cw}{2.80}{\cw}{\rh}{stage EX}{EX}
-  \pipecell{3*\cw}{2.80}{\cw}{\rh}{stage MEM}{MEM}
-  \pipecell{4*\cw}{2.80}{\cw}{\rh}{stage WB}{WB}
-
-  \node[font=\ttfamily\scriptsize, anchor=east] at (-0.1, 2.48) {I2: add x10, x10, x7};
-  \pipecell{1*\cw}{2.20}{\cw}{\rh}{stage IF}{IF}
-  \pipecell{2*\cw}{2.20}{\cw}{\rh}{stage ID}{ID}
-  \pipecell{3*\cw}{2.20}{\cw}{\rh}{stage EX}{EX}
-  \pipecell{4*\cw}{2.20}{\cw}{\rh}{stage MEM}{MEM}
-  \pipecell{5*\cw}{2.20}{\cw}{\rh}{stage WB}{WB}
-
-  \node[font=\ttfamily\scriptsize, anchor=east] at (-0.1, 1.88) {I3: sub x11, x10, x8};
-  \pipecell{2*\cw}{1.60}{\cw}{\rh}{stage IF}{IF}
-  \pipecell{3*\cw}{1.60}{\cw}{\rh}{stage ID}{ID}
-  \pipecell{4*\cw}{1.60}{\cw}{\rh}{stage EX}{EX}
-  \pipecell{5*\cw}{1.60}{\cw}{\rh}{stage MEM}{MEM}
-  \pipecell{6*\cw}{1.60}{\cw}{\rh}{stage WB}{WB}
-
-  \node[font=\ttfamily\scriptsize, anchor=east] at (-0.1, 1.28) {I4: lw x12, 4(x11)};
-  \pipecell{3*\cw}{1.00}{\cw}{\rh}{stage IF}{IF}
-  \pipecell{4*\cw}{1.00}{\cw}{\rh}{stage ID}{ID}
-  \pipecell{5*\cw}{1.00}{\cw}{\rh}{stage EX}{EX}
-  \pipecell{6*\cw}{1.00}{\cw}{\rh}{stage MEM}{MEM}
-  \pipecell{7*\cw}{1.00}{\cw}{\rh}{stage WB}{WB}
-
-  \node[font=\ttfamily\scriptsize, anchor=east] at (-0.1, 0.68) {I5: xor x13, x12, x9};
-  \pipecell{4*\cw}{0.40}{\cw}{\rh}{stage IF}{IF}
-  \pipecell{5*\cw}{0.40}{\cw}{\rh}{stage ID}{ID}
-  \pipecell{6*\cw}{0.40}{\cw}{\rh}{stage stall}{STL}
-  \pipecell{7*\cw}{0.40}{\cw}{\rh}{stage EX}{EX}
-  \pipecell{8*\cw}{0.40}{\cw}{\rh}{stage MEM}{MEM}
-  \pipecell{9*\cw}{0.40}{\cw}{\rh}{stage WB}{WB}
-
-  % Forwarding arrows
-  \draw[fwd arrow] (2.92*\cw, 2.80) -- (2.92*\cw, 2.66) -| (3.25*\cw, 2.78);
-  \draw[fwd arrow] (3.92*\cw, 2.20) -- (3.92*\cw, 2.06) -| (4.25*\cw, 2.18);
-  \draw[fwd arrow] (4.92*\cw, 1.60) -- (4.92*\cw, 1.46) -| (5.25*\cw, 1.58);
-  \draw[fwd arrow] (7.0*\cw, 1.00) -- (7.0*\cw, 0.86) -| (7.25*\cw, 0.98);
-\end{tikzpicture}
-\caption{Grid siklus eksekusi SIM Soal 3a menampilkan \textit{EX/MEM forwarding} (\code{I1->I2}, \code{I2->I3}, \code{I3->I4}) dan $1$ siklus \textit{load-use stall} + \textit{MEM/WB forwarding} (\code{I4->I5}).}\label{fig:sim3_pipe}
-\end{arskfig}
-
-\paragraph{(b) $\text{CPI}_{\text{eff}}$ dengan Prediktor Cabang $2$-Bit (6 Poin).}
-Dengan frekuensi cabang $f_{\text{branch}} = 0{,}20$ dan laju salah prediksi $\text{MR}_{\text{pred}} = 1 - 0{,}85 = 0{,}15$:
-\[
-  \text{CPI}_{\text{EX}} = 1 + 0{,}20 \times 0{,}15 \times 2 = \mathbf{1{,}06}, \qquad
-  \text{CPI}_{\text{ID}} = 1 + 0{,}20 \times 0{,}15 \times 1 = \mathbf{1{,}03}.
-\]
-
-% ==============================================================================
-\section{Kunci SIM Soal 4 (20 Poin)}
-
-\paragraph{(a) Parameter Cache dan Pembagian Bit Alamat (4 Poin).}
-Dengan $m = 16$ bit, $C = 128$ byte, $E = 2$, dan $B = 16$ byte:
-\[
-  S = \frac{C}{E \cdot B} = \frac{128}{2 \times 16} = \mathbf{4\text{ set}}, \quad
-  b = \log_2 16 = \mathbf{4\text{ bit}}, \quad
-  s = \log_2 4 = \mathbf{2\text{ bit}}, \quad
-  t = 16 - 2 - 4 = \mathbf{10\text{ bit}}.
-\]
-
-\paragraph{(b) Pelacakan Enam Akses Berurutan dengan Kebijakan LRU (10 Poin).}
-Dari $16$ bit alamat, \code{Offset} $=$ bit \code{[3:0]}, \code{Index} $=$ bit \code{[5:4]}, dan \code{Tag} $=$ bit \code{[15:6]}. Pelacakan penuh tercantum pada Tabel~\ref{tab:sim4_trace}, menghasilkan \textbf{$1$ Hit dan $5$ Miss} ($\text{Hit Rate} = \frac{1}{6} \approx \mathbf{16{,}67\%}$, $\text{Miss Rate} = \frac{5}{6} \approx \mathbf{83{,}33\%}$), terdiri atas $3$ \textit{Compulsory/Cold Miss} dan $2$ \textit{Conflict Miss}.
-
+\subsection{Subsoal (b): Tabel Sinyal Kendali Lengkap Model CS61C (9 Poin)}
 \begin{arsktable}
-\centering
-\caption{Pelacakan 6 akses memori cache 2-way Set-Associative LRU pada SIM Soal 4b.}\label{tab:sim4_trace}
 \footnotesize
-\begin{tabular}{@{}r l c c c c l l@{}}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l *{9}{c}@{}}
 \toprule
-\textbf{No} & \textbf{Alamat} & \textbf{Tag} & \textbf{Idx} & \textbf{Off} & \textbf{Status} & \textbf{Klasifikasi / Penggusuran} & \textbf{Isi Set Terkini (LRU $\to$ MRU)} \\
+\textbf{Instruksi} & \textbf{PCSel} & \textbf{ImmSel} & \textbf{RegWEn} & \textbf{BrUn} & \textbf{ASel} & \textbf{BSel} & \textbf{ALUSel} & \textbf{MemRW} & \textbf{WBSel} \\
 \midrule
-1 & \rvhex{0x1A04} & \rvhex{0x068} & $0$ & \rvhex{0x4} & Miss & Compulsory (Cold) & Set 0: [\rvhex{0x068}] \\
-2 & \rvhex{0x2B04} & \rvhex{0x0AC} & $0$ & \rvhex{0x4} & Miss & Compulsory (Cold) & Set 0: [\rvhex{0x068}, \rvhex{0x0AC}] \\
-3 & \rvhex{0x1A0C} & \rvhex{0x068} & $0$ & \rvhex{0xC} & \textbf{Hit} & -- (perbarui LRU) & Set 0: [\rvhex{0x0AC}, \rvhex{0x068}] \\
-4 & \rvhex{0x3C08} & \rvhex{0x0F0} & $0$ & \rvhex{0x8} & Miss & Conflict (gusur \rvhex{0x0AC}) & Set 0: [\rvhex{0x068}, \rvhex{0x0F0}] \\
-5 & \rvhex{0x2B08} & \rvhex{0x0AC} & $0$ & \rvhex{0x8} & Miss & Conflict (gusur \rvhex{0x068}) & Set 0: [\rvhex{0x0F0}, \rvhex{0x0AC}] \\
-6 & \rvhex{0x1A18} & \rvhex{0x068} & $1$ & \rvhex{0x8} & Miss & Compulsory (Cold) & Set 1: [\rvhex{0x068}] \\
+\code{sub t0, t1, t2} & $0$ & \code{*} & $1$ & \code{*} & $0$ (\code{rs1}) & $0$ (\code{rs2}) & \code{Sub} & \code{Read (0)} & $1$ (\code{alu}) \\
+\code{lbu t3, 3(a0)} & $0$ & \code{I} & $1$ & \code{*} & $0$ (\code{rs1}) & $1$ (\code{imm}) & \code{Add} & \code{Read (0)} & $0$ (\code{mem}) \\
+\code{bgeu t0, t1, L1} (\textit{taken}) & $1$ & \code{B} & $0$ & $1$ & $1$ (\code{pc}) & $1$ (\code{imm}) & \code{Add} & \code{Read (0)} & \code{*} \\
+\code{bgeu t0, t1, L1} (\textit{not taken}) & $0$ & \code{B} & $0$ & $1$ & $1$ (\code{pc}) & $1$ (\code{imm}) & \code{Add} & \code{Read (0)} & \code{*} \\
+\code{auipc s0, 0x10} & $0$ & \code{U} & $1$ & \code{*} & $1$ (\code{pc}) & $1$ (\code{imm}) & \code{Add} & \code{Read (0)} & $1$ (\code{alu}) \\
+\code{jalr ra, 0(t0)} & $1$ & \code{I} & $1$ & \code{*} & $0$ (\code{rs1}) & $1$ (\code{imm}) & \code{Add} & \code{Read (0)} & $2$ (\code{pc+4}) \\
 \bottomrule
 \end{tabular}
+\caption{Kunci tabel sinyal kendali model CS61C untuk Bagian D Subsoal (b).}\label{tab:sim_d_ctrl}
 \end{arsktable}
 
-\paragraph{(c) Anggaran Total Bit SRAM dan AMAT (6 Poin).}
-Setiap baris cache menyimpan $16 \times 8 = 128$ bit data, $10$ bit tag, $1$ bit \textit{valid}, dan $1$ bit \textit{dirty} ($140$ bit/baris), ditambah $1$ bit status LRU per set ($4$ bit):
-\[
-  \text{Total SRAM} = (4 \times 2 \times 140) + 4 = 1\,120 + 4 = \mathbf{1\,124\text{ bit}}.
-\]
-Perhitungan AMAT $2$-level:
-\[
-  \text{AMAT} = 1 + 0{,}05 \times (8 + 0{,}25 \times 120) = 1 + 0{,}05 \times 38 = \mathbf{2{,}90\text{ siklus}}.
-\]
-
-% ==============================================================================
-\section{Kunci SIM Soal 5 (20 Poin)}
-
-\paragraph{(a) Pembagian Bit VA dan PA (5 Poin).}
-Ukuran halaman $P = 256 = 2^8$ byte $\implies \code{VPO} = \code{PPO} = 8$ bit (\code{[7:0]}).
+\subsection{Subsoal (c): Jalur Kritis \& Frekuensi Maksimum (6 Poin)}
+Dengan $t_{\text{clk-q}} = 20\text{ ps}$, \code{IMEM} $=200\text{ ps}$, \code{RegRead} $=90\text{ ps}$, \code{ImmGen} $=40\text{ ps}$, \code{BrComp} $=70\text{ ps}$, \code{MUX} $=20\text{ ps}$, \code{ALU} $=180\text{ ps}$, \code{DMEM} $=250\text{ ps}$, \code{+4} $=50\text{ ps}$, dan $t_{\text{setup}} = 20\text{ ps}$:
 \begin{itemize}
-  \item \textbf{VA ($16$ bit):} $\code{VPN} = 16 - 8 = 8$ bit (\code{[15:8]}). TLB $8$-entri $2$-\textit{way} memiliki $T = 4 = 2^2$ set $\implies \code{TLBI} = 2$ bit (\code{VPN[1:0]}) dan $\code{TLBT} = 6$ bit (\code{VPN[7:2]}).
-  \item \textbf{PA ($14$ bit):} $\code{PPN} = 14 - 8 = 6$ bit (\code{[13:8]}). Cache \textit{direct-mapped} $64\text{ B}$ dengan blok $8\text{ B}$ memiliki $S = 8 = 2^3$ baris $\implies \code{CO} = 3$ bit (\code{[2:0]}), $\code{CI} = 3$ bit (\code{[5:3]}), dan $\code{CT} = 14 - 3 - 3 = 8$ bit (\code{[13:6]}).
+  \item \code{R-type}: $20 + 200 + 90 + 20 + 180 + 20 + 20 = \mathbf{550\text{ ps}}$.
+  \item \code{lw}: $20 + 200 + \max(90, 40) + 20 + 180 + 250 + 20 + 20 = \mathbf{800\text{ ps}}$ (\textbf{jalur kritis}).
+  \item \code{sw}: $20 + 200 + 90 + 20 + 180 + 250 + 20 = \mathbf{780\text{ ps}}$.
+  \item \code{bgeu}: $20 + 200 + \max(90+70,\, 40+20+180) + 20 + 20 = 220 + 240 + 40 = \mathbf{500\text{ ps}}$.
+  \item \code{jalr}: $20 + 200 + \max(90+20+180,\, 50) + 20 + 20 = 220 + 290 + 40 = \mathbf{550\text{ ps}}$.
 \end{itemize}
+Periode minimum awal $T_c = 800\text{ ps} \implies f_{\max} = \frac{1000}{800} = \mathbf{1{,}25\text{ GHz}}$. Apabila latensi \code{DMEM} turun menjadi $150\text{ ps}$, latensi \code{lw} tetap menjadi jalur kritis ($T_c' = 700\text{ ps}$, \code{sw} $= 680\text{ ps}$) sehingga $f_{\max}' = \frac{1000}{700} \approx \mathbf{1{,}4286\text{ GHz}}$, menghasilkan \textit{speedup} frekuensi $800/700 = 8/7 \approx 1{,}1429\times$ atau kenaikan sebesar \textbf{$+14{,}29\%$}.
 
-\paragraph{(b) Pelacakan Tiga Akses Virtual (10 Poin).}
-Hasil terperinci terangkum pada Tabel~\ref{tab:sim5_vm}:
-\begin{enumerate}
-  \item \textbf{\rvhex{0x152A}:} $\code{VPN}=\rvhex{0x15}$ ($000101\,01_2 \implies \code{TLBT}=\rvhex{0x05}, \code{TLBI}=1$), $\code{VPO}=\rvhex{0x2A}$. TLB Set 1 cocok pada tag \rvhex{0x05} (\textbf{TLB Hit}) memberi $\code{PPN}=\rvhex{0x2A}$ sehingga $\code{PA}=\rvhex{0x2A2A}$ ($10\,1010\,0010\,1010_2$). Di L1 Cache: $\code{CO}=2$, $\code{CI}=5$, $\code{CT}=\rvhex{0xA8}$. Baris 5 valid dan cocok pada tag \rvhex{0xA8} (\textbf{Cache Hit}) $\to$ byte $\code{B2} =$ \textbf{\rvhex{0x4E}}.
-  \item \textbf{\rvhex{0x0294}:} $\code{VPN}=\rvhex{0x02}$ ($\code{TLBT}=\rvhex{0x00}, \code{TLBI}=2$), $\code{VPO}=\rvhex{0x94}$. TLB Set 2 tidak memiliki entri tag \rvhex{0x00} yang valid (\textbf{TLB Miss}). Page Table untuk $\code{VPN}=\rvhex{0x02}$ memiliki $\code{V}=1$ dengan $\code{PPN}=\rvhex{0x2C}$ (bukan \textit{page fault}) sehingga $\code{PA}=\rvhex{0x2C94}$ ($10\,1100\,1001\,0100_2$). Dekode cache: $\code{CO}=4$, $\code{CI}=2$, $\code{CT}=\rvhex{0xB2}$. Baris 2 menyimpan tag $\rvhex{0x4F} \neq \rvhex{0xB2}$ (\textbf{Cache Miss}, ambil dari DRAM).
-  \item \textbf{\rvhex{0x0710}:} $\code{VPN}=\rvhex{0x07}$ ($\code{TLBT}=\rvhex{0x01}, \code{TLBI}=3$). TLB Set 3 tidak valid/tidak cocok (\textbf{TLB Miss}). Page Table untuk $\code{VPN}=\rvhex{0x07}$ memiliki $\code{Valid}=0$ sehingga terjadi \textbf{Page Fault} (pengecualian OS untuk memuat halaman dari disk sebelum instruksi diulang).
-\end{enumerate}
-
-\begin{arsktable}
-\centering
-\caption{Hasil pelacakan VA $\to$ TLB/PT $\to$ PA $\to$ Cache pada SIM Soal 5b.}\label{tab:sim5_vm}
-\footnotesize
-\begin{tabular}{@{}l c c c c c c c c c c c@{}}
-\toprule
-\textbf{VA} & \textbf{VPN} & \textbf{TLBI} & \textbf{TLBT} & \textbf{TLB?} & \textbf{PF?} & \textbf{PPN} & \textbf{PA} & \textbf{CT} & \textbf{CI} & \textbf{CO} & \textbf{Cache? / Byte} \\
-\midrule
-\rvhex{0x152A} & \rvhex{0x15} & $1$ & \rvhex{0x05} & Ya & Tdk & \rvhex{0x2A} & \rvhex{0x2A2A} & \rvhex{0xA8} & $5$ & $2$ & Ya / \textbf{\rvhex{0x4E}} \\
-\rvhex{0x0294} & \rvhex{0x02} & $2$ & \rvhex{0x00} & Tdk & Tdk & \rvhex{0x2C} & \rvhex{0x2C94} & \rvhex{0xB2} & $2$ & $4$ & Tdk (DRAM) \\
-\rvhex{0x0710} & \rvhex{0x07} & $3$ & \rvhex{0x01} & Tdk & \textbf{Ya} & -- & -- & -- & -- & -- & -- (\textit{Page Fault}) \\
-\bottomrule
-\end{tabular}
-\end{arsktable}
-
-\paragraph{(c) Bukti Kelayakan Pengindeksan Paralel VIPT (5 Poin).}
-Syarat pengindeksan paralel VIPT bebas \textit{synonym/homonym aliasing} adalah seluruh bit indeks set cache (\code{CI}) dan \textit{block offset} (\code{CO}) tercakup sepenuhnya di dalam offset halaman (\code{VPO = PPO}), yakni $s + b \le p$ (ekuivalen $C / E \le P$). Pada sistem ini:
-\[
-  s + b = 3 + 3 = 6\text{ bit} \;\le\; p = 8\text{ bit}
-  \quad\left(\text{serta } \frac{C}{E} = \frac{64}{1} = 64\text{ B} \le P = 256\text{ B}\right).
-\]
-Karena bit $[5{:}0]$ pada \code{VA} selalu identik dengan bit $[5{:}0]$ pada \code{PA}, L1 Cache dapat diindeks serentak dengan lookup TLB secara aman tanpa risiko \textit{aliasing}.
-
-\clearpage
-
-% ==============================================================================
-% RUBRIK PENILAIAN MANDIRI (TOTAL 100 POIN)
-% ==============================================================================
+% ------------------------------------------------------------------------------
 \section{Rubrik Penilaian Mandiri \& Konversi Skor (Total 100 Poin)}
-
 \begin{arsktable}
 \centering
-\caption{Rubrik koreksi terperinci per subbagian dan tabel konversi nilai akhir EL3011.}\label{tab:sim_rubric}
+\caption{Rubrik bobot poin dan standar kelulusan simulasi prediksi UAS EL3011.}\label{tab:sim_rubric}
 \small
-\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{10.5cm} c@{}}
+\begin{tabular}{@{}l p{7.8cm} c@{}}
 \toprule
-\textbf{Butir} & \textbf{Kriteria Penilaian Kunci Jawaban} & \textbf{Maks.} \\
+\textbf{Komponen Penilaian} & \textbf{Indikator Ketepatan Kunci} & \textbf{Bobot} \\
 \midrule
-\textbf{1(a)} & Enkode \code{blt} (\rvhex{0xFC62CAE3}, $4$), enkode \code{jal} (\rvhex{0x248000EF}, $4$), dan dekode \code{srai t2, s1, 4} ($2$). & $10$ \\
-\textbf{1(b)} & Nilai \code{sp} (\rvhex{0x1FF8}), \textit{sign-ext} \code{lb} (\rvhex{0xFFFFFF80}), \textit{zero-ext} \code{lhu} (\rvhex{0x7F22}), dan penulisan \textit{Little-Endian} di \rvhex{0x1FF8}--\rvhex{0x1FFC}. & $10$ \\
-\textbf{2(a)} & Sinyal kontrol lengkap \code{sltiu}, \code{blt}, \code{jalr} ($4$) serta hasil \code{t0=1} dari \textit{sign-ext} $-1 \to \rvhex{0xFFFFFFFF}$ ($2$). & $6$ \\
-\textbf{2(b)} & Hitungan latensi \code{R-type} ($550\text{ ps}$), \code{lw} ($770\text{ ps}$), \code{jalr} ($550\text{ ps}$), serta $f_{\max} \approx 1{,}299\text{ GHz}$. & $8$ \\
-\textbf{2(c)} & Penjelasan opsi \code{ALUSel=PassB} atau perluasan MUX \code{ASel/WBSel} untuk \code{lui}. & $6$ \\
-\textbf{3(a)} & Grid siklus \code{CC1}--\code{CC10} dengan \textit{stall} \code{CC7} ($7$), nilai \code{ForwardA/B}, serta analisis prioritas \textit{double hazard} \code{I3} ($7$). & $14$ \\
-\textbf{3(b)} & Perhitungan $\text{CPI}_{\text{EX}} = 1{,}06$ ($3$) dan $\text{CPI}_{\text{ID}} = 1{,}03$ ($3$). & $6$ \\
-\textbf{4(a)--(b)} & Penentuan $S=4, b=4, s=2, t=10$ ($4$), trace LRU 6 alamat + klasifikasi 3C + hit rate $16{,}67\%$ ($10$). & $14$ \\
-\textbf{4(c)} & Total bit SRAM $1\,124$ bit ($3$) serta perhitungan 2-level AMAT $= 2{,}90\text{ siklus}$ ($3$). & $6$ \\
-\textbf{5(a)--(b)} & Pembagian bit VA/PA ($5$) serta pelacakan penuh \rvhex{0x152A} (Hit \rvhex{0x4E}), \rvhex{0x0294} (Miss), dan \rvhex{0x0710} (Page Fault) ($10$). & $15$ \\
-\textbf{5(c)} & Bukti matematis syarat VIPT $s + b = 6 \le p = 8$ ($C/E = 64\text{ B} \le 256\text{ B}$). & $5$ \\
+Bagian A: Teori Dasar Komputer & Iron Law/Amdahl tepat ($9$), overflow $5$-bit + \code{funA/B} ($8$), IEEE-754 ($8$) & $25$ \\
+Bagian B: Assembly \& Little-Endian & Peta byte \rvhex{0x3FF8}--\rvhex{0x3FFD} tepat ($12$), loop \code{sum\_above} + cabang ($13$) & $25$ \\
+Bagian C: Format Instruksi RV32I & Enkode \code{bne/jal/srai/sw} tepat ($15$), dekode + \code{lui+addi} bit-11 ($10$) & $25$ \\
+Bagian D: Single-Cycle Datapath & Pelacakan $5$ tahap \code{sw} ($10$), tabel CS61C \code{BrUn=1/WBSel=2} ($9$), $T_c$ ($6$) & $25$ \\
 \midrule
-\textbf{Total} & \multicolumn{1}{r}{\textbf{Skor Maksimum Keseluruhan:}} & \textbf{100} \\
-\bottomrule
-\end{tabular}
-
-\vspace{10pt}
-\footnotesize
-\begin{tabular}{@{}cccccc@{}}
-\toprule
-\textbf{Rentang Skor} & $\ge 80$ & $73$--$79$ & $65$--$72$ & $57$--$64$ & $< 57$ \\
-\midrule
-\textbf{Predikat \& Target} & \textbf{A} (Siap UAS) & \textbf{AB} (Kuat) & \textbf{B} (Perkuat) & \textbf{BC} (Ulang Materi) & \textbf{C/D} (Latihan Intensif) \\
+\textbf{Total Skor Maksimum} & \textbf{Target kesiapan UAS: minimal $\ge 80/100$ tanpa melihat kunci} & $\mathbf{100}$ \\
 \bottomrule
 \end{tabular}
 \end{arsktable}

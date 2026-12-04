@@ -53,81 +53,8 @@ Register \code{x0} (\code{zero}) bersifat unik karena terhubung langsung secara 
 Salah satu prinsip perancangan RISC-V adalah keteraturan format kode mesin untuk menekan kerumitan perangkat keras pendekode. Meskipun RV32I mencakup puluhan instruksi aritmetika, transfer memori, percabangan, dan lompatan, seluruhnya dikelompokkan hanya ke dalam enam format dasar (\textbf{R}, \textbf{I}, \textbf{S}, \textbf{B}, \textbf{U}, dan \textbf{J}, dengan varian \textbf{I*} untuk instruksi geser bit). Penataan bidang bit untuk seluruh format diperlihatkan pada Gambar~\ref{fig:rv32i_formats}.
 
 \begin{arskfig}
-\begin{tikzpicture}[scale=0.95, transform shape]
-  % Skala: 32 bit * 0.42 cm/bit = 13.44 cm; x=0 adalah bit 31 (kiri), x=13.44 adalah bit 0 (kanan)
-  \def\bw{0.42}
-  \def\rh{0.58}
-  % Penanda batas bit utama di atas baris pertama (R-type)
-  \foreach \b/\lbl in {0/31, 6/25, 7/24, 11/20, 12/19, 16/15, 17/14, 19/12, 20/11, 24/7, 25/6, 31/0} {
-    \node[font=\ttfamily\scriptsize, text=ArskDark] at ({(\b+0.5)*\bw}, 5.58) {\lbl};
-  }
-  % Garis panduan vertikal putus-putus di batas kolom standar
-  \foreach \xcol in {0, 7, 12, 17, 20, 25, 32} {
-    \draw[dashed, color=ArskRule, line width=0.45pt] ({\xcol*\bw}, 5.38) -- ({\xcol*\bw}, 0.02);
-  }
-
-  % Baris R-type (y=4.70)
-  \node[font=\sffamily\bfseries\small, text=ArskPrimary, anchor=east] at (-0.18, 4.70+0.5*\rh) {R};
-  \rvbitbox{0*\bw}{4.70}{7*\bw}{\rh}{bitbox fn}{\texttt{funct7} (7)}
-  \rvbitbox{7*\bw}{4.70}{5*\bw}{\rh}{bitbox reg}{\texttt{rs2} (5)}
-  \rvbitbox{12*\bw}{4.70}{5*\bw}{\rh}{bitbox reg}{\texttt{rs1} (5)}
-  \rvbitbox{17*\bw}{4.70}{3*\bw}{\rh}{bitbox fn}{\texttt{f3}}
-  \rvbitbox{20*\bw}{4.70}{5*\bw}{\rh}{bitbox reg}{\texttt{rd} (5)}
-  \rvbitbox{25*\bw}{4.70}{7*\bw}{\rh}{bitbox op}{\texttt{opcode} (7)}
-
-  % Baris I-type (y=3.94)
-  \node[font=\sffamily\bfseries\small, text=ArskPrimary, anchor=east] at (-0.18, 3.94+0.5*\rh) {I};
-  \rvbitbox{0*\bw}{3.94}{12*\bw}{\rh}{bitbox imm}{\texttt{imm[11:0]} (12)}
-  \rvbitbox{12*\bw}{3.94}{5*\bw}{\rh}{bitbox reg}{\texttt{rs1} (5)}
-  \rvbitbox{17*\bw}{3.94}{3*\bw}{\rh}{bitbox fn}{\texttt{f3}}
-  \rvbitbox{20*\bw}{3.94}{5*\bw}{\rh}{bitbox reg}{\texttt{rd} (5)}
-  \rvbitbox{25*\bw}{3.94}{7*\bw}{\rh}{bitbox op}{\texttt{opcode} (7)}
-
-  % Baris I*-type (shift immediate, y=3.18)
-  \node[font=\sffamily\bfseries\small, text=ArskPrimary, anchor=east] at (-0.18, 3.18+0.5*\rh) {I*};
-  \rvbitbox{0*\bw}{3.18}{7*\bw}{\rh}{bitbox fn}{\texttt{funct7} (7)}
-  \rvbitbox{7*\bw}{3.18}{5*\bw}{\rh}{bitbox imm}{\texttt{shamt}}
-  \rvbitbox{12*\bw}{3.18}{5*\bw}{\rh}{bitbox reg}{\texttt{rs1} (5)}
-  \rvbitbox{17*\bw}{3.18}{3*\bw}{\rh}{bitbox fn}{\texttt{f3}}
-  \rvbitbox{20*\bw}{3.18}{5*\bw}{\rh}{bitbox reg}{\texttt{rd} (5)}
-  \rvbitbox{25*\bw}{3.18}{7*\bw}{\rh}{bitbox op}{\texttt{opcode} (7)}
-
-  % Baris S-type (y=2.42)
-  \node[font=\sffamily\bfseries\small, text=ArskPrimary, anchor=east] at (-0.18, 2.42+0.5*\rh) {S};
-  \rvbitbox{0*\bw}{2.42}{7*\bw}{\rh}{bitbox imm}{\texttt{imm[11:5]} (7)}
-  \rvbitbox{7*\bw}{2.42}{5*\bw}{\rh}{bitbox reg}{\texttt{rs2} (5)}
-  \rvbitbox{12*\bw}{2.42}{5*\bw}{\rh}{bitbox reg}{\texttt{rs1} (5)}
-  \rvbitbox{17*\bw}{2.42}{3*\bw}{\rh}{bitbox fn}{\texttt{f3}}
-  \rvbitbox{20*\bw}{2.42}{5*\bw}{\rh}{bitbox imm}{\texttt{imm[4:0]} (5)}
-  \rvbitbox{25*\bw}{2.42}{7*\bw}{\rh}{bitbox op}{\texttt{opcode} (7)}
-
-  % Baris B-type (y=1.66)
-  \node[font=\sffamily\bfseries\small, text=ArskAccent, anchor=east] at (-0.18, 1.66+0.5*\rh) {B};
-  \rvbitbox{0*\bw}{1.66}{1*\bw}{\rh}{bitbox imm}{\scriptsize\texttt{12}}
-  \rvbitbox{1*\bw}{1.66}{6*\bw}{\rh}{bitbox imm}{\texttt{imm[10:5]}}
-  \rvbitbox{7*\bw}{1.66}{5*\bw}{\rh}{bitbox reg}{\texttt{rs2} (5)}
-  \rvbitbox{12*\bw}{1.66}{5*\bw}{\rh}{bitbox reg}{\texttt{rs1} (5)}
-  \rvbitbox{17*\bw}{1.66}{3*\bw}{\rh}{bitbox fn}{\texttt{f3}}
-  \rvbitbox{20*\bw}{1.66}{4*\bw}{\rh}{bitbox imm}{\texttt{[4:1]}}
-  \rvbitbox{24*\bw}{1.66}{1*\bw}{\rh}{bitbox imm}{\scriptsize\texttt{11}}
-  \rvbitbox{25*\bw}{1.66}{7*\bw}{\rh}{bitbox op}{\texttt{opcode} (7)}
-
-  % Baris U-type (y=0.90)
-  \node[font=\sffamily\bfseries\small, text=ArskPrimary, anchor=east] at (-0.18, 0.90+0.5*\rh) {U};
-  \rvbitbox{0*\bw}{0.90}{20*\bw}{\rh}{bitbox imm}{\texttt{imm[31:12]} (20)}
-  \rvbitbox{20*\bw}{0.90}{5*\bw}{\rh}{bitbox reg}{\texttt{rd} (5)}
-  \rvbitbox{25*\bw}{0.90}{7*\bw}{\rh}{bitbox op}{\texttt{opcode} (7)}
-
-  % Baris J-type (y=0.14)
-  \node[font=\sffamily\bfseries\small, text=ArskAccent, anchor=east] at (-0.18, 0.14+0.5*\rh) {J};
-  \rvbitbox{0*\bw}{0.14}{1*\bw}{\rh}{bitbox imm}{\scriptsize\texttt{20}}
-  \rvbitbox{1*\bw}{0.14}{10*\bw}{\rh}{bitbox imm}{\texttt{imm[10:1]}}
-  \rvbitbox{11*\bw}{0.14}{1*\bw}{\rh}{bitbox imm}{\scriptsize\texttt{11}}
-  \rvbitbox{12*\bw}{0.14}{8*\bw}{\rh}{bitbox imm}{\texttt{imm[19:12]}}
-  \rvbitbox{20*\bw}{0.14}{5*\bw}{\rh}{bitbox reg}{\texttt{rd} (5)}
-  \rvbitbox{25*\bw}{0.14}{7*\bw}{\rh}{bitbox op}{\texttt{opcode} (7)}
-\end{tikzpicture}
-\caption{Enam format instruksi dasar RV32I (\textbf{R, I, I*, S, B, U, J}): bidang \texttt{opcode} selalu terkunci di bit \texttt{[6:0]}, bidang \texttt{rd} di \texttt{[11:7]}, \texttt{funct3} (\texttt{f3}) di \texttt{[14:12]}, \texttt{rs1} di \texttt{[19:15]}, \texttt{rs2} di \texttt{[24:20]}, dan bit tanda seluruh \textit{immediate} bertanda selalu diletakkan di \texttt{inst[31]}.}
+\includegraphics[width=0.90\linewidth]{fig_m0_rv32i_formats.png}
+\caption{Enam format instruksi dasar RV32I (\textbf{R, I, S, B, U, J}): bidang \texttt{op} (\texttt{opcode}) selalu terkunci di bit \texttt{[6:0]}, bidang \texttt{rd} di \texttt{[11:7]}, \texttt{funct3} di \texttt{[14:12]}, \texttt{rs1} di \texttt{[19:15]}, \texttt{rs2} di \texttt{[24:20]}, dan bit tanda seluruh \textit{immediate} bertanda selalu berada di \texttt{inst[31]}. Varian geser bit \textbf{I*} mengkhususkan bit \texttt{[31:25]} menjadi \texttt{funct7}. Sumber: Harris \& Harris, \textit{DDCA RISC-V} (Slide EL3011 Ch.~6, hal.~127).}
 \label{fig:rv32i_formats}
 \end{arskfig}
 
@@ -161,75 +88,9 @@ Pada format \textbf{B} (percabangan bersyarat) dan format \textbf{J} (lompatan t
 Kedua, format \textbf{B} harus mempertahankan \code{rs1} pada \texttt{[19:15]}, \code{rs2} pada \texttt{[24:20]}, dan bit tanda pada \code{inst[31]}. Jika dibandingkan dengan format \textbf{S}, bidang \texttt{[30:25]} pada B tetap memegang \code{imm[10:5]} dan bidang \texttt{[11:8]} tetap memegang \code{imm[4:1]}, sedangkan satu bit paling rendah pada S (\texttt{inst[7]}, yang menampung \code{imm[0]} yang tidak terpakai pada B) dialihkan menjadi \code{imm[11]}. Demikian pula pada format \textbf{J}, posisi bit \code{imm[10:1]} (\texttt{[30:21]}) dan \code{imm[20]} (\texttt{inst[31]}) diselaraskan sedekat mungkin dengan posisi bit format \textbf{I} dan \textbf{U} untuk meminimalkan lebar \textit{multiplexer} di unit \textit{Immediate Generator} (\code{ImmGen}).
 
 \begin{arskfig}
-\begin{tikzpicture}[scale=0.92, transform shape]
-  % ---- PANEL ATAS: B-TYPE SCRAMBLING ----
-  \node[font=\sffamily\bfseries\small, text=ArskDark, anchor=west] at (0, 5.50) {(a) Rekonstruksi Offset 13-Bit Format B (\texttt{imm[12:0]} $\in [-4096,\ +4094]\text{ byte}$)};
-  \def\bw{0.39}
-  % Baris instruksi B-type (y=4.45)
-  \node[font=\sffamily\bfseries\footnotesize, text=ArskSlate, anchor=east] at (-0.15, 4.72) {\texttt{inst[31:0]}};
-  \rvbitbox{0*\bw}{4.45}{1.2*\bw}{0.54}{bitbox imm}{\scriptsize\texttt{[12]}}
-  \rvbitbox{1.2*\bw}{4.45}{5.8*\bw}{0.54}{bitbox imm}{\texttt{imm[10:5]}}
-  \rvbitbox{7*\bw}{4.45}{5*\bw}{0.54}{bitbox reg}{\texttt{rs2}}
-  \rvbitbox{12*\bw}{4.45}{5*\bw}{0.54}{bitbox reg}{\texttt{rs1}}
-  \rvbitbox{17*\bw}{4.45}{3*\bw}{0.54}{bitbox fn}{\texttt{f3}}
-  \rvbitbox{20*\bw}{4.45}{4.2*\bw}{0.54}{bitbox imm}{\texttt{[4:1]}}
-  \rvbitbox{24.2*\bw}{4.45}{1.3*\bw}{0.54}{bitbox hl}{\scriptsize\texttt{11}}
-  \rvbitbox{25.5*\bw}{4.45}{6.5*\bw}{0.54}{bitbox op}{\texttt{opcode}}
-  \node[font=\ttfamily\tiny, text=ArskSlate] at (0.6*\bw, 5.13) {31};
-  \node[font=\ttfamily\tiny, text=ArskSlate] at (4.1*\bw, 5.13) {30:25};
-  \node[font=\ttfamily\tiny, text=ArskSlate] at (22.1*\bw, 5.13) {11:8};
-  \node[font=\ttfamily\tiny, text=ArskPrimary] at (24.85*\bw, 5.13) {7};
-
-  % Target 13-bit assembled B-type (y=3.12)
-  \node[font=\sffamily\bfseries\footnotesize, text=ArskPrimary, anchor=east] at (-0.15, 3.39) {\texttt{imm[12:0]}};
-  \rvbitbox{14*\bw}{3.12}{1.6*\bw}{0.54}{bitbox imm}{\scriptsize\texttt{12}}
-  \rvbitbox{15.6*\bw}{3.12}{1.6*\bw}{0.54}{bitbox hl}{\scriptsize\texttt{11}}
-  \rvbitbox{17.2*\bw}{3.12}{6.8*\bw}{0.54}{bitbox imm}{\texttt{imm[10:5]}}
-  \rvbitbox{24.0*\bw}{3.12}{5.2*\bw}{0.54}{bitbox imm}{\texttt{imm[4:1]}}
-  \rvbitbox{29.2*\bw}{3.12}{1.5*\bw}{0.54}{bitbox op}{\texttt{0}}
-  \node[font=\ttfamily\tiny, text=ArskPrimary, anchor=north] at (29.95*\bw, 3.07) {implisit};
-
-  % Panah routing B-type bebas tabrakan (y berbeda per track)
-  \draw[scramble wire] (0.6*\bw, 4.45) -- (0.6*\bw, 3.88) -| (14.8*\bw, 3.66);
-  \draw[scramble arrow] (4.1*\bw, 4.45) -- (4.1*\bw, 4.02) -| (20.6*\bw, 3.66);
-  \draw[scramble arrow] (22.1*\bw, 4.45) -- (22.1*\bw, 4.15) -| (26.6*\bw, 3.66);
-  \draw[scramble wire] (24.85*\bw, 4.45) -- (24.85*\bw, 4.27) -| (16.4*\bw, 3.66);
-
-  % Garis pemisah tipis
-  \draw[dashed, color=ArskRule] (0, 2.66) -- (32*\bw, 2.66);
-
-  % ---- PANEL BAWAH: J-TYPE SCRAMBLING ----
-  \node[font=\sffamily\bfseries\small, text=ArskDark, anchor=west] at (0, 2.34) {(b) Rekonstruksi Offset 21-Bit Format J (\texttt{imm[20:0]} $\in [-1\text{ MiB},\ +1\text{ MiB}-2]$)};
-  % Baris instruksi J-type (y=1.32)
-  \node[font=\sffamily\bfseries\footnotesize, text=ArskSlate, anchor=east] at (-0.15, 1.59) {\texttt{inst[31:0]}};
-  \rvbitbox{0*\bw}{1.32}{1.2*\bw}{0.54}{bitbox imm}{\scriptsize\texttt{20}}
-  \rvbitbox{1.2*\bw}{1.32}{9.8*\bw}{0.54}{bitbox imm}{\texttt{imm[10:1]}}
-  \rvbitbox{11.0*\bw}{1.32}{1.3*\bw}{0.54}{bitbox hl}{\scriptsize\texttt{11}}
-  \rvbitbox{12.3*\bw}{1.32}{7.7*\bw}{0.54}{bitbox imm}{\texttt{imm[19:12]}}
-  \rvbitbox{20.0*\bw}{1.32}{5.0*\bw}{0.54}{bitbox reg}{\texttt{rd}}
-  \rvbitbox{25.0*\bw}{1.32}{7.0*\bw}{0.54}{bitbox op}{\texttt{opcode}}
-  \node[font=\ttfamily\tiny, text=ArskSlate] at (0.6*\bw, 2.00) {31};
-  \node[font=\ttfamily\tiny, text=ArskSlate] at (6.1*\bw, 2.00) {30:21};
-  \node[font=\ttfamily\tiny, text=ArskPrimary] at (11.65*\bw, 2.00) {20};
-  \node[font=\ttfamily\tiny, text=ArskSlate] at (16.15*\bw, 2.00) {19:12};
-
-  % Target 21-bit assembled J-type (y=0.00)
-  \node[font=\sffamily\bfseries\footnotesize, text=ArskPrimary, anchor=east] at (-0.15, 0.27) {\texttt{imm[20:0]}};
-  \rvbitbox{6.5*\bw}{0.00}{1.5*\bw}{0.54}{bitbox imm}{\scriptsize\texttt{20}}
-  \rvbitbox{8.0*\bw}{0.00}{6.8*\bw}{0.54}{bitbox imm}{\texttt{imm[19:12]}}
-  \rvbitbox{14.8*\bw}{0.00}{1.5*\bw}{0.54}{bitbox hl}{\scriptsize\texttt{11}}
-  \rvbitbox{16.3*\bw}{0.00}{8.2*\bw}{0.54}{bitbox imm}{\texttt{imm[10:1]}}
-  \rvbitbox{24.5*\bw}{0.00}{1.5*\bw}{0.54}{bitbox op}{\texttt{0}}
-  \node[font=\ttfamily\tiny, text=ArskPrimary, anchor=north] at (25.25*\bw, -0.05) {implisit};
-
-  % Panah routing J-type
-  \draw[scramble wire] (0.6*\bw, 1.32) -- (0.6*\bw, 0.74) -| (7.25*\bw, 0.54);
-  \draw[scramble arrow] (16.15*\bw, 1.32) -- (16.15*\bw, 0.88) -| (11.4*\bw, 0.54);
-  \draw[scramble wire] (11.65*\bw, 1.32) -- (11.65*\bw, 1.02) -| (15.55*\bw, 0.54);
-  \draw[scramble arrow] (6.1*\bw, 1.32) -- (6.1*\bw, 1.15) -| (20.4*\bw, 0.54);
-\end{tikzpicture}
-\caption{Pemetaan \textit{bit-scrambling} pada format B (a) dan format J (b): posisi bit \texttt{inst[31]} selalu membawa bit tanda (\texttt{imm[12]} atau \texttt{imm[20]}), sedangkan bit ke-0 (\texttt{imm[0]}) tidak pernah disimpan di dalam kata instruksi karena selalu bernilai $0$.}
-\label{fig:bj_scrambling}
+\includegraphics[width=0.92\linewidth]{fig_m0_immgen_composition.png}
+\caption{Pemetaan \textit{bit-scrambling} dan rekonstruksi \textit{immediate} 32-bit oleh unit \code{ImmGen} untuk format \textbf{I, S, B, U, J}: bit tanda \texttt{inst[31]} diperluas ke bit atas, sedangkan bit \texttt{imm[0]} bernilai $0$ implisit pada format \textbf{B} dan \textbf{J}. Sumber: Harris \& Harris, \textit{DDCA} (Slide EL3011 Ch.~6, hal.~133).}
+\label{fig:immgen_comp}
 \end{arskfig}
 
 \begin{arskexample}{0.1}{Pengkodean dan Pendekodean Format R, I, dan S}
@@ -267,7 +128,7 @@ Perhatikan bahwa pada instruksi \textit{store}, register sumber yang nilainya di
 \end{arskexample}
 
 \begin{arskexample}{0.2}{Perhitungan Offset \textit{PC-Relative} dan Pengacakan Bit Format B dan J}
-Tentukan kode mesin heksadesimal untuk dua instruksi lompat berikut dengan memetakan setiap bit offset sesuai Gambar~\ref{fig:bj_scrambling}:
+Tentukan kode mesin heksadesimal untuk dua instruksi lompat berikut dengan memetakan setiap bit offset sesuai Gambar~\ref{fig:immgen_comp}:
 \begin{enumerate}[label=\alph*.]
   \item Instruksi \code{bne s4, s5, L\_loop} terletak di alamat \rvhex{0x0041C}, melompat mundur ke label \code{L\_loop} di alamat \rvhex{0x00404}.
   \item Instruksi \code{jal ra, func} terletak di alamat \rvhex{0x01000}, melompat maju ke subrutin \code{func} di alamat \rvhex{0x024AC}.
@@ -278,14 +139,14 @@ Pada RV32I, offset \textit{PC-relative} dihitung relatif terhadap alamat instruk
 \[
   \text{offset} = \text{Alamat}_{\text{target}} - \text{PC} = \texttt{0x00404} - \texttt{0x0041C} = -24\text{ byte}.
 \]
-Representasi 13-bit \textit{two's complement} dari $-24$ adalah $2^{13} - 24 = 8168 = 1\_1111\_1110\_1000_2$ (\code{imm[12:0]}). Berdasarkan Gambar~\ref{fig:bj_scrambling}(a), bit ke-0 (\code{0}) dibuang dan bit sisanya dipetakan menjadi \code{imm[12] = 1}, \code{imm[10:5] = 111111}, \code{imm[4:1] = 0100}, dan \code{imm[11] = 1}. Register \code{rs1 = s4 = x20} ($10100_2$), \code{rs2 = s5 = x21} ($10101_2$), \code{funct3 = 001}, dan \code{opcode = 1100011}:
+Representasi 13-bit \textit{two's complement} dari $-24$ adalah $2^{13} - 24 = 8168 = 1\_1111\_1110\_1000_2$ (\code{imm[12:0]}). Mengacu baris format \textbf{B} pada Gambar~\ref{fig:immgen_comp}, bit ke-0 (\code{0}) dibuang dan bit sisanya dipetakan menjadi \code{imm[12] = 1}, \code{imm[10:5] = 111111}, \code{imm[4:1] = 0100}, dan \code{imm[11] = 1}. Register \code{rs1 = s4 = x20} ($10100_2$), \code{rs2 = s5 = x21} ($10101_2$), \code{funct3 = 001}, dan \code{opcode = 1100011}:
 \begin{gather*}
   \underbrace{1}_{\text{12}}\ \underbrace{111111}_{\text{10:5}}\ \underbrace{10101}_{\text{rs2 (s5)}}\ \underbrace{10100}_{\text{rs1 (s4)}}\ \underbrace{001}_{\text{f3}}\ \underbrace{0100}_{\text{4:1}}\ \underbrace{1}_{\text{11}}\ \underbrace{1100011}_{\text{opcode}} \\
   = 1111\_1111\_0101\_1010\_0001\_0100\_1110\_0011_2 = \texttt{0xFF5A14E3}.
 \end{gather*}
 
 \noindent\textbf{Langkah 2 (Format J pada \code{jal ra, func}):}
-Offset lompatan ke alamat tujuan adalah $\text{offset} = \texttt{0x024AC} - \texttt{0x01000} = +\texttt{0x014AC} = +5292\text{ byte}$. Dalam 21-bit bertanda (\code{imm[20:0]}), nilai ini berpola biner $0\_0000\_0001\_0100\_1010\_1100_2$. Mengacu Gambar~\ref{fig:bj_scrambling}(b), bagian-bagiannya bernilai \code{imm[20] = 0}, \code{imm[10:1] = 1001010110}, \code{imm[11] = 0}, dan \code{imm[19:12] = 00000001}, dengan \code{rd = ra = x1} ($00001_2$) dan \code{opcode = 1101111}:
+Offset lompatan ke alamat tujuan adalah $\text{offset} = \texttt{0x024AC} - \texttt{0x01000} = +\texttt{0x014AC} = +5292\text{ byte}$. Dalam 21-bit bertanda (\code{imm[20:0]}), nilai ini berpola biner $0\_0000\_0001\_0100\_1010\_1100_2$. Mengacu baris format \textbf{J} pada Gambar~\ref{fig:immgen_comp}, bagian-bagiannya bernilai \code{imm[20] = 0}, \code{imm[10:1] = 1001010110}, \code{imm[11] = 0}, dan \code{imm[19:12] = 00000001}, dengan \code{rd = ra = x1} ($00001_2$) dan \code{opcode = 1101111}:
 \begin{gather*}
   \underbrace{0}_{\text{20}}\ \underbrace{1001010110}_{\text{10:1}}\ \underbrace{0}_{\text{11}}\ \underbrace{00000001}_{\text{19:12}}\ \underbrace{00001}_{\text{rd (ra)}}\ \underbrace{1101111}_{\text{opcode}} \\
   = 0100\_1010\_1100\_0000\_0001\_0000\_1110\_1111_2 = \texttt{0x4AC010EF}.
@@ -296,6 +157,65 @@ Offset lompatan ke alamat tujuan adalah $\text{offset} = \texttt{0x024AC} - \tex
 Pada beberapa edisi buku ajar dan materi kuliah (\textit{Harris \& Harris, DDCA Ch.6 Slide 141}), contoh pengkodean \code{0x00EB0: bne s8, s9, L1} menuju \code{L1 = 0x00354} ($\text{offset} = -2908\text{ byte}$, bukan $-2908$ instruksi) tertukar menaruh register \code{rs1} dan \code{rs2} menjadi \code{rs1 = 25} dan \code{rs2 = 24} sehingga menghasilkan \rvhex{0xCB8C9263}. Sesuai spesifikasi baku RV32I pada Tabel~\ref{tab:rv32i_opcodes} (operand pertama \code{s8 = x24} masuk ke \code{rs1[19:15]}, operand kedua \code{s9 = x25} masuk ke \code{rs2[24:20]}), kode mesin yang tepat untuk \code{bne s8, s9, L1} adalah \textbf{\rvhex{0xCB9C1263}}, sedangkan \rvhex{0xCB8C9263} sesungguhnya mendekode menjadi \code{bne s9, s8, -2908}.
 \end{auditnote}
 
+\subsection{Instruksi \textit{Branch}, Lompatan, dan Pola Kendali C (\code{if-else} dan \textit{Loop})}
+
+Pengendalian alur eksekusi RV32I bertumpu pada enam instruksi \textit{conditional branch} format \textbf{B} serta dua instruksi lompatan tak bersyarat (\code{jal} format \textbf{J} dan \code{jalr} format \textbf{I}), yang dirangkum pada Tabel~\ref{tab:rv32i_branches}. Kesalahan yang paling kerap muncul pada ujian adalah tertukarnya perbandingan bertanda (\code{blt}, \code{bge}) dengan tak bertanda (\code{bltu}, \code{bgeu}): sebagai contoh, membandingkan \code{0xFFFFFFFF} terhadap \code{0x00000001} bernilai benar untuk \code{blt} ($-1 < +1$), tetapi salah untuk \code{bltu} ($4{,}29\times 10^9 \not< 1$). Saat menerjemahkan struktur C \code{if-else} atau \code{for/while}, compiler membalik syarat percabangan agar dapat melompati blok \code{then} jika kondisi tidak terpenuhi.
+
+\begin{arsktable}
+  \caption{Enam instruksi \textit{conditional branch} RV32I beserta padanan \textit{jump} dan \textit{pseudoinstruction} umum.}
+  \label{tab:rv32i_branches}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}lllX@{}}
+    \toprule
+    \textbf{Instruksi} & \textbf{Tipe / \code{f3}} & \textbf{Syarat \textit{Branch Taken}} & \textbf{Semantik dan Catatan Pemakaian C} \\
+    \midrule
+    \code{beq rs1, rs2, L} & B (\code{000}) & $\code{R[rs1]} == \code{R[rs2]}$ & Sama dengan; \textit{pseudo} \code{beqz rs, L} $\equiv$ \code{beq rs, zero, L}. \\
+    \code{bne rs1, rs2, L} & B (\code{001}) & $\code{R[rs1]} \neq \code{R[rs2]}$ & Tidak sama; dipakai melewati blok \code{then} pada \code{if (a==b)}. \\
+    \code{blt rs1, rs2, L} & B (\code{100}) & $\code{R[rs1]} < \code{R[rs2]}$ (\textit{signed}) & Perbandingan bertanda \textit{two's complement}; inversi: \code{bge}. \\
+    \code{bge rs1, rs2, L} & B (\code{101}) & $\code{R[rs1]} \ge \code{R[rs2]}$ (\textit{signed}) & Pengujian syarat batas \code{>=} atau \code{<=} (tukar operan). \\
+    \code{bltu rs1, rs2, L} & B (\code{110}) & $\code{R[rs1]} < \code{R[rs2]}$ (\textit{unsigned}) & Uji batas alamat/indeks tak bertanda ($0 \le i < N$). \\
+    \code{bgeu rs1, rs2, L} & B (\code{111}) & $\code{R[rs1]} \ge \code{R[rs2]}$ (\textit{unsigned}) & Deteksi \textit{overflow} atau \textit{out-of-bounds} tak bertanda. \\
+    \code{jal rd, L} & J (--) & Selalu diambil & $\code{rd} \leftarrow \text{PC}+4,\ \text{PC} \leftarrow \text{PC}+\text{imm}_J$; \code{j L} memakai \code{rd=zero}. \\
+    \code{jalr rd, imm(rs1)} & I (\code{000}) & Selalu diambil & $\code{rd} \leftarrow \text{PC}+4,\ \text{PC} \leftarrow (\code{R[rs1]}+\text{imm}_I)\ \&\ \sim 1$; \code{ret} $\equiv$ \code{jalr x0, 0(ra)}. \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+\begin{arskexample}{0.3}{Translasi Pola C \code{for-loop} + \code{if} serta Kode Mesin \textit{Branch} Maju/Mundur}
+Diketahui potongan kode C untuk menjumlahkan elemen bernilai positif pada array \code{int A[4]} dengan alamat dasar \code{a0} dan panjang \code{a1 = 4}:
+\begin{lstlisting}[style=riscvc]
+int sum = 0;
+for (int i = 0; i < n; i++) { if (A[i] > 0) sum += A[i]; }
+\end{lstlisting}
+Susun program assembly RV32I mulai alamat \rvhex{0x00400} (\code{t0 = sum}, \code{t1 = i}), hitung kode mesin tiga instruksi \textit{branch}-nya, dan tentukan nilai akhir \code{t0} apabila \code{A = \{-3, 7, 0, 5\}}.
+\arsksolution
+\textbf{Langkah 1 (Assembly dengan Pembalikan Syarat \code{for} dan \code{if}):}
+Syarat keluar \textit{loop} (\code{i >= n}) dan syarat melewatkan \code{if (A[i] > 0)} (\code{0 >= A[i]}) memakai \code{bge}, sedangkan perulangan balik memakai \code{blt}:
+\begin{lstlisting}[style=riscvasm]
+# 0x00400: addi t0, zero, 0       # sum = 0
+# 0x00404: addi t1, zero, 0       # i = 0
+# 0x00408: bge  t1, a1, L_done    # offset = 0x00424 - 0x00408 = +28 byte
+# Loop:
+# 0x0040C: lw   t2, 0(a0)         # t2 = A[i]
+# 0x00410: bge  zero, t2, L_skip  # jika 0 >= t2 -> L_skip (+8 byte -> 0x00418)
+# 0x00414: add  t0, t0, t2        # sum += A[i]
+# L_skip:
+# 0x00418: addi a0, a0, 4         # pointer maju 4 byte (elemen int berikut)
+# 0x0041C: addi t1, t1, 1         # i++
+# 0x00420: blt  t1, a1, Loop      # offset = 0x0040C - 0x00420 = -20 byte
+# L_done: (0x00424)
+\end{lstlisting}
+
+\noindent\textbf{Langkah 2 (Pengkodean Tiga Instruksi \textit{Branch} dan Hasil Eksekusi):}
+Menggunakan rumus pengacakan format \textbf{B} pada Gambar~\ref{fig:immgen_comp} (\code{opcode = 1100011}):
+\begin{itemize}
+  \item \code{bge t1, a1, +28} (\code{rs1=x6, rs2=x11, f3=101, imm=+28 = 0x01C}): menghasilkan \rvhex{0x00B35E63}.
+  \item \code{bge zero, t2, +8} (\code{rs1=x0, rs2=x7, f3=101, imm=+8 = 0x008}): menghasilkan \rvhex{0x00705463}.
+  \item \code{blt t1, a1, -20} (\code{rs1=x6}, \code{rs2=x11}, \code{f3=100}, \code{imm=-20}): dengan \code{imm = 0x1FEC}, bidangnya terpecah menjadi \code{imm[12]=1}, \code{imm[10:5]=111111}, \code{imm[4:1]=0110}, \code{imm[11]=1} sehingga kode mesinnya adalah \rvhex{0xFEB346E3}.
+\end{itemize}
+Untuk \code{A = \{-3, 7, 0, 5\}}, iterasi ke-0 (\code{-3}) dan ke-2 (\code{0}) dilewatkan oleh \code{bge zero, t2, L\_skip}; hanya $7$ dan $5$ yang dijumlahkan sehingga hasil akhir adalah \code{t0 = 12} dengan \code{blt} mengalami \textit{branch taken} sebanyak $3$ kali.
+\end{arskexample}
+
 % ==============================================================================
 % SEKSI 3: PERLUASAN TANDA DAN KONSTANTA 32-BIT (LUI + ADDI)
 % ==============================================================================
@@ -305,7 +225,7 @@ Setiap instruksi format \textbf{I} hanya menyediakan ruang \textit{immediate} se
 
 Untuk memuat konstanta 32-bit penuh ke dalam suatu register melalui \textit{pseudoinstruction} \code{li rd, val}, assembler memadukan instruksi format \textbf{U} \code{lui rd, imm20} (mengisi bit \texttt{[31:12]} dan menolkan bit \texttt{[11:0]}) dengan \code{addi rd, rd, imm12}. Masalah krusial muncul apabila 12 bit terbawah (\code{val[11:0]}) bernilai $\ge \texttt{0x800}$ (bit ke-11 sama dengan $1$). Karena \code{addi} memperlakukan bit ke-11 tersebut sebagai bit tanda negatif, penambahan \code{addi} akan mengurangkan $1$ dari nilai 20 bit teratas yang dimuat oleh \code{lui}. Solusi bakunya ialah menambahkan kompensasi $+1$ pada argumen 20 bit milik \code{lui} terlebih dahulu.
 
-\begin{arskexample}{0.3}{Memuat Konstanta 32-Bit \rvhex{0xDEADBEEF} dengan \code{lui + addi}}
+\begin{arskexample}{0.4}{Memuat Konstanta 32-Bit \rvhex{0xDEADBEEF} dengan \code{lui + addi}}
 Susun pasangan instruksi RV32I dan kode mesin heksadesimalnya untuk memuat konstanta \rvhex{0xDEADBEEF} ke register \code{t0} (\code{x5}), dan jelaskan mengapa \code{lui t0, 0xDEADB} gagal menghasilkan nilai yang tepat.
 \arsksolution
 \textbf{Langkah 1 (Pemisahan 20 Bit Atas dan 12 Bit Bawah):}
@@ -324,7 +244,13 @@ Kedua instruksinya adalah \code{lui t0, 0xDEADC} (\rvhex{0xDEADC2B7}) diikuti \c
 % ==============================================================================
 \section{Memori \textit{Little-Endian} dan Instruksi Transfer Data}
 
-Memori utama pada sistem RISC-V RV32I diorganisasikan secara \textit{byte-addressable}: setiap alamat unik menunjuk tepat $1\text{ byte}$ ($8\text{ bit}$), sedangkan satu kata standar (\textit{word}) berukuran $4\text{ byte}$ ($32\text{ bit}$). Untuk menentukan urutan penyimpanan keempat byte tersebut, RISC-V menggunakan konvensi \textbf{\textit{Little-Endian}}: byte paling tidak signifikan (\textit{Least Significant Byte}, LSB) selalu diletakkan pada alamat memori terendah (\texttt{+0}), sedangkan byte paling signifikan (MSB) diletakkan pada alamat tertinggi (\texttt{+3}).
+Memori utama pada sistem RISC-V RV32I diorganisasikan secara \textit{byte-addressable}: setiap alamat unik menunjuk tepat $1\text{ byte}$ ($8\text{ bit}$), sedangkan satu kata standar (\textit{word}) berukuran $4\text{ byte}$ ($32\text{ bit}$). Untuk menentukan urutan penyimpanan keempat byte tersebut, Gambar~\ref{fig:endianness_source} memperlihatkan perbandingan arsitektur \textit{Big-Endian} versus \textbf{\textit{Little-Endian}} yang dipakai oleh RISC-V: byte paling tidak signifikan (\textit{Least Significant Byte}, LSB) selalu diletakkan pada alamat memori terendah (\texttt{+0}), sedangkan byte paling signifikan (MSB) diletakkan pada alamat tertinggi (\texttt{+3}).
+
+\begin{arskfig}
+\includegraphics[width=0.44\linewidth]{fig_m0_endianness.png}
+\caption{Perbandingan tata letak byte pada \textit{Big-Endian} versus \textit{Little-Endian} (dipakai RV32I): byte bernilai rendah (LSB, kolom \texttt{+0}) menempati alamat terkecil. Sumber: Harris \& Harris, \textit{DDCA} (Slide EL3011 Ch.~6, hal.~156).}
+\label{fig:endianness_source}
+\end{arskfig}
 
 \begin{arskfig}
 \begin{tikzpicture}[scale=0.95, transform shape]
@@ -363,7 +289,7 @@ Memori utama pada sistem RISC-V RV32I diorganisasikan secara \textit{byte-addres
 
 Gambar~\ref{fig:little_endian_load} menunjukkan dampak langsung perbedaan instruksi transfer data bertanda dan tak bertanda. Ketika instruksi \code{lb t1, 1(s0)} membaca byte \rvhex{0xC2} ($1100\_0010_2$) dari alamat $\texttt{0x100} + 1 = \texttt{0x101}$, bit ke-7 byte tersebut bernilai $1$ sehingga seluruh 24 bit teratas diisi \code{1} menjadi \rvhex{0xFFFFFFC2} ($-62$ desimal). Sebaliknya, \code{lbu} mengisi 24 bit atas dengan \code{0} menjadi \rvhex{0x000000C2} ($+194$). Aturan yang sama berlaku untuk pembacaan 16-bit (\code{lh} versus \code{lhu}). Pada penulisan ke memori, \code{sb} hanya menimpa $1\text{ byte}$ sasaran dari 8 bit terbawah register sumber tanpa mengubah tiga byte tetangganya di baris kata yang sama, sedangkan \code{sw} menulis keempat byte sekaligus pada alamat kelipatan 4.
 
-\begin{arskexample}{0.4}{Penelusuran Transfer Memori \textit{Little-Endian} dan Ekstraksi Byte}
+\begin{arskexample}{0.5}{Penelusuran Transfer Memori \textit{Little-Endian} dan Ekstraksi Byte}
 Diketahui nilai awal register \code{s0 = 0x100}, \code{s1 = 0x104}, dan isi memori \textit{Little-Endian} awal: baris \rvhex{0x100} menyimpan \code{+3=0x8F, +2=0x4A, +1=0xC2, +0=0x19}, sedangkan baris \rvhex{0x104} menyimpan \code{+3=0x00, +2=0x01, +1=0x7A, +0=0x35}. Tentukan nilai akhir register \code{t0, t1, t2} dan isi memori setelah menjalankan potongan kode berikut:
 \begin{lstlisting}[style=riscvasm]
   lw   t0, 0(s0)
@@ -396,6 +322,18 @@ Secara baku pada sistem komputer modern, \textit{stack} tumbuh dari alamat memor
   \item \textbf{Fungsi Non-Daun dan Rekursi:} Fungsi yang memanggil fungsi lain (termasuk dirinya sendiri) pasti menimpa register \code{ra} setiap kali menjalankan \code{jal}. Oleh sebab itu, prolog \textbf{wajib} menyimpan \code{ra} (serta argumen \code{a0}--\code{a7} yang masih dibutuhkan setelah pemanggilan) ke dalam \textit{stack frame} sebelum memanggil fungsi anak. Dalam konvensi ABI pengkompilasi standar \code{gcc}, nilai \code{sp} selalu dijaga kelipatan $16\text{ byte}$, sedangkan penyederhanaan buku teks dasar biasanya mengalokasikan kelipatan $4\text{ byte}$ tepat sesuai jumlah word yang disimpan.
 \end{enumerate}
 
+\begin{arskfig}
+\subcaptionbox{Peta ruang alamat RV32I (\textit{Text}, \textit{Global}, \textit{Heap}, dan \textit{Stack} tumbuh turun).\label{fig:mem_map_src}}[0.30\linewidth]{%
+  \includegraphics[width=0.92\linewidth]{fig_m0_rv32i_memmap.png}%
+}\hfill
+\subcaptionbox{Pertumbuhan \textit{stack frame} saat pemanggilan beruntun \code{f1} dan \code{f2}.\label{fig:stack_frames_src}}[0.66\linewidth]{%
+  \includegraphics[width=0.98\linewidth]{fig_m0_stack_frames.png}%
+}
+\caption{Organisasi peta memori standar RV32I (a) dan alokasi \textit{stack frame} fungsi non-daun ke arah alamat rendah oleh \code{sp} (b). Sumber: Harris \& Harris, \textit{DDCA RISC-V} (Slide EL3011 Ch.~6, hal.~149 dan~93).}
+\label{fig:mem_and_stack}
+\end{arskfig}
+
+Untuk memahami penempatan segmen program serta mekanisme alokasi frame secara umum, Gambar~\ref{fig:mem_and_stack} menampilkan peta ruang alamat RV32I (Gambar~\ref{fig:mem_map_src}) dan pertumbuhan \textit{stack frame} ke arah alamat rendah (Gambar~\ref{fig:stack_frames_src}). Untuk memvisualisasikan pelacakan rekursi nyata secara langkah demi langkah, Gambar~\ref{fig:recursion_stack} memetakan tiga \textit{stack frame} berturut-turut bagi pemanggilan \code{factorial(3)} mulai \code{sp = 0x1000}:
 \begin{arskfig}
 \begin{tikzpicture}[scale=0.90, transform shape]
   % Kiri: Stack frames untuk factorial(3) (n=3 -> 2 -> 1), kotak diperlebar ke 5.65 cm
@@ -475,6 +413,8 @@ Berbeda dengan elemen array yang bertipe seragam, tipe data \code{struct} mengga
   \item \textbf{Penyelarasan Total Struktur (\textit{External / Tail Padding}):} Ukuran total keseluruhan \code{struct} wajib dibulatkan ke atas menjadi kelipatan bilangan bulat dari nilai penyelarasan terbesar di antara seluruh anggotanya, $K = \max_i B_i$. Aturan ini menjamin bahwa pada array struktur \code{struct S arr[N]}, setiap elemen ke-$1$, ke-$2$, dan seterusnya juga otomatis memenuhi penyelarasan seluruh \textit{field}-nya.
 \end{enumerate}
 
+Gambar~\ref{fig:struct_alignment} mengilustrasikan pengurangan \textit{padding} melalui pengurutan ulang anggota \code{struct} dari ukuran terbesar ke terkecil.
+
 \begin{arskfig}
 \begin{tikzpicture}[scale=0.92, transform shape]
   % Skala 1 byte = 0.42 cm; total 32 byte = 13.44 cm
@@ -508,7 +448,7 @@ Berbeda dengan elemen array yang bertipe seragam, tipe data \code{struct} mengga
 \label{fig:struct_alignment}
 \end{arskfig}
 
-\begin{arskexample}{0.5}{Menghitung Offset \code{struct} C dan Translasi Akses Array 2D ke RV32I}
+\begin{arskexample}{0.6}{Menghitung Offset \code{struct} C dan Translasi Akses Array 2D ke RV32I}
 Perhatikan tata letak memori Gambar~\ref{fig:struct_alignment}(a) untuk \code{struct S\_bad \{ char c; int x; short s; double d; char flag; \};} dan sebuah matriks \code{int M[4][5]} yang alamat dasarnya berada di register \code{a0}.
 \begin{enumerate}[label=\alph*.]
   \item Buktikan mengapa \code{sizeof(struct S\_bad) = 32} sedangkan setelah diurutkan menurun \code{sizeof(struct S\_opt) = 16}.

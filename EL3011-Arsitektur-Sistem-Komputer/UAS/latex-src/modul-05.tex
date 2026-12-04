@@ -79,7 +79,13 @@ Karena ukuran \textit{virtual page} dan \textit{physical page} dibuat sama persi
   \quad \xrightarrow{\;\text{Translasi MMU}\;} \quad
   \text{PA ($m$ bit)} = \big[\underbrace{\;\text{PPN}\;}_{m - p\text{ bit}} \;\big|\; \underbrace{\;\text{PPO = VPO}\;}_{p\text{ bit}}\big], \label{eq:va_to_pa}
 \end{equation}
-dengan \texttt{VPN} (\textit{Virtual Page Number}) berjumlah $n - p$ bit menunjuk indeks halaman virtual, \texttt{PPN} (\textit{Physical Page Number}) berjumlah $m - p$ bit menunjuk indeks bingkai halaman fisik di DRAM, dan \texttt{PPO} (\textit{Physical Page Offset}) selebar $p = \log_2 P$ bit disalin utuh langsung dari \texttt{VPO}.
+dengan \texttt{VPN} (\textit{Virtual Page Number}) berjumlah $n - p$ bit menunjuk indeks halaman virtual, \texttt{PPN} (\textit{Physical Page Number}) berjumlah $m - p$ bit menunjuk indeks bingkai halaman fisik (\textit{page frame}) di DRAM, dan \texttt{PPO} (\textit{Physical Page Offset}) selebar $p = \log_2 P$ bit disalin utuh langsung dari \texttt{VPO} (Gambar~\ref{fig:va_to_pa_cod}).
+
+\begin{arskfig}
+  \includegraphics[width=0.58\linewidth]{fig_m5_vm_va_to_pa.png}
+  \caption{Pemetaan alamat virtual menjadi alamat fisik melalui penerjemahan \texttt{VPN $\to$ PPN} dengan bit \textit{page offset} dipertahankan identik. Sumber: Patterson \& Hennessy, \textit{COD} Ed.~5, Fig.~5.26.}
+  \label{fig:va_to_pa_cod}
+\end{arskfig}
 
 \subsection{Tabel Halaman Datar (\textit{Single-Level Page Table}) dan Masalah Ukurannya}
 
@@ -96,54 +102,16 @@ Solusi baku untuk memangkas pemborosan memori tabel halaman adalah memecah array
 \[
   \text{VA 32-bit} = \big[\underbrace{\;\texttt{VPN[1]}\;}_{10\text{ bit}} \;\big|\; \underbrace{\;\texttt{VPN[0]}\;}_{10\text{ bit}} \;\big|\; \underbrace{\;\texttt{VPO}\;}_{12\text{ bit}}\big].
 \]
-Seperti diperlihatkan pada Gambar~\ref{fig:multilevel_pt}, setiap tabel Tingkat 1 (\textit{Page Directory}) maupun Tingkat 2 berisi $2^{10} = 1024$ entri berukuran $4\text{ B}$ sehingga ukurannya tepat $4\text{ KiB}$ (sama dengan satu halaman fisik). Keuntungan besarnya adalah \textbf{hanya tabel Tingkat 1 ($4\text{ KiB}$) yang wajib selalu berada di DRAM}: apabila suatu entri di Tingkat 1 bernilai \texttt{null} (\texttt{Valid = 0}) karena wilayah virtual $4\text{ MiB}$ yang diwakilinya tidak dialokasikan program, tabel Tingkat 2 untuk cabang itu tidak perlu dibuat sama sekali.
+Seperti diperlihatkan pada Gambar~\ref{fig:multilevel_pt}(a), hanya tabel Tingkat 1 yang wajib selalu berada di DRAM: apabila suatu entri di Tingkat 1 bernilai \texttt{null} (\texttt{Valid = 0}) karena wilayah virtual yang diwakilinya tidak dialokasikan program, tabel Tingkat 2 untuk cabang itu tidak perlu dibuat sama sekali. Prinsip yang sama dapat diperluas secara umum ke pohon $k$-tingkat (Gambar~\ref{fig:multilevel_pt}(b)). Pada arsitektur RISC-V 32-bit \textbf{Sv32} ($4\text{ KiB}$ halaman, $4\text{ B}$ PTE), setiap tabel Tingkat 1 (\textit{Page Directory}) maupun Tingkat 2 berisi $2^{10} = 1024$ entri berukuran $4\text{ B}$ sehingga ukurannya tepat $4\text{ KiB}$ (sama dengan satu halaman fisik).
 
 \begin{arskfig}
-\begin{tikzpicture}[scale=0.84, transform shape]
-  % VA box at top
-  \node[font=\sffamily\bfseries\small, text=ArskDark, anchor=east] at (-0.15, 3.85) {VA 32-bit:};
-  \addrfield{0.0}{3.55}{2.30}{0.60}{ArskPrimary!16}{\texttt{VPN[1]} ($10$ bit)}{$31 \dots 22$}
-  \addrfield{2.30}{3.55}{2.30}{0.60}{ArskAccent!18}{\texttt{VPN[0]} ($10$ bit)}{$21 \dots 12$}
-  \addrfield{4.60}{3.55}{2.30}{0.60}{ArskTint}{\texttt{VPO} ($12$ bit)}{$11 \dots 0$}
-
-  % PTBR
-  \node[active block, minimum width=1.9cm, minimum height=0.72cm, align=center, font=\sffamily\bfseries\scriptsize]
-    (ptbr) at (0.8, 1.85) {\texttt{PTBR} (\code{satp})\\Akar L1 PT};
-
-  % L1 Page Table
-  \node[font=\sffamily\bfseries\scriptsize, text=ArskDark] at (4.1, 2.55) {L1 Page Table ($4\text{ KiB}$)};
-  \draw[std block] (3.1, 0.35) rectangle (5.1, 2.30);
-  \fill[ArskPrimary!18] (3.1, 1.45) rectangle (5.1, 1.82);
-  \draw[line width=0.7pt, color=ArskPrimary] (3.1, 1.45) rectangle (5.1, 1.82);
-  \node[font=\sffamily\scriptsize\bfseries, text=ArskPrimary] at (4.1, 1.63) {L1 PTE};
-  \fill[ArskRule!35] (3.1, 0.70) rectangle (5.1, 1.05);
-  \node[font=\sffamily\scriptsize, text=ArskSlate] at (4.1, 0.87) {\texttt{null (V=0)}};
-
-  % L2 Page Table
-  \node[font=\sffamily\bfseries\scriptsize, text=ArskDark] at (7.8, 2.55) {L2 Page Table ($4\text{ KiB}$)};
-  \draw[std block] (6.8, 0.35) rectangle (8.8, 2.30);
-  \fill[ArskAccent!20] (6.8, 1.05) rectangle (8.8, 1.42);
-  \draw[line width=0.7pt, color=ArskAccent] (6.8, 1.05) rectangle (8.8, 1.42);
-  \node[font=\sffamily\scriptsize\bfseries, text=ArskInk] at (7.8, 1.23) {L2 PTE $\to$ \texttt{PPN}};
-
-  % Physical Address at bottom right
-  \node[font=\sffamily\bfseries\small, text=ArskDark] at (11.55, 2.25) {PA Terbentuk:};
-  \addrfield{9.75}{1.15}{1.85}{0.60}{ArskPrimary!18}{\texttt{PPN}}{$m-1 \dots 12$}
-  \addrfield{11.60}{1.15}{1.80}{0.60}{ArskTint}{\texttt{PPO=VPO}}{$11 \dots 0$}
-
-  % Cleanly routed wires with zero text crossings:
-  % PTBR -> L1 top-left corner (y=2.12); VPN[1] -> L1 PTE left edge; L1 PTE -> L2 top-left (y=2.05)
-  \draw[active wire] (ptbr.east) -- (2.35, 1.85) |- (3.1, 2.12);
-  \draw[active wire] (1.15, 3.55) -- (1.15, 3.00) -- (2.55, 3.00) |- (3.1, 1.63);
-  \draw[active wire] (5.1, 1.63) -- (5.95, 1.63) |- (6.8, 2.05);
-  % VPN[0] -> L2 PTE left edge via gap x=6.25
-  \draw[active ctrl] (3.45, 3.55) -- (3.45, 3.00) -- (6.25, 3.00) |- (6.8, 1.23);
-  % L2 PTE -> PPN bottom
-  \draw[active wire] (8.8, 1.23) -- (9.35, 1.23) |- (10.67, 0.85) -- (10.67, 1.15);
-  % VPO -> PPO=VPO routed cleanly over right side outside "PA Terbentuk:" text (x=13.70)
-  \draw[std wire] (5.75, 3.55) -- (5.75, 3.22) -- (13.75, 3.22) |- (13.40, 1.45);
-\end{tikzpicture}
-\caption{Translasi \textit{Two-Level Page Table} pada arsitektur 32-bit ($4\text{ KiB}$ halaman, $4\text{ B}$ PTE): hanya tabel L2 untuk wilayah alamat virtual yang benar-benar dialokasikan yang perlu dibuat di DRAM.}
+\subcaptionbox{Struktur dua tingkat: entri \texttt{null} (\texttt{PTE 2..7}) tidak membutuhkan tabel L2 sama sekali. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~9.17.\label{fig:two_level_csapp}}[0.54\linewidth]{%
+  \includegraphics[width=\linewidth]{fig_m5_two_level_pt.png}%
+}\hfill
+\subcaptionbox{Peluasan umum tabel halaman $k$-tingkat (\texttt{VPN 1..k | VPO} menuju \texttt{PPN | PPO}). Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~9.18.\label{fig:k_level_csapp}}[0.43\linewidth]{%
+  \includegraphics[width=\linewidth]{fig_m5_k_level_pt.png}%
+}
+\caption{Organisasi \textit{Multi-Level Page Table}: alokasi hemat memori untuk ruang alamat jarang (\textit{sparse}) serta generalisasi penelusuran $k$-tingkat.}
 \label{fig:multilevel_pt}
 \end{arskfig}
 
@@ -157,8 +125,14 @@ Jika sebuah proses hanya mengalokasikan ruang kode/data kecil ($< 4\text{ MiB}$,
 Selama translasi di MMU, status keberadaan halaman di DRAM ditentukan oleh bit \texttt{Valid} pada PTE daun terakhir:
 \begin{itemize}
   \item \textbf{\textit{Page Hit} (\texttt{Valid = 1}):} Halaman virtual yang diminta sudah berada di DRAM. MMU langsung menggabungkan \texttt{PPN} dari PTE dengan \texttt{VPO} untuk memperoleh \texttt{PA}, lalu mengirimkannya ke subsistem cache/memori untuk mengambil data.
-  \item \textbf{\textit{Page Fault} (\texttt{Valid = 0}):} Halaman virtual tidak berada di DRAM (masih tersimpan di disk atau belum dialokasikan). MMU membangkitkan pengecualian perangkat keras (\textit{page fault exception}) dan mengalihkan kendali ke \textit{page fault handler} milik sistem operasi melalui lima langkah berurutan: (1) memeriksa apakah akses ilegal terhadap wilayah tak terpetakan atau melanggar izin \texttt{R/W/X} (jika ya, kirim \textit{segmentation fault}); (2) memilih satu halaman fisik korban (\textit{victim page}) di DRAM menggunakan algoritme penggantian; (3) jika halaman korban berstatus kotor (\texttt{Dirty = 1}), menulisnya kembali (\textit{page out / swap out}) ke disk; (4) menyalin halaman baru yang dibutuhkan dari disk ke bingkai DRAM tersebut (\textit{page in}) dan memperbarui PTE menjadi \texttt{Valid = 1}; serta (5) kembali ke proses asli dan \textbf{mengulang instruksi pemicu} yang kini menghasilkan \textit{page hit}.
+  \item \textbf{\textit{Page Fault} (\texttt{Valid = 0}):} Halaman virtual tidak berada di DRAM (masih tersimpan di disk atau belum dialokasikan). MMU membangkitkan pengecualian perangkat keras (\textit{page fault exception}) dan mengalihkan kendali ke \textit{page fault handler} milik sistem operasi melalui langkah-langkah pada Gambar~\ref{fig:page_hit_fault}(b): (1) memeriksa apakah akses ilegal terhadap wilayah tak terpetakan atau melanggar izin \texttt{R/W/X} (jika ya, kirim \textit{segmentation fault}); (2) memilih satu halaman fisik korban (\textit{victim page}) di DRAM menggunakan algoritme penggantian; (3) jika halaman korban berstatus kotor (\texttt{Dirty = 1}), menulisnya kembali (\textit{page out / swap out}) ke disk; (4) menyalin halaman baru yang dibutuhkan dari disk ke \textit{page frame} DRAM tersebut (\textit{page in}) dan memperbarui PTE menjadi \texttt{Valid = 1}; serta (5) kembali ke proses asli dan \textbf{mengulang instruksi pemicu} yang kini menghasilkan \textit{page hit} (Gambar~\ref{fig:page_hit_fault}(a)).
 \end{itemize}
+
+\begin{arskfig}
+  \includegraphics[width=0.64\linewidth]{fig_m5_page_hit_fault.png}
+  \caption{Alur penanganan (a) \textit{Page Hit} (langkah 1--5 tanpa sentuh disk) dan (b) \textit{Page Fault} (pengecualian OS untuk \textit{victim swap-out} / \textit{page-in} dari disk lalu mengulang instruksi). Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~9.13.}
+  \label{fig:page_hit_fault}
+\end{arskfig}
 
 Karena satu kali \textit{page fault} memaksa akses disk jutaan kali lebih lambat daripada DRAM, laju \textit{page fault} ($p_{\text{fault}}$) harus ditekan serendah mungkin agar waktu akses efektif tidak anjlok:
 \begin{equation}
@@ -173,7 +147,7 @@ Dengan Persamaan~\eqref{eq:eat_vm}:
 \[
   \text{EAT}_{\text{VM}} = (1 - 10^{-4}) \times 100 + 10^{-4} \times 10^7 \approx 100 + 1000 = \mathbf{1100\text{ ns}}.
 \]
-Hanya $1$ kesalahan halaman per $10000$ akses memori sudah cukup melambatkan sistem sebesar $11\times$.
+Hanya $1$ \textit{page fault} per $10000$ akses memori sudah cukup melambatkan sistem sebesar $11\times$.
 
 \noindent\textbf{Langkah 2 (Batas Maksimum untuk Perlambatan $< 10\%$):}
 Agar $\text{EAT}_{\text{VM}} \le 110\text{ ns}$:
@@ -196,36 +170,9 @@ Untuk memangkas latensi translasi menjadi nol siklus tambahan pada kasus umum, M
 \end{equation}
 
 \begin{arskfig}
-\begin{tikzpicture}[scale=0.80, transform shape, node distance=0.45cm and 0.8cm]
-  \node[fc start] (va) at (0, 0) {CPU kirim \texttt{VA}\\Pecah \texttt{VPN | VPO}};
-  \node[fc process, right=0.85cm of va] (tlb) {Cari \texttt{VPN} di TLB\\(\texttt{TLBI} $\to$ cek \texttt{TLBT})};
-  \node[fc decision, right=0.85cm of tlb] (tlbhit) {\texttt{TLB Hit}?};
-
-  % Hit branch (top)
-  \node[fc process, above right=0.55cm and 0.95cm of tlbhit, fill=ArskTint] (pa_ok) {Bentuk \texttt{PA = PPN | VPO}\\Akses L1 Cache};
-  \node[fc decision, right=0.85cm of pa_ok] (chit) {L1 \texttt{Hit}?};
-  \node[fc start, above right=0.35cm and 0.75cm of chit] (ret_c) {Kirim data\\dari L1};
-  \node[fc process, below right=0.35cm and 0.75cm of chit] (dram) {Ambil blok\\dari L2/DRAM};
-
-  % Miss branch (bottom)
-  \node[fc process, below=1.15cm of tlbhit] (ptwalk) {\textit{Page Table Walk}\\di L1/DRAM via \texttt{PTBR}};
-  \node[fc decision, right=0.95cm of ptwalk] (ptval) {PTE \texttt{V=1}?};
-  \node[fc process, right=0.95cm of ptval, fill=ArskAccent!15] (pf) {\textbf{Page Fault Exception}\\OS muat halaman dari Disk};
-
-  % Wiring
-  \draw[fc arrow] (va) -- (tlb);
-  \draw[fc arrow] (tlb) -- (tlbhit);
-  \draw[fc arrow] (tlbhit.north) |- node[fc yes, above=2pt, pos=0.65]{Ya} (pa_ok.west);
-  \draw[fc arrow] (tlbhit.south) -- node[fc no, left=2pt]{Tidak} (ptwalk.north);
-  \draw[fc arrow] (ptwalk) -- (ptval);
-  \draw[fc arrow] (ptval.north) -- ++(0,0.45) -| node[fc yes, left=2pt, pos=0.75]{Ya (isi TLB)} (pa_ok.south);
-  \draw[fc arrow] (ptval.east) -- node[fc no, above=2pt]{Tidak} (pf.west);
-  \draw[fc arrow] (pa_ok) -- (chit);
-  \draw[fc arrow] (chit.north) |- node[fc yes, above=2pt, pos=0.65]{Ya} (ret_c.west);
-  \draw[fc arrow] (chit.south) |- node[fc no, below=2pt, pos=0.65]{Tidak} (dram.west);
-\end{tikzpicture}
-\caption{Diagram alur terpadu \texttt{CPU $\to$ TLB $\to$ Page Table $\to$ L1 Cache $\to$ DRAM / Disk}: saat \textit{TLB Hit}, seluruh akses memori untuk membaca tabel halaman dihilangkan sepenuhnya.}
-\label{fig:tlb_flow}
+  \includegraphics[width=0.52\linewidth]{fig_m5_tlb_hit_miss.png}
+  \caption{Alur lengkap translasi alamat dengan TLB: (a) pada \textit{TLB Hit}, seluruh akses memori ke tabel halaman ditiadakan; (b) pada \textit{TLB Miss}, MMU membaca PTE dari cache/memori lalu memperbarui TLB. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~9.16.}
+  \label{fig:tlb_flow}
 \end{arskfig}
 
 Gambar~\ref{fig:tlb_flow} merangkum alur lengkap pencarian alamat di MMU. Ketika terjadi \textit{TLB Hit}, alamat fisik \texttt{PA} langsung terbentuk tanpa menyentuh tabel halaman di DRAM. Ketika terjadi \textit{TLB Miss}, MMU menelusuri tabel halaman (menggunakan \texttt{PTBR}): bila \texttt{Valid = 1}, PTE disalin ke TLB (menggantikan satu entri lama) dan translasi diteruskan ke cache; bila \texttt{Valid = 0}, dipicu \textit{Page Fault}. Pada saat terjadi pergantian proses (\textit{context switch}), pemetaan \texttt{VPN} milik proses lama tidak lagi berlaku bagi proses baru sehingga sistem operasi harus mengosongkan TLB (\textit{TLB flush}) atau menandai setiap entri TLB dengan pengenal proses \textbf{ASID} (\textit{Address Space Identifier}) agar entri berbagai proses dapat berdampingan aman di TLB.
@@ -243,40 +190,22 @@ Di dalam prosesor nyata, MMU dan L1 Cache berinteraksi erat pada setiap siklus p
 \end{enumerate}
 
 \begin{arskfig}
-\begin{tikzpicture}[scale=0.78, transform shape]
-  % VA on left
-  \node[font=\sffamily\bfseries\small, text=ArskDark, anchor=east] at (-0.15, 2.25) {VA ($n$ bit):};
-  \addrfield{0.0}{1.95}{3.40}{0.60}{ArskPrimary!16}{\texttt{VPN} ($n-p$ bit)}{$n-1 \dots p$}
-  \addrfield{3.40}{1.95}{3.00}{0.60}{ArskTint}{\texttt{VPO} ($p$ bit) = \texttt{PPO}}{$p-1 \dots 0$}
-  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, color=ArskAccent, line width=0.75pt]
-    (3.42, 1.85) -- (6.38, 1.85) node[midway, below=5pt, font=\sffamily\scriptsize\bfseries, text=ArskAccent, align=center]{Memuat \texttt{CI} ($s$)\\+ \texttt{CO} ($b$), $s + b \le p$};
-
-  % Parallel blocks shifted right so Indeks Paralel label fits cleanly without touching borders
-  \node[active block, minimum width=3.1cm, minimum height=1.25cm, align=center, font=\sffamily\bfseries\footnotesize]
-    (tlb) at (10.95, 2.95) {TLB Lookup\\(\texttt{VPN} $\to$ \texttt{PPN})};
-  \node[std block, minimum width=3.1cm, minimum height=1.35cm, align=center, font=\sffamily\bfseries\footnotesize]
-    (l1) at (10.95, 0.35) {L1 Cache Array\\Baca Set \texttt{CI} $\to$ \texttt{Tag} + Data};
-
-  % Tag comparator on far right
-  \node[active block, minimum width=2.65cm, minimum height=1.15cm, align=center, font=\sffamily\bfseries\scriptsize]
-    (cmp) at (15.10, 1.55) {Pembanding \texttt{Tag}\\(\texttt{CT = PPN [+ atas PPO]})\\+ Pilih \texttt{CO}};
-
-  % Parallel arrows: VPN exits top-right clear of n-1..p label; VPO exits right edge clear of brace text
-  \draw[active wire] (3.05, 2.55) -- (3.05, 3.12) -- (tlb.west |- 0,3.12);
-  \draw[active ctrl] (6.40, 2.25) -- (6.72, 2.25) -- (6.72, 0.35) -- (l1.west) node[midway, above=2pt, font=\sffamily\scriptsize\bfseries, text=ArskAccent]{Indeks Paralel};
-  \draw[active wire] (tlb.east) -| (cmp.north) node[pos=0.3, above=2pt, font=\ttfamily\scriptsize, text=ArskPrimary]{\texttt{PPN} (\texttt{CT})};
-  \draw[std wire] (l1.east) -| (cmp.south) node[pos=0.35, below=2pt, font=\ttfamily\scriptsize]{\texttt{Tag} way + Blok};
-  \draw[active wire] (cmp.east) -- ++(0.75,0) node[right=2pt, font=\sffamily\bfseries\scriptsize, text=ArskPrimary]{Hit / Data};
-\end{tikzpicture}
-\caption{Arsitektur paralel \textbf{VIPT}: selama syarat $s + b \le p$ dipenuhi, bit indeks \texttt{CI} sepenuhnya berada di dalam \texttt{VPO = PPO} sehingga L1 Cache membaca baris kandidat secara bersamaan dengan translasi TLB.}
-\label{fig:vipt_arch}
+  \includegraphics[width=0.76\linewidth, trim=0 25bp 0 0, clip]{fig_m5_vipt_l1_overlap.png}
+  \caption{Arsitektur paralel \textbf{VIPT}: selama syarat $s + b \le p$ dipenuhi, bit indeks \texttt{CI} sepenuhnya berada di dalam \texttt{VPO = PPO} sehingga L1 Cache membaca baris kandidat secara bersamaan dengan translasi TLB. Sumber: Slide EL3011 Modul 15, hal.~62 (adaptasi \textit{CS:APP} VIPT).}
+  \label{fig:vipt_arch}
 \end{arskfig}
 
 Syarat matematis mutlak agar pengindeksan VIPT identik dengan PIPT dan bebas masalah \textit{aliasing} tanpa pewarnaan halaman perangkat lunak adalah seluruh bit \texttt{CI} ($s$ bit) dan \texttt{CO} ($b$ bit) wajib muat di dalam bidang offset halaman \texttt{VPO} ($p$ bit):
 \begin{equation}
   s + b \le p \quad \Longleftrightarrow \quad 2^{s + b} \le 2^p \quad \Longleftrightarrow \quad S \cdot B = \frac{C}{E} \le P. \label{eq:vipt_cond}
 \end{equation}
-Dengan kata lain, \textbf{kapasitas satu \textit{way} cache ($C/E$) tidak boleh melebihi ukuran satu halaman ($P$)}. Pada prosesor Intel Core i7 dengan ukuran halaman $P = 4\text{ KiB}$ ($p = 12$) serta L1 cache $C = 32\text{ KiB}$, $E = 8$-\textit{way}, $B = 64\text{ B}$, diperoleh $b = 6$, $S = 64$ ($s = 6$) sehingga $s + b = 6 + 6 = 12 = p$ dan $C/E = 32\text{ KiB}/8 = 4\text{ KiB} = P$, memenuhi Persamaan~\eqref{eq:vipt_cond} dengan tepat. Apabila kapasitas L1 ingin digandakan menjadi $64\text{ KiB}$ dengan tetap mempertahankan $P = 4\text{ KiB}$ dan VIPT paralel, arsitek harus menaikkan asosiatif menjadi $E = 16$-\textit{way} agar $64\text{ KiB}/16 = 4\text{ KiB} \le P$.
+Dengan kata lain, \textbf{kapasitas satu \textit{way} cache ($C/E$) tidak boleh melebihi ukuran satu halaman ($P$)}. Pada prosesor Intel Core i7 dengan ukuran halaman $P = 4\text{ KiB}$ ($p = 12$) serta L1 cache $C = 32\text{ KiB}$, $E = 8$-\textit{way}, $B = 64\text{ B}$ (Gambar~\ref{fig:corei7_end_to_end}), diperoleh $b = 6$, $S = 64$ ($s = 6$) sehingga $s + b = 6 + 6 = 12 = p$ dan $C/E = 32\text{ KiB}/8 = 4\text{ KiB} = P$, memenuhi Persamaan~\eqref{eq:vipt_cond} dengan tepat. Apabila kapasitas L1 ingin digandakan menjadi $64\text{ KiB}$ dengan tetap mempertahankan $P = 4\text{ KiB}$ dan VIPT paralel, arsitek harus menaikkan asosiatif menjadi $E = 16$-\textit{way} agar $64\text{ KiB}/16 = 4\text{ KiB} \le P$.
+
+\begin{arskfig}
+  \includegraphics[width=0.76\linewidth]{fig_m5_corei7_end_to_end.png}
+  \caption{Implementasi terpadu \textit{Virtual Memory} dan VIPT L1 Cache pada arsitektur Intel Core i7 ($48$-bit VA dengan tabel halaman $4$-tingkat, $4$-way TLB $16$ set, serta $8$-way L1 \textit{d-cache} $32\text{ KiB}$). Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~9.22.}
+  \label{fig:corei7_end_to_end}
+\end{arskfig}
 
 \subsection{\textit{Walkthrough} End-to-End: \texorpdfstring{\texttt{CPU $\to$ TLB $\to$ Page Table $\to$ Cache $\to$ DRAM}}{CPU -> TLB -> Page Table -> Cache -> DRAM}}
 
@@ -407,8 +336,8 @@ Tabel~\ref{tab:m05_summary} merangkum seluruh persamaan translasi alamat, strukt
 \subsection*{Latihan Mandiri}
 
 \begin{arskexercise}{5.1 (Ukuran \textit{Page Table} 1-Level vs 2-Level)}
-Suatu prosesor $32$-bit memakai ukuran halaman $P = 8\text{ KiB}$ dengan panjang setiap PTE sebesar $4\text{ byte}$. Hitung jumlah entri serta ukuran \textit{page table} datar 1-level per proses, lalu tentukan pembagian bit \texttt{VPN[1] | VPN[0] | VPO} untuk rancangan 2-level apabila setiap tabel L2 berisi tepat $1024$ entri.
-\arskanswer{Untuk $P = 8\text{ KiB}$, $p = 13\text{ bit}$ sehingga $\text{VPN} = 32 - 13 = 19\text{ bit}$. Tabel datar memiliki $2^{19} = 524288$ entri berukuran $524288 \times 4\text{ B} = 2\text{ MiB}$. Pada desain 2-level dengan $1024 = 2^{10}$ entri per tabel L2, $\texttt{VPN[0]} = 10\text{ bit}$ dan $\texttt{VPN[1]} = 19 - 10 = 9\text{ bit}$ (pemecahan \texttt{9 | 10 | 13}).}
+Suatu prosesor $32$-bit memakai halaman $P = 8\text{ KiB}$ dengan panjang PTE sebesar $4\text{ byte}$. Hitung jumlah entri serta ukuran \textit{page table} datar 1-level per proses, lalu tentukan pembagian bit \texttt{VPN[1] | VPN[0] | VPO} untuk rancangan 2-level apabila setiap tabel L2 berisi tepat $1024$ entri.
+\arskanswer{Untuk $P = 8\text{ KiB}$, $p = 13\text{ bit}$ sehingga $\text{VPN} = 19\text{ bit}$ ($2^{19} = 524288$ entri, ukuran datar $2\text{ MiB}$). Pada 2-level dengan $1024 = 2^{10}$ entri per tabel L2, $\texttt{VPN[0]} = 10\text{ bit}$ dan $\texttt{VPN[1]} = 9\text{ bit}$ (pemecahan \texttt{9 | 10 | 13}).}
 \end{arskexercise}
 
 \begin{arskexercise}{5.2 (Penelusuran Alamat Tambahan pada \textit{Simple Memory System})}
@@ -417,17 +346,17 @@ Dengan menggunakan Tabel~\ref{tab:sms_tables}, tentukan status TLB, status \text
 \end{arskexercise}
 
 \begin{arskexercise}{5.3 (Perancangan L1 Cache VIPT Bebas \textit{Aliasing})}
-Sebuah prosesor berarsitektur alamat fisik $34\text{ bit}$ dan ukuran halaman $P = 4\text{ KiB}$ ($p = 12$) ingin memakai L1 Cache berkapasitas $64\text{ KiB}$ dengan ukuran blok $64\text{ B}$. Berapakah derajat asosiatif minimum $E$ agar L1 Cache dapat diindeks secara VIPT paralel dengan TLB tanpa masalah \textit{aliasing}, dan berapakah lebar bit \texttt{CT}, \texttt{CI}, serta \texttt{CO}-nya?
+Prosesor beralamat fisik $34\text{ bit}$ dan halaman $P = 4\text{ KiB}$ ($p = 12$) memakai L1 Cache $64\text{ KiB}$ berblok $64\text{ B}$. Tentukan derajat asosiatif minimum $E$ agar L1 Cache dapat diindeks secara VIPT paralel dengan TLB tanpa \textit{aliasing}, beserta lebar bit \texttt{CT}, \texttt{CI}, dan \texttt{CO}.
 \arskanswer{Syarat VIPT mewajibkan $C/E \le P$ sehingga $E_{\min} = 64\text{ KiB}/4\text{ KiB} = 16\text{-way}$. Dengan $E = 16$, $S = 65536/(16\times 64) = 64\text{ set}$, memberikan $\texttt{CO} = 6\text{ bit}$, $\texttt{CI} = 6\text{ bit}$ ($s+b = 12 = p$), dan $\texttt{CT} = 34 - 6 - 6 = 22\text{ bit}$.}
 \end{arskexercise}
 
 \begin{arskexercise}{5.4 (Waktu Akses Memori Rata-Rata Gabungan TLB, L1 Cache, dan Page Fault)}
-Diketahui suatu sistem memiliki tingkat \textit{TLB Hit} $98\%$ ($0$ siklus ekstra saat hit; saat miss menelan biaya $100\text{ siklus}$ untuk akses tabel halaman), tingkat \textit{L1 Cache Hit} $95\%$ ($t_{\text{hit}, L1} = 1\text{ siklus}$, penalti miss DRAM $= 100\text{ siklus}$), serta laju \textit{Page Fault} $p_f = 10^{-6}$ berpenalti disk $5 \times 10^6\text{ siklus}$. Hitung total waktu akses memori rata-ratanya dalam satuan siklus clock.
+Diketahui tingkat \textit{TLB Hit} $98\%$ ($0$ siklus saat hit; $100\text{ siklus}$ saat miss), tingkat \textit{L1 Cache Hit} $95\%$ ($t_{\text{hit}, L1} = 1\text{ siklus}$, penalti DRAM $= 100\text{ siklus}$), serta laju \textit{Page Fault} $p_f = 10^{-6}$ berpenalti disk $5 \times 10^6\text{ siklus}$. Hitung total waktu akses memori rata-ratanya (siklus clock).
 \arskanswer{$\text{EAT}_{\text{total}} = (0{,}02 \times 100) + \big(1 + 0{,}05 \times 100\big) + (10^{-6} \times 5\times 10^6) = 2{,}0 + 6{,}0 + 5{,}0 = 13{,}0\text{ siklus}$.}
 \end{arskexercise}
 
 \begin{arskexercise}{5.5 (Penghematan Memori pada \textit{Page Table} 4-Level 48-Bit)}
-Suatu prosesor $64$-bit dengan ruang alamat virtual efektif $48\text{ bit}$, halaman $P = 4\text{ KiB}$, dan PTE $8\text{ byte}$ menjalankan proses yang hanya menggunakan $2\text{ MiB}$ kode/data dan $1\text{ MiB}$ stack di ujung ruang alamatnya. Bandingkan ukuran total tabel halaman apabila memakai tabel datar 1-level versus pohon 4-level (\texttt{9|9|9|9|12}) ketika hanya $1$ tabel L1, $2$ tabel L2, $2$ tabel L3, dan $2$ tabel L4 yang dialokasikan.
+Prosesor $64$-bit beralamat virtual efektif $48\text{ bit}$, halaman $P = 4\text{ KiB}$, dan PTE $8\text{ byte}$ menjalankan proses pemakai $2\text{ MiB}$ kode/data serta $1\text{ MiB}$ stack di ujung ruang alamat. Bandingkan ukuran total tabel datar 1-level vs pohon 4-level (\texttt{9|9|9|9|12}) bila hanya $1$ tabel L1, $2$ L2, $2$ L3, dan $2$ L4 dialokasikan.
 \arskanswer{Tabel datar 1-level membutuhkan $2^{48-12} \times 8\text{ B} = 2^{39}\text{ B} = 512\text{ GiB}$ per proses. Pada pohon 4-level, setiap tabel berisi $2^9 = 512\text{ entri} \times 8\text{ B} = 4\text{ KiB}$; untuk $1 + 2 + 2 + 2 = 7$ tabel aktif, total memori yang terpakai hanya $7 \times 4\text{ KiB} = 28\text{ KiB}$.}
 \end{arskexercise}
 

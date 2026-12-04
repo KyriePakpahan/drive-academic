@@ -17,6 +17,7 @@ Direktori ini menyimpan seluruh naskah soal latihan, tugas, kuis, dan tutorial r
    - `Tugas-5_RISC-V-Assembly.pdf` (2 halaman, 46,5 KiB): delapan instruksi dasar RISC-V independen (*Data Memory* dan *Register*, soal 1) serta translasi kode array C ke RISC-V (soal 2).
    - `Tugas-6_RISC-V-Instruction-Format.pdf` (2 halaman, 50,3 KiB): salinan PDF asli untuk latihan *RISC-V Instruction Formats* kelas K03.
    - `Kuis_16-09-2026_Arsikom.pdf` (1 halaman, 61,5 KiB): naskah *Kuiz 01* berisi tabel evaluasi operasi bit dan aritmetika 4-bit *unsigned* serta *two's complement*.
+   - `Latihan_RISC-V_Datapath-and-Control.pdf` (3 halaman, 395,5 KiB): handout latihan *RISC-V Datapath and Control* (*Single-Cycle CPU*) yang memuat diagram versi *CS61C Berkeley* (`Gambar 1`), *Harris & Harris* (`Gambar 2`), dan gambar berlabel *Patterson & Hennessy* (`Gambar 3`), disertai Soal 1 (penelusuran 5 tahapan `IF`, `ID`, `EX`, `MEM`, `WB` untuk `lw x13, 4(x10)`) dan Soal 2 (pengisian tabel sinyal kendali versi *CS61C* untuk `addi`, `lw`, `sw`, dan `beq`).
 
 3. **`tutorial-2026/`** (paket soal dan pembahasan tutorial UTS tanggal 23 Oktober 2026)
    - `Tutorial-23-10-2026_Soal.pdf` (2 halaman, 2,0 MiB): 5 soal terpadu meliputi representasi integer, perkalian integer 3-bit, *shifting* dan *casting*, operasi *bitwise* *little-endian* serta *half-precision floating point*, dan eksekusi instruksi RISC-V (`slli`, `addi`, `lw`).

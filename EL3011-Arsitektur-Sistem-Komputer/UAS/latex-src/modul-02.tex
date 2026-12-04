@@ -18,8 +18,16 @@ Analogi klasik untuk memahami konsep ini adalah proses mencuci empat muatan paka
 \begin{itemize}
   \item \textbf{\textit{Pipelining} meningkatkan \textit{throughput}} (jumlah instruksi tuntas per satuan waktu), bukan mempercepat waktu selesai satu instruksi tunggal (\textit{latensi}).
   \item Waktu eksekusi satu muatan pakaian tetap $2\text{ jam}$; demikian pula pada prosesor RISC-V, latensi satu instruksi bahkan bertambah sedikit akibat tunda register antar-tahap.
-  \item Percepatan optimal tercapai ketika seluruh tahap memiliki durasi seimbang (\textit{balanced stages}) dan pipa dalam keadaan penuh (\textit{steady state}).
+  \item Percepatan optimal tercapai ketika seluruh tahap memiliki durasi seimbang (\textit{balanced stages}) dan \textit{pipeline} dalam keadaan penuh (\textit{steady state}).
 \end{itemize}
+
+Visualisasi konseptual tumpang-tindih eksekusi instruksi antara arsitektur non-pipelined dan ber-\textit{pipeline} ditunjukkan pada Gambar~\ref{fig:pipe_concept}.
+
+\begin{arskfig}
+\includegraphics[width=0.72\linewidth]{fig_m2_pipeline_concept.png}
+\caption{Konsep dasar \textit{pipelining} instruksi: eksekusi non-pipelined memaksa satu instruksi selesai tuntas sebelum instruksi berikutnya dimulai, sedangkan \textit{pipelining} menumpangtindihkan tahap \code{IF}, \code{ID}, \code{EX}, \code{MEM}, dan \code{WB} pada siklus berbeda untuk mendongkrak \textit{throughput}. Sumber: Materi Kuliah EL3011 ITB (\textit{Modul 11}, hal.~5).}
+\label{fig:pipe_concept}
+\end{arskfig}
 
 \begin{arskfig}
 \begin{tikzpicture}[scale=0.92, transform shape]
@@ -94,11 +102,11 @@ Analogi klasik untuk memahami konsep ini adalah proses mencuci empat muatan paka
   \draw[<->, color=ArskSlate, line width=0.65pt] (9.54, -1.42) -- (14.18, -1.42)
     node[midway, below, font=\scriptsize\sffamily, text=ArskSlate] {Pengosongan (\textit{Drain})};
 \end{tikzpicture}
-\caption{Prinsip tumpang-tindih eksekusi \textit{pipeline} 5-tahap RISC-V: (a) peningkatan \textit{throughput} ($30\text{ ns} \to 14\text{ ns}$ untuk 3 instruksi) tanpa mengurangi latensi satu instruksi ($10\text{ ns}$); (b) pengisian pipa pada \code{CC1}--\code{CC4}, keadaan \textit{steady-state} pada \code{CC5} dengan lima instruksi aktif bersamaan di lima tahap berbeda, serta pengosongan pipa pada \code{CC6}--\code{CC9}.}
+\caption{Prinsip tumpang-tindih eksekusi \textit{pipeline} 5-tahap RISC-V: (a) peningkatan \textit{throughput} ($30\text{ ns} \to 14\text{ ns}$ untuk 3 instruksi) tanpa mengurangi latensi satu instruksi ($10\text{ ns}$); (b) pengisian \textit{pipeline} (\textit{fill}) pada \code{CC1}--\code{CC4}, keadaan \textit{steady-state} pada \code{CC5} dengan lima instruksi aktif bersamaan di lima tahap berbeda, serta pengosongan \textit{pipeline} (\textit{drain}) pada \code{CC6}--\code{CC9}.}
 \label{fig:pipe_grid_ideal}
 \end{arskfig}
 
-Gambar~\ref{fig:pipe_grid_ideal}(b) mengilustrasikan mengapa kapasitas penuh pipa baru tercapai pada siklus kelima (\code{CC5}): di saat bersamaan, $I_1$ sedang menulis register tujuan di tahap \code{WB}, $I_2$ mengakses atau melintasi tahap \code{MEM}, $I_3$ memakai ALU di tahap \code{EX}, $I_4$ mendekode serta membaca \textit{RegFile} di tahap \code{ID}, dan $I_5$ diambil dari memori instruksi di tahap \code{IF}. Mulai siklus kelima dalam aliran bebas hambatan, satu instruksi tuntas setiap satu siklus \textit{clock} ($\text{CPI} \to 1$), tetapi pada frekuensi \textit{clock} yang jauh lebih tinggi dibandingkan \textit{Single-Cycle}.
+Gambar~\ref{fig:pipe_grid_ideal}(b) mengilustrasikan mengapa kapasitas penuh \textit{pipeline} baru tercapai pada siklus kelima (\code{CC5}): di saat bersamaan, $I_1$ sedang menulis register tujuan di tahap \code{WB}, $I_2$ mengakses atau melintasi tahap \code{MEM}, $I_3$ memakai ALU di tahap \code{EX}, $I_4$ mendekode serta membaca \textit{RegFile} di tahap \code{ID}, dan $I_5$ diambil dari memori instruksi di tahap \code{IF}. Mulai siklus kelima dalam aliran bebas hambatan, satu instruksi tuntas setiap satu siklus \textit{clock} ($\text{CPI} \to 1$), tetapi pada frekuensi \textit{clock} yang jauh lebih tinggi dibandingkan \textit{Single-Cycle}.
 
 % ==============================================================================
 % SEKSI 2: LIMA TAHAP PIPELINE RV32I DAN KONFLIK STRUKTURAL
@@ -119,7 +127,7 @@ Eksekusi setiap instruksi RV32I dibagi menjadi lima tahap seimbang sebagaimana d
     \textbf{1. IF} & Baca \code{IMEM[PC]}, hitung \code{PC+4} & Ambil kata 32-bit & Ambil kata 32-bit & Ambil kata 32-bit & Ambil kata 32-bit \\
     \textbf{2. ID} & Dekode kontrol, baca \code{rs1}/\code{rs2}, \code{ImmGen} & Baca \code{R[rs1]}, \code{R[rs2]} & Baca \code{R[rs1]}, bangun \code{imm\_I} & Baca \code{R[rs1]}, \code{R[rs2]}, \code{imm\_S} & Baca \code{R[rs1]}, \code{R[rs2]}; \code{imm\_B/J} \\
     \textbf{3. EX} & Operasi ALU atau evaluasi cabang & Hitung \code{R[rs1] op R[rs2]} & Hitung alamat \code{R[rs1] + imm} & Hitung alamat \code{R[rs1] + imm} & Bandingkan cabang; hitung \code{PC + imm} \\
-    \textbf{4. MEM} & Akses \code{DMEM} atau putus \code{PCSel} & Menganggur (\textit{idle}) & Baca \code{DMEM[addr]} & Tulis \code{R[rs2]} ke \code{DMEM[addr]} & Tentukan \code{PCSel} bila cabang diambil \\
+    \textbf{4. MEM} & Akses \code{DMEM} atau putus \code{PCSel} & Menganggur (\textit{idle}) & Baca \code{DMEM[addr]} & Tulis \code{R[rs2]} ke \code{DMEM[addr]} & Tentukan \code{PCSel} saat \textit{branch taken} \\
     \textbf{5. WB} & Tulis hasil ke \code{RegFile[rd]} & Tulis hasil ALU ke \code{rd} & Tulis data memori ke \code{rd} & Menganggur (\code{RegWEn=0}) & \code{beq}: menganggur; \code{jal}: tulis \code{PC+4} \\
     \bottomrule
   \end{tabularx}
@@ -185,129 +193,15 @@ Silabus perkuliahan EL3011 (\textit{Modul 11}) menggunakan istilah standar COD/D
 % ==============================================================================
 \section{Arsitektur \textit{Datapath} Pipeline dan Register Antar-Tahap}
 
-Pada \textit{Single-Cycle}, seluruh sinyal mengalir melalui logika kombinasional selama satu siklus penuh sehingga tidak membutuhkan penyimpan antara. Sebaliknya, pada desain terpipa, segera setelah tepi naik \textit{clock} berdetak, tahap \code{IF} mulai mengambil instruksi berikutnya dan menimpa seluruh kabel di depannya. Agar data, alamat program, konstanta \textit{immediate}, maupun sinyal kontrol milik instruksi yang sedang melaju ke kanan tidak terhapus oleh instruksi di belakangnya, disisipkan empat bank \textbf{register antar-tahap (\textit{pipeline registers})}: \code{IF/ID} (\code{L2}), \code{ID/EX} (\code{L3}), \code{EX/MEM} (\code{L4}), dan \code{MEM/WB} (\code{L5}).
+Pada \textit{Single-Cycle}, seluruh sinyal mengalir melalui logika kombinasional selama satu siklus penuh sehingga tidak membutuhkan penyimpan antara. Sebaliknya, pada desain \textit{pipeline}, segera setelah tepi naik \textit{clock} berdetak, tahap \code{IF} mulai mengambil instruksi berikutnya dan menimpa seluruh kabel di depannya. Agar data, alamat program, konstanta \textit{immediate}, maupun sinyal kontrol milik instruksi yang sedang melaju ke kanan tidak terhapus oleh instruksi di belakangnya, disisipkan empat bank \textbf{\textit{pipeline register}} (\textit{register antar-tahap}): \code{IF/ID} (\code{L2}), \code{ID/EX} (\code{L3}), \code{EX/MEM} (\code{L4}), dan \code{MEM/WB} (\code{L5}).
 
 \begin{arskfig}
-\resizebox{\linewidth}{!}{%
-\begin{tikzpicture}
-  % Batang register antar-tahap (L2..L5) diperlebar agar teks MEM/WB pas bersih
-  \rvpipereg{rIFID}{3.88}{0.65}{0.62}{6.00}{\tiny\sffamily\bfseries IF/ID\\(\code{L2})}
-  \rvpipereg{rIDEX}{8.15}{0.65}{0.62}{6.00}{\tiny\sffamily\bfseries ID/EX\\(\code{L3})}
-  \rvpipereg{rEXMEM}{12.55}{0.65}{0.62}{6.00}{\tiny\sffamily\bfseries EX/MEM\\(\code{L4})}
-  \rvpipereg{rMEMWB}{16.38}{0.65}{0.62}{6.00}{\tiny\sffamily\bfseries MEM/WB\\(\code{L5})}
-
-  % Spanduk label 5 tahap dinaikkan ke y=4.35 agar rel atas punya jarak lapang
-  \node[font=\sffamily\bfseries\footnotesize, text=white, fill=ArskPrimary, rounded corners=2pt, minimum width=2.7cm, inner sep=3pt] at (1.82, 4.35) {1. IF (Fetch)};
-  \node[font=\sffamily\bfseries\footnotesize, text=white, fill=ArskPrimary, rounded corners=2pt, minimum width=2.7cm, inner sep=3pt] at (6.05, 4.35) {2. ID (Decode)};
-  \node[font=\sffamily\bfseries\footnotesize, text=white, fill=ArskPrimary, rounded corners=2pt, minimum width=2.9cm, inner sep=3pt] at (10.35, 4.35) {3. EX (Execute)};
-  \node[font=\sffamily\bfseries\footnotesize, text=white, fill=ArskPrimary, rounded corners=2pt, minimum width=2.5cm, inner sep=3pt] at (14.48, 4.35) {4. MEM (Memory)};
-  \node[font=\sffamily\bfseries\footnotesize, text=white, fill=ArskPrimary, rounded corners=2pt, minimum width=1.6cm, inner sep=3pt] at (17.62, 4.35) {5. WB};
-
-  % --- TAHAP 1: IF ---
-  \rvmuxtwo{pcsel}{0.52}{0.75}{0.46}{0.95}{0}{1}{active block}
-  \rvblock{pc}{1.30}{0.75}{0.68}{1.00}{PC}{}{active block}
-  \rvblock{add4}{2.22}{2.35}{0.72}{0.68}{+4}{}{active block}
-  \rvblock{imem}{2.72}{0.55}{1.34}{1.65}{IMEM}{}{active block}
-  \rvportL{imem}{0.20}{addr}{\kern2pt addr}
-  \rvportR{imem}{-0.05}{inst}{inst\kern2pt}
-
-  \draw[active wire] (pcsel-out) -- (pc.west);
-  \draw[active wire] (pc.east) -- (imem-addr);
-  \draw[active wire] (pc.east) ++(0.18,0) node[active dot]{} coordinate (pctap);
-  \draw[active wire] (pctap) |- (add4.west);
-  \draw[active wire] (pctap) -- (pctap |- 0,1.90) -- (3.57, 1.90);
-  \draw[active wire] (add4.east) -- ++(0.28,0) node[active dot]{} coordinate (pc4tap);
-  \draw[active wire] (pc4tap) -- (3.57, 2.35);
-  \draw[active wire] (pc4tap) -- (pc4tap |- 0,2.95) -| ($(pcsel-in0)+(-0.28,0)$) -- (pcsel-in0);
-  \draw[active wire] (imem-inst) -- (3.57, 0.50);
-
-  % --- TAHAP 2: ID (ruang koridor kiri lega [4.19..5.24]) ---
-  \rvblock{rf}{6.32}{0.62}{2.16}{2.12}{RegFile}{}{active block}
-  \rvportL{rf}{0.24}{rs1}{\kern2pt rs1}
-  \rvportL{rf}{-0.12}{rs2}{\kern2pt rs2}
-  \rvportL{rf}{-0.46}{rd}{\kern2pt rd}
-  \rvportL{rf}{-0.80}{wd}{\kern2pt wdata}
-  \rvportR{rf}{0.32}{r1}{rdata1\kern2pt}
-  \rvportR{rf}{-0.35}{r2}{rdata2\kern2pt}
-  \rvblock{imm}{6.32}{-1.30}{1.68}{0.78}{ImmGen}{}{active block}
-
-  \draw[active wire] (4.19, 2.35) -- (7.84, 2.35);
-  \draw[active wire] (4.19, 1.90) -- (7.84, 1.90);
-  \draw[active wire] (4.19, 0.50) -- (4.40, 0.50) node[active dot]{} coordinate (idbus);
-  \draw[active wire] (idbus) |- (rf-rs1);
-  \draw[active wire] (idbus) |- (rf-rs2);
-  \draw[active wire] (idbus) |- (imm.west);
-  \draw[active wire] (rf-r1) -- (7.84, 0.94);
-  \draw[active wire] (rf-r2) -- (7.84, 0.27);
-  \draw[active wire] (imm.east) -- (7.84, -1.30);
-  % Sorotan AMBER wajib: rd = inst[11:7]
-  \draw[line width=1.15pt, color=ArskAccent, -{Stealth[length=4.5pt]}]
-    (idbus) |- (4.80, -2.05) -- (7.84, -2.05);
-  \node[font=\ttfamily\scriptsize\bfseries, text=ArskAccent, fill=white, inner sep=1pt] at (6.32, -2.05) {rd [11:7]};
-
-  % --- TAHAP 3: EX ---
-  \rvmuxtwo{asel}{9.30}{1.12}{0.46}{0.92}{0}{1}{active block}
-  \rvmuxtwo{bsel}{9.30}{-0.08}{0.46}{0.92}{0}{1}{active block}
-  \rvalu{alu}{10.80}{0.52}{1.20}{1.80}{ALU}{active block}
-  \rvblock{bcomp}{10.80}{-0.98}{1.42}{0.68}{BrComp}{}{active block}
-
-  \draw[active wire] (8.46, 2.35) -- (12.24, 2.35);
-  \draw[active wire] (8.46, 1.90) -- ++(0.24,0) |- (asel-in1);
-  \draw[active wire] (8.46, 0.94) -- ++(0.35,0) node[active dot]{} coordinate (exr1);
-  \draw[active wire] (exr1) |- (asel-in0);
-  \draw[active wire] (exr1) |- ($(bcomp.west)+(0,0.14)$);
-  \draw[active wire] (8.46, 0.27) -- ++(0.48,0) node[active dot]{} coordinate (exr2);
-  \draw[active wire] (exr2) |- (bsel-in0);
-  \draw[active wire] (exr2) |- ($(bcomp.west)+(0,-0.14)$);
-  % rdata2_w diteruskan di y=-0.48 (di atas bcomp top -0.64)
-  \draw[active wire] (exr2) -- ++(0,-0.75) -- (12.24, -0.48);
-  % imm di y=-1.30 -> lewat bawah ke bsel-in1
-  \draw[active wire] (8.46, -1.30) -- ++(0.26,0) -- (8.72, -1.55) -- (8.90, -1.55) |- (bsel-in1);
-  \draw[active wire] (asel-out) -- (alu-inA);
-  \draw[active wire] (bsel-out) -- (alu-inB);
-  \draw[active wire] (alu-out) -- (12.24, 0.52);
-  \draw[active wire] (bcomp.east) -- (12.24, -0.98);
-  \draw[line width=1.15pt, color=ArskAccent, -{Stealth[length=4.5pt]}] (8.46, -2.05) -- (12.24, -2.05);
-
-  % --- TAHAP 4: MEM ---
-  \rvblock{dmem}{14.48}{-0.18}{1.88}{1.88}{DMEM}{}{active block}
-  \rvportL{dmem}{0.18}{addr}{\kern2pt addr}
-  \rvportL{dmem}{-0.42}{wd}{\kern2pt wdata}
-  \rvportR{dmem}{0.00}{rd}{rdata\kern2pt}
-
-  \draw[active wire] (12.86, 2.35) -- (16.07, 2.35);
-  \draw[active wire] (12.86, 0.52) -- ++(0.32,0) node[active dot]{} coordinate (memalu);
-  \draw[active wire] (memalu) |- (dmem-addr);
-  \draw[active wire] (memalu) -- ++(0,0.68) -- (16.07, 1.20);
-  \draw[active wire] (12.86, -0.48) -- ++(0.22,0) |- (dmem-wd);
-  \draw[active wire] (dmem-rd) -- (16.07, -0.18);
-  % PCSel cabang diputus di MEM (alur atas y=3.38) dan BrTaken di bawah DMEM
-  \draw[ctrl wire] (memalu) -- (memalu |- 0,3.38) -| ($(pcsel-in1)+(-0.20,0)$) -- (pcsel-in1);
-  \node[font=\ttfamily\tiny, text=ArskAccent, fill=white, inner sep=1pt] at (9.50, 3.38) {Target Cabang/Lompat ke \code{PCSel(1)}};
-  \draw[ctrl wire] (12.86, -0.98) -- ++(0.24,0) -- ++(0,-0.52) -- ++(0.45,0)
-    node[right, font=\ttfamily\tiny, text=ArskAccent] {BrTaken $\to$ \code{PCSel}};
-  \draw[line width=1.15pt, color=ArskAccent, -{Stealth[length=4.5pt]}] (12.86, -2.05) -- (16.07, -2.05);
-
-  % --- TAHAP 5: WB ---
-  \rvmuxthree{wbsel}{17.52}{0.65}{0.54}{1.40}{0}{1}{2}{active block}
-  \draw[active wire] (16.69, -0.18) -- ++(0.24,0) |- (wbsel-in0);
-  \draw[active wire] (16.69, 1.20) -- ++(0.36,0) |- (wbsel-in1);
-  \draw[active wire] (16.69, 2.35) -- ++(0.46,0) |- (wbsel-in2);
-  % WB data return y=3.92 -> berjarak 0.54 unit di atas rel cabang y=3.38
-  \draw[active wire] (wbsel-out) -- ++(0.30,0) -- ++(0,3.27) -| (4.92, -0.18) -- (rf-wd);
-  \node[font=\ttfamily\tiny, text=ArskPrimary, fill=white, inner sep=1pt] at (11.20, 3.92) {Data Tulis Balik (\code{wb\_data}) ke \code{RegFile.wdata}};
-
-  % WB rd return y=-2.48 -> naik di koridor x=4.66 (AMBER HIGHLIGHT!)
-  \draw[line width=1.15pt, color=ArskAccent, -{Stealth[length=4.5pt]}]
-    (16.69, -2.05) -- ++(0.60,0) -- (17.29, -2.48) -| (4.66, 0.16) -- (rf-rd);
-  \node[font=\ttfamily\scriptsize\bfseries, text=ArskAccent, fill=white, inner sep=1pt] at (10.80, -2.48) {Jalur Wajib Penerusan \code{WB.rd[4:0]} agar \code{RegFile} tidak menimpa register instruksi lain};
-\end{tikzpicture}
-}
-\caption{Arsitektur lengkap \textit{Datapath} 5-Tahap Pipeline RV32I dengan empat register antar-tahap (\code{IF/ID}, \code{ID/EX}, \code{EX/MEM}, \code{MEM/WB}). Alamat register tujuan \code{rd[11:7]} dan alamat kembali \code{PC+4} wajib diteruskan sepanjang pipeline hingga \code{MEM/WB} agar penulisan tahap \code{WB} tepat sasaran.}
+\includegraphics[width=0.96\linewidth]{fig_m2_rv32i_pipelined_datapath.png}
+\caption{Arsitektur lengkap \textit{Datapath} 5-Tahap Pipeline RV32I dengan empat \textit{pipeline register} (\code{IF/ID}, \code{ID/EX}, \code{EX/MEM}, \code{MEM/WB}). Alamat register tujuan \code{rd} (\code{inst[11:7]}), kata instruksi kontrol (\code{inst(ID/EX/M/WB)}), dan \code{PC+4} wajib diteruskan hingga tahap \code{WB} agar penulisan kembali akurat. Sumber: CS61C UC Berkeley \textit{RISC-V Reference Card (SP25)}, hal.~4.}
 \label{fig:pipe_datapath_full}
 \end{arskfig}
 
-Kesalahan rancangan paling fatal yang sering muncul saat memipakan \textit{Single-Cycle} menjadi Gambar~\ref{fig:pipe_datapath_full} adalah mengumpankan kabel alamat tulis \code{RegFile.rd} langsung dari bidang \code{inst[11:7]} di tahap \code{ID}. Ketika instruksi \code{lw x5, 0(x1)} akhirnya mencapai tahap \code{WB} empat siklus kemudian, jalur \code{IF/ID.inst[11:7]} sudah diduduki oleh instruksi keempat setelahnya, misalnya \code{add x8, x9, x10}. Tanpa penerusan melalui \code{ID/EX} $\to$ \code{EX/MEM} $\to$ \code{MEM/WB}, nilai yang dibaca \code{lw} akan keliru dituliskan ke \code{x8} alih-alih \code{x5}. Hal yang sama berlaku bagi nilai \code{PC+4} yang harus ikut menumpang sampai \code{MEM/WB} demi instruksi \code{jal} dan \code{jalr}. Rincian isi serta perkiraan lebar bidang data keempat register antar-tahap dirangkum pada Tabel~\ref{tab:pipereg_contents}.
+Kesalahan rancangan paling fatal yang sering muncul saat mengubah \textit{Single-Cycle} menjadi \textit{pipeline} Gambar~\ref{fig:pipe_datapath_full} adalah mengumpankan kabel alamat tulis \code{RegFile.rd} langsung dari bidang \code{inst[11:7]} di tahap \code{ID}. Ketika instruksi \code{lw x5, 0(x1)} akhirnya mencapai tahap \code{WB} empat siklus kemudian, jalur \code{IF/ID.inst[11:7]} sudah diduduki oleh instruksi keempat setelahnya, misalnya \code{add x8, x9, x10}. Tanpa penerusan melalui \code{ID/EX} $\to$ \code{EX/MEM} $\to$ \code{MEM/WB}, nilai yang dibaca \code{lw} akan keliru dituliskan ke \code{x8} alih-alih \code{x5}. Hal yang sama berlaku bagi nilai \code{PC+4} yang harus ikut menumpang sampai \code{MEM/WB} demi instruksi \code{jal} dan \code{jalr}. Rincian isi serta perkiraan lebar bidang data keempat \textit{pipeline register} dirangkum pada Tabel~\ref{tab:pipereg_contents}.
 
 \begin{arsktable}
   \caption{Rincian isi dan lebar bidang data pada keempat bank register antar-tahap pipeline RV32I (di luar bit sinyal kontrol).}
@@ -331,7 +225,7 @@ Kesalahan rancangan paling fatal yang sering muncul saat memipakan \textit{Singl
 % ==============================================================================
 \section{Propagasi Sinyal Kontrol Terpipa (\textit{Pipelined Control})}
 
-Sebagaimana pada prosesor \textit{Single-Cycle}, seluruh sembilan sinyal kontrol CS61C hanya bergantung pada kata instruksi 32-bit (\code{opcode}, \code{funct3}, \code{inst[30]}). Oleh karena itu, dekoder kontrol cukup diletakkan sekali saja di tahap \code{ID}. Namun karena komponen datapath dieksekusi lintas siklus, sinyal kontrol hasil dekode dikelompokkan berdasarkan tahap kapan sinyal tersebut dikonsumsi (Tabel~\ref{tab:ctrl_groups}) lalu ikut mengalir ke kanan melewati register antar-tahap seiring bergeraknya instruksi (Gambar~\ref{fig:pipe_control}).
+Sebagaimana pada prosesor \textit{Single-Cycle}, seluruh sembilan sinyal kontrol CS61C hanya bergantung pada kata instruksi 32-bit (\code{opcode}, \code{funct3}, \code{inst[30]}). Oleh karena itu, dekoder kontrol cukup diletakkan sekali saja di tahap \code{ID}. Namun, karena komponen datapath dieksekusi lintas siklus, sinyal kontrol hasil dekode dikelompokkan berdasarkan tahap kapan sinyal tersebut dikonsumsi (Tabel~\ref{tab:ctrl_groups}) lalu ikut mengalir ke kanan melewati register antar-tahap seiring bergeraknya instruksi (Gambar~\ref{fig:pipe_control}).
 
 \begin{arsktable}
   \caption{Pengelompokan sinyal kontrol CS61C berdasarkan tahap eksekusi dalam pipeline 5-tahap.}
@@ -557,8 +451,8 @@ Pada soal Latihan~2.2, andaikan seorang perancang lupa meneruskan bidang \code{r
 \end{arskexercise}
 
 \begin{arskexercise}{2.4 (Propagasi Paket Kontrol CS61C untuk \code{beq} dan \code{jal})}
-Tuliskan isi sinyal kontrol CS61C yang disimpan ke dalam register \code{ID/EX}, diteruskan ke \code{EX/MEM}, dan mencapai \code{MEM/WB} bagi instruksi \code{beq x10, x11, target} (cabang diambil) serta \code{jal ra, loop} beserta peran penerusan nilai \code{PC+4}.
-\arskanswer{Untuk \code{beq} (diambil): di \code{ID/EX}, \code{EX = (BrUn=*, ASel=1, BSel=1, ALUSel=Add)}; \code{M = (Branch->PCSel=1, MemRW=0)}; \code{WB = (WBSel=*, RegWEn=0)} sehingga tidak menulis ke \code{DMEM} maupun \code{RegFile}. Untuk \code{jal}: di \code{ID/EX}, \code{EX = (BrUn=*, ASel=1, BSel=1, ALUSel=Add)}; \code{M = (Jump->PCSel=1, MemRW=0)}; \code{WB = (WBSel=2 [PC+4], RegWEn=1)}, dengan \code{PC+4} wajib diteruskan sepanjang \code{IF/ID -> ID/EX -> EX/MEM -> MEM/WB} agar pada tahap \code{WB} pemilih \code{WBSel=2} menuliskan alamat kembali yang tepat ke \code{ra (x1)}.}
+Tuliskan isi sinyal kontrol CS61C yang disimpan ke dalam register \code{ID/EX}, diteruskan ke \code{EX/MEM}, dan mencapai \code{MEM/WB} bagi instruksi \code{beq x10, x11, target} (\textit{branch taken}) serta \code{jal ra, loop} beserta peran penerusan nilai \code{PC+4}.
+\arskanswer{Untuk \code{beq} (\textit{branch taken}): di \code{ID/EX}, \code{EX = (BrUn=*, ASel=1, BSel=1, ALUSel=Add)}; \code{M = (Branch->PCSel=1, MemRW=0)}; \code{WB = (WBSel=*, RegWEn=0)} sehingga tidak menulis ke \code{DMEM} maupun \code{RegFile}. Untuk \code{jal}: di \code{ID/EX}, \code{EX = (BrUn=*, ASel=1, BSel=1, ALUSel=Add)}; \code{M = (Jump->PCSel=1, MemRW=0)}; \code{WB = (WBSel=2 [PC+4], RegWEn=1)}, dengan \code{PC+4} wajib diteruskan sepanjang \code{IF/ID -> ID/EX -> EX/MEM -> MEM/WB} agar pada tahap \code{WB} pemilih \code{WBSel=2} menuliskan alamat kembali yang tepat ke \code{ra (x1)}.}
 \end{arskexercise}
 
 \needspace{11\baselineskip}

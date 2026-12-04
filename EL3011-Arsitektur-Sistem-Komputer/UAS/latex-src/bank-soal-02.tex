@@ -120,14 +120,14 @@ $t_{\text{clk-q}}$ (PC) & $30\text{ ps}$ & \code{IMEM} & $250\text{ ps}$ & \code
 \end{tabular}
 \end{center}
 \begin{enumerate}[label=\textbf{\alph*.}]
-  \item Lengkapi tabel nilai sinyal kontrol untuk lima instruksi berikut: \code{sub t0, t1, t2}, \code{lw t0, -4(s0)}, \code{sw t1, 8(s0)}, \code{bne s1, s2, L1} (tinjau saat cabang diambil dan saat tidak diambil), serta \code{jal ra, func}.
+  \item Lengkapi tabel nilai sinyal kontrol untuk lima instruksi berikut: \code{sub t0, t1, t2}, \code{lw t0, -4(s0)}, \code{sw t1, 8(s0)}, \code{bne s1, s2, L1} (tinjau saat \textit{branch taken} dan \textit{branch not taken}), serta \code{jal ra, func}.
   \item Hitung total latensi jalur eksekusi setiap kelompok instruksi (\code{R-type}, \code{lw}, \code{sw}, \code{bne}, dan \code{jal}), tentukan jalur kritis prosesor, dan hitung frekuensi \textit{clock} maksimum ($f_{\max}$).
   \item Jelaskan perubahan sinyal kontrol dan jalur datapath yang aktif apabila prosesor diminta menjalankan instruksi \code{auipc rd, immu} dan \code{jalr rd, rs1, imm}. Apakah kedua instruksi tersebut memerlukan penambahan komponen perangkat keras baru pada datapath \textit{single-cycle} baku di atas?
 \end{enumerate}
 \end{examproblem}
 
 \begin{examproblem}{Soal 4 (Kurasi Arsip Klasik EL3011)}{Pipeline 5-Tahap RV32I: Data Hazard, Load-Use Stall, Control Hazard, dan Reordering}
-Perhatikan fragmen program loop RV32I berikut yang dieksekusi pada prosesor pipeline $5$ tahap (\code{IF}, \code{ID}, \code{EX}, \code{MEM}, \code{WB}) dengan unit \textit{Forwarding} penuh (\code{EX/MEM -> EX} dan \code{MEM/WB -> EX}), deteksi \textit{load-use hazard} ($1$ siklus \textit{bubble}), \textit{register file split-cycle} (tulis pada paruh awal siklus, baca pada paruh akhir siklus), serta resolusi percabangan \code{bne} pada akhir tahap \code{EX} menggunakan prediksi statis \textit{Predict-Not-Taken} (penalti $2$ siklus \textit{flush} saat cabang diambil):
+Perhatikan fragmen program loop RV32I berikut yang dieksekusi pada prosesor pipeline $5$ tahap (\code{IF}, \code{ID}, \code{EX}, \code{MEM}, \code{WB}) dengan unit \textit{Forwarding} penuh (\code{EX/MEM -> EX} dan \code{MEM/WB -> EX}), deteksi \textit{load-use hazard} ($1$ siklus \textit{bubble}), \textit{register file split-cycle} (tulis pada paruh awal siklus, baca pada paruh akhir siklus), serta resolusi percabangan \code{bne} pada akhir tahap \code{EX} menggunakan prediksi statis \textit{Predict-Not-Taken} (penalti $2$ siklus \textit{flush} saat \textit{branch taken}):
 \begin{lstlisting}[style=riscvasm, numbers=none]
 Loop:
   lw   t0, 0(a0)       # I1
@@ -139,8 +139,8 @@ Loop:
 \end{lstlisting}
 \begin{enumerate}[label=\textbf{\alph*.}]
   \item Identifikasikan seluruh dependensi data RAW (termasuk pasangan \textit{load-use}) dan \textit{control hazard} pada fragmen loop di atas. Jelaskan mengapa dependensi WAR/WAW tidak menimbulkan hazard pada pipeline \textit{in-order} $5$ tahap ini.
-  \item Gambarkan diagram eksekusi pipeline per siklus (\code{CC1} sampai awal iterasi kedua) untuk satu iterasi penuh yang berakhir mengambil cabang \code{Loop}, sertai panah \textit{forwarding} dan simbol \textit{stall/flush}.
-  \item Hitung total siklus eksekusi serta $\text{CPI}_{\text{eff}}$ apabila loop dijalankan sebanyak $100$ iterasi ($99$ kali cabang diambil dan $1$ kali keluar loop pada iterasi ke-$100$).
+  \item Gambarkan diagram eksekusi pipeline per siklus (\code{CC1} sampai awal iterasi kedua) untuk satu iterasi penuh yang berakhir \textit{branch taken} ke \code{Loop}, sertai panah \textit{forwarding} dan simbol \textit{stall/flush}.
+  \item Hitung total siklus eksekusi serta $\text{CPI}_{\text{eff}}$ apabila loop dijalankan sebanyak $100$ iterasi ($99$ kali \textit{branch taken} dan $1$ kali keluar loop pada iterasi ke-$100$).
   \item Lakukan penjadwalan ulang (\textit{instruction reordering}) tanpa mengubah semantik program maupun nilai akhir \textit{array} untuk menghilangkan \textit{load-use stall}, lalu hitung ulang total siklus untuk $100$ iterasi serta \textit{speedup} yang diperoleh.
 \end{enumerate}
 \end{examproblem}
@@ -441,7 +441,7 @@ Pada arsip asli Bundel UAS 2017 (hal.\ 162--163), fungsi \code{rfact} dikompilas
 \section{Pembahasan Soal 3: Datapath Single-Cycle RV32I dan Jalur Kritis}
 
 \paragraph{(a) Tabel Sinyal Kontrol Baku Single-Cycle RV32I.}
-Dengan memetakan spesifikasi setiap instruksi ke blok datapath pada Gambar~\ref{fig:sc_datapath_lw}, diperoleh tabel kontrol lengkap pada Tabel~\ref{tab:sc_ctrl_sol}. Khusus instruksi \code{bne}, pembanding cabang mengevaluasi \code{BrEq}: apabila $\code{rs1} \neq \code{rs2}$ (\code{BrEq} $= 0$), cabang diambil (\code{PCSel} $= 1$ memilih keluaran ALU $\code{PC} + \code{imm}_B$); apabila $\code{rs1} = \code{rs2}$ (\code{BrEq} $= 1$), cabang tidak diambil (\code{PCSel} $= 0$ memilih $\code{PC}+4$).
+Dengan memetakan spesifikasi setiap instruksi ke blok datapath pada Gambar~\ref{fig:sc_datapath_lw}, diperoleh tabel kontrol lengkap pada Tabel~\ref{tab:sc_ctrl_sol}. Khusus instruksi \code{bne}, \textit{branch comparator} mengevaluasi \code{BrEq}: apabila $\code{rs1} \neq \code{rs2}$ (\code{BrEq} $= 0$), kondisi \textit{branch taken} (\code{PCSel} $= 1$ memilih keluaran ALU $\code{PC} + \code{imm}_B$); apabila $\code{rs1} = \code{rs2}$ (\code{BrEq} $= 1$), kondisi \textit{branch not taken} (\code{PCSel} $= 0$ memilih $\code{PC}+4$).
 
 \begin{arsktable}
 \centering
@@ -454,62 +454,16 @@ Dengan memetakan spesifikasi setiap instruksi ke blok datapath pada Gambar~\ref{
 \code{sub t0, t1, t2} & $0$ (\code{PC+4}) & $\times$ & $1$ & $\times$ & $0$ (\code{rs1}) & $0$ (\code{rs2}) & \code{SUB} & $0$ (Read) & $1$ (\code{ALU}) \\
 \code{lw t0, -4(s0)} & $0$ (\code{PC+4}) & \code{I} & $1$ & $\times$ & $0$ (\code{rs1}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $0$ (\code{Mem}) \\
 \code{sw t1, 8(s0)} & $0$ (\code{PC+4}) & \code{S} & $0$ & $\times$ & $0$ (\code{rs1}) & $1$ (\code{Imm}) & \code{ADD} & $1$ (Write) & $\times$ \\
-\code{bne} (diambil, \code{BrEq=0}) & $1$ (\code{ALU}) & \code{B} & $0$ & $\times$ & $1$ (\code{PC}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $\times$ \\
-\code{bne} (gagal, \code{BrEq=1}) & $0$ (\code{PC+4}) & \code{B} & $0$ & $\times$ & $1$ (\code{PC}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $\times$ \\
+\code{bne} (\textit{taken}, \code{BrEq=0}) & $1$ (\code{ALU}) & \code{B} & $0$ & $\times$ & $1$ (\code{PC}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $\times$ \\
+\code{bne} (\textit{not taken}, \code{BrEq=1}) & $0$ (\code{PC+4}) & \code{B} & $0$ & $\times$ & $1$ (\code{PC}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $\times$ \\
 \code{jal ra, func} & $1$ (\code{ALU}) & \code{J} & $1$ & $\times$ & $1$ (\code{PC}) & $1$ (\code{Imm}) & \code{ADD} & $0$ (Read) & $2$ (\code{PC+4}) \\
 \bottomrule
 \end{tabular}
 \end{arsktable}
 
 \begin{arskfig}
-\begin{tikzpicture}[scale=0.80, transform shape]
-  % PC & IMEM
-  \rvblock{PC}{0.0}{2.3}{0.75}{1.35}{PC}{}{active block}
-  \rvblock{ADD4}{1.6}{4.1}{0.85}{0.75}{+4}{}{std block}
-  \rvblock{IMEM}{1.8}{2.1}{1.35}{1.75}{IMEM}{}{active block}
-  \rvblock{REG}{4.7}{2.1}{2.05}{2.35}{RegFile}{rs1,rs2,rd}{active block}
-  \rvblock{IMM}{4.7}{-0.2}{1.45}{0.95}{ImmGen}{}{active block}
-  \rvblock{BR}{7.3}{3.78}{1.45}{0.85}{Branch}{Comp}{dim block}
-  \rvmuxtwo{ASEL}{7.1}{2.35}{0.52}{0.90}{0}{1}{active block}
-  \rvmuxtwo{BSEL}{7.1}{1.15}{0.52}{0.90}{0}{1}{active block}
-  \rvalu{ALU}{8.8}{1.75}{1.15}{1.75}{ALU}{active block}
-  \rvblock{DMEM}{11.0}{1.75}{1.55}{1.95}{DMEM}{}{active block}
-  \rvmuxthree{WBSEL}{13.1}{1.75}{0.56}{1.25}{0}{1}{2}{active block}
-  \rvmuxtwo{PCSEL}{-1.25}{2.3}{0.52}{0.95}{0}{1}{std block}
-
-  % Active critical path wires for LW
-  \draw[active wire] (PCSEL-out) -- (PC.west);
-  \draw[active wire] (PC.east) -- ++(0.35,0) coordinate (pc_split) |- (IMEM.west);
-  \draw[std wire] (pc_split) |- (ADD4.west);
-  \draw[dim wire] (pc_split) |- (0.8, 3.6) -| (ASEL-in1);
-  \draw[active wire] (IMEM.east) -- ++(0.30,0) coordinate (inst_bus);
-  \draw[active wire] (inst_bus) |- ($(REG.west)+(0,0.45)$) node[pos=0.80, above=1pt, active label] {\scriptsize rs1};
-  \draw[dim wire] (inst_bus) |- ($(REG.west)+(0,-0.25)$);
-  \draw[active wire] (inst_bus) |- (IMM.west);
-  \node[active label, anchor=south east, inner sep=1pt] at ($(IMM.west)+(-0.08,0.04)$) {\tiny imm[31:7]};
-  \draw[active wire] ($(REG.east)+(0,0.45)$) -- (ASEL-in0);
-  \draw[dim wire] ($(REG.east)+(0,-0.45)$) -- (BSEL-in0);
-  \draw[active wire] (IMM.east) -| (BSEL-in1);
-  \draw[dim wire] ($(REG.east)+(0,0.45)$) |- ($(BR.west)+(0,0.18)$);
-  \draw[dim wire] ($(REG.east)+(0,-0.45)$) |- ($(BR.west)+(0,-0.18)$);
-  \draw[active wire] (ASEL-out) -- (ALU-inA);
-  \draw[active wire] (BSEL-out) -- (ALU-inB);
-  \draw[active wire] (ALU-out) -- (DMEM.west) node[midway, above=1pt, active label] {\scriptsize addr};
-  \draw[dim wire] ($(REG.east)+(0,-0.45)$) |- (10.0,0.2) -| ($(DMEM.south)+(-0.35,0)$);
-  \draw[active wire] (DMEM.east) -- (WBSEL-in0);
-  \draw[dim wire] (ALU-out) -- ++(0.45,0) |- (WBSEL-in1);
-  \draw[std wire] (ADD4.east) -| (12.4,3.8) |- (WBSEL-in2);
-  \draw[active wire] (WBSEL-out) -- ++(0.45,0) -- (13.8, 4.9) -| (4.7, 3.28) node[pos=0.25, above=1pt, active label] {\scriptsize \code{wdata} $\to$ \code{rd}};
-  \draw[std wire] (ADD4.east) -- (2.5,4.1) -- (2.5,5.15) -| (-1.8,2.5) -- (PCSEL-in0);
-  \draw[dim wire] (ALU-out) -- ++(0.45,0) -- (9.8,4.65) -| (-1.65,2.1) -- (PCSEL-in1);
-
-  % Control annotations
-  \node[ctrl label, above=2pt of ASEL-selT] {\code{ASel=0}};
-  \node[ctrl label, anchor=north west, inner sep=1pt] at ($(BSEL-selB)+(0.08,-0.06)$) {\code{BSel=1}};
-  \node[ctrl label, below=2pt of WBSEL-selB] {\code{WBSel=0}};
-  \node[ctrl label, below=2pt of PCSEL-selB] {\code{PCSel=0}};
-\end{tikzpicture}
-\caption{Sorotan jalur aktif dan jalur kritis instruksi \code{lw} pada datapath \textit{single-cycle} RV32I.}\label{fig:sc_datapath_lw}
+  \includegraphics[width=0.92\linewidth]{fig_m1_rv32i_single_cycle.png}
+  \caption{Arsitektur datapath \textit{single-cycle} RV32I lengkap beserta jalur kontrolnya (\code{PCSel}, \code{ImmSel}, \code{RegWEn}, \code{BrUn}, \code{ASel}, \code{BSel}, \code{ALUSel}, \code{MemRW}, \code{WBSel}). Jalur kritis instruksi \code{lw} melintasi \code{PC} $\to$ \code{IMEM} $\to$ \code{RegFile} $\to$ \code{MUX(BSel)} $\to$ \code{ALU} $\to$ \code{DMEM} $\to$ \code{MUX(WBSel)}. Sumber: Kartu Referensi CS61C Berkeley.}\label{fig:sc_datapath_lw}
 \end{arskfig}
 
 \paragraph{(b) Latensi Per Instruksi, Jalur Kritis, dan $f_{\max}$.}
@@ -554,12 +508,22 @@ Pada loop $6$ instruksi tersebut terdapat empat pasangan dependensi data sejati 
   \item \textbf{RAW (\textit{Load-Use}) \code{I1 (lw t0)} $\rightarrow$ \code{I2 (addi t0)}:} data dari \code{DMEM} baru tersedia di register \code{MEM/WB} pada akhir tahap \code{MEM}, sedangkan \code{I2} membutuhkannya pada awal tahap \code{EX}. Forwarding saja tidak mampu memundurkan waktu sehingga memicu \textbf{$1$ siklus \textit{bubble stall}}.
   \item \textbf{RAW \code{I2 (addi t0)} $\rightarrow$ \code{I3 (sw t0)}:} \code{I2} menghasilkan \code{t0} di akhir \code{EX} (\code{EX/MEM}) tepat sebelum \code{I3} memasuki \code{EX}/\code{MEM} sehingga diteruskan langsung melalui \textit{forwarding} (\code{EX/MEM -> EX} pada \code{ForwardB} atau \code{MEM/WB -> MEM}) tanpa \textit{stall}.
   \item \textbf{RAW \code{I5 (addi a1)} $\rightarrow$ \code{I6 (bne a1, zero)}:} \code{I5} menghasilkan nilai baru \code{a1} di \code{EX/MEM} tepat sebelum \code{I6} mengevaluasi perbandingan di \code{EX} sehingga diteruskan oleh \textit{forwarding} \code{EX/MEM -> EX} tanpa \textit{stall}.
-  \item \textbf{Control Hazard \code{I6 (bne)}:} saat cabang diambil, kondisi dan alamat target baru diketahui pada akhir tahap \code{EX} sehingga dua instruksi salah jalur yang terlanjur masuk di \code{IF} dan \code{ID} harus dibatalkan (\textit{flush}, penalti $2$ siklus).
+  \item \textbf{Control Hazard \code{I6 (bne)}:} saat \textit{branch taken}, kondisi dan alamat target baru diketahui pada akhir tahap \code{EX} sehingga dua instruksi salah jalur yang terlanjur masuk di \code{IF} dan \code{ID} harus dibatalkan (\textit{flush}, penalti $2$ siklus).
   \item \textbf{Mengapa bebas WAR dan WAW:} seluruh instruksi memasuki setiap tahap secara terurut (\textit{in-order}): pembacaan register selalu dilakukan di tahap \code{ID} (siklus lebih awal) sedangkan penulisan ke \code{RegFile} selalu dilakukan di tahap \code{WB} (siklus lebih akhir) sehingga instruksi di belakang tidak pernah menulis lebih dulu sebelum instruksi di depan selesai membaca (bebas WAR) maupun selesai menulis (bebas WAW).
 \end{enumerate}
 
 \paragraph{(b) Diagram Siklus Pipeline Sebelum Penjadwalan Ulang.}
-Pelacakan siklus per siklus untuk satu iterasi yang berakhir mengambil cabang ditunjukkan pada Gambar~\ref{fig:pipe_s4_unsched}. Karena \code{I2} tertahan $1$ siklus di \code{ID} pada \code{CC4} (menyisipkan \code{bubble} di \code{EX}), instruksi \code{I3} yang sedang berada di \code{IF} pada \code{CC3} ikut tertahan di \code{IF/ID} sampai \code{CC4}. Ketika \code{I6} (\code{bne}) menyelesaikan \code{EX} pada \code{CC9}, kedua instruksi salah jalur (\code{CC8}--\code{CC9}) di-\textit{flush}, dan iterasi kedua (\code{I1'}) memulai \code{IF} tepat pada \code{CC10}.
+Pelacakan siklus per siklus untuk satu iterasi yang berakhir \textit{branch taken} ditunjukkan pada Gambar~\ref{fig:pipe_s4_unsched}, mengikuti mekanisme perangkat keras \textit{Forwarding Unit} dan \textit{Hazard Detection Unit} pada Gambar~\ref{fig:s4_fwd_haz}. Karena \code{I2} tertahan $1$ siklus di \code{ID} pada \code{CC4} (menyisipkan \code{bubble} di \code{EX}), instruksi \code{I3} yang sedang berada di \code{IF} pada \code{CC3} ikut tertahan di \code{IF/ID} sampai \code{CC4}. Ketika \code{I6} (\code{bne}) menyelesaikan \code{EX} pada \code{CC9}, kedua instruksi salah jalur (\code{CC8}--\code{CC9}) di-\textit{flush}, dan iterasi kedua (\code{I1'}) memulai \code{IF} tepat pada \code{CC10}.
+
+\begin{arskfig}
+  \begin{minipage}[c]{0.42\linewidth}\centering
+    \includegraphics[width=\linewidth]{fig_m3_forwarding_datapath.png}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.55\linewidth}\centering
+    \includegraphics[width=\linewidth]{fig_m3_hazard_detection_control.png}
+  \end{minipage}
+  \caption{Arsitektur perangkat keras \textit{Forwarding Unit} (kiri) dan \textit{Hazard Detection Unit} untuk menyisipkan \textit{load-use stall} (kanan). Label \code{Rs}/\code{Rt} pada unit deteksi berpadanan langsung dengan medan \code{rs1}/\code{rs2} pada RV32I. Sumber: Arsip Diagram Konsep Pipeline 5-Tahap.}\label{fig:s4_fwd_haz}
+\end{arskfig}
 
 \begin{arskfig}
 \begin{tikzpicture}[scale=0.80, transform shape]
@@ -635,7 +599,7 @@ Pelacakan siklus per siklus untuk satu iterasi yang berakhir mengambil cabang di
 \end{arskfig}
 
 \paragraph{(c) Perhitungan Total Siklus dan $\text{CPI}_{\text{eff}}$ ($100$ Iterasi).}
-Dari Gambar~\ref{fig:pipe_s4_unsched}, jarak \code{IF} antara satu iterasi dengan iterasi berikutnya adalah $9$ siklus ($6$ instruksi $+ 1$ \textit{load-use stall} $+ 2$ \textit{branch flush}). Untuk $100$ iterasi, $99$ iterasi pertama berakhir dengan cabang diambil ($9$ siklus per iterasi) dan iterasi ke-$100$ keluar tanpa \textit{flush} hingga \code{I6} selesai di \code{WB} pada siklus ke-$11$ relatif terhadap awalnya:
+Dari Gambar~\ref{fig:pipe_s4_unsched}, jarak \code{IF} antara satu iterasi dengan iterasi berikutnya adalah $9$ siklus ($6$ instruksi $+ 1$ \textit{load-use stall} $+ 2$ \textit{branch flush}). Untuk $100$ iterasi, $99$ iterasi pertama berakhir dengan \textit{branch taken} ($9$ siklus per iterasi) dan iterasi ke-$100$ keluar tanpa \textit{flush} hingga \code{I6} selesai di \code{WB} pada siklus ke-$11$ relatif terhadap awalnya:
 \[
   \text{Total Siklus}_{\text{awal}} = 99 \times 9 + 11 = 891 + 11 = \mathbf{902\text{ siklus}}, \qquad
   \text{CPI}_{\text{eff}} = \frac{902}{100 \times 6} = \frac{902}{600} \approx \mathbf{1{,}503}.
@@ -663,7 +627,7 @@ Hilangnya $1$ siklus \textit{stall} menurunkan periode iterasi dari $9$ menjadi 
 \]
 
 \begin{auditnote}{Audit Variasi Resolusi Branch di Tahap ID}
-Apabila pembanding cabang dipindah ke tahap \code{ID} (penalti \textit{flush} turun menjadi $1$ siklus per cabang diambil), pada kode terurut ulang tersebut \code{addi a0, a0, 4} tetap berada di antara \code{addi a1, a1, -1} dan \code{bne} sehingga \code{a1} sudah tersedia tanpa tambahan \textit{branch-data stall}. Total siklus turun lagi menjadi $99 \times 7 + 10 = 703$ siklus ($\text{CPI}_{\text{eff}} \approx 1{,}172$).
+Apabila \textit{branch comparator} dipindah ke tahap \code{ID} (penalti \textit{flush} turun menjadi $1$ siklus per \textit{branch taken}), pada kode terurut ulang tersebut \code{addi a0, a0, 4} tetap berada di antara \code{addi a1, a1, -1} dan \code{bne} sehingga \code{a1} sudah tersedia tanpa tambahan \textit{branch-data stall}. Total siklus turun lagi menjadi $99 \times 7 + 10 = 703$ siklus ($\text{CPI}_{\text{eff}} \approx 1{,}172$).
 \end{auditnote}
 
 % ==============================================================================
@@ -721,7 +685,12 @@ Pada naskah asli Bundel UAS 2017 (hal.\ 165), fungsi pada soal secara harfiah be
 \section{Pembahasan Soal 6: Cache 13-Bit 2-Way Set-Associative dan AMAT}
 
 \paragraph{(a) Format Pembagian Alamat $13$-Bit.}
-Dari parameter cache: ukuran blok $B = 4 = 2^2 \implies b = 2$ bit untuk \textit{block offset} (\code{CO}); jumlah set $S = 8 = 2^3 \implies s = 3$ bit untuk \textit{set index} (\code{CI}); sisanya $t = m - s - b = 13 - 3 - 2 = 8$ bit untuk \textit{cache tag} (\code{CT}). Pembagian bit dari MSB (\code{12}) ke LSB (\code{0}) tergambar pada Gambar~\ref{fig:cache_b17_fmt}: \code{CT} $=$ bit \code{[12:5]}, \code{CI} $=$ bit \code{[4:2]}, dan \code{CO} $=$ bit \code{[1:0]}.
+Dari parameter cache: ukuran blok $B = 4 = 2^2 \implies b = 2$ bit untuk \textit{block offset} (\code{CO}); jumlah set $S = 8 = 2^3 \implies s = 3$ bit untuk \textit{set index} (\code{CI}); sisanya $t = m - s - b = 13 - 3 - 2 = 8$ bit untuk \textit{cache tag} (\code{CT}). Pembagian bit dari MSB (\code{12}) ke LSB (\code{0}) tergambar pada Gambar~\ref{fig:cache_b17_fmt}: \code{CT} $=$ bit \code{[12:5]}, \code{CI} $=$ bit \code{[4:2]}, dan \code{CO} $=$ bit \code{[1:0]}, mengacu pada skema pembandingan perangkat keras pada Gambar~\ref{fig:s6_cache_hw}.
+
+\begin{arskfig}
+  \includegraphics[width=0.46\linewidth]{fig_m4_cache_direct_mapped_hw.png}
+  \caption{Mekanisme perangkat keras indeks baris cache serta pembandingan bit \code{Valid} dan \code{Tag}. Pada cache \textit{2-way set-associative} (Soal 6), mekanisme pembandingan \code{Tag} dan \code{Valid} ini digandakan untuk kedua jalur dalam satu set sebelum dimultipleks. Sumber: Arsip Diagram Perangkat Keras Cache.}\label{fig:s6_cache_hw}
+\end{arskfig}
 
 \begin{arskfig}
 \begin{tikzpicture}[scale=0.92, transform shape]
@@ -802,7 +771,12 @@ Ukuran halaman $P = 64 = 2^6$ byte menghasilkan $p = 6$ bit \textit{page offset}
 \end{itemize}
 
 \paragraph{(b) Pelacakan Tiga Akses Virtual (\rvhex{0x03D4}, \rvhex{0x0020}, dan \rvhex{0x0369}).}
-Proses lengkap untuk setiap alamat virtual dirangkum pada Tabel~\ref{tab:sol7_vm_trace} dan diilustrasikan alurnya pada Gambar~\ref{fig:vm_03d4}:
+Proses lengkap untuk setiap alamat virtual mengikuti alur TLB \textit{hit}/\textit{miss} pada Gambar~\ref{fig:s7_tlb_flow}, dirangkum pada Tabel~\ref{tab:sol7_vm_trace}, dan diilustrasikan alur bitnya pada Gambar~\ref{fig:vm_03d4}:
+
+\begin{arskfig}
+  \includegraphics[width=0.38\linewidth]{fig_m5_tlb_hit_miss.png}
+  \caption{Alur keputusan perangkat keras saat terjadi \textit{TLB Hit} (langkah 1--5, langsung membentuk \code{PA} untuk akses cache) maupun \textit{TLB Miss} (langkah 1--6, mengambil \code{PTE} dari \textit{Page Table}). Sumber: Arsip Diagram Konsep Virtual Memory.}\label{fig:s7_tlb_flow}
+\end{arskfig}
 \begin{enumerate}
   \item \textbf{\rvhex{0x03D4}} ($00\,0011\,1101\,0100_2$): $\code{VPO} = 01\,0100_2 = \rvhex{0x14}$, $\code{VPN} = 0000\,1111_2 = \rvhex{0x0F}$. Oleh karena itu, $\code{TLBI} = 11_2 = \rvhex{0x3}$ dan $\code{TLBT} = 000011_2 = \rvhex{0x03}$. Di TLB Set 3, entri kedua valid (\code{V}=1) dengan tag \rvhex{0x03} memberi \textbf{TLB Hit} dan $\code{PPN} = \rvhex{0x0D}$. Menggabungkan \code{PPN} dan \code{PPO} menghasilkan $\code{PA} = (00\,1101_2 \ll 6) \mid 01\,0100_2 = 0011\,0101\,0100_2 = \rvhex{0x354}$. Dekode cache: $\code{CO} = \rvhex{0x0}$, $\code{CI} = \rvhex{0x5}$, $\code{CT} = \rvhex{0x0D}$. Baris \rvhex{0x5} valid dengan tag \rvhex{0x0D} menghasilkan \textbf{Cache Hit} dan byte $\code{B0} =$ \textbf{\rvhex{0x36}}.
   \item \textbf{\rvhex{0x0020}} ($00\,0000\,0010\,0000_2$): $\code{VPO} = 10\,0000_2 = \rvhex{0x20}$, $\code{VPN} = \rvhex{0x00}$ ($\code{TLBI} = \rvhex{0x0}$, $\code{TLBT} = \rvhex{0x00}$). Di TLB Set 0, entri dengan tag \rvhex{0x00} memiliki $\code{V} = 0$ sehingga terjadi \textbf{TLB Miss}. Pemeriksaan ke Page Table untuk $\code{VPN} = \rvhex{0x00}$ mendapati $\code{Valid} = 1$ (tidak \textit{page fault}) dengan $\code{PPN} = \rvhex{0x28}$. Dengan demikian, $\code{PA} = (10\,1000_2 \ll 6) \mid 10\,0000_2 = 1010\,0010\,0000_2 = \rvhex{0xA20}$. Dekode cache: $\code{CO} = \rvhex{0x0}$, $\code{CI} = \rvhex{0x8}$, $\code{CT} = \rvhex{0x28}$. Baris \rvhex{0x8} menyimpan tag \rvhex{0x24} $\neq \rvhex{0x28}$ sehingga terjadi \textbf{Cache Miss} dan data wajib diambil dari DRAM.
