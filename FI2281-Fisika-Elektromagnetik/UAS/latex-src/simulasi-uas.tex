@@ -1,0 +1,302 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{fi2281-griffiths}
+
+\begin{document}
+
+\makeemheader{SIM-UAS}{Simulasi Prediksi UAS}{UAS FI2281 (2026/2027)}{Paket Ujian Integratif Tutup Buku 120 Menit (5 Soal, Total 100 Poin), Rubrik Penilaian Terstruktur, serta Pembahasan Lengkap Terverifikasi SymPy}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL SIMULASI UAS (120 MENIT, TUTUP BUKU)
+% ==============================================================================
+\empartbanner{Bagian I: Naskah Soal Simulasi UAS (120 Menit, Tutup Buku)}{Kerjakan kelima soal berikut secara mandiri dalam waktu maksimal 120 menit tanpa membuka buku catatan. Gunakan $\mu_0 = 4\pi\times 10^{-7}\;\mathrm{T\cdot m/A}$, $\varepsilon_0 = 8{,}854\times 10^{-12}\;\mathrm{F/m}$, dan $c = 3{,}00\times 10^8\;\mathrm{m/s}$.}
+
+\begin{examproblem}{Soal 1 (20 Poin)}{Magnetostatika Komposit: Biot-Savart, Potensial Vektor $\mathbf{A}$, dan Hukum Ampere}
+\begin{enumerate}[label=\alph*.]
+  \item Sebuah simpul kawat datar di bidang $xy$ terdiri atas busur dalam berjari-jari $a = 4{,}0\;\mathrm{cm}$ (sudut $\phi = 0$ sampai $120^\circ$, arus berlawanan jarum jam), segmen radial keluar pada $\phi = 120^\circ$, busur luar berjari-jari $b = 8{,}0\;\mathrm{cm}$ (kembali searah jarum jam dari $120^\circ$ ke $0$), serta segmen radial masuk pada $\phi = 0$ (Gambar~\ref{fig:sim_p1}(a)). Simpul dialiri arus tunak $I = 1{,}2\;\mathrm{A}$. Hitung besar dan arah medan magnetik $\mathbf{B}(P)$ di pusat lingkaran $P = (0,0,0)$ menggunakan Hukum Biot-Savart.
+  \item Nyatakan vektor potensial magnetik $\mathbf{A}_a(P)$ yang disumbangkan khusus oleh busur dalam berjari-jari $a$ di titik $P$, serta tunjukkan bagaimana kontribusi kedua busur saling berinteraksi terhadap potensial vektor di titik $P$.
+  \item Secara terpisah, tinjau kabel konduktor silinder koaksial non-magnetik sangat panjang ($L \gg R_1, R_2$) seperti Gambar~\ref{fig:sim_p1}(b): inti dalam pejal berjari-jari $R_1 = 3{,}0\;\mathrm{mm}$ membawa arus merata $I_1 = +3{,}0\;\mathrm{A}$ (ke $+\uvec{z}$), sedangkan selubung luar berketebalan radial $R_2 = 2{,}0\;\mathrm{mm}$ (membentang dari $r = 3{,}0\;\mathrm{mm}$ hingga $r_{\text{luar}} = 5{,}0\;\mathrm{mm}$) membawa arus merata $I_2 = -1{,}8\;\mathrm{A}$ (ke $-\uvec{z}$). Dengan Hukum Ampere, tentukan ungkapan dan nilai $\mathbf{B}(r)$ pada jarak radial $r = 1{,}5\;\mathrm{mm}$, $r = 4{,}0\;\mathrm{mm}$, dan $r = 10{,}0\;\mathrm{mm}$.
+\end{enumerate}
+\begin{emfig}
+  \begin{tikzpicture}[scale=0.90, transform shape]
+    % (a) Busur 120 deg
+    \begin{scope}[shift={(0,0)}]
+      \draw[em axis] (-1.6,0) -- (2.3,0) node[right, font=\footnotesize]{$x$};
+      \draw[em axis] (0,-0.4) -- (0,2.2) node[above, font=\footnotesize]{$y$};
+      \draw[EmDark, line width=1.1pt, postaction={decorate, decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}}] (0.95,0) arc (0:120:0.95);
+      \draw[EmDark, line width=1.1pt] ({0.95*cos(120)},{0.95*sin(120)}) -- ({1.85*cos(120)},{1.85*sin(120)});
+      \draw[EmDark, line width=1.1pt, postaction={decorate, decoration={markings, mark=at position 0.5 with {\arrow{Stealth}}}}] ({1.85*cos(120)},{1.85*sin(120)}) arc (120:0:1.85);
+      \draw[EmDark, line width=1.1pt] (1.85,0) -- (0.95,0);
+      \fill[EmInk] (0,0) circle (0.06) node[below left, font=\footnotesize]{$P$};
+      \draw[EmAmber, ->] (0.45,0) arc (0:120:0.45);
+      \node[font=\scriptsize, text=EmAmber] at (0.35,0.62) {$120^\circ$};
+      \node[font=\scriptsize] at (0.92,0.42) {$a$};
+      \node[font=\scriptsize] at (1.62,1.25) {$b$};
+      \node[font=\footnotesize\sffamily] at (0.2,-0.85) {(a) Simpul busur konsentrik $I = 1{,}2\;\mathrm{A}$};
+    \end{scope}
+    % (b) Penampang koaksial
+    \begin{scope}[shift={(6.8,0.85)}]
+      \draw[em conductor] (0,0) circle (1.35);
+      \draw[EmDark, fill=EmTint, line width=0.8pt] (0,0) circle (0.82);
+      \fill[EmInk] (0,0) circle (0.04);
+      \node[font=\scriptsize\bfseries, text=EmDark] at (0,0.34) {$I_1 = 3{,}0\;\mathrm{A}$};
+      \node[font=\scriptsize\bfseries, text=EmInk] at (1.08,0.0) {$I_2$};
+      \draw[<->, EmAmber] (0,-1.52) -- (0.82,-1.52) node[midway, below=2pt, xshift=-4pt, font=\scriptsize]{$R_1=3\;\mathrm{mm}$};
+      \draw[<->, EmEmerald] (0.82,-1.96) -- (1.35,-1.96) node[midway, below=2pt, xshift=10pt, font=\scriptsize]{$R_2=2\;\mathrm{mm}$};
+      \draw[dashed, EmSlate] (0,0) -- (0,-1.60);
+      \draw[dashed, EmSlate] (0.82,0) -- (0.82,-2.04);
+      \draw[dashed, EmSlate] (1.35,0) -- (1.35,-2.04);
+      \node[font=\footnotesize\sffamily] at (0,-2.65) {(b) Penampang konduktor koaksial};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{Geometri lintasan busur $120^\circ$ dan penampang kabel koaksial pada Simulasi UAS Soal 1.}
+  \label{fig:sim_p1}
+\end{emfig}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2 (20 Poin)}{Potensial Skalar Magnetik $\Phi_M$ dan Bahan Magnetik Linear}
+\begin{enumerate}[label=\alph*.]
+  \item Sebuah silinder pejal berjari-jari $R = 6{,}0\;\mathrm{cm}$ dan panjang $L = 4{,}0\;\mathrm{cm}$ (terpusat pada $z \in [-L/2, L/2]$) memiliki magnetisasi permanen aksial homogen $\mathbf{M} = M_0\uvec{z}$ dengan $M_0 = 2{,}0\times 10^5\;\mathrm{A/m}$. Tentukan rapat muatan magnetik volume $\rho_M$ dan rapat muatan magnetik permukaan $\sigma_M$ pada seluruh batas silinder.
+  \item Berdasarkan model muatan magnetik, turunkan potensial skalar magnetik $\Phi_M(0,0,z)$, medan bantu $\mathbf{H}(0,0,z)$, serta induksi magnetik $\mathbf{B}(0,0,z)$ di dalam silinder sepanjang sumbu-$z$, lalu hitung nilai numerik $\mathbf{H}$ dan $\mathbf{B}$ tepat di pusat silinder ($z = 0$).
+  \item Jelaskan batas fisis medan di pusat silinder apabila $R \gg L$ (cakram tipis) dan $R \ll L$ (jarum panjang) beserta perilaku faktor demagnetisasinya.
+  \item Secara terpisah, sebuah toroida rapat berpenampang lintang persegi ($r_{\text{in}} = 4{,}0\;\mathrm{cm}$, $r_{\text{out}} = 6{,}0\;\mathrm{cm}$, tinggi $h = 2{,}0\;\mathrm{cm}$, $N = 500$ lilitan, berarus $I = 2{,}0\;\mathrm{A}$) diisi penuh bahan paramagnetik linear berkerentanan $\chi_m = 4{,}0\times 10^{-3}$. Hitung nilai $H$, $M$, $B$, dan besar arus terikat permukaan $K_b$ pada jari-jari rata-rata $r_{\text{avg}} = 5{,}0\;\mathrm{cm}$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 3 (20 Poin)}{Induksi Faraday Solenoida Koaksial ($M$) dan Arus Pergeseran}
+Dua solenoida koaksial berinti udara ($\mu_r = 1$) tersusun vertikal sepanjang sumbu-$z$ dengan panjang sama $L = 1{,}0\;\mathrm{m}$ ($L \gg r_1, r_2$). Solenoida luar $S_1$ berjari-jari $r_1 = 5{,}0\;\mathrm{cm}$ memiliki $N_1 = 800$ lilitan, sedangkan solenoida dalam $S_2$ berjari-jari $r_2 = 2{,}0\;\mathrm{cm}$ memiliki $N_2 = 400$ lilitan. Apabila ditelusuri dari bawah ke atas, \textbf{baik lilitan $S_1$ maupun lilitan $S_2$ berputar berlawanan arah jarum jam (CCW)}. Kumparan $S_1$ dialiri arus $i_1(t) = I_0(1 - e^{-\alpha t})$ yang masuk di ujung bawah dan keluar di ujung atas, dengan $I_0 = 4{,}0\;\mathrm{A}$ dan $\alpha = 50\;\mathrm{s}^{-1}$.
+\begin{enumerate}[label=\alph*.]
+  \item Tentukan ungkapan medan magnetik $\mathbf{B}_1(t)$ di dalam $S_1$ beserta arahnya.
+  \item Hitung induktansi timbal-balik $M$, besar tegangan induksi $|\Delta V(t)|$ pada kedua ujung $S_2$ tepat saat $t = 20\;\mathrm{ms}$, serta tentukan ujung mana (atas atau bawah) yang memiliki potensial listrik lebih positif.
+  \item Pada rangkaian terpisah, sebuah kapasitor keping sejajar melingkar berjari-jari $a = 10\;\mathrm{cm}$ diisi dengan arus konstan $I = 2{,}0\;\mathrm{A}$ (abaikan efek tepi). Hitung rapat arus pergeseran $J_d$ dan medan magnetik $B(s)$ di dalam celah pada jarak $s = 5{,}0\;\mathrm{cm}$ dari sumbu simetri.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 4 (20 Poin)}{Teorema Poynting dan Gaya via Tensor Tegangan Maxwell $\tensor{T}$}
+\begin{enumerate}[label=\alph*.]
+  \item Sebuah batang resistor karbon silinder berjari-jari $a = 1{,}5\;\mathrm{mm}$, panjang $L = 0{,}80\;\mathrm{m}$, dan konduktivitas $\sigma = 3{,}0\times 10^4\;\mathrm{S/m}$ dialiri arus tunak $I = 0{,}50\;\mathrm{A}$ ke arah $+\uvec{z}$. Hitung medan listrik $E$, medan magnetik di permukaan $B(a)$, besar dan arah vektor Poynting $\mathbf{S}(a)$ pada selimut resistor, serta buktikan secara numerik bahwa total daya elektromagnetik yang menembus selimut tepat sama dengan disipasi Joule $I^2 R$.
+  \item Dua muatan titik $+q$ dan $-q$ dengan $q = 2{,}0\;\mu\mathrm{C}$ diletakkan masing-masing pada $(0,0,+d)$ dan $(0,0,-d)$ dengan $d = 0{,}10\;\mathrm{m}$. Tutup ruang bawah $z < 0$ dengan bidang simetri $z = 0$ serta belahan bola di tak hingga, lalu integrasikan komponen Tensor Tegangan Maxwell $\tensor{T}$ pada bidang $z = 0$ untuk menurunkan dan menghitung gaya elektrostatik total pada muatan $-q$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 5 (20 Poin)}{Gelombang Datar Oblik, Sudut Brewster, Fresnel, dan Konduktor}
+\begin{enumerate}[label=\alph*.]
+  \item Gelombang elektromagnetik bidang datar berfrekuensi $f = 2{,}0\;\mathrm{GHz}$ merambat di ruang hampa dari titik asal ke arah vektor $(2, 1, 2)$ dengan amplitudo medan listrik $E_0 = 60\;\mathrm{V/m}$, sudut fasa awal nol, dan polarisasi linear sejajar bidang $xy$. Tentukan panjang gelombang $\lambda$, vektor gelombang $\mathbf{k}$, vektor polarisasi satuan $\uvec{n}$, ungkapan eksplisit $\mathbf{E}(\mathbf{r},t)$ dan $\mathbf{B}(\mathbf{r},t)$, serta intensitas radiasi $I$.
+  \item Gelombang datar lain (amplitudo $E_0$) pada ruang hampa menumbuk antarmuka datar dielektrik linear non-magnetik berindeks bias $n_2 = 1{,}60$. Hitung sudut Brewster $\theta_B$ untuk polarisasi paralel bidang datang (TM), serta koefisien refleksi daya $R_\perp$ dan transmisi daya $T_\perp$ untuk gelombang terpolarisasi tegak lurus bidang datang (TE) pada sudut datang $\theta_i = 45^\circ$.
+  \item Jika gelombang berfrekuensi $f = 2{,}0\;\mathrm{GHz}$ tersebut merambat tegak lurus memasuki lempeng aluminium ($\sigma = 3{,}5\times 10^7\;\mathrm{S/m}$, $\mu = \mu_0$), uji rezim konduktornya, hitung \textit{skin depth} $\delta$, rasio amplitudo $E_0/B_0$ di dalam logam, serta jelaskan hubungan fasa antara $\mathbf{E}$ dan $\mathbf{B}$.
+\end{enumerate}
+\end{examproblem}
+
+% ==============================================================================
+% BAGIAN II: RUBRIK PENILAIAN DAN PEMBAHASAN TERVERIFIKASI
+% ==============================================================================
+\clearpage
+\empartbanner{Bagian II: Rubrik Penilaian dan Pembahasan Terverifikasi}{Seluruh nilai numerik, integrasi simbolik, arah vektor, serta pembobotan 100 poin di bagian ini telah diverifikasi secara otomatis melalui SymPy dan NumPy.}
+
+\section{Rubrik Penilaian Resmi (Total 100 Poin)}
+
+Tabel~\ref{tab:sim_rubric} menyajikan pembagian bobot terperinci untuk mengevaluasi kemandirian pengerjaan setelah simulasi tutup buku $120\;\mathrm{menit}$.
+
+\begin{emtable}
+  \caption{Rubrik penilaian terperinci Simulasi Prediksi UAS FI2281 (total tepat 100 poin).}
+  \label{tab:sim_rubric}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lllX@{}}
+    \toprule
+    \textbf{Soal} & \textbf{Butir} & \textbf{Bobot} & \textbf{Kriteria dan Nilai Kunci Terverifikasi} \\
+    \midrule
+    \textbf{Soal 1} & a--b & 10 & Segmen radial $=0$; $\mathbf{B}(P) = +\pi\times 10^{-6}\uvec{z}\;\mathrm{T}$; $\mathbf{A}_a(P) = 1{,}2\times 10^{-7}(-\frac{3}{2}\uvec{x}+\frac{\sqrt{3}}{2}\uvec{y})$ serta saling hapus busur $b$. \\
+    (20 Poin) & c & 10 & $R_{\text{luar}} = 5\;\mathrm{mm}$; $B(1{,}5)=1{,}00\times 10^{-4}\;\mathrm{T}$, $B(4{,}0)=1{,}106\times 10^{-4}\;\mathrm{T}$, $B(10{,}0)=2{,}40\times 10^{-5}\;\mathrm{T}$ arah $+\uvg{\phi}$. \\
+    \midrule
+    \textbf{Soal 2} & a--b & 12 & $\rho_M=0$, $\sigma_M=\pm M_0$; integral $\Phi_M(z)$ + tanda $|z\mp L/2|$; $H_z(0)=-1{,}368\times 10^5\;\mathrm{A/m}$, $B_z(0)=7{,}948\times 10^{-2}\;\mathrm{T}$. \\
+    (20 Poin) & c--d & 8 & Limit $N_z \to 1$ ($R\gg L$) dan $N_z \to 0$ ($R\ll L$); toroida $H=3183{,}1\;\mathrm{A/m}$, $M=K_b=12{,}73\;\mathrm{A/m}$, $B=4{,}016\;\mathrm{mT}$. \\
+    \midrule
+    \textbf{Soal 3} & a--b & 14 & $\mathbf{B}_1(t)=\mu_0(N_1/L)i_1(t)\uvec{z}$; $M=0{,}5053\;\mathrm{mH}$, $|\Delta V(20\;\mathrm{ms})|=37{,}18\;\mathrm{mV}$, ujung \textbf{atas} lebih positif. \\
+    (20 Poin) & c & 6 & $J_d = 63{,}66\;\mathrm{A/m^2}$ dan $B(5\;\mathrm{cm}) = 2{,}00\times 10^{-6}\;\mathrm{T}$. \\
+    \midrule
+    \textbf{Soal 4} & a & 10 & $E = 2{,}358\;\mathrm{V/m}$, $B(a)=6{,}667\times 10^{-5}\;\mathrm{T}$, $\mathbf{S}(a) = 125{,}1\,(-\uvec{s})\;\mathrm{W/m^2}$, $P_{\text{masuk}}=I^2 R = 0{,}9431\;\mathrm{W}$. \\
+    (20 Poin) & b & 10 & Medan di $z=0$ murni $-\uvec{z}$, $T_{zz}=\frac{1}{2}\varepsilon_0 E_z^2$, integral tepat $F_z = +\frac{q^2}{16\pi\varepsilon_0 d^2} = +0{,}8988\;\mathrm{N}$. \\
+    \midrule
+    \textbf{Soal 5} & a & 8 & $\lambda=0{,}15\;\mathrm{m}$, $\uvec{k}=\frac{1}{3}(2,1,2)$, $\uvec{n}=\frac{1}{\sqrt{5}}(1,-2,0)$, $\uvec{b}=\frac{1}{3\sqrt{5}}(4,2,-5)$, $I=4{,}775\;\mathrm{W/m^2}$. \\
+     (20 Poin) & b--c & 12 & $\theta_B = 57{,}99^\circ$, $R_\perp = 0{,}1155$, $T_\perp = 0{,}8845$; $\delta = 1{,}902\;\mu\mathrm{m}$, $E_0/B_0 = 1{,}690\times 10^4\;\mathrm{m/s}$, $\mathbf{B}$ tertinggal $45^\circ$. \\
+    \bottomrule
+  \end{tabularx}
+\end{emtable}
+
+\noindent\textbf{Panduan Konversi Nilai Mutu:} $\text{A} \ge 85$; $\text{AB} = 75\text{--}84$; $\text{B} = 65\text{--}74$; $\text{BC} = 55\text{--}64$; $\text{C} = 45\text{--}54$; $\text{D} = 35\text{--}44$; $\text{E} < 35$.
+
+% ==============================================================================
+% PEMBAHASAN SOAL 1--5
+% ==============================================================================
+\section{Pembahasan Soal 1 (20 Poin): Magnetostatika Komposit}
+
+\paragraph{(a) Medan $\mathbf{B}(P)$ via Biot-Savart.}
+Kedua segmen lurus radial (di $\phi = 120^\circ$ dan $\phi = 0$) memiliki $\dd\mathbf{l}'$ segaris dengan vektor separasi $\rsep = -\mathbf{r}'$ menuju $P=(0,0,0)$ sehingga $\dd\mathbf{l}'\times\rsep = \mathbf{0}$ (nol kontribusi). Untuk busur dalam berjari-jari $a = 0{,}04\;\mathrm{m}$ dengan arus CCW ($\phi' \in [0, 2\pi/3]$), $\dd\mathbf{l}'\times\rsep = a^2\dd\phi'\,\uvec{z}$, sedangkan busur luar berjari-jari $b = 0{,}08\;\mathrm{m}$ berarus CW ($\phi' \in [2\pi/3, 0]$) menghasilkan $-b^2\dd\phi'\,\uvec{z}$:
+\[
+  \mathbf{B}(P) = \frac{\mu_0 I \Delta\phi}{4\pi}\left(\frac{1}{a} - \frac{1}{b}\right)\uvec{z}
+  = \frac{(4\pi\times 10^{-7})(1{,}2)(2\pi/3)}{4\pi}\left(\frac{1}{0{,}04} - \frac{1}{0{,}08}\right)\uvec{z}
+  = \pi\times 10^{-6}\;\uvec{z}\;\mathrm{T} \approx \mathbf{3{,}142\times 10^{-6}\,\uvec{z}\;\mathrm{T}},
+\]
+yakni keluar bidang halaman ($+\uvec{z}$).
+
+\paragraph{(b) Potensial Vektor $\mathbf{A}_a(P)$ dari Busur Dalam.}
+Karena jarak dari setiap elemen busur dalam ke $P$ konstan $\rsepmag = a$,
+\[
+  \mathbf{A}_a(P) = \frac{\mu_0 I}{4\pi a}\int_{\text{busur }a} \dd\mathbf{l}' = \frac{\mu_0 I}{4\pi a}\bigl(\mathbf{r}_{\text{akhir}} - \mathbf{r}_{\text{awal}}\bigr).
+\]
+Dengan $\mathbf{r}_{\text{awal}} = a\uvec{x}$ dan $\mathbf{r}_{\text{akhir}} = a\bigl(\cos(120^\circ)\uvec{x} + \sin(120^\circ)\uvec{y}\bigr) = a\bigl(-\frac{1}{2}\uvec{x} + \frac{\sqrt{3}}{2}\uvec{y}\bigr)$:
+\[
+  \mathbf{A}_a(P) = \frac{\mu_0 I}{4\pi}\left(-\frac{3}{2}\uvec{x} + \frac{\sqrt{3}}{2}\uvec{y}\right)
+  = 1{,}20\times 10^{-7}\left(-\frac{3}{2}\uvec{x} + \frac{\sqrt{3}}{2}\uvec{y}\right)\;\mathrm{T\cdot m},
+\]
+yang memiliki besar $|\mathbf{A}_a(P)| = 1{,}20\times 10^{-7}\sqrt{3} \approx \mathbf{2{,}078\times 10^{-7}\;\mathrm{T\cdot m}}$. Pada busur luar berjari-jari $b$, perpindahan relatif $\frac{\mathbf{r}_{\text{awal}} - \mathbf{r}_{\text{akhir}}}{b}$ tepat berlawanan tanda sehingga $\mathbf{A}_b(P) = -\mathbf{A}_a(P)$ dan kedua kontribusi busur saling meniadakan di titik asal ($\mathbf{A}_a(P) + \mathbf{A}_b(P) = \mathbf{0}$).
+
+\paragraph{(c) Medan $\mathbf{B}(r)$ pada Konduktor Koaksial.}
+Dari Gambar~\ref{fig:sim_p1}(b), inti berjari-jari $R_1 = 3{,}0\;\mathrm{mm}$ dan selubung berketebalan $R_2 = 2{,}0\;\mathrm{mm}$ membentang sampai $R_{\text{luar}} = R_1 + R_2 = 5{,}0\;\mathrm{mm}$. Dengan simpal Ampere lingkaran $2\pi r B_\phi(r) = \mu_0 I_{\text{enc}}(r)$:
+\begin{itemize}
+  \item \textbf{Pada $r = 1{,}5\;\mathrm{mm} < R_1$:} $I_{\text{enc}} = I_1(r/R_1)^2 = 3{,}0(1{,}5/3{,}0)^2 = 0{,}75\;\mathrm{A}$ sehingga
+  \[
+    \mathbf{B}(1{,}5\;\mathrm{mm}) = \frac{(4\pi\times 10^{-7})(0{,}75)}{2\pi(1{,}5\times 10^{-3})}\uvg{\phi} = \mathbf{1{,}000\times 10^{-4}\,\uvg{\phi}\;\mathrm{T}}.
+  \]
+  \item \textbf{Pada $r = 4{,}0\;\mathrm{mm}$ ($R_1 < r < R_{\text{luar}}$):}
+  \[
+    I_{\text{enc}}(4{,}0\;\mathrm{mm}) = I_1 + I_2\frac{r^2 - R_1^2}{R_{\text{luar}}^2 - R_1^2} = 3{,}0 - 1{,}8\left(\frac{4^2 - 3^2}{5^2 - 3^2}\right) = 3{,}0 - 1{,}8\left(\frac{7}{16}\right) = 2{,}2125\;\mathrm{A},
+  \]
+  sehingga $\mathbf{B}(4{,}0\;\mathrm{mm}) = \frac{(4\pi\times 10^{-7})(2{,}2125)}{2\pi(4{,}0\times 10^{-3})}\uvg{\phi} \approx \mathbf{1{,}106\times 10^{-4}\,\uvg{\phi}\;\mathrm{T}}$.
+  \item \textbf{Pada $r = 10{,}0\;\mathrm{mm} > R_{\text{luar}}$:} $I_{\text{enc}} = I_1 + I_2 = 3{,}0 - 1{,}8 = 1{,}2\;\mathrm{A}$ sehingga
+  \[
+    \mathbf{B}(10{,}0\;\mathrm{mm}) = \frac{(4\pi\times 10^{-7})(1{,}2)}{2\pi(10{,}0\times 10^{-3})}\uvg{\phi} = \mathbf{2{,}400\times 10^{-5}\,\uvg{\phi}\;\mathrm{T}}.
+  \]
+\end{itemize}
+
+\section{Pembahasan Soal 2 (20 Poin): \texorpdfstring{$\Phi_M$}{Phi\_M} dan Bahan Magnetik Linear}
+
+\paragraph{(a) Model Muatan Magnetik.}
+Untuk $\mathbf{M} = M_0\uvec{z}$ homogen di $0 \le s' \le R$ dan $-L/2 \le z' \le L/2$, muatan volume bernilai $\rho_M = -\divg\mathbf{M} = 0$, sedangkan muatan permukaan bernilai $\sigma_M = +M_0 = +2{,}0\times 10^5\;\mathrm{A/m}$ di tutup atas $z' = +L/2$, $\sigma_M = -M_0 = -2{,}0\times 10^5\;\mathrm{A/m}$ di tutup bawah $z' = -L/2$, dan $\sigma_M = 0$ di selimut $s' = R$.
+
+\paragraph{(b) Penurunan $\Phi_M$, $\mathbf{H}$, dan $\mathbf{B}$ di Dalam Silinder ($|z| < L/2$).}
+Mengintegrasikan kedua tutup cakram pada sumbu-$z$ (memakai $|z - L/2| = L/2 - z$ dan $|z + L/2| = z + L/2$):
+\begin{align*}
+  \Phi_M(0,0,z) &= \frac{M_0}{4\pi}\int_0^{2\pi}\dd\phi' \int_0^R \left[\frac{1}{\sqrt{s'^2+(z-L/2)^2}} - \frac{1}{\sqrt{s'^2+(z+L/2)^2}}\right]s'\,\dd s' \\
+  &= \frac{M_0}{2}\Bigl[2z + \sqrt{R^2 + (z - L/2)^2} - \sqrt{R^2 + (z + L/2)^2}\Bigr].
+\end{align*}
+Dengan $\mathbf{H} = -\grad\Phi_M$ dan $\mathbf{B} = \mu_0(\mathbf{H} + \mathbf{M})$:
+\[
+  H_z(0,0,z) = -\frac{M_0}{2}\left[2 + \frac{z-L/2}{\sqrt{R^2+(z-L/2)^2}} - \frac{z+L/2}{\sqrt{R^2+(z+L/2)^2}}\right], \qquad
+  B_z(0,0,z) = \mu_0\bigl(H_z(0,0,z) + M_0\bigr).
+\]
+Pada pusat silinder ($z = 0$) dengan $R = 0{,}06\;\mathrm{m}$ dan $L/2 = 0{,}02\;\mathrm{m}$, faktor geometri bernilai
+\[
+  \frac{L/2}{\sqrt{R^2 + (L/2)^2}} = \frac{0{,}02}{\sqrt{0{,}06^2 + 0{,}02^2}} = \frac{0{,}02}{\sqrt{0{,}0040}} = \frac{1}{\sqrt{10}} \approx 0{,}31623,
+\]
+sehingga diperoleh nilai numerik di pusat silinder:
+\begin{align*}
+  \mathbf{H}(0,0,0) &= -M_0\left(1 - \frac{1}{\sqrt{10}}\right)\uvec{z} = -2{,}0\times 10^5(1 - 0{,}31623)\uvec{z} \approx \mathbf{-1{,}368\times 10^5\,\uvec{z}\;\mathrm{A/m}}, \\
+  \mathbf{B}(0,0,0) &= \frac{\mu_0 M_0}{\sqrt{10}}\,\uvec{z} = \frac{(4\pi\times 10^{-7})(2{,}0\times 10^5)}{\sqrt{10}}\uvec{z} \approx \mathbf{7{,}948\times 10^{-2}\,\uvec{z}\;\mathrm{T}}\ (79{,}48\;\mathrm{mT}).
+\end{align*}
+
+\paragraph{(c) Batas Fisis $R \gg L$ dan $R \ll L$.}
+Pada cakram sangat tipis ($R \gg L$), faktor geometri $\frac{L/2}{\sqrt{R^2+(L/2)^2}} \approx \frac{L}{2R} \to 0$ sehingga medan demagnetisasi mencapai maksimum ($N_z \to 1$): $H_z \to -M_0$ dan $B_z \to 0$. Sebaliknya pada jarum sangat panjang ($R \ll L$), faktor tersebut mendekati $1$ sehingga medan demagnetisasi melenyap ($N_z \to 0$): $H_z \to 0$ dan $B_z \to \mu_0 M_0$.
+
+\paragraph{(d) Toroida Bahan Paramagnetik Linear.}
+Dengan hukum Ampere untuk arus bebas pada $r_{\text{avg}} = 0{,}05\;\mathrm{m}$, $N = 500$, $I = 2{,}0\;\mathrm{A}$, dan $\chi_m = 4{,}0\times 10^{-3}$:
+\begin{align*}
+  H &= \frac{N I}{2\pi r_{\text{avg}}} = \frac{500(2{,}0)}{2\pi(0{,}05)} = \frac{10000}{\pi} \approx \mathbf{3183{,}1\;\mathrm{A/m}}, \\
+  M &= \chi_m H = (4{,}0\times 10^{-3})(3183{,}1) = \frac{40}{\pi} \approx \mathbf{12{,}73\;\mathrm{A/m}}, \\
+  B &= \mu_0(1 + \chi_m)H = (4\pi\times 10^{-7})(1{,}004)\left(\frac{10000}{\pi}\right) = \mathbf{4{,}016\times 10^{-3}\;\mathrm{T}\ (4{,}016\;\mathrm{mT})}.
+\end{align*}
+Karena $\mathbf{M}$ mengarah azimutal ($\uvg{\phi}$) dan normal dinding tegak lurus $\uvg{\phi}$, besar arus terikat permukaan $K_b = |\mathbf{M}\times\uvec{n}| = M = \mathbf{12{,}73\;\mathrm{A/m}}$.
+
+\section{Pembahasan Soal 3 (20 Poin): Induksi Faraday dan Arus Pergeseran}
+
+\paragraph{(a) Medan Magnetik $\mathbf{B}_1(t)$ di Dalam $S_1$.}
+Karena arus $i_1(t)$ masuk dari ujung bawah menuju atas mengikuti lilitan CCW (tampak dari atas), aturan tangan kanan mengarahkan medan seragam ke atas ($+\uvec{z}$). Hukum Ampere pada $L = 1{,}0\;\mathrm{m}$ dan $N_1 = 800$ memberikan
+\[
+  \mathbf{B}_1(t) = \mu_0\frac{N_1}{L}i_1(t)\,\uvec{z} = \mu_0\frac{N_1}{L}I_0(1 - e^{-\alpha t})\,\uvec{z}.
+\]
+
+\paragraph{(b) Induktansi Timbal-Balik $M$, $|\Delta V(20\;\mathrm{ms})|$, dan Polaritas $S_2$.}
+Dengan $r_2 = 0{,}02\;\mathrm{m}$ dan $N_2 = 400$, fluks yang menembus $S_2$ bernilai $\Phi_2(t) = N_2(\pi r_2^2)B_1(t) = M i_1(t)$ sehingga
+\[
+  M = \frac{\mu_0 N_1 N_2 \pi r_2^2}{L} = \frac{(4\pi\times 10^{-7})(800)(400)\pi(0{,}02)^2}{1{,}0} \approx \mathbf{5{,}053\times 10^{-4}\;\mathrm{H}\ (0{,}5053\;\mathrm{mH})}.
+\]
+Turunan arus terhadap waktu adalah $\frac{\dd i_1}{\dd t} = I_0\alpha e^{-\alpha t}$. Pada $t = 20\;\mathrm{ms} = 0{,}02\;\mathrm{s}$, eksponen bernilai $\alpha t = 50(0{,}02) = 1{,}00$ sehingga
+\[
+  |\Delta V(20\;\mathrm{ms})| = M\left|\frac{\dd i_1}{\dd t}\right| = M I_0\alpha e^{-1} = (5{,}053\times 10^{-4})(4{,}0)(50)e^{-1} \approx \mathbf{3{,}718\times 10^{-2}\;\mathrm{V}\ (37{,}18\;\mathrm{mV})}.
+\]
+Untuk menentukan polaritas, perhatikan bahwa $B_1(t)$ mengarah ke atas ($+\uvec{z}$) dan \textbf{terus bertambah besar} ($\dd i_1/\dd t > 0$). Menurut hukum Lenz, GGL induksi pada $S_2$ menentang penambahan fluks ke atas dengan membangkitkan kecenderungan arus induksi yang menghasilkan medan ke bawah ($-\uvec{z}$), yaitu melingkar \textbf{searah jarum jam (CW, $-\uvg{\phi}$)}. Karena ulir $S_2$ dari bawah ke atas melingkar \textbf{CCW ($+\uvg{\phi}$)}, gerak searah CW justru menelusuri kawat \textbf{dari bawah ke atas}. Oleh sebab itu, dorongan GGL di dalam $S_2$ mengarah ke terminal atas sehingga \textbf{ujung atas $S_2$ memiliki potensial lebih positif} ($V_{\text{atas}} > V_{\text{bawah}}$).
+
+\paragraph{(c) Arus Pergeseran pada Kapasitor.}
+Pada celah kapasitor pelat melingkar berjari-jari $a = 0{,}10\;\mathrm{m}$, $\mathbf{E}(t) = \frac{Q(t)}{\varepsilon_0\pi a^2}\uvec{z}$ sehingga rapat arus pergeseran bernilai seragam di seluruh celah:
+\[
+  J_d = \varepsilon_0\frac{\partial E}{\partial t} = \frac{I}{\pi a^2} = \frac{2{,}0}{\pi(0{,}10)^2} = \frac{200}{\pi} \approx \mathbf{63{,}66\;\mathrm{A/m^2}}.
+\]
+Dengan simpal Ampere melingkar berjari-jari $s = 0{,}05\;\mathrm{m} < a$ di dalam celah:
+\[\begin{aligned}
+  B(s)\,(2\pi s) &= \mu_0 I_{d,\text{enc}} = \mu_0 J_d (\pi s^2) = \mu_0 I\frac{s^2}{a^2} \\
+  \implies B(0{,}05\;\mathrm{m}) &= \frac{\mu_0 I s}{2\pi a^2} = \frac{(4\pi\times 10^{-7})(2{,}0)(0{,}05)}{2\pi(0{,}10)^2} = \mathbf{2{,}000\times 10^{-6}\;\mathrm{T}}.
+\end{aligned}\]
+
+\section{Pembahasan Soal 4 (20 Poin): Poynting dan Tensor Tegangan Maxwell}
+
+\paragraph{(a) Resistor Karbon dan Keseimbangan Daya.}
+Diketahui $a = 1{,}5\times 10^{-3}\;\mathrm{m}$, $L = 0{,}80\;\mathrm{m}$, $\sigma = 3{,}0\times 10^4\;\mathrm{S/m}$, dan $I = 0{,}50\;\mathrm{A}$. Medan listrik aksial dan medan magnetik permukaan resistor bernilai:
+\[\begin{aligned}
+  E &= \frac{I}{\sigma\pi a^2} = \frac{0{,}50}{(3{,}0\times 10^4)\pi(1{,}5\times 10^{-3})^2} \approx \mathbf{2{,}358\;\mathrm{V/m}}, \\
+  B(a) &= \frac{\mu_0 I}{2\pi a} = \frac{(4\pi\times 10^{-7})(0{,}50)}{2\pi(1{,}5\times 10^{-3})} \approx \mathbf{6{,}667\times 10^{-5}\;\mathrm{T}}.
+\end{aligned}\]
+Vektor Poynting di permukaan selimut ($\mathbf{E} = E\uvec{z}$ dan $\mathbf{B} = B\uvg{\phi}$) adalah
+\[
+  \mathbf{S}(a) = \frac{1}{\mu_0}(\mathbf{E}\times\mathbf{B}) = \frac{I^2}{2\pi^2\sigma a^3}(-\uvec{s}) \approx \mathbf{125{,}1\,(-\uvec{s})\;\mathrm{W/m^2}},
+\]
+mengalir radial masuk ke dalam resistor. Luas selimut $A_{\text{sel}} = 2\pi a L$ dan hambatan $R = \frac{L}{\sigma\pi a^2} \approx 3{,}773\;\Omega$ memverifikasi kesetaraan daya:
+\[
+  P_{\text{masuk}} = |\mathbf{S}(a)|\,(2\pi a L) = 125{,}09 \times 2\pi(1{,}5\times 10^{-3})(0{,}80) \approx \mathbf{0{,}9431\;\mathrm{W}} = (0{,}50)^2(3{,}7726) = I^2 R.
+\]
+
+\paragraph{(b) Gaya Elektrostatik via Tensor Tegangan Maxwell (\texorpdfstring{$\protect\tensor{T}$}{T}).}
+Pada bidang $z = 0$, normal keluar daerah $z < 0$ adalah $\dd\mathbf{a} = +\uvec{z}\,s\,\dd s\,\dd\phi$. Di titik $(s,\phi,0)$, komponen radial $E_x$ dan $E_y$ dari $+q$ di $(0,0,+d)$ dan $-q$ di $(0,0,-d)$ tepat saling meniadakan sehingga hanya tersisa
+\[
+  E_z(s) = -2\cdot\frac{q d}{4\pi\varepsilon_0(s^2 + d^2)^{3/2}} = -\frac{q d}{2\pi\varepsilon_0(s^2+d^2)^{3/2}}, \qquad E_x = E_y = 0, \qquad \mathbf{B} = \mathbf{0}.
+\]
+Dengan $T_{zz} = \varepsilon_0(E_z^2 - \frac{1}{2}E^2) = +\frac{1}{2}\varepsilon_0 E_z^2$ serta sumbangan belahan bola di $r \to \infty$ bernilai nol:
+\[
+  F_z = \int_0^{2\pi}\!\!\dd\phi \int_0^\infty \frac{1}{2}\varepsilon_0\left(\frac{q^2 d^2}{4\pi^2\varepsilon_0^2(s^2+d^2)^3}\right)s\,\dd s
+  = \frac{q^2 d^2}{4\pi\varepsilon_0}\left[-\frac{1}{4(s^2+d^2)^2}\right]_0^\infty
+  = +\frac{q^2}{16\pi\varepsilon_0 d^2} = +\frac{q^2}{4\pi\varepsilon_0 (2d)^2}.
+\]
+Substitusi $q = 2{,}0\times 10^{-6}\;\mathrm{C}$ dan $2d = 0{,}20\;\mathrm{m}$ memberikan $\mathbf{F} = \mathbf{+0{,}8988\,\uvec{z}\;\mathrm{N}}$ (tarik-menarik ke arah $+q$).
+
+\section{Pembahasan Soal 5 (20 Poin): Gelombang Oblik, Brewster, dan Konduktor}
+
+\paragraph{(a) Gelombang Datar Merambat ke $(2,1,2)$ Terpolarisasi Bidang $xy$.}
+Pada $f = 2{,}0\;\mathrm{GHz}$ ($\omega = 4\pi\times 10^9\;\mathrm{rad/s}$), panjang gelombang dan bilangan gelombang di vakum adalah
+\[
+  \lambda = \frac{c}{f} = \frac{3{,}00\times 10^8}{2{,}0\times 10^9} = \mathbf{0{,}15\;\mathrm{m}}, \qquad
+  k = \frac{2\pi}{\lambda} = \frac{40\pi}{3}\;\mathrm{rad/m} \approx \mathbf{41{,}89\;\mathrm{rad/m}}.
+\]
+Vektor satuan arah rambat adalah $\uvec{k} = \frac{2\uvec{x} + \uvec{y} + 2\uvec{z}}{\sqrt{4+1+4}} = \frac{1}{3}(2\uvec{x} + \uvec{y} + 2\uvec{z})$ sehingga $\mathbf{k} = \frac{40\pi}{9}(2\uvec{x} + \uvec{y} + 2\uvec{z})\;\mathrm{rad/m}$. Polarisasi sejajar bidang $xy$ mensyaratkan $n_z = 0$ serta $\uvec{k}\cdot\uvec{n} = 0 \implies 2n_x + n_y = 0 \implies n_y = -2n_x$. Normalisasi memberikan $\uvec{n} = \frac{1}{\sqrt{5}}(\uvec{x} - 2\uvec{y})$ dan arah medan magnetik $\uvec{b} = \uvec{k}\times\uvec{n} = \frac{1}{3\sqrt{5}}(4\uvec{x} + 2\uvec{y} - 5\uvec{z})$. Jadi:
+\begin{align*}
+  \mathbf{E}(\mathbf{r},t) &= \frac{60}{\sqrt{5}}(\uvec{x} - 2\uvec{y})\cos\!\left[\frac{40\pi}{9}(2x + y + 2z) - 4\pi\times 10^9 t\right]\;\mathrm{V/m}, \\
+  \mathbf{B}(\mathbf{r},t) &= \frac{2{,}00\times 10^{-7}}{3\sqrt{5}}(4\uvec{x} + 2\uvec{y} - 5\uvec{z})\cos\!\left[\frac{40\pi}{9}(2x + y + 2z) - 4\pi\times 10^9 t\right]\;\mathrm{T},
+\end{align*}
+dengan intensitas radiasi $I = \frac{E_0^2}{2\mu_0 c} = \frac{60^2}{2(4\pi\times 10^{-7})(3{,}00\times 10^8)} = \frac{15}{\pi} \approx \mathbf{4{,}775\;\mathrm{W/m^2}}$.
+
+\paragraph{(b) Sudut Brewster dan Koefisien Fresnel ($n_2 = 1{,}60$).}
+Sudut Brewster untuk polarisasi paralel bidang datang pada antarmuka udara--dielektrik non-magnetik adalah
+\[
+  \theta_B = \arctan\!\left(\frac{n_2}{n_1}\right) = \arctan(1{,}60) \approx \mathbf{57{,}99^\circ}.
+\]
+Pada sudut datang $\theta_i = 45^\circ$, hukum Snell memberikan $\sin\theta_t = \frac{\sin 45^\circ}{1{,}60} \approx 0{,}44194 \implies \theta_t \approx 26{,}23^\circ$. Untuk polarisasi tegak lurus (TE):
+\[
+  r_\perp = \frac{\sin(\theta_t - \theta_i)}{\sin(\theta_t + \theta_i)} = \frac{\sin(26{,}23^\circ - 45^\circ)}{\sin(26{,}23^\circ + 45^\circ)} \approx -0{,}3399, \qquad
+  R_\perp = r_\perp^2 \approx \mathbf{0{,}1155}, \qquad T_\perp = 1 - R_\perp \approx \mathbf{0{,}8845}.
+\]
+
+\paragraph{(c) \textit{Skin Depth} dan Fasa pada Aluminium ($\sigma = 3{,}5\times 10^7\;\mathrm{S/m}$).}
+Pada $f = 2{,}0\;\mathrm{GHz}$ ($\omega = 4\pi\times 10^9\;\mathrm{rad/s}$), rasio konduktivitas $\frac{\sigma}{\omega\varepsilon_0} \approx 3{,}15\times 10^8 \gg 1$ memastikan aluminium berada pada rezim \textbf{konduktor sangat baik}. Dengan demikian:
+\[
+  \delta = \sqrt{\frac{2}{\omega\mu_0\sigma}} = \sqrt{\frac{2}{(4\pi\times 10^9)(4\pi\times 10^{-7})(3{,}5\times 10^7)}} \approx \mathbf{1{,}902\times 10^{-6}\;\mathrm{m}\ (1{,}902\;\mu\mathrm{m})}.
+\]
+Rasio amplitudo listrik terhadap magnetik di dalam aluminium bernilai $\frac{E_0}{B_0} = \frac{\omega}{|\tilde{k}|} = \sqrt{\frac{\omega}{\mu_0\sigma}} \approx \mathbf{1{,}690\times 10^4\;\mathrm{m/s}}$ (jauh lebih kecil daripada $c$, menandakan energi didominasi medan magnetik), dan gelombang $\mathbf{B}$ \textbf{tertinggal fasa sebesar $45^\circ$ ($\pi/4$)} di belakang $\mathbf{E}$.
+
+\end{document}

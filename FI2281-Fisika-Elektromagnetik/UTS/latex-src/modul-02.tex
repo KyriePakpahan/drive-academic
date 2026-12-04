@@ -1,0 +1,493 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{fi2281-griffiths}
+\fiselsetchapterseq{2}
+
+\begin{document}
+
+\makefiselheader{MOD-02}{Bab 2 $\cdot$ Elektrostatika Ruang Hampa}{Elektrostatika Ruang Hampa: Hukum Coulomb, Hukum Gauss, dan Potensial Listrik}{Referensi Utama: David J.\ Griffiths (\textit{Introduction to Electrodynamics} Ed.\ 5, Bab 2), M.\ F.\ Iskander (Bab 2--3), serta Arsip UTS, Kuis, dan K01 FI2281 ITB}
+
+% ==============================================================================
+% SEKSI 2.1: HUKUM COULOMB DAN SUPERPOSISI
+% ==============================================================================
+\section{Hukum Coulomb dan Prinsip Superposisi Medan Listrik}
+
+Elektrostatika mempelajari medan listrik yang dihasilkan oleh konfigurasi muatan diam (atau bergerak amat lambat sehingga efek magnetik dapat diabaikan). Dalam keadaan diam tersebut, gaya interaksi antarmuatan bersifat linear dan aditif penuh melalui \textbf{prinsip superposisi}. Jika sejumlah muatan titik $q_1, q_2, \dots, q_N$ terletak di posisi sumber $\vvec{r}_1', \vvec{r}_2', \dots, \vvec{r}_N'$ sebagaimana terlihat pada Gambar~\ref{fig:m2_point_efield}, medan listrik total $\vvec{E}(\vvec{r})$ di titik medan $P$ berposisi $\vvec{r}$ (didefinisikan sebagai gaya per satuan muatan uji $\vvec{F}/Q$) ialah penjumlahan vektor masing-masing kontribusi:
+\begin{equation}
+  \vvec{E}(\vvec{r}) = \kcou \sum_{i=1}^{N} \frac{q_i}{\rsepmag_i^2}\,\rsephat_i, \qquad
+  \rsep_i = \vvec{r} - \vvec{r}_i', \qquad \rsepmag_i = |\rsep_i|, \qquad \rsephat_i = \frac{\rsep_i}{\rsepmag_i}, \label{eq:m2_coulomb_disc}
+\end{equation}
+dengan $\epszero \approx 8{,}854 \times 10^{-12}\;\mathrm{C^2/(N\cdot m^2)}$ adalah permitivitas vakum dan $k = \frac{1}{4\pi\epszero} \approx 8{,}988 \times 10^9\;\mathrm{N\cdot m^2/C^2}$.
+
+\begin{fiselfig}
+  \includegraphics[width=0.52\linewidth]{griffiths_point_charges_efield.png}
+  \caption{Superposisi vektor medan listrik di titik $P$ ($\vvec{r}$) akibat sekumpulan muatan titik $q_i$ pada posisi $\vvec{r}_i'$ dengan vektor separasi $\rsep_i = \vvec{r} - \vvec{r}_i'$. (Sumber: David J.\ Griffiths, \textit{Introduction to Electrodynamics} Ed.\ 5, Fig.\ 2.3.)}
+  \label{fig:m2_point_efield}
+\end{fiselfig}
+
+Apabila muatan tersebar kontinu pada kurva 1D (rapat muatan garis $\lambda$), permukaan 2D (rapat muatan permukaan $\sigma$), atau volume 3D (rapat muatan volume $\rho$), penjumlahan diskret berubah menjadi integral atas koordinat sumber beraksen:
+\begin{equation}
+  \vvec{E}(\vvec{r}) = \kcou \int \frac{\rsephat}{\rsepmag^2}\,\dd q', \qquad
+  \dd q' =
+  \begin{cases}
+    \lambda(\vvec{r}')\,\dd l' & \text{(distribusi garis 1D)}, \\
+    \sigma(\vvec{r}')\,\dd a' & \text{(distribusi permukaan 2D)}, \\
+    \rho(\vvec{r}')\,\dd\tau' & \text{(distribusi volume 3D)}.
+  \end{cases} \label{eq:m2_coulomb_cont}
+\end{equation}
+Dalam evaluasi soal integrasi Coulomb langsung khas FI2281, terdapat lima langkah sistematis guna mencegah kesalahan koordinat maupun tanda:
+\begin{enumerate}
+  \item Tetapkan sistem koordinat dengan pusat simetri sedekat mungkin dengan sumber muatan dan nyatakan vektor posisi titik medan $\vvec{r}$ serta elemen sumber $\vvec{r}'$ secara eksplisit.
+  \item Konstruksi vektor separasi $\rsep = \vvec{r} - \vvec{r}'$ lalu tulis integral dalam bentuk $\frac{\rsep}{\rsepmag^3}$ agar arah vektor diwakili oleh komponen Kartesian tetap ($\uvec{x}, \uvec{y}, \uvec{z}$), bukan vektor basis kurvilinear sumber yang ikut berubah selama integrasi.
+  \item Manfaatkan simetri paritas ganjil/genap sebelum mengintegrasikan untuk membuktikan komponen mana yang saling meniadakan secara identik.
+  \item Evaluasi integral komponen yang tersisa lengkap dengan substitusi variabel dan batas integrasi atas-bawah secara eksplisit.
+  \item Verifikasi kebenaran rumus akhir pada dua batas fisis: limit medan jauh ($r \gg \text{ukuran benda}$, harus mereduksi ke medan muatan titik $Q/(4\pi\epszero r^2)$) dan limit medan dekat ($r \ll \text{ukuran benda}$, harus mereduksi ke simetri kawat atau bidang tak berhingga).
+\end{enumerate}
+
+% ==============================================================================
+% SEKSI 2.2: PENURUNAN EKSAK INTEGRAL COULOMB 1D, 2D, DAN 3D
+% ==============================================================================
+\section{Penurunan Eksak Integral Coulomb 1D, 2D, dan 3D}
+
+Hukum Gauss memang amat praktis bagi benda bersimetri tinggi tak hingga, tetapi benda berdimensi hingga seperti kawat panjang $2L$, pelat bujur sangkar $L \times L$, atau balok \textit{slab} $p \times l \times t$ tidak memiliki simetri Gauss tertutup. Untuk konfigurasi berbatas seperti itu, integrasi Coulomb langsung merupakan satu-satunya metode analitik eksak.
+
+\begin{fiselexample}{2.1}{Kawat Lurus Berhingga dan Cakram Bermuatan Seragam}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Suatu kawat lurus sepanjang sumbu-$x$ membentang dari $x' = -L$ hingga $x' = +L$ membawa rapat muatan garis seragam $\lambda$. Tentukan medan listrik $\vvec{E}$ pada titik bidang tengah $(0, y, 0)$ (jarak tegak lurus $s = y > 0$), lalu periksa limit $L \to \infty$ dan $s \gg L$.
+  \item Sebuah cakram tipis berjari-jari $R$ pada bidang $z' = 0$ membawa rapat muatan permukaan seragam $\sigma$. Hitung medan listrik $\vvec{E}(0, 0, z)$ sepanjang sumbu-$z$ untuk $z > 0$, lalu uji limit $R \to \infty$ dan $z \gg R$.
+\end{enumerate}
+\fiselsolution
+\textbf{Bagian a (Kawat Lurus $[-L, L]$).} Elemen muatan pada posisi $\vvec{r}' = x'\uvec{x}$ ialah $\dd q' = \lambda\,\dd x'$. Titik medan berada di $\vvec{r} = s\uvec{y}$ sehingga:
+\[
+  \rsep = \vvec{r} - \vvec{r}' = -x'\uvec{x} + s\uvec{y}, \qquad \rsepmag = \sqrt{x'^2 + s^2}.
+\]
+Substitusi ke dalam Persamaan~\eqref{eq:m2_coulomb_cont} menghasilkan dua komponen integral:
+\[
+  \vvec{E}(0,s,0) = \frac{\lambda}{4\pi\epszero} \int_{-L}^{L} \frac{-x'\uvec{x} + s\uvec{y}}{(x'^2 + s^2)^{3/2}}\,\dd x'.
+\]
+Pada selang simetris $[-L, L]$, integran komponen-$x$ bernilai ganjil ($x' \mapsto -x'$) sehingga $\int_{-L}^{L} \frac{-x'}{(x'^2+s^2)^{3/2}}\,\dd x' = 0$. Komponen-$y$ bersifat genap sehingga dapat ditulis dua kali lipat dari $[0, L]$:
+\[
+  E_y = \frac{\lambda s}{4\pi\epszero} \int_{-L}^{L} \frac{\dd x'}{(x'^2 + s^2)^{3/2}} = \frac{2\lambda s}{4\pi\epszero} \int_0^L \frac{\dd x'}{(x'^2 + s^2)^{3/2}}.
+\]
+Gunakan substitusi trigonometri $x' = s\tan\alpha$, maka $\dd x' = s\sec^2\alpha\,\dd\alpha$ dan $(x'^2+s^2)^{3/2} = s^3\sec^3\alpha$. Batas bawah $x'=0 \implies \alpha=0$, sedangkan batas atas $x'=L \implies \sin\alpha_L = \frac{L}{\sqrt{L^2+s^2}}$:
+\[
+  E_y = \frac{2\lambda s}{4\pi\epszero} \int_0^{\alpha_L} \frac{s\sec^2\alpha}{s^3\sec^3\alpha}\,\dd\alpha
+  = \frac{2\lambda}{4\pi\epszero s} \int_0^{\alpha_L} \cos\alpha\,\dd\alpha
+  = \frac{2\lambda}{4\pi\epszero s}\sin\alpha_L
+  = \frac{1}{4\pi\epszero}\frac{2\lambda L}{s\sqrt{s^2 + L^2}}.
+\]
+Uji dua limit fisis: saat kawat sangat panjang ($L \gg s$), $\frac{L}{\sqrt{s^2+L^2}} \to 1$ sehingga $\vvec{E} \to \frac{\lambda}{2\pi\epszero s}\uvec{y}$. Saat titik amat sangat jauh ($s \gg L$), $\sqrt{s^2+L^2} \approx s$ dan muatan total $Q = 2\lambda L$ menghasilkan $\vvec{E} \approx \frac{Q}{4\pi\epszero s^2}\uvec{y}$, tepat kembali ke medan muatan titik.
+
+\textbf{Bagian b (Cakram Jari-Jari $R$).} Dalam koordinat polar sumber $(r', \phi')$, elemen luas ialah $\dd a' = r'\,\dd r'\,\dd\phi'$ dengan $\vvec{r}' = r'\cos\phi'\,\uvec{x} + r'\sin\phi'\,\uvec{y}$ dan titik uji $\vvec{r} = z\uvec{z}$ ($z > 0$). Vektor separasinya ialah $\rsep = -r'\cos\phi'\,\uvec{x} - r'\sin\phi'\,\uvec{y} + z\uvec{z}$ dengan $\rsepmag = \sqrt{r'^2 + z^2}$. Integrasi azimut $\int_0^{2\pi}\cos\phi'\,\dd\phi' = \int_0^{2\pi}\sin\phi'\,\dd\phi' = 0$ melenyapkan komponen $x$ dan $y$, menyisakan komponen-$z$:
+\[
+  E_z(z) = \frac{\sigma}{4\pi\epszero} \int_0^{2\pi}\dd\phi' \int_0^R \frac{z\,r'\,\dd r'}{(r'^2 + z^2)^{3/2}}
+  = \frac{\sigma z}{2\epszero} \int_0^R \frac{r'\,\dd r'}{(r'^2 + z^2)^{3/2}}.
+\]
+Lakukan substitusi $u = r'^2 + z^2$ sehingga $\dd u = 2r'\,\dd r'$, dengan batas $u(0) = z^2$ hingga $u(R) = R^2 + z^2$:
+\[
+  E_z(z) = \frac{\sigma z}{4\epszero} \int_{z^2}^{R^2+z^2} u^{-3/2}\,\dd u
+  = \frac{\sigma z}{4\epszero} \left[-2 u^{-1/2}\right]_{z^2}^{R^2+z^2}
+  = \frac{\sigma z}{2\epszero}\left(\frac{1}{z} - \frac{1}{\sqrt{z^2 + R^2}}\right)
+  = \frac{\sigma}{2\epszero}\left(1 - \frac{z}{\sqrt{z^2 + R^2}}\right).
+\]
+Untuk $z < 0$, tanda $\uvec{z}$ berbalik sehingga secara umum $\vvec{E}(z) = \frac{\sigma}{2\epszero}\left(\frac{z}{|z|} - \frac{z}{\sqrt{z^2+R^2}}\right)\uvec{z}$. Pada limit $R \to \infty$, suku $\frac{z}{\sqrt{z^2+R^2}} \to 0$ dan diperoleh medan bidang tak berhingga $\frac{\sigma}{2\epszero}$. Pada limit $z \gg R$, ekspansi binomial $\left(1 + \frac{R^2}{z^2}\right)^{-1/2} \approx 1 - \frac{R^2}{2z^2}$ memberikan $E_z \approx \frac{\sigma}{2\epszero}\frac{R^2}{2z^2} = \frac{\pi R^2 \sigma}{4\pi\epszero z^2} = \frac{Q}{4\pi\epszero z^2}$.
+\end{fiselexample}
+
+\begin{fiselexample}{2.2}{Medan Listrik Pelat Bujur Sangkar $L \times L$ (Penurunan K01 FI2281)}
+Sebuah pelat tipis bujur sangkar berdimensi $L \times L$ terletak simetris pada bidang $z' = 0$ ($-L/2 \le x' \le L/2$, $-L/2 \le y' \le L/2$) dengan rapat muatan permukaan seragam $\sigma$. Tentukan medan listrik $\vvec{E}$ di titik $P = (0, 0, a)$ ($a > 0$), dan tunjukkan perilaku asimtotiknya pada $a \ll L$ serta $a \gg L$.
+\fiselsolution
+\textbf{Langkah 1 (Integran dan Simetri):} Elemen muatan $\dd q' = \sigma\,\dd x'\,\dd y'$ berada di $\vvec{r}' = x'\uvec{x} + y'\uvec{y}$ seperti tampak pada Gambar~\ref{fig:m2_square_plate}. Dari titik sumber ke titik uji $\vvec{r} = a\uvec{z}$, vektor separasinya ialah $\rsep = -x'\uvec{x} - y'\uvec{y} + a\uvec{z}$ dengan $\rsepmag = \sqrt{x'^2 + y'^2 + a^2}$. Oleh simetri domain $[-L/2, L/2]^2$, integral komponen ganjil $x'$ dan $y'$ bernilai nol sehingga hanya $E_z$ yang bertahan:
+\[
+  E_z(a) = \frac{\sigma a}{4\pi\epszero} \int_{-L/2}^{L/2} \dd y' \int_{-L/2}^{L/2} \frac{\dd x'}{(x'^2 + y'^2 + a^2)^{3/2}}.
+\]
+
+\begin{fiselfig}
+\begin{tikzpicture}[scale=0.95]
+  \draw[em dielectric] (-1.65,-0.52) -- (1.05,-0.52) -- (1.95,0.52) -- (-0.75,0.52) -- cycle;
+  \draw[em axis] (-2.0,0) -- (2.35,0) node[right, font=\footnotesize] {$y'$};
+  \draw[em axis] (0.65,0.72) -- (-0.45,-0.85) node[below left=1pt, font=\footnotesize] {$x'$};
+  \draw[em axis] (0.15,0) -- (0.15,2.25) node[above, font=\footnotesize] {$z$};
+  \fill[EmAmber!45, draw=EmAmber] (0.72,-0.28) -- (1.00,-0.28) -- (1.12,-0.10) -- (0.84,-0.10) -- cycle;
+  \node[font=\scriptsize, text=EmAmber, anchor=west] at (1.35,-0.34) {$\dd a'$};
+  \fill[EmDark] (0.15,1.65) circle (1.6pt) node[left=3pt, font=\footnotesize] {$P(0,0,a)$};
+  \draw[em sepvec] (0.92,-0.19) -- (0.15,1.65) node[midway, right=4pt, font=\footnotesize] {$\rsep$};
+  \node[font=\scriptsize, text=EmSlate] at (-0.82,-0.34) {$L \times L,\ \sigma$};
+\end{tikzpicture}
+\caption{Geometri integrasi Coulomb dua dimensi pada pelat bujur sangkar $L \times L$ dengan titik medan $P(0,0,a)$ pada sumbu simetri.}
+\label{fig:m2_square_plate}
+\end{fiselfig}
+
+\textbf{Langkah 2 (Integrasi Pertama terhadap $x'$):} Misalkan $c^2 \equiv y'^2 + a^2$. Mengambil substitusi $x' = c\tan\alpha$ ($\dd x' = c\sec^2\alpha\,\dd\alpha$), integral dalam memberikan:
+\[
+  \int_{-L/2}^{L/2} \frac{\dd x'}{(x'^2 + c^2)^{3/2}} = \left[\frac{x'}{c^2\sqrt{x'^2 + c^2}}\right]_{-L/2}^{L/2} = \frac{L}{(y'^2 + a^2)\sqrt{y'^2 + a^2 + L^2/4}}.
+\]
+
+\textbf{Langkah 3 (Integrasi Kedua terhadap $y'$):} Kini medan listrik menjadi integral tunggal satu dimensi atas fungsi genap:
+\[
+  E_z(a) = \frac{\sigma a L}{4\pi\epszero} \int_{-L/2}^{L/2} \frac{\dd y'}{(y'^2 + a^2)\sqrt{y'^2 + a^2 + L^2/4}}.
+\]
+Dari $u^2(y'^2 + a^2 + L^2/4) = y'^2$ dan diferensiasinya $\dd u = \frac{(a^2+L^2/4)\,\dd y'}{(y'^2+a^2+L^2/4)^{3/2}}$, faktor penyebut integran terpecah menjadi dua bagian sederhana:
+\begin{align*}
+  y'^2 + a^2 &= \frac{u^2(a^2+L^2/4)}{1-u^2} + a^2 = \frac{a^2 + (L^2/4)u^2}{1-u^2}, \\
+  \frac{\dd y'}{\sqrt{y'^2 + a^2 + L^2/4}} &= \frac{(y'^2 + a^2 + L^2/4)\,\dd u}{a^2 + L^2/4} = \frac{\dd u}{1 - u^2}.
+\end{align*}
+Membagi ekspresi kedua oleh yang pertama melenyapkan $(1-u^2)$ secara eksak:
+\[
+  \frac{\dd y'}{(y'^2 + a^2)\sqrt{y'^2 + a^2 + L^2/4}} = \frac{\dd u}{a^2 + \left(\frac{L}{2}\right)^2 u^2}.
+\]
+Dengan batas atas dan bawah simetris $u(\pm L/2) = \pm \frac{L/2}{\sqrt{a^2 + L^2/2}}$, integral berubah menjadi bentuk $\arctan$ baku:
+\begin{align*}
+  E_z(a) &= \frac{\sigma a L}{4\pi\epszero} \int_{-u_0}^{u_0} \frac{\dd u}{a^2 + (L/2)^2 u^2}
+  = \frac{\sigma a L}{4\pi\epszero} \cdot \frac{2}{a (L/2)} \left[\arctan\!\left(\frac{L u}{2a}\right)\right]_{0}^{u_0} \\
+  &= \frac{\sigma}{\pi\epszero} \arctan\!\left(\frac{L^2}{4a\sqrt{a^2 + L^2/2}}\right) = 4 k \sigma \arctan\!\left(\frac{L^2}{4a\sqrt{a^2 + L^2/2}}\right).
+\end{align*}
+\textbf{Langkah 4 (Uji Limit):} Saat $a \ll L$ (dekat sekali ke pusat pelat), argumen $\arctan$ menuju $+\infty$ sehingga $\arctan(\infty) = \pi/2$ dan $E_z \to \frac{\sigma}{\pi\epszero}\cdot\frac{\pi}{2} = \frac{\sigma}{2\epszero}$ (medan bidang tak hingga). Saat $a \gg L$, argumen menjadi kecil $\frac{L^2}{4a^2} \ll 1$ dan memakai $\arctan(x) \approx x$, diperoleh $E_z \approx \frac{\sigma}{\pi\epszero}\frac{L^2}{4a^2} = \frac{\sigma L^2}{4\pi\epszero a^2} = \frac{Q}{4\pi\epszero a^2}$ (medan muatan titik).
+\end{fiselexample}
+
+\begin{fiselexample}{2.3}{Kulit Bola Bermuatan Seragam via Integrasi Coulomb Langsung dan Prinsip \textit{Slab} 3D}
+Turunkan medan listrik dan potensial listrik kulit bola tipis berjari-jari $R$ dengan rapat muatan permukaan seragam $\sigma$ (muatan total $Q = 4\pi R^2\sigma$) secara integrasi langsung dari hukum Coulomb pada dua wilayah $r > R$ dan $r < R$.
+\fiselsolution
+Letakkan titik medan $P$ pada sumbu-$z$ sejauh $r$ dari pusat bola ($\vvec{r} = r\uvec{z}$). Elemen luasan pada permukaan bola sumber berjari-jari $R$ di posisi $(\theta', \phi')$ adalah $\dd a' = R^2\sin\theta'\,\dd\theta'\,\dd\phi'$. Berdasarkan hukum kosinus, jarak $\rsepmag$ antara titik sumber dan titik uji bernilai:
+\[
+  \rsepmag = \sqrt{r^2 + R^2 - 2rR\cos\theta'}.
+\]
+Hitung terlebih dahulu potensial skalar $V(r) = \kcou \int \frac{\sigma\,\dd a'}{\rsepmag}$ karena besaran skalar tidak memerlukan proyeksi vektor basis:
+\[
+  V(r) = \frac{\sigma R^2}{4\pi\epszero} \int_0^{2\pi} \dd\phi' \int_0^\pi \frac{\sin\theta'\,\dd\theta'}{\sqrt{r^2 + R^2 - 2rR\cos\theta'}}
+  = \frac{\sigma R^2}{2\epszero} \int_{-1}^{1} \frac{\dd u}{\sqrt{r^2 + R^2 - 2rRu}},
+\]
+dengan substitusi $u = \cos\theta'$, $\dd u = -\sin\theta'\,\dd\theta'$ (membalik tanda dan batas $[-1, 1]$). Antiderivatif terhadap $u$ ialah $-\frac{1}{rR}\sqrt{r^2 + R^2 - 2rRu}$:
+\[
+  V(r) = \frac{\sigma R^2}{2\epszero} \left(-\frac{1}{rR}\right) \left[\sqrt{(r-R)^2} - \sqrt{(r+R)^2}\right] = \frac{\sigma R}{2\epszero r}\left[(r+R) - |r-R|\right].
+\]
+Perhatikan bahwa $\sqrt{(r-R)^2} = |r-R|$ bernilai positif wajib dipecah menjadi dua cabang:
+\begin{itemize}
+  \item \textbf{Di luar kulit bola ($r > R$):} $|r-R| = r-R$ sehingga $(r+R) - (r-R) = 2R$ dan $V(r) = \frac{\sigma R^2}{\epszero r} = \frac{Q}{4\pi\epszero r}$. Melalui $\vvec{E} = -\grad V$, diperoleh $\vvec{E}(r) = \frac{Q}{4\pi\epszero r^2}\uvec{r}$.
+  \item \textbf{Di dalam kulit bola ($r < R$):} $|r-R| = R-r$ sehingga $(r+R) - (R-r) = 2r$ dan $V(r) = \frac{\sigma R}{\epszero} = \frac{Q}{4\pi\epszero R}$ (konstan). Karena gradien konstanta bernilai nol, $\vvec{E}(r) = \vvec{0}$.
+\end{itemize}
+Pendekatan serupa berlaku pula bagi distribusi volume 3D seperti balok isolator (\textit{slab}) berdimensi $p \times l \times t$ pada domain $[-p/2,p/2] \times [-l/2,l/2] \times [-t/2,t/2]$ dengan rapat muatan seragam $\rho = Q/(plt)$ (khas soal UTS 2025). Dengan mendefinisikan variabel tergeser $u = x - x'$, $v = y - y'$, dan $w = z - z'$, integral Coulomb $\frac{\rho}{4\pi\epszero}\iiint \frac{u\,\uvec{x}+v\,\uvec{y}+w\,\uvec{z}}{(u^2+v^2+w^2)^{3/2}}\,\dd u\,\dd v\,\dd w$ maupun potensial $\frac{\rho}{4\pi\epszero}\iiint \frac{\dd u\,\dd v\,\dd w}{\sqrt{u^2+v^2+w^2}}$ tidak memiliki solusi sederhana satu baris, melainkan dievaluasi eksak sebagai penjumlahan antisimetris atas delapan titik sudut balok $(u_i, v_j, w_k)$ dengan $u_1 = x - p/2,\ u_2 = x + p/2$ dan seterusnya, menghasilkan $V \approx \frac{Q}{4\pi\epszero r}$ pada daerah medan jauh serta variasi kuadratik/linear kontinu di pusat balok.
+\end{fiselexample}
+
+% ==============================================================================
+% SEKSI 2.3: FLUKS LISTRIK DAN HUKUM GAUSS
+% ==============================================================================
+\section{Fluks Listrik dan Hukum Gauss}
+
+Apabila konfigurasi muatan memiliki simetri bola, silinder tak berhingga, atau bidang planar tak berhingga, hukum Gauss menggantikan integral lipat tiga yang berat menjadi perhitungan aljabar sederhana berbasis jumlah muatan terkurung $Q_{\text{enc}}$.
+
+\subsection{Penurunan Hukum Gauss Integral dan Diferensial}
+
+Dari hukum Coulomb Persamaan~\eqref{eq:m2_coulomb_cont}, ambil divergensi terhadap koordinat medan $\grad$ (di luar integral atas koordinat sumber $\vvec{r}'$):
+\[
+  \divg\vvec{E}(\vvec{r}) = \kcou \int_{\text{ruang}} \left[\divg\left(\frac{\rsephat}{\rsepmag^2}\right)\right] \rho(\vvec{r}')\,\dd\tau'.
+\]
+Dengan memasukkan identitas delta Dirac 3D ($\divg(\rsephat/\rsepmag^2) = 4\pi\,\delta^{(3)}(\vvec{r}-\vvec{r}')$), integral menyaring nilai $\rho$ tepat di titik $\vvec{r}$ dan faktor $4\pi$ saling menghapus:
+\begin{equation}
+  \divg\vvec{E} = \frac{1}{4\pi\epszero} \int_{\text{ruang}} 4\pi\,\delta^{(3)}(\vvec{r}-\vvec{r}')\,\rho(\vvec{r}')\,\dd\tau' = \frac{\rho}{\epszero}. \label{eq:m2_gauss_diff}
+\end{equation}
+Mengintegrasikan kedua ruas pada sembarang volume tertutup $\mathcal{V}$ lalu menerapkan Teorema Divergensi ($\int_{\mathcal{V}}(\divg\vvec{E})\,\dd\tau = \oint_{\mathcal{S}}\vvec{E}\cdot\dd\vvec{a}$) menghasilkan hukum Gauss dalam bentuk integral, yang menghubungkan fluks listrik $\Phi_E$ melalui permukaan tertutup $\mathcal{S} = \partial\mathcal{V}$ (permukaan Gauss) dengan muatan total di dalamnya:
+\begin{equation}
+  \Phi_E \equiv \oint_{\mathcal{S}} \vvec{E}\cdot\dd\vvec{a} = \frac{Q_{\text{enc}}}{\epszero}, \qquad Q_{\text{enc}} = \int_{\mathcal{V}} \rho\,\dd\tau'. \label{eq:m2_gauss_int}
+\end{equation}
+
+Hukum Gauss (Persamaan~\eqref{eq:m2_gauss_int}) selalu benar untuk geometri apa pun, tetapi hanya dapat digunakan untuk mencari $\vvec{E}$ secara langsung bila tiga simetri berikut memungkinkan $|\vvec{E}|$ konstan dan ditarik keluar dari integral permukaan:
+\begin{enumerate}
+  \item \textbf{Simetri Bola:} Rapat muatan $\rho(r)$ hanya bergantung pada jarak radial $r$. Pilih permukaan Gauss berupa bola konsentris jari-jari $r$ seperti Gambar~\ref{fig:m2_gauss_sph} sehingga $\vvec{E} = E(r)\uvec{r}$ dan $\oint \vvec{E}\cdot\dd\vvec{a} = 4\pi r^2 E(r)$.
+  \item \textbf{Simetri Silinder:} Rapat muatan $\rho(s)$ seragam sepanjang sumbu-$z$ tak berhingga dan simetris azimut. Pilih permukaan Gauss berupa selimut silinder koaksial jari-jari $s$ dan panjang $\ell$ (Gambar~\ref{fig:m2_gauss_coax}); kedua tutup menyumbang fluks nol karena $\vvec{E} \perp \pm\uvec{z}$ sehingga $\oint \vvec{E}\cdot\dd\vvec{a} = 2\pi s \ell\,E(s)$.
+  \item \textbf{Simetri Planar:} Rapat muatan $\rho(x)$ hanya bergantung pada koordinat tegak lurus bidang (misalnya $x$ pada lempengan tebal $2d$ pada Gambar~\ref{fig:m2_gauss_slab}). Pilih permukaan Gauss berbentuk kotak atau pil simetris menembus bidang tengah $x=0$ atau berjarak sama $\pm x$ sehingga $\oint \vvec{E}\cdot\dd\vvec{a} = 2 A E(x)$.
+\end{enumerate}
+
+\begin{fiselfig}
+  \begin{minipage}[b]{0.31\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{griffiths_gauss_sphere.png}
+    \subcaption{Permukaan Gauss bola radius $r$ di luar bola bermuatan $R$.}
+    \label{fig:m2_gauss_sph}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.34\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{griffiths_coaxial_gauss.png}
+    \subcaption{Silinder koaksial dalam jari-jari $a$ dan selubung luar $b$.}
+    \label{fig:m2_gauss_coax}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.31\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{griffiths_slab_gauss.png}
+    \subcaption{Lempeng bidang tak hingga berketebalan $2d$ terhadap $yz$.}
+    \label{fig:m2_gauss_slab}
+  \end{minipage}
+  \caption{Tiga geometri simetri utama dalam penerapan hukum Gauss beserta permukaan integrasi standarnya. (Sumber: David J.\ Griffiths, \textit{Introduction to Electrodynamics} Ed.\ 5, Fig.\ 2.18, Fig.\ 2.26, dan Fig.\ 2.27.)}
+  \label{fig:m2_gauss_three}
+\end{fiselfig}
+
+\begin{fiselexample}{2.4}{Hukum Gauss pada Bola Non-Seragam, Silinder Koaksial, dan Lempengan Tebal}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Bola padat berjari-jari $R$ memiliki rapat muatan non-seragam $\rho(r) = k r$ ($k > 0$). Tentukan $\vvec{E}(r)$ di dalam ($r < R$) dan di luar ($r > R$).
+  \item Kabel koaksial panjang (Gambar~\ref{fig:m2_gauss_coax}) membawa muatan per satuan panjang $+\lambda$ pada silinder dalam jari-jari $a$ dan $-\lambda$ pada selubung luar jari-jari $b$. Tentukan $\vvec{E}(s)$ di ketiga daerah ($s < a$, $a < s < b$, $s > b$).
+  \item Sebuah lempengan isolator tak berhingga berketebalan $2d$ pada $-d \le x \le d$ (Gambar~\ref{fig:m2_gauss_slab}) membawa rapat muatan seragam $\rho_0$. Hitung $\vvec{E}(x)$ di dalam ($|x| < d$) dan di luar ($|x| > d$).
+\end{enumerate}
+\fiselsolution
+\textbf{Bagian a (Bola Non-Seragam $\rho = kr$).} Dengan permukaan Gauss bola berjari-jari $r$, untuk $r < R$ muatan terkurung dihitung memakai elemen volume bola $\dd\tau' = 4\pi r'^2\,\dd r'$:
+\[
+  Q_{\text{enc}}(r) = \int_0^r (k r')\,4\pi r'^2\,\dd r' = 4\pi k \int_0^r r'^3\,\dd r' = \pi k r^4 \implies 4\pi r^2 E(r) = \frac{\pi k r^4}{\epszero} \implies \vvec{E}(r) = \frac{k r^2}{4\epszero}\uvec{r}.
+\]
+Untuk $r > R$, batas atas integrasi berhenti di $R$ (bukan $r$) sehingga $Q_{\text{enc}} = Q_{\text{tot}} = \pi k R^4$ dan:
+\[
+  \vvec{E}(r) = \frac{\pi k R^4}{4\pi\epszero r^2}\uvec{r} = \frac{k R^4}{4\epszero r^2}\uvec{r}.
+\]
+Di batas $r = R$, kedua cabang bertemu secara kontinu pada $\frac{k R^2}{4\epszero}\uvec{r}$ karena tidak ada muatan permukaan diskret $\sigma$.
+
+\needspace{5\baselineskip}
+\textbf{Bagian b (Silinder Koaksial).} Gunakan silinder Gauss koaksial panjang $\ell$ dan jari-jari $s$:
+\begin{itemize}
+  \item Untuk $s < a$: silinder konduktor/berongga hanya menyimpan muatan di permukaan luar atau dalam kasus konduktor $Q_{\text{enc}} = 0 \implies \vvec{E} = \vvec{0}$.
+  \item Untuk $a < s < b$: muatan terkurung berasal dari silinder dalam saja, $Q_{\text{enc}} = +\lambda \ell$, maka $2\pi s \ell\,E(s) = \frac{\lambda\ell}{\epszero} \implies \vvec{E}(s) = \frac{\lambda}{2\pi\epszero s}\uvec{s}$.
+  \item Untuk $s > b$: muatan total yang terkurung $Q_{\text{enc}} = +\lambda\ell - \lambda\ell = 0 \implies \vvec{E} = \vvec{0}$ (medan terkurung penuh di celah $a < s < b$).
+\end{itemize}
+
+\textbf{Bagian c (Lempengan Tebal $2d$).} Karena simetri cermin terhadap bidang tengah $x = 0$, medan di tengah bernilai nol ($\vvec{E}(0) = \vvec{0}$) dan mengarah keluar ($\pm\uvec{x}$) untuk $x \gtrless 0$. Gunakan kotak Gauss simetris membentang dari $-x$ ke $+x$ ($x > 0$) berluas muka $A$:
+\begin{itemize}
+  \item Di dalam ($|x| < d$): muatan terkurung $Q_{\text{enc}} = \rho_0 (2x A)$, dan fluks melalui kedua tutup ialah $2 A E_x(x)$ sehingga $2 A E_x = \frac{2\rho_0 x A}{\epszero} \implies \vvec{E}(x) = \frac{\rho_0 x}{\epszero}\uvec{x}$. Rumus ini juga berlaku untuk $x < 0$ karena tanda $x$ membalik arah medan secara otomatis.
+  \item Di luar ($|x| > d$): seluruh ketebalan $2d$ terkurung ($Q_{\text{enc}} = \rho_0(2d A)$) sehingga $\vvec{E}(x) = \pm\frac{\rho_0 d}{\epszero}\uvec{x}$ untuk $x \gtrless \pm d$.
+\end{itemize}
+\end{fiselexample}
+
+\begin{fiselexample}{2.5}{Trik Superposisi Rongga \textit{Off-Center} di Dalam Bola Bermuatan Seragam}
+Sebuah bola padat berjari-jari $R$ bermuatan volume seragam $\rho_0$ memiliki rongga bulat berongga penuh berjari-jari $a$ yang pusatnya tergeser sejauh vektor $\vvec{b}$ dari pusat bola besar (dengan $|\vvec{b}| + a < R$). Buktikan bahwa medan listrik di dalam rongga bersifat seragam penuh (konstan besar dan arahnya).
+\fiselsolution
+Rongga tidak memiliki simetri bola tunggal, tetapi prinsip superposisi memecahkannya dalam dua baris aljabar. Konfigurasi bola berongga identik dengan superposisi dua distribusi penuh tanpa rongga:
+\begin{enumerate}
+  \item Bola utuh besar berjari-jari $R$ berpusat di titik asal $O$ dengan rapat muatan $+\rho_0$;
+  \item Bola kecil seukuran rongga berjari-jari $a$ berpusat di $O' = \vvec{b}$ dengan rapat muatan $-\rho_0$.
+\end{enumerate}
+Di dalam bola pejal bermuatan seragam $\rho$, hukum Gauss memberikan medan proporsional terhadap vektor posisi dari pusat bola masing-masing: $\vvec{E}_{\text{bola}}(\vvec{r}) = \frac{\rho}{3\epszero}\vvec{r}$. Untuk sembarang titik uji $P$ di dalam rongga berposisi $\vvec{r}_+$ relatif terhadap pusat bola besar $O$ dan $\vvec{r}_- = \vvec{r}_+ - \vvec{b}$ relatif terhadap pusat rongga $O'$, penjumlahan vektor kedua medan menghasilkan:
+\[
+  \vvec{E}_{\text{rongga}}(P) = \frac{+\rho_0}{3\epszero}\vvec{r}_+ + \frac{-\rho_0}{3\epszero}(\vvec{r}_+ - \vvec{b}) = \frac{\rho_0 \vvec{b}}{3\epszero}.
+\]
+Medan di dalam rongga bergantung hanya pada vektor pergeseran pusat $\vvec{b}$ dan benar-benar konstan di seluruh isi rongga.
+\end{fiselexample}
+
+% ==============================================================================
+% SEKSI 2.4: CURL MEDAN LISTRIK, POTENSIAL LISTRIK, DAN SYARAT BATAS
+% ==============================================================================
+\section{Sifat Konservatif (\texorpdfstring{$\curl\vvec{E}=\vvec{0}$}{curl E = 0}), Potensial Listrik, dan Syarat Batas}
+
+Penghitungan medan elektrostatik melalui tiga komponen integral vektor sering kali jauh lebih rumit daripada menghitung satu fungsi skalar saja. Kemudahan tersebut terwujud karena medan elektrostatik selalu konservatif.
+
+\subsection{Bukti \texorpdfstring{$\curl\vvec{E}=\vvec{0}$}{curl E = 0}, Definisi Potensial, dan Segitiga Elektrostatika}
+
+Untuk satu muatan titik $q$ di titik asal, $\vvec{E}(\vvec{r}) = \frac{q}{4\pi\epszero}\frac{\uvec{r}}{r^2}$. Hitung integral garis tertutup sepanjang sembarang kontur $\mathcal{P}$ dalam koordinat bola menggunakan $\dd\vvec{l} = \dd r\,\uvec{r} + r\,\dd\theta\,\uvg{\theta} + r\sin\theta\,\dd\phi\,\uvg{\phi}$:
+\[
+  \int_{\vvec{a}}^{\vvec{b}} \vvec{E}\cdot\dd\vvec{l} = \frac{q}{4\pi\epszero} \int_{r_a}^{r_b} \frac{\dd r}{r^2} = \frac{q}{4\pi\epszero}\left(\frac{1}{r_a} - \frac{1}{r_b}\right).
+\]
+Pada lintasan tertutup ($\vvec{a} = \vvec{b}$ sehingga $r_a = r_b$), $\oint \vvec{E}\cdot\dd\vvec{l} = 0$. Berdasarkan Teorema Stokes ($\int_{\mathcal{S}}(\curl\vvec{E})\cdot\dd\vvec{a} = \oint_{\mathcal{P}}\vvec{E}\cdot\dd\vvec{l} = 0$) untuk sembarang permukaan dan prinsip superposisi atas semua muatan sumber, diperoleh hukum fundamental kedua elektrostatika:
+\begin{equation}
+  \curl\vvec{E} = \vvec{0}. \label{eq:m2_curl_E}
+\end{equation}
+Karena $\curl\vvec{E} = \vvec{0}$, Teorema Gradien dan Teorema Helmholtz menjamin bahwa $\vvec{E}$ dapat dinyatakan sebagai gradien negatif suatu fungsi skalar tunggal yang disebut \textbf{potensial listrik} $V(\vvec{r})$:
+\begin{equation}
+  V(\vvec{r}) \equiv -\int_{\mathcal{O}}^{\vvec{r}} \vvec{E}\cdot\dd\vvec{l}, \qquad \vvec{E} = -\grad V, \qquad V(\vvec{r}) = \kcou \int \frac{\dd q'}{\rsepmag}, \label{eq:m2_pot_def}
+\end{equation}
+di mana $\mathcal{O}$ adalah titik acuan (referensi) tempat $V(\mathcal{O}) = 0$ ditetapkan. Rumus integral langsung $V(\vvec{r}) = \kcou\int \frac{\dd q'}{\rsepmag}$ secara implisit memakai titik acuan di tak hingga ($\mathcal{O} = \infty$), yang sah \textbf{hanya jika} distribusi muatan terbatas pada daerah berhingga. Apabila distribusi muatan membentang hingga tak berhingga (seperti kawat tak hingga atau silinder panjang $E_s \propto 1/s$), integral $-\int_\infty^s \frac{\lambda}{2\pi\epszero s'}\,\dd s'$ divergen secara logaritmik. Pada kasus seperti itu, wajib dipilih titik acuan berhingga $s_0$ (misal $V(s_0)=0$ atau $V(R)=0$) sehingga $V(s) = -\frac{\lambda}{2\pi\epszero}\ln(s/s_0)$.
+
+Menggabungkan $\divg\vvec{E} = \rho/\epszero$ dengan $\vvec{E} = -\grad V$ menghasilkan \textbf{Persamaan Poisson}, dan pada ruang bebas muatan ($\rho = 0$) mereduksi menjadi \textbf{Persamaan Laplace}:
+\begin{equation}
+  \lap V = -\frac{\rho}{\epszero} \quad \text{(Poisson)}, \qquad \lap V = 0 \quad \text{(Laplace)}. \label{eq:m2_poisson}
+\end{equation}
+Gambar~\ref{fig:m2_triangle} merangkum keenam hubungan antarbesaran inti elektrostatika ($\rho$, $\vvec{E}$, dan $V$) dalam bentuk diagram segitiga klasik Griffiths.
+
+\begin{fiselfig}
+  \includegraphics[width=0.54\linewidth]{griffiths_electrostatics_triangle.png}
+  \caption{Segitiga Elektrostatika Griffiths yang merangkum jalur transformasi diferensial dan integral antara rapat muatan $\rho$, medan listrik $\vvec{E}$, dan potensial skalar $V$. (Sumber: David J.\ Griffiths, \textit{Introduction to Electrodynamics} Ed.\ 5, Fig.\ 2.35.)}
+  \label{fig:m2_triangle}
+\end{fiselfig}
+
+\begin{fiselexample}{2.6}{Potensial Listrik Bola Pejal vs Kulit Bola dan Kasus Rapat Muatan $\rho = k/r^2$ (Soal K01 \& Quiz 2)}
+\begin{enumerate}[label=\textbf{\alph*.}]
+  \item Sebuah bola pejal isolator berjari-jari $R$ bermuatan total $Q$ tersebar merata ($\rho = \frac{3Q}{4\pi R^3}$). Turunkan $V(r)$ di luar ($r \ge R$) dan di dalam ($r < R$) dengan mengintegrasikan $\vvec{E}(r)$ dari acuan $V(\infty) = 0$, bandingkan terhadap kulit bola bermuatan $Q$, lalu verifikasi $\lap V = -\rho/\epszero$.
+  \item Untuk kulit bola tebal $a \le r \le b$ bermuatan $\rho(r) = k/r^2$ (dengan medan $E=0$ pada $r<a$, $E = \frac{k}{\epszero}\frac{r-a}{r^2}$ pada $a<r<b$, dan $E = \frac{k}{\epszero}\frac{b-a}{r^2}$ pada $r>b$), tentukan potensial $V(r)$ di ketiga wilayah dengan acuan $V(\infty) = 0$.
+\end{enumerate}
+\fiselsolution
+\textbf{Bagian a (Bola Pejal vs Kulit Bola).} Dari hukum Gauss pada bola pejal seragam, medannya ialah $\vvec{E}(r) = \frac{Q}{4\pi\epszero r^2}\uvec{r}$ untuk $r > R$ dan $\vvec{E}(r) = \frac{Qr}{4\pi\epszero R^3}\uvec{r}$ untuk $r < R$.
+\begin{itemize}
+  \item \textbf{Wilayah luar ($r \ge R$):}
+  \[
+    V(r) = -\int_{\infty}^{r} \frac{Q}{4\pi\epszero r'^2}\,\dd r' = \frac{Q}{4\pi\epszero r}.
+  \]
+  \item \textbf{Wilayah dalam ($r < R$):} Lintasan integrasi dari $\infty$ ke $r$ wajib dipecah di batas $r' = R$ karena rumus $\vvec{E}$ berubah di sana:
+  \begin{align*}
+    V(r) &= -\int_{\infty}^{R} \frac{Q}{4\pi\epszero r'^2}\,\dd r' - \int_{R}^{r} \frac{Qr'}{4\pi\epszero R^3}\,\dd r' \\
+    &= \frac{Q}{4\pi\epszero R} - \frac{Q}{4\pi\epszero R^3}\left[\frac{r'^2}{2}\right]_{R}^{r}
+    = \frac{Q}{4\pi\epszero R} - \frac{Q}{8\pi\epszero R^3}(r^2 - R^2) = \frac{Q}{8\pi\epszero R}\left(3 - \frac{r^2}{R^2}\right).
+  \end{align*}
+  Di titik pusat ($r=0$), potensial mencapai maksimum $V(0) = \frac{3}{2}\frac{Q}{4\pi\epszero R}$, yakni $1{,}5$ kali potensial permukaan (berbeda dari kulit bola yang konstan bernilai $\frac{Q}{4\pi\epszero R}$ untuk seluruh $r \le R$, sebagaimana terlihat pada Gambar~\ref{fig:m2_sphere_plots}). Verifikasi Poisson di $r < R$ menggunakan bagian radial Laplacian bola $\lap V = \frac{1}{r^2}\frac{\dd}{\dd r}\big(r^2\frac{\dd V}{\dd r}\big)$:
+  \[
+    \lap V = \frac{1}{r^2}\frac{\dd}{\dd r}\left[r^2\left(-\frac{Qr}{4\pi\epszero R^3}\right)\right] = -\frac{Q}{4\pi\epszero R^3}\cdot\frac{3r^2}{r^2} = -\frac{3Q/(4\pi R^3)}{\epszero} = -\frac{\rho}{\epszero}.
+  \]
+\end{itemize}
+
+\begin{fiselfig}
+\begin{tikzpicture}
+  \begin{axis}[
+    width=0.47\linewidth, height=4.0cm,
+    xlabel={$r/R$}, ylabel={Medan ternormalisasi $E / E_R$},
+    xmin=0, xmax=2.8, ymin=0, ymax=1.25,
+    grid=both, grid style={EmRule!50, dotted},
+    axis line style={EmSlate},
+    legend style={font=\scriptsize, at={(0.97,0.95)}, anchor=north east, draw=EmRule}
+  ]
+    \addplot[EmEmerald, very thick, domain=0:1, samples=30] {x};
+    \addlegendentry{Bola pejal}
+    \addplot[EmEmerald, very thick, domain=1:2.8, samples=40, forget plot] {1/(x^2)};
+    \addplot[EmAmber, thick, dashed, domain=0:1, samples=10] {0};
+    \addlegendentry{Kulit bola}
+    \addplot[EmAmber, thick, dashed, domain=1:2.8, samples=40, forget plot] {1/(x^2)};
+    \draw[EmAmber, thick, dashed] (1,0) -- (1,1);
+  \end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+  \begin{axis}[
+    width=0.47\linewidth, height=4.0cm,
+    xlabel={$r/R$}, ylabel={Potensial ternormalisasi $V / V_R$},
+    xmin=0, xmax=2.8, ymin=0, ymax=1.7,
+    grid=both, grid style={EmRule!50, dotted},
+    axis line style={EmSlate},
+    legend style={font=\scriptsize, at={(0.97,0.95)}, anchor=north east, draw=EmRule}
+  ]
+    \addplot[EmEmerald, very thick, domain=0:1, samples=30] {0.5*(3 - x^2)};
+    \addlegendentry{Bola pejal}
+    \addplot[EmEmerald, very thick, domain=1:2.8, samples=40, forget plot] {1/x};
+    \addplot[EmAmber, thick, dashed, domain=0:1, samples=10] {1};
+    \addlegendentry{Kulit bola}
+    \addplot[EmAmber, thick, dashed, domain=1:2.8, samples=40, forget plot] {1/x};
+  \end{axis}
+\end{tikzpicture}
+\caption{Perbandingan profil medan listrik ($E_R = \frac{Q}{4\pi\epszero R^2}$) dan potensial listrik ($V_R = \frac{Q}{4\pi\epszero R}$) antara bola pejal seragam dan kulit bola bermuatan total $Q$.}
+\label{fig:m2_sphere_plots}
+\end{fiselfig}
+
+\textbf{Bagian b (Kulit Bola Tebal $\rho = k/r^2$, Pola Quiz 2).} Dengan acuan $V(\infty) = 0$:
+\begin{itemize}
+  \item $r \ge b$: $V(r) = -\int_\infty^r \frac{k(b-a)}{\epszero r'^2}\,\dd r' = \frac{k(b-a)}{\epszero r}$.
+  \item $a \le r < b$: Pecah integrasi pada $r' = b$ sehingga $V(b) = \frac{k(b-a)}{\epszero b}$:
+  \[
+    V(r) = V(b) - \int_b^r \frac{k}{\epszero}\left(\frac{1}{r'} - \frac{a}{r'^2}\right)\dd r'
+    = \frac{k(b-a)}{\epszero b} - \frac{k}{\epszero}\left[\ln\frac{r}{b} + a\left(\frac{1}{r} - \frac{1}{b}\right)\right]
+    = \frac{k}{\epszero}\left(1 - \frac{a}{r} + \ln\frac{b}{r}\right).
+  \]
+  \item $r < a$: Karena $E = 0$ di dalam rongga, potensial bernilai konstan sama dengan $V(a) = \frac{k}{\epszero}\ln\!\left(\frac{b}{a}\right)$. Terlihat bahwa $V(r)$ tetap kontinu di $r = a$ maupun $r = b$.
+\end{itemize}
+\end{fiselexample}
+
+\subsection{Syarat Batas Elektrostatik}
+
+Ketika melewati suatu permukaan bermuatan $\sigma$ (Gambar~\ref{fig:m2_pillbox}), medan listrik mengalami lonjakan pada komponen normalnya, sedangkan komponen tangensial dan potensial tetap kontinu.
+
+\begin{fiselfig}
+  \includegraphics[width=0.60\linewidth]{griffiths_boundary_pillbox.png}
+  \caption{Kotak pil (\textit{Gaussian pillbox}) tipis berketebalan $\epsilon \to 0$ dan luas tutup $A$ yang mengapit permukaan bermuatan $\sigma$ untuk menurunkan lonjakan komponen normal medan listrik. (Sumber: David J.\ Griffiths, \textit{Introduction to Electrodynamics} Ed.\ 5, Fig.\ 2.36.)}
+  \label{fig:m2_pillbox}
+\end{fiselfig}
+
+Terapkan hukum Gauss pada kotak pil amat pipih ($\epsilon \to 0$) dengan normal luar tutup atas $\uvec{n}$ dan tutup bawah $-\uvec{n}$: sisi samping menyumbang fluks $O(\epsilon) \to 0$, sedangkan muatan terkurung bernilai $\sigma A$ sehingga $A(E_{\text{atas}}^\perp - E_{\text{bawah}}^\perp) = \frac{\sigma A}{\epszero}$. Sementara itu, penerapan $\oint \vvec{E}\cdot\dd\vvec{l} = 0$ pada loop persegi panjang yang mengapit permukaan ($\epsilon \to 0$) membuktikan kontinuitas komponen sejajar permukaan:
+\begin{equation}
+  E_{\text{atas}}^\perp - E_{\text{bawah}}^\perp = \frac{\sigma}{\epszero}, \qquad
+  \vvec{E}_{\text{atas}}^\parallel = \vvec{E}_{\text{bawah}}^\parallel, \qquad
+  V_{\text{atas}} = V_{\text{bawah}}, \qquad
+  \frac{\partial V_{\text{atas}}}{\partial n} - \frac{\partial V_{\text{bawah}}}{\partial n} = -\frac{\sigma}{\epszero}. \label{eq:m2_bc}
+\end{equation}
+Syarat batas keempat pada Persamaan~\eqref{eq:m2_bc} berasal langsung dari substitusi $E^\perp = -\partial V/\partial n$, dan amat sering dipakai untuk menghitung rapat muatan terinduksi $\sigma$ pada permukaan konduktor.
+
+% ==============================================================================
+% SEKSI 2.5: USAHA, ENERGI ELEKTROSTATIK, KONDUKTOR, DAN KAPASITANSI
+% ==============================================================================
+\section{Usaha, Energi Elektrostatik, Konduktor, dan Kapasitansi}
+
+Energi elektrostatik suatu konfigurasi menyatakan total usaha mekanik yang diperlukan untuk merakit seluruh muatan dari keadaan terpencar di tak hingga hingga menempati posisinya masing-masing.
+
+\subsection{Energi Konfigurasi Diskret dan Distribusi Kontinu}
+
+Perakitan $N$ muatan titik satu per satu dimulai dari membawa $q_1$ (usaha $0$), lalu $q_2$ ke potensial $q_1$ ($W_2 = q_2 V_1(\vvec{r}_2)$), dan seterusnya hingga muatan ke-$N$. Menuliskan dua kali penjumlahan berpasangan untuk menyertakan seluruh pasangan $i \ne j$ menghasilkan faktor $\frac{1}{2}$:
+\begin{equation}
+  W = \frac{1}{8\pi\epszero} \sum_{i=1}^N \sum_{j \ne i}^N \frac{q_i q_j}{\rsepmag_{ij}} = \frac{1}{2}\sum_{i=1}^N q_i V(\vvec{r}_i), \label{eq:m2_W_disc}
+\end{equation}
+dengan $V(\vvec{r}_i)$ adalah potensial di posisi $q_i$ yang dihasilkan oleh seluruh muatan \textit{selain} $q_i$. Untuk distribusi volume kontinu $\rho(\vvec{r})$ yang bebas singularitas muatan titik, bentuk diskret berubah menjadi integral $\frac{1}{2}\int \rho V\,\dd\tau$. Menggunakan $\rho = \epszero\divg\vvec{E}$, aturan produk $\divg(V\vvec{E}) = V(\divg\vvec{E}) + \vvec{E}\cdot(\grad V)$, serta $\grad V = -\vvec{E}$, diperoleh:
+\[
+  W = \frac{\epszero}{2} \int_{\mathcal{V}} (\divg\vvec{E}) V\,\dd\tau = \frac{\epszero}{2}\left[\oint_{\partial\mathcal{V}} V\vvec{E}\cdot\dd\vvec{a} + \int_{\mathcal{V}} E^2\,\dd\tau\right].
+\]
+Ketika volume integrasi diperluas ke \textbf{seluruh ruang} ($\mathcal{V} \to \mathbb{R}^3$), suku permukaan $V\vvec{E}\cdot\dd\vvec{a}$ meluruh sebagai $(1/r)(1/r^2)r^2 = 1/r \to 0$ sehingga energi tersimpan secara merata di dalam medan listrik dengan rapat energi $u_e = \frac{\epszero}{2}E^2$:
+\begin{equation}
+  W = \frac{1}{2}\int_{\text{sumber}} \rho V\,\dd\tau = \frac{\epszero}{2} \int_{\text{semua ruang}} |\vvec{E}|^2\,\dd\tau. \label{eq:m2_W_field}
+\end{equation}
+Jebakan klasik muncul bila membandingkan Persamaan~\eqref{eq:m2_W_disc} dan~\eqref{eq:m2_W_field}: untuk distribusi muatan titik, integral $\frac{\epszero}{2}\int E^2\,\dd\tau$ bernilai tak hingga karena menyertakan \textit{self-energy} tak berhingga di sekitar masing-masing titik muatan, sedangkan Persamaan~\eqref{eq:m2_W_disc} hanya menghitung energi interaksi antarmuatan. Di samping itu, energi bersifat kuadratik terhadap medan sehingga tidak memenuhi superposisi linear ($W_{\text{tot}} \ne W_1 + W_2$; terdapat suku silang $\epszero\int \vvec{E}_1\cdot\vvec{E}_2\,\dd\tau$).
+
+\begin{fiselexample}{2.7}{Energi Bola Pejal Bermuatan Seragam dengan Dua Metode Integral}
+Hitung energi elektrostatik total $W$ dari bola pejal isolator berjari-jari $R$ bermuatan total $Q$ tersebar merata memakai: (a) metode rapat energi medan $\frac{\epszero}{2}\int_{\text{semua ruang}} E^2\,\dd\tau$, dan (b) metode potensial sumber $\frac{1}{2}\int_{\text{bola}} \rho V\,\dd\tau$.
+\fiselsolution
+\textbf{Metode (a):} Wilayah integrasi dibagi menjadi di dalam ($0 \le r \le R$, $E = \frac{Qr}{4\pi\epszero R^3}$) dan di luar ($r > R$, $E = \frac{Q}{4\pi\epszero r^2}$):
+\begin{align*}
+  W &= \frac{\epszero}{2} (4\pi) \left[ \int_0^R \left(\frac{Qr}{4\pi\epszero R^3}\right)^2 r^2\,\dd r + \int_R^\infty \left(\frac{Q}{4\pi\epszero r^2}\right)^2 r^2\,\dd r \right] \\
+  &= \frac{Q^2}{8\pi\epszero} \left[ \frac{1}{R^6}\int_0^R r^4\,\dd r + \int_R^\infty r^{-2}\,\dd r \right]
+  = \frac{Q^2}{8\pi\epszero} \left(\frac{1}{5R} + \frac{1}{R}\right) = \frac{3}{5}\frac{Q^2}{4\pi\epszero R}.
+\end{align*}
+\textbf{Metode (b):} Substitusi $\rho = \frac{3Q}{4\pi R^3}$ dan $V(r) = \frac{Q}{8\pi\epszero R}\left(3 - \frac{r^2}{R^2}\right)$ dari Contoh~2.6 ke dalam $\frac{1}{2}\int_0^R \rho V(r)\,4\pi r^2\,\dd r$:
+\[
+  W = \frac{1}{2}\left(\frac{3Q}{4\pi R^3}\right)\left(\frac{Q}{8\pi\epszero R}\right)(4\pi) \int_0^R \left(3r^2 - \frac{r^4}{R^2}\right)\dd r
+  = \frac{3Q^2}{16\pi\epszero R^4} \left(R^3 - \frac{R^3}{5}\right) = \frac{3}{5}\frac{Q^2}{4\pi\epszero R}.
+\]
+Kedua metode memberikan hasil identik, sekaligus memperlihatkan bahwa hanya $\frac{1}{6}$ total energi berada di dalam bola ($0<r<R$) sedangkan $\frac{5}{6}$ sisanya tersimpan di luar bola.
+\end{fiselexample}
+
+\subsection{Konduktor Ideal, Tekanan Elektrostatik, dan Kapasitansi}
+
+Dalam keadaan elektrostatik, muatan bebas di dalam konduktor ideal bergerak bebas tanpa hambatan sampai mencapai kesetimbangan statik. Kondisi ini memaksakan lima sifat mutlak konduktor:
+\begin{enumerate}
+  \item Di dalam bahan konduktor, medan listrik total bernilai tepat nol ($\vvec{E}_{\text{in}} = \vvec{0}$), sebab jika tidak, muatan bebas masih akan dipercepat.
+  \item Rapat muatan volume di dalam konduktor bernilai nol ($\rho_{\text{in}} = \epszero\divg\vvec{E}_{\text{in}} = 0$); seluruh muatan neto berpindah ke permukaan konduktor.
+  \item Seluruh volume dan permukaan satu konduktor bersambung bersifat \textbf{ekipotensial} ($V = \text{konstan}$).
+  \item Medan listrik tepat di luar permukaan konduktor selalu tegak lurus permukaan dengan besar $\vvec{E}_{\text{atas}} = \frac{\sigma}{\epszero}\uvec{n}$ sehingga rapat muatan permukaan memenuhi $\sigma = -\epszero\frac{\partial V}{\partial n}$.
+  \item Di dalam rongga kosong tanpa muatan yang dilingkupi konduktor (\textit{sangkar Faraday}), medan listrik di dalam rongga selalu bernilai nol ($\vvec{E}_{\text{rongga}} = \vvec{0}$), terlindung sepenuhnya dari muatan dan medan luar.
+\end{enumerate}
+
+Karena muatan permukaan $\sigma$ saling tolak-menolak, permukaan konduktor mengalami gaya keluar per satuan luas (\textbf{tekanan elektrostatik}). Kesalahan umum ialah mengalikan $\sigma$ dengan medan luar $\frac{\sigma}{\epszero}$; nyatanya suatu elemen muatan tidak memberi gaya pada dirinya sendiri sehingga medan yang bekerja padanya hanyalah medan akibat seluruh muatan \textit{lain} ($\vvec{E}_{\text{lain}} = \frac{1}{2}(\vvec{E}_{\text{atas}} + \vvec{E}_{\text{bawah}})$). Karena di dalam konduktor $\vvec{E}_{\text{bawah}} = \vvec{0}$ dan tepat di luar $\vvec{E}_{\text{atas}} = \frac{\sigma}{\epszero}\uvec{n}$, diperoleh tekanan elektrostatik:
+\begin{equation}
+  \vvec{f} = \sigma \vvec{E}_{\text{lain}} = \frac{\sigma^2}{2\epszero}\uvec{n} = \frac{\epszero}{2}E^2\,\uvec{n}. \label{eq:m2_pressure}
+\end{equation}
+
+Apabila dua konduktor membawa muatan sama besar dan berlawanan tanda ($+Q$ dan $-Q$), selisih potensial $\Delta V = V_+ - V_- = -\int_{-}^{+} \vvec{E}\cdot\dd\vvec{l}$ berbanding lurus dengan $Q$. Konstanta pembanding geometrisnya mendefinisikan \textbf{kapasitansi} $C \equiv Q/\Delta V$ (satuan Farad, $\mathrm{F = C/V}$), dan energi tersimpan dalam kapasitor bernilai $W = \frac{1}{2}CV^2 = \frac{Q^2}{2C}$. Untuk tiga geometri utama ruang hampa:
+\begin{equation}
+  C_{\text{pelat}} = \frac{\epszero A}{d}, \qquad
+  \frac{C_{\text{koaks}}}{L} = \frac{2\pi\epszero}{\ln(b/a)}, \qquad
+  C_{\text{bola}} = \frac{4\pi\epszero}{\frac{1}{a} - \frac{1}{b}} = 4\pi\epszero \frac{ab}{b - a}. \label{eq:m2_cap_three}
+\end{equation}
+
+% ==============================================================================
+% SEKSI 2.6: RANGKUMAN DAN LATIHAN MANDIRI
+% ==============================================================================
+\section{Rangkuman Modul dan Latihan Mandiri}
+
+\begin{fiselexercise}{2.1}
+Tinjau kawat lurus sepanjang $L$ membentang pada $0 \le z' \le L$ dengan rapat muatan garis seragam $\lambda$. Hitung potensial listrik $V(0,0,z)$ pada sumbu-$z$ untuk $z > L$, lalu turunkan medan listrik $E_z(z) = -\partial V/\partial z$ dan cek limit $z \gg L$.
+\fiselanswer{$V(z) = \frac{\lambda}{4\pi\epszero}\int_0^L \frac{\dd z'}{z - z'} = \frac{\lambda}{4\pi\epszero}\ln\!\left(\frac{z}{z-L}\right)$; medan $E_z(z) = \frac{\lambda L}{4\pi\epszero z(z-L)}$. Untuk $z \gg L$, $E_z \approx \frac{\lambda L}{4\pi\epszero z^2} = \frac{Q}{4\pi\epszero z^2}$.}
+\end{fiselexercise}
+
+\begin{fiselexercise}{2.2}
+Suatu kulit bola berongga berjari-jari dalam $a$ dan jari-jari luar $b$ membawa rapat muatan volume seragam $\rho_0$ pada $a \le r \le b$. Gunakan hukum Gauss untuk menentukan $\vvec{E}(r)$ pada ketiga daerah $r < a$, $a < r < b$, dan $r > b$.
+\fiselanswer{$r < a$: $\vvec{E}=\vvec{0}$; $a < r < b$: $\vvec{E} = \frac{\rho_0}{3\epszero}\left(r - \frac{a^3}{r^2}\right)\uvec{r}$; $r > b$: $\vvec{E} = \frac{\rho_0(b^3-a^3)}{3\epszero r^2}\uvec{r}$.}
+\end{fiselexercise}
+
+\begin{fiselexercise}{2.3}
+Di dalam silinder panjang berjari-jari $R$ bermuatan volume seragam $\rho_0$, dibuat lubang silinder panjang berjari-jari $a$ sejajar sumbu utama dengan pusat sumbu lubang tergeser oleh vektor $\vvec{d}$ ($|\vvec{d}| + a < R$). Tentukan medan listrik di dalam lubang silinder tersebut.
+\fiselanswer{Dengan superposisi silinder penuh $+\rho_0$ dan silinder lubang $-\rho_0$ (hukum Gauss silinder $\vvec{E}_{\text{sil}} = \frac{\rho_0}{2\epszero}\vvec{s}$), diperoleh medan seragam $\vvec{E}_{\text{lubang}} = \frac{\rho_0\vvec{d}}{2\epszero}$.}
+\end{fiselexercise}
+
+\begin{fiselexercise}{2.4}
+Dua kulit bola konduktor konsentris berjari-jari $a = 2\;\mathrm{cm}$ dan $b = 6\;\mathrm{cm}$ memiliki kapasitansi ruang hampa $C$. Bila bola dalam diberi potensial $V_0 = 100\;\mathrm{V}$ dan bola luar dihubungkan ke tanah ($V=0$), hitung nilai $C$ (dalam $\mathrm{pF}$) serta besar muatan pada kulit dalam.
+\fiselanswer{$C = 4\pi\epszero \frac{ab}{b-a} = \frac{1}{8{,}988\times 10^9}\cdot\frac{0{,}02\times 0{,}06}{0{,}04} \approx 3{,}34\;\mathrm{pF}$, dan $Q = C V_0 \approx 3{,}34\times 10^{-10}\;\mathrm{C} = 0{,}334\;\mathrm{nC}$.}
+\end{fiselexercise}
+
+\begin{fiselexercise}{2.5}
+Suatu gelembung sabun konduktor berjari-jari $R$ dimuati potensial $V_0$ relatif terhadap tak hingga. Nyatakan tekanan elektrostatik keluar pada permukaan luar gelembung tersebut dalam $V_0$, $R$, dan $\epszero$.
+\fiselanswer{Pada permukaan konduktor bola terisolasi, $E = \frac{V_0}{R}$ dan $\sigma = \epszero E = \frac{\epszero V_0}{R}$ sehingga tekanan keluarnya $f = \frac{\sigma^2}{2\epszero} = \frac{\epszero V_0^2}{2R^2}$.}
+\end{fiselexercise}
+
+\end{document}

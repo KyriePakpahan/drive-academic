@@ -1,0 +1,429 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{fi2281-griffiths}
+\fiselsetchapterseq{5}
+
+\begin{document}
+
+\makefiselheader{MOD-05}{Bab 5 $\cdot$ Sintesis Lintas Bab UTS}{Sintesis Lintas Bab UTS: Strategi Pemilihan Metode dan Studi Kasus Komprehensif}{Referensi Utama: David J.\ Griffiths (\textit{Introduction to Electrodynamics} Ed.\ 5, Bab 1--4), M.\ F.\ Iskander (\textit{Electromagnetic Fields and Waves}, Bab 3--4), serta Arsip UTS, Pra-UTS, Quiz 2, dan K01 FI2281 ITB}
+
+% ==============================================================================
+% SEKSI 5.1: PETA KEPUTUSAN PEMILIHAN METODE ELEKTROSTATIKA
+% ==============================================================================
+\section{Peta Keputusan Strategi Pemilihan Metode Elektrostatika}
+
+Menghadapi soal ujian elektrostatika FI2281 yang mencakup muatan diskrit, distribusi kontinu hingga, konduktor, dan dielektrik linear menuntut ketepatan memilih alat matematis sebelum menuliskan satu baris integral pun. Kesalahan memilih metode tidak hanya membuang waktu berharga, tetapi sering menjerumuskan perhitungan ke jalan buntu atau asumsi simetri yang keliru, seperti menerapkan Hukum Gauss pada silinder pendek atau memakai Hukum Coulomb untuk mencari muatan terinduksi yang belum diketahui. Sebagaimana dirangkum pada segitiga relasi elektrostatika Gambar~\ref{fig:m5_triangle}, seluruh besaran ($\rho$, $V$, $\vvec{E}$) saling terkait erat sehingga pemilihan jalur terpendek bergantung pada apa yang diketahui dan simetri daerahnya.
+
+\begin{fiselfig}
+  \includegraphics[width=0.52\linewidth]{griffiths_electrostatics_triangle.png}
+  \caption{Segitiga relasi fundamental elektrostatika ruang hampa ($\rho \leftrightarrow V \leftrightarrow \vvec{E}$): jalur langsung dari sumber $\rho$ ke $V$ menghindari integrasi vektor tiga komponen, sementara di dalam dielektrik linear $\rho$ dipecah menjadi $\rho_f + \rho_b$ dan Hukum Gauss beralih ke $\divg\vvec{D} = \rho_f$. Sumber: David J.\ Griffiths, \textit{Introduction to Electrodynamics} Ed.\ 5, Fig.\ 2.35.}
+  \label{fig:m5_triangle}
+\end{fiselfig}
+
+\subsection{Enam Metode Utama dan Pohon Keputusan}
+
+Untuk menentukan metode penyelesaian yang paling efisien dan bebas jebakan, evaluasi masalah berurutan melalui pohon keputusan Gambar~\ref{fig:m5_decision_tree} serta matriks pembanding Tabel~\ref{tab:m5_method_matrix}:
+
+\begin{enumerate}
+  \item \textbf{Hukum Gauss ($\vvec{E}$ di vakum atau $\vvec{D}$ di dielektrik):} Hanya sah apabila distribusi sumber memiliki \textbf{simetri bola, silinder tak hingga, atau bidang datar tak hingga} sehingga besar medan konstan di seluruh permukaan Gauss dan arahnya selalu tegak lurus atau sejajar permukaan. Pada bahan dielektrik, Hukum Gauss untuk $\vvec{D}$ menuntut tambahan syarat bahwa $\curl\vvec{P} = \mathbf{0}$ (dipenuhi otomatis oleh ketiga simetri tinggi tersebut). Jangan pernah memakai Hukum Gauss untuk kawat berpanjang hingga $2L$, cakram berjari-jari $R$, atau silinder pendek dengan $L \approx R$.
+  \item \textbf{Integrasi Langsung Hukum Coulomb ($\vvec{E}$ atau $V$):} Wajib dipilih ketika seluruh kerapatan muatan ($\rho$, $\sigma$, $\lambda$, maupun $\sigma_b, \rho_b$ yang sudah diketahui dari $\vvec{P}$ beku) diberikan pada geometri berdimensi hingga (kawat $2L$, cincin, cakram, pelat $L \times L$, lempeng 3D $p \times l \times t$, atau silinder pendek $L \ll R$). Jika komponen medan dapat diturunkan dari potensial skalar di sepanjang satu sumbu simetri, menghitung $V(\vvec{r})$ terlebih dahulu jauh lebih ringkas, asalkan $V$ tidak dievaluasi pada koordinat konstan sebelum diferensiasi terhadap koordinat tersebut dilakukan.
+  \item \textbf{Persamaan Poisson dan Laplace 1D ($\lap V = -\rho/\epszero$ atau $\lap V = 0$):} Optimal bila potensial diketahui pada dua batas konduktor yang sejajar, konsentris, atau koaksial dengan $\rho$ bergantung pada satu koordinat saja (seperti antara dua pelat sejajar bermuatan ruang $\rho(z)$ atau antara kulit bola/silinder konsentris).
+  \item \textbf{Metode Bayangan (\textit{Method of Images}):} Dipilih bila terdapat muatan titik atau muatan garis bebas di dekat permukaan konduktor terhubung tanah atau antarmuka dielektrik datar bergeometri sederhana (bidang datar tak hingga, sudut siku $90^\circ$ kuadran I, atau bola konduktor). Ingat dua aturan emas: muatan bayangan tidak boleh diletakkan di dalam wilayah solusi yang dicari, dan keunikan dijamin oleh Teorema Keunikan Pertama.
+  \item \textbf{Separasi Variabel (Kartesian, Silinder, Bola):} Wajib dipakai ketika $\rho_f = 0$ di dalam domain, tetapi syarat batas di permukaan berupa fungsi nonkonstan (misalnya pipa persegi panjang dengan $V = V_0(y)$, bola atau silinder dielektrik dalam medan luar seragam $\vvec{E}_0$, atau kulit bola dengan $V(\theta)$ tertentu).
+  \item \textbf{Ekspansi Multipol (Monopol, Dipol, Kuadrupol):} Digunakan ketika distribusi muatan terlokalisasi rumit dan soal hanya menanyakan perilaku \textbf{medan jauh} ($r \gg d_{\text{sumber}}$).
+\end{enumerate}
+
+\begin{fiselfig}
+\begin{tikzpicture}[scale=0.82, transform shape,
+  qbox/.style={rectangle, rounded corners=3pt, draw=EmDark, fill=EmSubtle, line width=0.8pt, align=center, font=\sffamily\footnotesize, minimum width=3.9cm, minimum height=0.85cm, inner sep=4pt},
+  mbox/.style={rectangle, rounded corners=2pt, draw=EmEmerald, fill=EmTint, line width=0.85pt, align=center, font=\sffamily\footnotesize\bfseries, text=EmDark, minimum width=3.6cm, minimum height=0.80cm, inner sep=4pt},
+  wbox/.style={rectangle, rounded corners=2pt, draw=EmAmber, fill=EmAmberTint, line width=0.85pt, align=center, font=\sffamily\footnotesize\bfseries, text=EmAmber, minimum width=3.6cm, minimum height=0.80cm, inner sep=4pt},
+  edgeyes/.style={->, >=Stealth, color=EmEmerald, line width=0.85pt},
+  edgeno/.style={->, >=Stealth, color=EmAmber, line width=0.85pt},
+  elbl/.style={font=\sffamily\scriptsize\bfseries, fill=white, inner sep=1.5pt}
+]
+  \node[qbox] (start) at (0, 0) {\textbf{Identifikasi Sumber \& Domain}\\Apakah seluruh $\rho, \sigma$ (atau $\vvec{P}$ beku) diketahui?};
+
+  % Branch 1: Known sources vs Boundary value
+  \node[qbox] (sym) at (-4.6, -2.35) {Adakah simetri tinggi?\\(Bola, silinder $\infty$, bidang $\infty$)};
+  \node[qbox] (bvp) at (4.6, -2.35) {Apakah sumber berupa titik/garis\\dekat batas sederhana (bidang/bola)?};
+
+  \draw[edgeyes] (start.south) -- ++(0,-0.45) -| node[elbl, above=2pt, pos=0.27, text=EmEmerald]{Ya (diketahui)} (sym.north);
+  \draw[edgeno] (start.south) -- ++(0,-0.45) -| node[elbl, above=2pt, pos=0.27, text=EmAmber]{Tidak (syarat batas $V$/konduktor)} (bvp.north);
+
+  % Under sym
+  \node[mbox] (gauss) at (-7.1, -4.65) {1.\ Hukum Gauss\\$\oint \vvec{E}\cdot\dd\vvec{a} = Q_{\text{enc}}/\epszero$\\atau $\oint \vvec{D}\cdot\dd\vvec{a} = Q_{f,\text{enc}}$};
+  \node[qbox] (far) at (-2.1, -4.65) {Apakah hanya dicari\\medan jauh ($r \gg d$)?};
+
+  \draw[edgeyes] (sym.south) -- ++(0,-0.45) -| node[elbl, left=2pt, pos=0.7, text=EmEmerald]{Ya} (gauss.north);
+  \draw[edgeno] (sym.south) -- ++(0,-0.45) -| node[elbl, right=2pt, pos=0.7, text=EmAmber]{Tidak} (far.north);
+
+  \node[mbox] (multi) at (-4.3, -7.05) {6.\ Ekspansi Multipol\\Monopol ($1/r$),\\Dipol ($1/r^2$), Kuadrupol};
+  \node[wbox] (coul) at (-0.1, -7.05) {2.\ Integrasi Coulomb\\Langsung ($V$ atau $\vvec{E}$)\\untuk kawat/cakram/\textit{slab}};
+
+  \draw[edgeyes] (far.south) -- ++(0,-0.45) -| node[elbl, left=2pt, pos=0.7, text=EmEmerald]{Ya} (multi.north);
+  \draw[edgeno] (far.south) -- ++(0,-0.45) -| node[elbl, right=2pt, pos=0.7, text=EmAmber]{Tidak (eksak)} (coul.north);
+
+  % Under bvp
+  \node[mbox] (img) at (2.7, -4.65) {4.\ Metode Bayangan\\Bidang $V=0$, sudut $90^\circ$,\\bola, atau batas dielektrik};
+  \node[qbox] (oned) at (6.9, -4.65) {Apakah $\lap V = -\rho/\epszero$\\bergantung $1$ variabel saja?};
+
+  \draw[edgeyes] (bvp.south) -- ++(0,-0.45) -| node[elbl, left=2pt, pos=0.7, text=EmEmerald]{Ya} (img.north);
+  \draw[edgeno] (bvp.south) -- ++(0,-0.45) -| node[elbl, right=2pt, pos=0.7, text=EmAmber]{Tidak} (oned.north);
+
+  \node[mbox] (poiss) at (4.8, -7.05) {3.\ Poisson / Laplace 1D\\Integrasi langsung ODE\\($z$, $s$, atau $r$ saja)};
+  \node[wbox] (sepvar) at (8.7, -7.05) {5.\ Separasi Variabel\\Fourier (Kartesian) atau\\Legendre (Bola) + BC $\varepsilon_r$};
+
+  \draw[edgeyes] (oned.south) -- ++(0,-0.45) -| node[elbl, left=2pt, pos=0.7, text=EmEmerald]{Ya} (poiss.north);
+  \draw[edgeno] (oned.south) -- ++(0,-0.45) -| node[elbl, right=2pt, pos=0.7, text=EmAmber]{Tidak (2D/3D)} (sepvar.north);
+\end{tikzpicture}
+\caption{Pohon keputusan pemilihan enam metode utama elektrostatika FI2281 berdasarkan jenis informasi awal, simetri geometri, dan syarat batas.}
+\label{fig:m5_decision_tree}
+\end{fiselfig}
+
+\begin{fiseltable}
+  \caption{Matriks komparatif enam metode penyelesaian soal UTS FI2281 beserta jebakan klasik yang harus dihindari.}
+  \label{tab:m5_method_matrix}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Metode} & \textbf{Syarat Wajib} & \textbf{Keluaran Langsung} & \textbf{Jebakan Klasik Ujian} \\
+    \midrule
+    1.\ Hukum Gauss & Simetri bola, silinder $\infty$, atau pelat $\infty$ ($\curl\vvec{P}=\mathbf{0}$) & $\vvec{E}$ (vakum) atau $\vvec{D}$ (dielektrik) & Dipakai pada silinder pendek $L\approx R$, kubus, atau elektret berujung terbuka. \\
+    2.\ Coulomb Langsung & Distribusi $\rho, \sigma, \lambda$ diketahui seluruhnya & $V(\vvec{r})$ atau $\vvec{E}(\vvec{r})$ eksak di sumbu/3D & Menurunkan $V(0,0,z)$ terhadap $x$ atau $y$; lupa batas integrasi $\rsepmag$. \\
+    3.\ Poisson / Laplace 1D & Batas $V$ tetap pada 1 koordinat; $\rho(q_1)$ diketahui & $V(q_1)$, $\vvec{E}$, $\sigma = -\varepsilon\partial_n V$, dan $C$ & Salah acuan $V(\infty)=0$ pada silinder/pelat tak hingga; $\rho_b$ tak homogen. \\
+    4.\ Metode Bayangan & Muatan titik/garis di luar bidang $V=0$, sudut $90^\circ$, bola, atau batas dielektrik & $V$ dan $\vvec{F}$ serta $\sigma_{\text{ind}}$ atau $\sigma_b$ & Menaruh muatan bayangan di dalam daerah evaluasi; salah faktor $\varepsilon_r$ di sisi bawah. \\
+    5.\ Separasi Variabel & $\lap V=0$ pada batas pipa persegi, bola, atau dielektrik dalam $\vvec{E}_0$ & Deret Fourier atau polinomial Legendre $P_\ell(\cos\theta)$ & Melupakan suku $\ell=0$ atau faktor $\varepsilon_r$ pada syarat batas normal $\varepsilon_r \partial_r V_{\text{in}} = \partial_r V_{\text{out}}$. \\
+    6.\ Ekspansi Multipol & Sumber terlokalisasi; ditanyakan $r \gg d$ & $V_{\text{mon}}$, $V_{\text{dip}}$, $V_{\text{kuad}}$ & Mengabaikan perubahan momen dipol saat $Q_{\text{tot}}\neq 0$ jika titik asal digeser. \\
+    \bottomrule
+  \end{tabularx}
+\end{fiseltable}
+
+% ==============================================================================
+% SEKSI 5.2: UJI KONSISTENSI SOLUSI DAN JEBAKAN LINTAS BAB
+% ==============================================================================
+\section{Uji Konsistensi Solusi dan Jebakan Klasik Lintas Bab}
+
+Dalam ujian tutup buku, hasil akhir aljabar panjang (seperti integrasi 3D, koefisien Legendre tiga lapis, atau kapasitor multi-dielektrik) hampir selalu dapat diverifikasi dalam waktu kurang dari dua menit menggunakan empat uji konsistensi fisis:
+
+\begin{enumerate}
+  \item \textbf{Uji Dimensi dan Satuan:} Pastikan setiap suku penjumlahan berdimensi sama. Misalnya pada $\sigma_b = \vvec{P}\cdot\uvec{n}$, $[\vvec{P}] = \mathrm{C/m^2}$, sedangkan bila suatu soal menuliskan $\rho_b(z) = \alpha z$ ($[\rho_b] = \mathrm{C/m^3}$), konstanta $\alpha$ wajib berdimensi $\mathrm{C/m^4}$. Untuk kapasitansi, setiap rasio hasil $C / (\epszero L)$ atau $C / (\epszero A/d)$ harus murni tak berdimensi.
+  \item \textbf{Uji Kontinuitas Potensial dan Syarat Batas Medan:} Di setiap antarmuka $r = R$ atau $z = \pm t/2$, wajib berlaku $V_{\text{kiri}} = V_{\text{kanan}}$, komponen tangensial $E_\parallel$ kontinu, serta lompatan komponen normal tepat sama dengan $\varepsilon_1 E_{1\perp} - \varepsilon_2 E_{2\perp} = \sigma_f$ (atau $E_{1\perp} - E_{2\perp} = \sigma_{\text{tot}}/\epszero$).
+  \item \textbf{Uji Limit Asimtotik Ekstrem:}
+  \begin{itemize}
+    \item \emph{Limit jarak jauh ($r \gg L, R$):} Jika muatan total $Q \neq 0$, potensial harus meluruh sebagai $\frac{1}{4\pi\epszero}\frac{Q}{r}$; jika netral dengan momen dipol neto $\vvec{p} \neq \mathbf{0}$ (seperti bola atau silinder terpolarisasi Gambar~\ref{fig:m5_pol_sphere}), harus meluruh sebagai $\frac{1}{4\pi\epszero}\frac{\vvec{p}\cdot\uvec{r}}{r^2}$.
+    \item \emph{Limit geometri pelat tipis ($t \ll p, l$ atau $L \ll R$):} Medan tepat di dekat pusat pelat bermuatan merata $\rho_0$ harus mendekati medan pelat tak hingga Gambar~\ref{fig:m5_slab_gauss} yaitu $E_z \approx \pm\frac{\rho_0 t}{2\epszero} = \pm\frac{\sigma_{\text{eff}}}{2\epszero}$ dengan $\sigma_{\text{eff}} = \rho_0 t$, sedangkan di dalam lempeng terpolarisasi $\vvec{P} = P_0\uvec{z}$ menjadi $E_z^{\text{in}} \approx -P_0/\epszero$.
+    \item \emph{Limit material ($\varepsilon_r \to 1$ dan $\varepsilon_r \to \infty$):} Saat $\varepsilon_r \to 1$, bahan dielektrik menghilang menjadi ruang hampa ($\sigma_b \to 0, \rho_b \to 0$); saat $\varepsilon_r \to \infty$, solusi dielektrik harus kembali ke solusi konduktor ideal ($\vvec{E}_{\text{in}} \to \mathbf{0}$).
+  \end{itemize}
+  \item \textbf{Uji Divergensi, \textit{Curl}, dan Konservasi Muatan:} Medan hasil diferensiasi $-\grad V$ wajib memenuhi $\divg\vvec{E} = (\rho_f + \rho_b)/\epszero$ di seluruh domain mulus dan $\curl\vvec{E} = \mathbf{0}$, sedangkan untuk objek dielektrik netral selalu berlaku $\oint_S \sigma_b\,\dd a + \int_V \rho_b\,\dd\tau = 0$.
+\end{enumerate}
+
+\begin{fiselfig}
+  \centering
+  \begin{minipage}[b]{0.46\linewidth}
+    \centering
+    \includegraphics[width=0.76\linewidth]{griffiths_slab_gauss.png}
+    \subcaption{Model pelat tak hingga berketebalan $2d$ pada Hukum Gauss (berlaku bila $d \ll p, l$).}
+    \label{fig:m5_slab_gauss}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.49\linewidth}
+    \centering
+    \includegraphics[width=0.80\linewidth]{griffiths_polarized_sphere_lines.png}
+    \subcaption{Uji konsistensi bola terpolarisasi: seragam di dalam, dipol murni pada $r > R$, dan lompatan $\sigma_b/\epszero$.}
+    \label{fig:m5_pol_sphere}
+  \end{minipage}
+  \caption{Contoh perbandingan idealisasi simetri tak hingga vs uji perilaku batas dan medan jauh. Sumber: David J.\ Griffiths, \textit{Introduction to Electrodynamics} Ed.\ 5, Fig.\ 2.27 dan Fig.\ 4.10.}
+  \label{fig:m5_consistency_figs}
+\end{fiselfig}
+
+% ==============================================================================
+% SEKSI 5.3: STUDI KASUS I -- LEMPENGAN 3D RUANG HAMPA-DIELEKTRIK
+% ==============================================================================
+\section{Studi Kasus I: Lempengan 3D Ruang Hampa--Dielektrik dan Medan Luar}
+
+Salah satu pola soal terpadu khas UTS FI2281 ITB meminta penentuan potensial dan medan listrik dalam ruang tiga dimensi dari sebuah lempengan (\textit{slab}) berdimensi terhingga $p \times l \times t$, baik ketika bermuatan bebas merata (isolator vs logam) maupun ketika bermuatan terikat serta dipengaruhi medan eksternal $\vvec{E}_0$. Kasus ini menuntut sintesis antara integrasi Coulomb 3D langsung, polarisasi linear $\vvec{P}'$, perilaku konduktor, dan perbandingan terhadap batas lempeng tipis.
+
+\subsection{Integrasi Langsung 3D untuk Lempengan Isolator Bermuatan Merata}
+
+Tinjau sebuah balok isolator bermuatan bebas merata $Q$ (rapat muatan volume konstan $\rho_0 = Q/(plt)$) yang menempati daerah simetris $[-p/2, p/2] \times [-l/2, l/2] \times [-t/2, t/2]$ di ruang hampa. Karena ketiga sisi berdimensi terhingga, Hukum Gauss tidak dapat langsung memberikan $\vvec{E}(x,y,z)$ di sembarang titik 3D sehingga wajib digunakan \textbf{Integrasi Langsung Hukum Coulomb} (Metode 2):
+\begin{equation}
+  V(x,y,z) = \frac{\rho_0}{4\pi\epszero} \int_{-t/2}^{t/2} \int_{-l/2}^{l/2} \int_{-p/2}^{p/2} \frac{\dd x'\,\dd y'\,\dd z'}{\sqrt{(x-x')^2 + (y-y')^2 + (z-z')^2}}. \label{eq:m5_slab_V_raw}
+\end{equation}
+Dengan substitusi geser $u = x - x'$, $v = y - y'$, dan $w = z - z'$, batas integrasi berbalik tanda disertai $\dd x' = -\dd u$ sehingga $\int_{-p/2}^{p/2} f(x-x')\,\dd x' = \int_{x-p/2}^{x+p/2} f(u)\,\dd u$, dan berlaku hal yang sama bagi $v$ serta $w$. Definisikan delapan koordinat sudut balok relatif terhadap titik pengamat $(x,y,z)$:
+\begin{equation}
+  u_1 = x - \frac{p}{2}, \quad u_2 = x + \frac{p}{2}, \qquad
+  v_1 = y - \frac{l}{2}, \quad v_2 = y + \frac{l}{2}, \qquad
+  w_1 = z - \frac{t}{2}, \quad w_2 = z + \frac{t}{2}. \label{eq:m5_slab_uvw}
+\end{equation}
+Dengan mendefinisikan fungsi jarak $R(u,v,w) = \sqrt{u^2 + v^2 + w^2}$, turunan campuran tingkat tiga $\frac{\partial^3 I_V}{\partial u\,\partial v\,\partial w} = \frac{1}{R}$ menghasilkan primitif eksak tiga dimensi:
+\begin{align}
+  I_V(u,v,w) &= uv\ln(w + R) + vw\ln(u + R) + wu\ln(v + R) \nonumber \\
+             &\quad - \frac{u^2}{2}\arctan\!\left(\frac{vw}{uR}\right) - \frac{v^2}{2}\arctan\!\left(\frac{wu}{vR}\right) - \frac{w^2}{2}\arctan\!\left(\frac{uv}{wR}\right), \label{eq:m5_slab_IV}
+\end{align}
+sehingga potensial di seluruh ruang (baik di dalam maupun di luar balok) adalah penjumlahan berselang-seling di delapan sudut balok:
+\begin{equation}
+  V(x,y,z) = \frac{\rho_0}{4\pi\epszero} \sum_{i=1}^{2}\sum_{j=1}^{2}\sum_{k=1}^{2} (-1)^{i+j+k}\, I_V(u_i, v_j, w_k). \label{eq:m5_slab_V_sum}
+\end{equation}
+Perhatikan bahwa dalam mengevaluasi Persamaan~\eqref{eq:m5_slab_IV}, tanda asli masing-masing argumen $(u_i, v_j, w_k)$ wajib dipertahankan apa adanya. Secara serupa, karena $\int \frac{w}{R^3}\,\dd u\,\dd v\,\dd w$ memiliki antiderivatif tiga variabel:
+\begin{equation}
+  I_{E_z}(u,v,w) = -u\ln(v+R) - v\ln(u+R) + w\arctan\!\left(\frac{uv}{wR}\right), \label{eq:m5_slab_IEz}
+\end{equation}
+komponen medan $E_z(x,y,z) = -\partial V/\partial z$ di seluruh ruang adalah:
+\begin{equation}
+  E_z(x,y,z) = \frac{\rho_0}{4\pi\epszero} \sum_{i=1}^{2}\sum_{j=1}^{2}\sum_{k=1}^{2} (-1)^{i+j+k}\, I_{E_z}(u_i, v_j, w_k), \label{eq:m5_slab_Ez_sum}
+\end{equation}
+dengan rumus $E_x$ dan $E_y$ diperoleh lewat permutasi siklik $(u \to v \to w \to u)$ pada Persamaan~\eqref{eq:m5_slab_IEz}. (Secara aljabar, $-\partial I_V / \partial w$ berbeda dari $I_{E_z}$ hanya oleh suku-suku yang bergantung pada paling banyak dua di antara tiga variabel $(u,v,w)$ sehingga seluruh selisih tersebut saling meniadakan tepat menjadi nol di bawah penjumlahan 8 sudut $\sum_{i,j,k=1}^2 (-1)^{i+j+k}$.) Untuk contoh numerik balok $p = 4\;\mathrm{m}$, $l = 4\;\mathrm{m}$, $t = 2\;\mathrm{m}$ bermuatan $Q = 1\;\mathrm{nC}$, evaluasi langsung Persamaan~\eqref{eq:m5_slab_V_sum} dan~\eqref{eq:m5_slab_Ez_sum} menghasilkan $V(0,0,0) = 6{,}414\;\mathrm{V}$, $V(0,0,2{,}5\;\mathrm{m}) = 3{,}129\;\mathrm{V}$, dan $E_z(0,0,2{,}5\;\mathrm{m}) = 0{,}9531\;\mathrm{V/m}$, tepat cocok hingga 10 angka di belakang koma terhadap kuadratur Gauss-Legendre 3D dan meluruh menuju $Q/(4\pi\epszero z)$ pada $z \gg p,l,t$.
+
+\subsection{Pengaruh Medan Luar \texorpdfstring{$\vvec{E}_0$}{E0} pada Dielektrik vs Konduktor Logam}
+
+Apabila balok di atas berada dalam medan listrik luar seragam $\vvec{E}_0 = E_0\uvec{z}$ (searah ketebalan $t$), respons bahan bergantung tegas pada sifat kelistrikannya:
+
+\begin{enumerate}
+  \item \textbf{Lempeng Isolator sebagai Dielektrik Linear ($\chi_e = \varepsilon_r - 1$):} Medan total $\vvec{E}_{\text{tot}} = \vvec{E}_{\rho_0} + \vvec{E}_0 + \vvec{E}_b'$ memicu polarisasi tambahan $\vvec{P}' = \epszero\chi_e \vvec{E}_{\text{tot}}$. Karena ruang di dalam dielektrik homogen berpolarisasi linear memenuhi $\rho_b' = -\frac{\chi_e}{1+\chi_e}\rho_0$ (selain muatan terikat permukaan $\sigma_b' = \vvec{P}'\cdot\uvec{n}$ di seluruh enam sisi), persoalan 3D berdimensi hingga membutuhkan penyelesaian syarat batas penuh. Namun, terdapat dua pendekatan analitik standar yang sering digunakan:
+  \begin{itemize}
+    \item \emph{Batas lempeng luas ($t \ll p, l$) pada medan luar dominan:} Untuk komponen respons terhadap $\vvec{E}_0 = E_0\uvec{z}$, syarat batas Hukum Gauss $D_z = \epszero E_0$ memberikan medan internal $\vvec{E}_{0,\text{in}} = \frac{1}{\varepsilon_r}\vvec{E}_0$, polarisasi $\vvec{P}' = \epszero\frac{\chi_e}{1+\chi_e}E_0\uvec{z}$, dan rapat muatan terikat permukaan di $z = \pm t/2$ sebesar $\sigma_b'(\pm t/2) = \pm\frac{\epszero\chi_e}{1+\chi_e}E_0$.
+    \item \emph{Aproksimasi orde pertama ($\chi_e \ll 1$, medan luar tak terganggu):} Polarisasi terinduksi dihampiri sebagai $\vvec{P}' \approx \epszero\chi_e E_0\uvec{z}$, menghasilkan muatan terikat permukaan $\sigma_b'(\pm t/2) \approx \pm\epszero\chi_e E_0$ di kedua muka lebar. Kontribusi potensial dari kedua pelat $\pm \sigma_b'$ berdimensi $p \times l$ kemudian dapat langsung dihitung secara 3D menggunakan antiderivatif permukaan:
+    \begin{equation}
+      I_{\sigma}(u,v,w) = u\ln(v+R) + v\ln(u+R) - w\arctan\!\left(\frac{uv}{wR}\right), \label{eq:m5_plate_Isigma}
+    \end{equation}
+    yang identik bentuknya dengan $-I_{E_z}(u,v,w)$ pada Persamaan~\eqref{eq:m5_slab_IEz}.
+  \end{itemize}
+  \item \textbf{Lempeng Konduktor Logam Bermuatan $Q$ dalam $\vvec{E}_0$:} Berbeda dengan isolator di mana $\rho_0$ terkunci di dalam volume, pada konduktor ideal seluruh muatan bebas bermigrasi ke permukaan sehingga $\vvec{E}_{\text{in}} = \mathbf{0}$ dan potensial di dalam balok konstan. Pada aproksimasi pelat luas ($t \ll p, l$) dengan $\vvec{E}_0 = E_0\uvec{z}$, medan di luar di sisi atas adalah $\left(\frac{Q}{2pl\epszero} + E_0\right)\uvec{z}$ dan di sisi bawah $\left(-\frac{Q}{2pl\epszero} + E_0\right)\uvec{z}$ sehingga rapat muatan bebas pada kedua muka masing-masing adalah $\sigma_{\text{atas}} = \frac{Q}{2pl} + \epszero E_0$ dan $\sigma_{\text{bawah}} = \frac{Q}{2pl} - \epszero E_0$. Apabila $\vvec{E}_0$ diarahkan tegak lurus ketebalan ($\vvec{E}_0 = E_0\uvec{x}$), muatan permukaan terinduksi bergeser ke sisi ujung $x = \pm p/2$ untuk mempertahankan $\vvec{E}_{\text{in}} = \mathbf{0}$.
+\end{enumerate}
+
+\subsection{Kasus Lempeng dengan Muatan Terikat Tak Homogen \texorpdfstring{$\rho_b(z) = \alpha z$}{rho\_b(z) = alpha z}}
+
+Pola lain yang kerap diujikan pada UTS ialah lempeng luas berketebalan $t$ (menempati $-t/2 \le z \le t/2$, $t \ll p, l$) yang mengandung distribusi muatan terikat volume tak seragam $\rho_b(z') = \alpha z'$ (dengan $\alpha$ berdimensi $\mathrm{C/m^4}$ dan tidak ada muatan permukaan di $z = \pm t/2$).
+
+\begin{fiselexample}{5.1}{Medan dan Potensial Pelat Luas Bermuatan Terikat $\rho_b(z) = \alpha z$}
+Sebuah lempeng dielektrik luas berketebalan $t$ menempati $-t/2 \le z \le t/2$ dengan rapat muatan terikat volume $\rho_b(z) = \alpha z$ ($\alpha > 0$) dan nol muatan permukaan. Tentukan medan listrik $E_z(z)$ serta potensial $V(z)$ di dalam dan di luar lempeng (ambil acuan $V = 0$ pada $z \ge t/2$).
+\fiselsolution
+\textbf{Langkah 1 (Periksa muatan total dan medan di luar lempeng):}
+Karena $\rho_b(-z) = -\rho_b(z)$ bersifat fungsi ganjil terhadap bidang tengah $z=0$, muatan total per satuan luas lenyap persis:
+\[
+  \sigma_{\text{tot}} = \int_{-t/2}^{t/2} \alpha z'\,\dd z' = 0.
+\]
+Dari simetri pelat datar tak hingga, di luar lempeng ($|z| > t/2$) kontribusi muatan di kanan dan kiri bidang simetri saling meniadakan sehingga $E_z^{\text{out}}(z) = 0$.
+
+\noindent\textbf{Langkah 2 (Hitung medan di dalam lempeng $-t/2 \le z \le t/2$ via Hukum Gauss 1D / superposisi bidang):}
+Untuk irisan tipis berketebalan $\dd z'$ pada posisi $z'$, medan pelatnya adalah $\dd E_z = \pm \frac{\rho_b(z')\,\dd z'}{2\epszero}$. Dengan menjumlahkan kontribusi seluruh irisan di bawah $z$ (mendorong ke $+\uvec{z}$) dikurangi irisan di atas $z$ (mendorong ke $-\uvec{z}$):
+\begin{align*}
+  E_z^{\text{in}}(z) &= \frac{1}{2\epszero}\left[\int_{-t/2}^{z} \alpha z'\,\dd z' - \int_{z}^{t/2} \alpha z'\,\dd z'\right] \\
+  &= \frac{\alpha}{4\epszero}\left[\left(z^2 - \frac{t^2}{4}\right) - \left(\frac{t^2}{4} - z^2\right)\right] = \frac{\alpha}{8\epszero}(4z^2 - t^2) \le 0.
+\end{align*}
+Uji konsistensi: di batas $z = \pm t/2$, $E_z^{\text{in}}(\pm t/2) = 0$ kontinu dengan medan luar $E_z^{\text{out}} = 0$ (karena tidak ada $\sigma$), dan turunannya $\frac{\dd E_z^{\text{in}}}{\dd z} = \frac{\alpha z}{\epszero} = \frac{\rho_b(z)}{\epszero}$ memenuhi Persamaan Maxwell $\divg\vvec{E} = \rho_b/\epszero$.
+
+\noindent\textbf{Langkah 3 (Integralkan untuk mendapatkan potensial $V(z)$):}
+Mengambil $V(z) = 0$ untuk seluruh daerah $z \ge t/2$ (karena $E_z = 0$ di sana), integrasi dari batas atas $z = t/2$ ke dalam lempeng memberikan:
+\[
+  V_{\text{in}}(z) = -\int_{t/2}^{z} \frac{\alpha}{8\epszero}(4z'^2 - t^2)\,\dd z' = \frac{\alpha}{24\epszero}\big(-t^3 + 3t^2 z - 4z^3\big), \qquad -\frac{t}{2} \le z \le \frac{t}{2}.
+\]
+Untuk $z \le -t/2$, karena $E_z = 0$, potensial tetap konstan pada nilai $V_{\text{in}}(-t/2) = -\frac{\alpha t^3}{12\epszero}$. Walaupun seluruh medan luar lenyap, terdapat beda potensial lapisan dipol $V(+t/2) - V(-t/2) = +\frac{\alpha t^3}{12\epszero} > 0$ karena sisi atas bermuatan positif dan sisi bawah bermuatan negatif sehingga garis medan di dalam menunjuk ke arah $-\uvec{z}$. Profil medan dan potensial ternormalisasi digambarkan pada Gambar~\ref{fig:m5_nonuniform_slab_plot}.
+\end{fiselexample}
+
+\begin{fiselfig}
+\begin{tikzpicture}
+  \begin{axis}[
+    width=0.80\linewidth,
+    height=5.0cm,
+    xlabel={Koordinat ternormalisasi $z / t$},
+    ylabel={Besaran ternormalisasi},
+    xmin=-1.0, xmax=1.0,
+    ymin=-1.15, ymax=0.25,
+    xtick={-1,-0.5,0,0.5,1},
+    xticklabels={$-1$,$-0{,}5$,$0$,$0{,}5$,$1$},
+    grid=major,
+    grid style={EmRule!55, dashed},
+    legend pos=south east,
+    legend style={font=\footnotesize, draw=EmRule, fill=white, fill opacity=0.92}
+  ]
+    % Vertical boundaries at z = +- 0.5 t
+    \draw[dashed, color=EmSlate, line width=0.8pt] (axis cs:-0.5,-1.15) -- (axis cs:-0.5,0.25);
+    \draw[dashed, color=EmSlate, line width=0.8pt] (axis cs:0.5,-1.15) -- (axis cs:0.5,0.25);
+    % Normalized E_z(z) / (alpha t^2 / 8 eps0) = 4 (z/t)^2 - 1 for |z/t| <= 0.5, else 0
+    \addplot[color=EmEmerald, line width=1.4pt, domain=-1:-0.5, samples=2] {0};
+    \addplot[color=EmEmerald, line width=1.4pt, domain=-0.5:0.5, samples=80] {4*x^2 - 1};
+    \addplot[color=EmEmerald, line width=1.4pt, domain=0.5:1, samples=2, forget plot] {0};
+    \addlegendentry{$E_z(z) / E_{\text{skala}}$}
+    % Normalized V(z) / (alpha t^3 / 12 eps0) = -0.5 + 1.5 x - 2 x^3 for |x|<=0.5, -1 for x<-0.5, 0 for x>0.5
+    \addplot[color=EmAmber, line width=1.3pt, dashed, domain=-1:-0.5, samples=2] {-1};
+    \addplot[color=EmAmber, line width=1.3pt, dashed, domain=-0.5:0.5, samples=80] {-0.5 + 1.5*x - 2*x^3};
+    \addplot[color=EmAmber, line width=1.3pt, dashed, domain=0.5:1, samples=2, forget plot] {0};
+    \addlegendentry{$V(z) / \Delta V_0$}
+  \end{axis}
+\end{tikzpicture}
+\caption{Profil medan listrik $E_z(z)$ (dengan $E_{\text{skala}} = \frac{\alpha t^2}{8\epszero}$) dan potensial $V(z)$ (dengan $\Delta V_0 = \frac{\alpha t^3}{12\epszero}$) pada lempeng bermuatan $\rho_b = \alpha z$ dalam Contoh 5.1: $E_z$ parabolik kontinu nol di kedua batas $z = \pm 0{,}5t$, sedangkan $V(z)$ naik monoton sebesar $\Delta V_0$ dari $z = -0{,}5t$ menuju $z = +0{,}5t$.}
+\label{fig:m5_nonuniform_slab_plot}
+\end{fiselfig}
+
+% ==============================================================================
+% SEKSI 5.4: STUDI KASUS II -- KONDUKTOR BERSELUBUNG DIELEKTRIK BERLAPIS
+% ==============================================================================
+\section{Studi Kasus II: Konduktor Berselubung Dielektrik Berlapis dalam Medan dan Muatan Bebas}
+
+Penggabungan konduktor bermuatan bebas atau berpotensial tetap dengan cangkang dielektrik linear berlapis menguji penguasaan serentak atas Hukum Gauss untuk $\vvec{D}$, syarat batas antarmuka, Separasi Variabel bola, kapasitansi seri, dan energi elektrostatik $W = \frac{1}{2}\int\vvec{D}\cdot\vvec{E}\,\dd\tau$.
+
+\subsection{Kasus II.A: Bola Konduktor Bermuatan Bebas dengan Selubung Dielektrik dan Celah Vakum}
+
+Sebagaimana perbandingan susunan kapasitor dua lapisan seri pada Gambar~\ref{fig:m5_series_cap} dalam geometri planar Iskander dan struktur bola Gambar~\ref{fig:m5_diel_sphere}, pertimbangkan sebuah bola konduktor pejal berjari-jari $a$ membawa muatan bebas $+Q$. Ruang $a < r < b$ diisi dielektrik linear homogen $\varepsilon_r$, ruang $b < r < c$ dibiarkan vakum ($\varepsilon_r = 1$), dan pada $r = c$ dipasang kulit konduktor luar tipis yang dihubungkan ke tanah ($V(c) = 0$).
+
+\begin{fiselfig}
+  \centering
+  \begin{minipage}[b]{0.47\linewidth}
+    \centering
+    \includegraphics[width=0.92\linewidth]{iskander_series_dielectric_capacitor.png}
+    \subcaption{Analog planar kapasitor seri dua lapisan ($\varepsilon_1, d_1$) dan ($\varepsilon_2, d_2$).}
+    \label{fig:m5_series_cap}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=0.72\linewidth]{griffiths_dielectric_sphere_E0.png}
+    \subcaption{Masalah batas bola dielektrik di dalam medan luar seragam $\vvec{E}_0$.}
+    \label{fig:m5_diel_sphere}
+  \end{minipage}
+  \caption{Ilustrasi sistem gabungan konduktor--dielektrik: (a) susunan berlapis seri dengan syarat batas kontinu $D_n$ dan (b) geometri bola dielektrik dalam medan luar seragam $\vvec{E}_0$. Sumber: (a) M.\ F.\ Iskander, \textit{Electromagnetic Fields and Waves}, Fig.\ 4.10; (b) David J.\ Griffiths, \textit{Introduction to Electrodynamics} Ed.\ 5, Fig.\ 4.30.}
+  \label{fig:m5_layered_and_sphere}
+\end{fiselfig}
+
+\begin{fiselexample}{5.2}{Analisis Lengkap Kapasitor Bola Hibrida Dielektrik--Vakum}
+Pada sistem bola konsentris ($a = 1{,}0\;\mathrm{cm}$, $b = 2{,}0\;\mathrm{cm}$, $c = 3{,}0\;\mathrm{cm}$, $\varepsilon_r = 3{,}0$, muatan bebas $Q = 10\;\mathrm{nC}$ pada konduktor dalam, dan kulit luar $r = c$ di-$ground$), tentukan $\vvec{D}(r)$, $\vvec{E}(r)$, seluruh muatan terikat $\sigma_b$, potensial konduktor dalam $V(a)$, kapasitansi $C$, serta energi tersimpan $W$.
+\fiselsolution
+\textbf{Langkah 1 (Tentukan $\vvec{D}(r)$ dan $\vvec{E}(r)$ memakai Hukum Gauss):}
+Sistem bersimetri bola murni ($\curl\vvec{P} = \mathbf{0}$) dengan muatan bebas terlingkup $Q_{f,\text{enc}} = +Q$ di wilayah $a < r < c$ dan nol di luar ($r < a$ dan $r > c$). Maka:
+\[
+  \vvec{D}(r) = \frac{Q}{4\pi r^2}\uvec{r} \;\; (a < r < c), \qquad
+  \vvec{E}(r) =
+  \begin{cases}
+    \dfrac{Q}{4\pi\epszero\varepsilon_r r^2}\uvec{r}, & a < r < b, \\[8pt]
+    \dfrac{Q}{4\pi\epszero r^2}\uvec{r}, & b < r < c,
+  \end{cases}
+\]
+serta $\vvec{D} = \vvec{E} = \mathbf{0}$ untuk $r < a$ dan $r > c$.
+
+\noindent\textbf{Langkah 2 (Hitung polarisasi $\vvec{P}$ dan muatan terikat $\rho_b, \sigma_b$):}
+Di daerah dielektrik ($a < r < b$), $\vvec{P}(r) = \epszero(\varepsilon_r - 1)\vvec{E}(r) = \frac{\varepsilon_r - 1}{\varepsilon_r}\frac{Q}{4\pi r^2}\uvec{r}$. Karena tidak ada muatan bebas tertanam di dalam volume dielektrik, $\rho_b = -\frac{\chi_e}{1+\chi_e}\rho_f = 0$. Di kedua batas dielektrik:
+\[
+  \sigma_b(a) = \vvec{P}(a)\cdot(-\uvec{r}) = -\frac{\varepsilon_r - 1}{\varepsilon_r}\frac{Q}{4\pi a^2}, \qquad
+  \sigma_b(b) = \vvec{P}(b)\cdot(+\uvec{r}) = +\frac{\varepsilon_r - 1}{\varepsilon_r}\frac{Q}{4\pi b^2}.
+\]
+Perhatikan konservasi muatan terikat: $Q_b(a) + Q_b(b) = 4\pi a^2 \sigma_b(a) + 4\pi b^2 \sigma_b(b) = -\frac{\varepsilon_r-1}{\varepsilon_r}Q + \frac{\varepsilon_r-1}{\varepsilon_r}Q = 0$.
+
+\noindent\textbf{Langkah 3 (Hitung potensial $V(a)$, kapasitansi seri $C$, dan energi $W$):}
+Integrasi garis dari batas $V(c) = 0$ menuju $r = a$ melewati dua lapisan menghasilkan:
+\[
+  V(a) = -\int_c^a \vvec{E}\cdot\dd\mathbf{l} = \int_a^b \frac{Q}{4\pi\epszero\varepsilon_r r^2}\,\dd r + \int_b^c \frac{Q}{4\pi\epszero r^2}\,\dd r = \frac{Q}{4\pi\epszero}\left[\frac{1}{\varepsilon_r}\left(\frac{1}{a} - \frac{1}{b}\right) + \left(\frac{1}{b} - \frac{1}{c}\right)\right].
+\]
+Oleh karena itu, kapasitansi ekuivalen sama persis dengan gabungan seri kapasitor bola dielektrik ($a$ ke $b$) dan kapasitor bola vakum ($b$ ke $c$):
+\[
+  \frac{1}{C} = \frac{V(a)}{Q} = \frac{1}{4\pi\epszero\varepsilon_r}\left(\frac{1}{a} - \frac{1}{b}\right) + \frac{1}{4\pi\epszero}\left(\frac{1}{b} - \frac{1}{c}\right).
+\]
+Substitusi angka ($a = 0{,}01\;\mathrm{m}$, $b = 0{,}02\;\mathrm{m}$, $c = 0{,}03\;\mathrm{m}$, $\varepsilon_r = 3{,}0$, $Q = 10^{-8}\;\mathrm{C}$):
+\[
+  \frac{1}{C} = \frac{1}{4\pi(8{,}854\times 10^{-12})}\left[\frac{1}{3{,}0}(100 - 50) + (50 - 33{,}333)\right] = 2{,}9959 \times 10^{11}\;\mathrm{F^{-1}},
+\]
+sehingga $C = 3{,}338\;\mathrm{pF}$, $V(a) = Q/C = 2995{,}9\;\mathrm{V}$, dan energi tersimpan dari $W = \frac{1}{2}\int_a^c \vvec{D}\cdot\vvec{E}\,(4\pi r^2\,\dd r) = \frac{Q^2}{2C} = 14{,}979\;\mu\mathrm{J}$.
+\end{fiselexample}
+
+\subsection{Kasus II.B: Konduktor Bola Berselubung Dielektrik dalam Medan Seragam \texorpdfstring{$\vvec{E}_0$}{E0}}
+
+Apabila bola konduktor netral berjari-jari $a$ dibungkus lapisan dielektrik linear $\varepsilon_r$ sampai jari-jari $b$ dan ditempatkan dalam medan luar seragam $\vvec{E}_0 = E_0\uvec{z}$ (Griffiths Soal 4.24), simetri Gauss tidak lagi berlaku sehingga wajib memakai \textbf{Separasi Variabel Koordinat Bola} (Metode 5) disertai syarat batas dielektrik.
+
+\begin{fiselexample}{5.3}{Separasi Variabel Bola Hibrida Konduktor--Dielektrik dalam $\vvec{E}_0$}
+Turunkan potensial dan medan listrik di daerah dielektrik ($a \le r \le b$) dan di vakum ($r \ge b$) untuk konduktor bola netral berjari-jari $a$ (dinyatakan berpotensial nol $V(a)=0$) yang dilapisi dielektrik $\varepsilon_r$ hingga $r = b$ di dalam medan luar seragam $\vvec{E}_0 = E_0\uvec{z}$, lalu uji dua limit ekstrem ($\varepsilon_r \to 1$ dan $a \to 0$).
+\fiselsolution
+\textbf{Langkah 1 (Tulis bentuk ansatz solusi Persamaan Laplace untuk masing-masing wilayah):}
+Karena kondisi batas hanya bergantung pada $\cos\theta = P_1(\cos\theta)$, suku $\ell = 1$ sudah memadai (seluruh $\ell \neq 1$ bernilai nol oleh ortogonalitas Legendre). Berbeda dari bola pejal dielektrik, titik pusat $r = 0$ berada \emph{di luar} daerah dielektrik ($a \le r \le b$) sehingga suku tak hingga di asal $B_d / r^2$ wajib dipertahankan di dalam lapisan dielektrik:
+\[
+  V_d(r,\theta) = \left(A_d r + \frac{B_d}{r^2}\right)\cos\theta \;\; (a \le r \le b), \qquad
+  V_{\text{out}}(r,\theta) = \left(-E_0 r + \frac{B_{\text{out}}}{r^2}\right)\cos\theta \;\; (r \ge b).
+\]
+
+\noindent\textbf{Langkah 2 (Terapkan tiga syarat batas pada $r = a$ dan $r = b$):}
+\begin{enumerate}
+  \item Permukaan konduktor $r = a$ berpotensial konstan $V_d(a,\theta) = 0$:
+  \[
+    A_d a + \frac{B_d}{a^2} = 0 \implies B_d = -A_d a^3.
+  \]
+  \item Kontinuitas potensial di batas dielektrik--vakum $r = b$, yakni $V_d(b,\theta) = V_{\text{out}}(b,\theta)$:
+  \[
+    A_d b + \frac{B_d}{b^2} = -E_0 b + \frac{B_{\text{out}}}{b^2} \implies A_d\left(b - \frac{a^3}{b^2}\right) = -E_0 b + \frac{B_{\text{out}}}{b^2}.
+  \]
+  \item Kontinuitas komponen normal $\vvec{D}$ di $r = b$ ($\sigma_f(b) = 0 \implies \varepsilon_r \partial_r V_d|_b = \partial_r V_{\text{out}}|_b$):
+  \[
+    \varepsilon_r\left(A_d - \frac{2B_d}{b^3}\right) = -E_0 - \frac{2B_{\text{out}}}{b^3} \implies \varepsilon_r A_d\left(1 + \frac{2a^3}{b^3}\right) = -E_0 - \frac{2B_{\text{out}}}{b^3}.
+  \]
+\end{enumerate}
+
+\noindent\textbf{Langkah 3 (Eliminasi sistem linear untuk $A_d, B_d, B_{\text{out}}$):}
+Kalikan persamaan syarat batas ke-2 dengan $2/b$ lalu tambahkan ke persamaan syarat batas ke-3 untuk mengeliminasi $B_{\text{out}}$:
+\[
+  A_d\left[2\left(1 - \frac{a^3}{b^3}\right) + \varepsilon_r\left(1 + \frac{2a^3}{b^3}\right)\right] = -3E_0.
+\]
+Definisikan penyebut bersama $\Delta \equiv (\varepsilon_r + 2)b^3 + 2(\varepsilon_r - 1)a^3$. Diperoleh koefisien eksak:
+\[
+  A_d = -\frac{3 E_0 b^3}{\Delta}, \qquad
+  B_d = \frac{3 E_0 a^3 b^3}{\Delta}, \qquad
+  B_{\text{out}} = E_0 b^3 \frac{(\varepsilon_r - 1)b^3 + (2\varepsilon_r + 1)a^3}{\Delta}.
+\]
+Medan listrik di dalam isolator dielektrik ($a < r < b$) adalah:
+\[
+  \vvec{E}_d(r,\theta) = -\grad V_d = \frac{3 E_0 b^3}{\Delta}\left[\left(1 + \frac{2a^3}{r^3}\right)\cos\theta\,\uvec{r} - \left(1 - \frac{a^3}{r^3}\right)\sin\theta\,\uvg{\theta}\right].
+\]
+
+\noindent\textbf{Langkah 4 (Verifikasi dua limit fisika ekstrem):}
+\begin{itemize}
+  \item Jika $\varepsilon_r \to 1$ (lapisan dielektrik hilang menjadi vakum), maka $\Delta \to 3b^3$ dan $B_{\text{out}} \to E_0 a^3$, memulihkan solusi klasik konduktor bola telanjang jari-jari $a$ dalam $\vvec{E}_0$.
+  \item Jika $a \to 0$ (inti konduktor menyusut lenyap), maka $\Delta \to (\varepsilon_r + 2)b^3$, $B_d \to 0$, $A_d \to -\frac{3E_0}{\varepsilon_r + 2}$, dan $B_{\text{out}} \to \frac{\varepsilon_r - 1}{\varepsilon_r + 2}b^3 E_0$, tepat sama dengan bola dielektrik pejal Contoh 4.5.
+\end{itemize}
+\end{fiselexample}
+
+% ==============================================================================
+% SEKSI 5.5: STUDI KASUS III -- SINTESIS BAYANGAN-MULTIPOL ANTARMUKA DIELEKTRIK
+% ==============================================================================
+\section{Studi Kasus III: Muatan di Antarmuka Vakum--Dielektrik dan Ekspansi Multipol}
+
+Untuk menutup sintesis materi Bab 1--4, tinjau bagaimana solusi \textbf{Metode Bayangan} pada antarmuka ruang hampa--dielektrik Gambar~\ref{fig:m5_img_diel} terhubung langsung dengan \textbf{Ekspansi Multipol} pada jarak pengamatan jauh $r \gg d$.
+
+\begin{fiselfig}
+  \includegraphics[width=0.46\linewidth]{griffiths_image_dielectric_plane.png}
+  \caption{Muatan bebas $q$ pada $(0,0,d)$ di atas antarmuka bidang datar $z=0$ antara ruang hampa ($z>0$) dan dielektrik linear $\varepsilon_r$ ($z<0$). Sumber: David J.\ Griffiths, \textit{Introduction to Electrodynamics} Ed.\ 5, Fig.\ 4.31.}
+  \label{fig:m5_img_diel}
+\end{fiselfig}
+
+Pada Contoh 4.6 telah diturunkan bahwa potensial eksak di belahan ruang hampa ($z > 0$) identik dengan superposisi muatan asli $q$ di $(0,0,d)$ dan muatan bayangan $q_b = -\frac{\varepsilon_r - 1}{\varepsilon_r + 1}q$ di $(0,0,-d)$:
+\begin{equation}
+  V(r,\theta) = \frac{1}{4\pi\epszero}\left(\frac{q}{\sqrt{r^2 + d^2 - 2rd\cos\theta}} + \frac{q_b}{\sqrt{r^2 + d^2 + 2rd\cos\theta}}\right). \label{eq:m5_img_exact}
+\end{equation}
+Pada jarak jauh $r \gg d$, ekspansi deret Taylor untuk $(d/r) \ll 1$ mengikuti bentuk umum polinomial Legendre $(1 \mp 2\frac{d}{r}\cos\theta + \frac{d^2}{r^2})^{-1/2} = 1 \pm \frac{d}{r}\cos\theta + \mathcal{O}(d^2/r^2)$ menghasilkan:
+\begin{align}
+  V(r,\theta) &= \frac{1}{4\pi\epszero r}\left[q\left(1 + \frac{d}{r}\cos\theta + \dots\right) + q_b\left(1 - \frac{d}{r}\cos\theta + \dots\right)\right] \nonumber \\
+  &= \frac{1}{4\pi\epszero}\left[\frac{q + q_b}{r} + \frac{(q - q_b)d\cos\theta}{r^2} + \mathcal{O}\!\left(\frac{1}{r^3}\right)\right]. \label{eq:m5_multipole_expand}
+\end{align}
+Substitusi $q_b = -\frac{\varepsilon_r - 1}{\varepsilon_r + 1}q$ mengungkapkan dua parameter multipol efektif yang terukur oleh pengamat jauh di ruang atas:
+\begin{equation}
+  q_{\text{eff}} = q + q_b = \frac{2}{\varepsilon_r + 1}q, \qquad p_z = (q - q_b)d = \frac{2\varepsilon_r}{\varepsilon_r + 1}q d. \label{eq:m5_multipole_params}
+\end{equation}
+Secara fisis, sebagian muatan $q$ tampak ``terselubung'' oleh muatan terikat berlawanan tanda pada bidang $z=0$ sehingga suku monopol mengecil sebesar faktor $2/(\varepsilon_r + 1)$, sedangkan separasi antara muatan asli dan bayangannya memperkuat momen dipol vertikal hingga mendekati $2qd$ pada limit konduktor ($\varepsilon_r \to \infty$), saat suku monopol melenyap sempurna.
+
+% ==============================================================================
+% LATIHAN MANDIRI MODUL 05
+% ==============================================================================
+\section{Latihan Mandiri Sintesis Lintas Bab}
+
+\begin{fiselexercise}{5.1}
+Sebuah pelat tipis bujur sangkar berdimensi $L \times L$ di bidang $xy$ ($[-L/2,L/2]\times[-L/2,L/2]$) bermuatan permukaan seragam $\sigma$. (a) Tentukan metode yang sah untuk mencari medan listrik $\vvec{E}(0,0,a)$ di atas pusat pelat pada ketinggian $a > 0$, lalu turunkan ekspresi analitik eksaknya memakai integral $\int \frac{\dd x'}{(x'^2 + c^2)\sqrt{x'^2 + d^2}}$. (b) Uji kedua limit asimtotik $a \gg L$ dan $a \ll L$.
+\fiselanswer{(a) Memakai Integrasi Coulomb Langsung (Gauss tidak sah karena sisi terhingga): $E_z(0,0,a) = \frac{\sigma}{\pi\epszero}\arctan\!\left(\frac{L^2}{4a\sqrt{a^2 + L^2/2}}\right)$. (b) Saat $a \gg L$, $\arctan(u)\approx u$ menghasilkan $E_z \approx \frac{\sigma L^2}{4\pi\epszero a^2} = \frac{Q}{4\pi\epszero a^2}$; saat $a \ll L$, argumen $\arctan \to \infty$ sehingga $E_z \to \frac{\sigma}{\pi\epszero}\frac{\pi}{2} = \frac{\sigma}{2\epszero}$.}
+\end{fiselexercise}
+
+\begin{fiselexercise}{5.2}
+Sebuah bola konduktor netral berjari-jari $a$ dibungkus kulit dielektrik linear $\varepsilon_r = 4{,}0$ sampai jari-jari luar $b = 2a$ dan diletakkan dalam medan luar seragam $\vvec{E}_0 = E_0\uvec{z}$ (merujuk Contoh 5.3). Hitung nilai eksak koefisien $A_d$ dan $B_d$, komponen medan radial $E_r$ di kutub ($\theta = 0$) pada $r = a^+$ dan $r = b^-$, serta rapat muatan bebas terinduksi $\sigma_f(\theta)$ pada permukaan konduktor $r = a$.
+\fiselanswer{$A_d = -\frac{4}{9}E_0$, $B_d = \frac{4}{9}E_0 a^3$; pada kutub $\theta = 0$: $E_r(a^+, 0) = \frac{4}{3}E_0$ dan $E_r(b^-, 0) = \frac{5}{9}E_0$; rapat muatan bebas pada konduktor $\sigma_f(\theta) = D_r(a^+, \theta) = \varepsilon_r\epszero E_r(a^+, \theta) = \frac{16}{3}\epszero E_0 \cos\theta$.}
+\end{fiselexercise}
+
+\begin{fiselexercise}{5.3}
+Pada eksperimen medan jauh di ruang hampa ($z > 0$) akibat muatan titik bebas $q = +5{,}0\;\mathrm{nC}$ yang diletakkan sejauh $d = 2{,}0\;\mathrm{cm}$ di atas permukaan lempeng dielektrik linear tebal, pengukuran suku monopol asimtotik menunjukkan muatan efektif $q_{\text{eff}} = +2{,}0\;\mathrm{nC}$. Tentukan konstanta dielektrik $\varepsilon_r$ bahan tersebut dan momen dipol efektif $p_z$ sistem pada wilayah $z > 0$.
+\fiselanswer{Dari $q_{\text{eff}} = \frac{2}{\varepsilon_r + 1}q \implies \varepsilon_r = \frac{2q}{q_{\text{eff}}} - 1 = \frac{10}{2} - 1 = 4{,}0$; momen dipol efektif $p_z = \frac{2\varepsilon_r}{\varepsilon_r + 1}qd = \frac{8}{5}(5{,}0\times 10^{-9})(0{,}02) = 1{,}6 \times 10^{-10}\;\mathrm{C\cdot m}$.}
+\end{fiselexercise}
+
+\end{document}
