@@ -30,17 +30,20 @@ UAS_DIR = SRC_DIR.parent
 BUILD_DIR = SRC_DIR / "build"
 
 TARGETS = {
+    "modul-00": ("modul-00.tex", UAS_DIR / "01-materi-uas/Modul-00_Fondasi-Sistem-ESP32_Antarmuka-GPIO-ADC-DAC_Interupsi-dan-Timer.pdf"),
     "modul-01": ("modul-01.tex", UAS_DIR / "01-materi-uas/Modul-01_Komunikasi-Data-Serial_UART-I2C-SPI-dan-RS485.pdf"),
-    "modul-02": ("modul-02.tex", UAS_DIR / "01-materi-uas/Modul-02_ADC-DAC-dan-Antarmuka-Analog.pdf"),
-    "modul-03": ("modul-03.tex", UAS_DIR / "01-materi-uas/Modul-03_Timer-Counter-PWM-dan-Input-Capture.pdf"),
-    "modul-04": ("modul-04.tex", UAS_DIR / "01-materi-uas/Modul-04_Interrupt-DMA-dan-Real-Time-IO.pdf"),
-    "modul-05": ("modul-05.tex", UAS_DIR / "01-materi-uas/Modul-05_Arsitektur-Mikrokontroler-ESP32-dan-Memori.pdf"),
-    "bank-soal-01": ("bank-soal-01.tex", UAS_DIR / "02-bank-soal-dan-pembahasan/Bank-Soal-01_UAS-EL3012.pdf"),
-    "cheat-sheet": ("cheat-sheet.tex", UAS_DIR / "03-latihan-dan-ringkasan/Ringkasan-Inti_dan_Strategi-UAS_EL3012.pdf"),
-    "simulasi-uas": ("simulasi-uas.tex", UAS_DIR / "03-latihan-dan-ringkasan/Simulasi-Prediksi-UAS_EL3012.pdf"),
+    "modul-02": ("modul-02.tex", UAS_DIR / "01-materi-uas/Modul-02_Komunikasi-Nirkabel-dan-IoT_Bluetooth-WiFi-dan-HTTP.pdf"),
+    "modul-03": ("modul-03.tex", UAS_DIR / "01-materi-uas/Modul-03_Real-Time-Operating-System_FreeRTOS-Multithreading-dan-Penjadwalan-RMS.pdf"),
+    "modul-04": ("modul-04.tex", UAS_DIR / "01-materi-uas/Modul-04_Arsitektur-Perangkat-Lunak_Superloop-Interupsi-RTOS_FSM-dan-Konfigurasi-NVS.pdf"),
+    "modul-05": ("modul-05.tex", UAS_DIR / "01-materi-uas/Modul-05_Sintesis-Aplikasi-Terpadu_Penghitung-Pulsa_Filter-Digital-LTI_FSM-dan-IoT.pdf"),
+    "bank-soal-01": ("bank-soal-01.tex", UAS_DIR / "02-bank-soal-dan-pembahasan/Bank-Soal-01_UAS-EL3012_2016-2018.pdf"),
+    "bank-soal-02": ("bank-soal-02.tex", UAS_DIR / "02-bank-soal-dan-pembahasan/Bank-Soal-02_UAS-EL3012_2022-2023.pdf"),
+    "bank-soal-03": ("bank-soal-03.tex", UAS_DIR / "02-bank-soal-dan-pembahasan/Bank-Soal-03_UAS-EL3012_2024-2025_dan_Studi-Kasus-Kisi-Kisi.pdf"),
+    "cheat-sheet": ("cheat-sheet.tex", UAS_DIR / "03-latihan-dan-ringkasan/Ringkasan-Lengkap_dan_Cheat-Sheet-Strategi-UAS_EL3012.pdf"),
+    "simulasi-uas": ("simulasi-uas.tex", UAS_DIR / "03-latihan-dan-ringkasan/Simulasi-Prediksi-UAS_EL3012_2026-2027.pdf"),
 }
 
-INDEPENDENT_TARGETS = {"bank-soal-01", "simulasi-uas"}
+INDEPENDENT_TARGETS = {"bank-soal-01", "bank-soal-02", "bank-soal-03", "simulasi-uas"}
 
 # Patterns checked in ALL lines (including code blocks)
 UNIVERSAL_FORBIDDEN_REGEX = [
@@ -118,6 +121,7 @@ FORBIDDEN_PROSE_REGEX = [
     (r"\bmengejawantahkan\b|\bkeniscayaan\b|\btataran\b", "Diksi puris/klise dilarang."),
     # Conjunctions & leftover Markdown
     (r",\s+namun\b", "Konjungsi antarkalimat 'namun' jangan ditaruh setelah koma di tengah kalimat; gunakan ', tetapi'."),
+    (r",\s+sehingga\b", "EYD V: hindari tanda koma sebelum anak kalimat 'sehingga' di belakang induk kalimat."),
     (r"`[^`\n]{1,80}`", "Sintaks backtick Markdown (`kode`) tertinggal di LaTeX; gunakan \\code{...} atau \\texttt{...}."),
     (r"(?:^|[\s(])\*(?![\s\*\{])[A-Za-z0-9][^*$\n]{1,40}\*(?=[\s.,;:)])", "Sintaks miring Markdown (*kata*) tertinggal di LaTeX; gunakan \\textit{...}."),
     (r"\*\*[^*\n]{1,120}\*\*", "Sintaks tebal Markdown (**kata**) tertinggal di LaTeX; gunakan \\textbf{...}."),

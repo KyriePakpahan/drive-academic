@@ -1,0 +1,374 @@
+\documentclass[a4paper]{article}
+\usepackage{el3012-summary}
+\setlength{\headheight}{17.5pt}
+\usepackage[hidelinks]{hyperref}
+\usepackage{el3012-circuits}
+\usepackage{listings}
+
+\lstdefinestyle{sumc}{
+  language=C,
+  basicstyle=\ttfamily\fontsize{7.2}{8.6}\selectfont\color{SismikInk},
+  keywordstyle=\bfseries\color{SismikIndigo},
+  commentstyle=\itshape\color{SismikSlate},
+  stringstyle=\color{SismikAccent},
+  backgroundcolor=\color{SismikSubtle},
+  frame=leftline,
+  framerule=1.5pt,
+  rulecolor=\color{SismikIndigo},
+  xleftmargin=4pt,
+  framexleftmargin=3pt,
+  breaklines=true,
+  aboveskip=2pt,
+  belowskip=2pt,
+  showstringspaces=false
+}
+
+\begin{document}
+
+% ==================== HALAMAN 1: ARSITEKTUR, PINOUT & BATAS DC ====================
+\begin{center}
+  {\sffamily\bfseries\fontsize{13}{15}\selectfont\color{SismikDarkIndigo} RINGKASAN LENGKAP \& CHEAT SHEET STRATEGI UAS EL3012}\\[2pt]
+  {\sffamily\scriptsize\color{SismikSlate} Halaman 1: Arsitektur Sistem, Peta Pinout Resmi ESP32 LOLIN32 Lite \& ATmega328, Memori, Daya, serta Batas Elektrik I/O}
+\end{center}
+\vspace{1pt}
+
+\begin{multicols*}{2}
+
+\begin{cheatcard}{1. Arsitektur MPU, SBC, Mikrokontroler \& Memori}
+\begin{itemize}
+  \item \textbf{Mikroprosesor (MPU):} hanya CPU (ALU + register); RAM, ROM, dan IO berada di IC eksternal terpisah (contoh: x86, Cortex-A).
+  \item \textbf{Single-Board Computer (SBC):} papan lengkap berisi MPU, RAM GB, kartu SD, HDMI, dan Ethernet yang menjalankan OS penuh (Linux). Unggul di jaringan/komputasi berat, bukan kontrol \textit{hard real-time} berdaya miliwatt (contoh: Raspberry Pi).
+  \item \textbf{Mikrokontroler (MCU):} satu keping IC tunggal memuat CPU, Flash, SRAM, ADC/DAC, Timer/PWM, dan antarmuka serial untuk kontrol \textit{real-time} deterministik (contoh: \textbf{ESP32} dual-core Xtensa LX6 $240\text{ MHz}$ dan \textbf{ATmega328} 8-bit $16\text{ MHz}$).
+  \item \textbf{Memori Volatil vs Non-Volatil:}
+  \begin{itemize}
+    \item \textit{Volatil (hilang saat catu mati):} \code{Internal SRAM} ($\sim 520\text{ kB}$ ESP32; $2\text{ kB}$ ATmega328) untuk variabel, \textit{stack}, \textit{heap}; \code{RTC RAM} ($16\text{ kB}$) tetap hidup saat \textit{deep-sleep}.
+    \item \textit{Non-Volatil (permanen):} \code{ROM Bootloader}, \code{SPI Flash} ($4\text{ MB}$) penyimpan program dan partisi \textbf{NVS} (\code{Preferences}), serta \code{EEPROM} ($1\text{ kB}$ ATmega328) untuk konstanta kalibrasi/PID.
+  \end{itemize}
+\end{itemize}
+\end{cheatcard}
+
+\begin{cheatcard}{2. Dual-Core, ULP, Batas Elektrik DC \& Register Cepat}
+\begin{itemize}
+  \item \textbf{Dual-Core \& ULP ESP32:} \code{Core 0 (PRO\_CPU)} menangani protokol Wi-Fi/BLE; \code{Core 1 (APP\_CPU)} menjalankan kendali aplikasi. \code{ULP Co-processor} ($< 200\ \mu\text{A}$) memantau sensor saat \textit{deep-sleep}:
+  \[
+    I_{\text{avg}} = \frac{T_{\text{aktif}}\,I_{\text{aktif}} + (T_{\text{siklus}} - T_{\text{aktif}})\,I_{\text{sleep}}}{T_{\text{siklus}}}.
+  \]
+\end{itemize}
+{\scriptsize
+\begin{tabularx}{\linewidth}{@{}p{2.9cm}XX@{}}
+  \toprule
+  \textbf{Parameter Elektrik} & \textbf{ESP32 ($3{,}3\text{ V}$)} & \textbf{ATmega328 ($5{,}0\text{ V}$)} \\
+  \midrule
+  HIGH ($V_{IH,\min}$ / $V_{OH}$) & $2{,}475\text{ V}$ ($0{,}75V_{DD}$) & $3{,}0\text{ V}$ ($0{,}6V_{CC}$) \\
+  LOW ($V_{IL,\max}$ / $V_{OL}$) & $0{,}825\text{ V}$ ($0{,}25V_{DD}$) & $1{,}5\text{ V}$ ($0{,}3V_{CC}$) \\
+  Arus Aman Pin ($I_{\text{IO}}$) & $\sim 12\text{ mA}$ (maks $\le 40$) & $20\text{ mA}$ (mutlak $40$) \\
+  Resolusi / Laju ADC & $12$-bit ($\ge 100\text{ kSPS}$) & $10$-bit ($\sim 15\text{ kSPS}$) \\
+  DAC Internal & $2\times 8$-bit (\code{GPIO25/26}) & Tidak ada (pakai SPI/PWM) \\
+  \bottomrule
+\end{tabularx}}
+\vspace{2pt}
+\begin{itemize}
+  \item \textbf{Register ATmega328:} \code{DDRx} (\code{1}=Output, \code{0}=Input); \code{PORTx} (\code{1}=HIGH atau aktif \textit{pull-up} bila input \& \code{PUD=0}); \code{PINx} (baca input). Contoh bebas gangguan adalah \code{PORTC |= (1<<2);} serta \code{PORTC \&= \textasciitilde(1<<2);} pada PORTC.
+  \item \textbf{Register Cepat ESP32:} \code{GPIO\_OUT\_W1TS\_REG = (1U << pin)} dan \code{W1TC\_REG} jauh lebih cepat daripada \code{digitalWrite()}.
+\end{itemize}
+\end{cheatcard}
+
+\columnbreak
+
+\begin{cheatcard}{3. Peta Pinout Lengkap ESP32 LOLIN32 Lite \& Subsistem Penting}
+\uasfocus{} Pinout header kiri (13 pin) dan kanan (13 pin) resmi LOLIN32 Lite:
+\begin{center}
+{\scriptsize\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\linewidth}{@{}ll|ll@{}}
+  \toprule
+  \textbf{Kiri} & \textbf{Fungsi Kritis} & \textbf{Kanan} & \textbf{Fungsi Kritis} \\
+  \midrule
+  \code{VP (36)} & \code{ADC1:0} (In-only) & \code{3V3} & Catu $+3{,}3\text{ V}$ (Out LDO) \\
+  \code{VN (39)} & \code{ADC1:3} (In-only) & \code{22} & \code{GPIO22} (LED onboard, \code{SCL}) \\
+  \code{EN} & \code{CHIP\_PU} (Reset LOW) & \code{19} & \code{VSPIQ} (\code{MISO}) \\
+  \code{34} & \code{ADC1:6} (In-only) & \code{23} & \code{VSPID} (\code{MOSI}) \\
+  \code{35} & \code{ADC1:7} (In-only) & \code{18} & \code{VSPICLK} (\code{SCK}) \\
+  \code{32} & \code{ADC1:4}, \code{TOUCH9} & \code{5} & \code{VSPICS0} (\code{CS}) \\
+  \code{33} & \code{ADC1:5}, \code{TOUCH8} & \code{17} & \code{UART2\_TX} / LEDC \\
+  \code{25} & \code{DAC1}, \code{ADC2:8} & \code{16} & \code{UART2\_RX} / LEDC \\
+  \code{26} & \code{DAC2}, \code{ADC2:9} & \code{4} & \code{ADC2:0} (Remap \code{SDA}) \\
+  \code{27} & \code{ADC2:7}, \code{TOUCH7} & \code{0} & Strapping Boot (LOW=Flash) \\
+  \code{14} & \code{ADC2:6}, \code{HSPICLK} & \code{2} & Strapping (LED Flash) \\
+  \code{12} & \code{ADC2:5} (Boot trap) & \code{15} & \code{ADC2:3}, Strapping Boot \\
+  \code{GND} & Ground ($0\text{ V}$) & \code{13} & \code{GPIO13} (\textbf{tercetak \code{GPIO0} di soal}) \\
+  \bottomrule
+\end{tabularx}}
+\end{center}
+\begin{itemize}
+  \item \textbf{Pin Hilang di Header:} \code{GPIO21} (SDA baku), \code{GPIO1 (TX0)}, dan \code{GPIO3 (RX0)} tidak keluar di pin header $\implies$ gunakan \code{Wire.begin(4, 22)} untuk I2C dan \code{UART2} (\code{GPIO16/17}) untuk serial eksternal.
+  \item \textbf{Pin Khusus Input (\code{GPIO34--39}):} tidak bisa dijadikan output dan \textbf{tidak memiliki resistor \textit{pull-up}/\textit{pull-down} internal}.
+  \item \textbf{Konflik \code{ADC2} vs Wi-Fi:} radio Wi-Fi mengunci \code{ADC2}; sensor analog wajib masuk ke \textbf{\code{ADC1}} (\code{GPIO32--36, 39}).
+  \item \textbf{ATmega328 (28-Pin PDIP Ringkas):} \code{PC6/\activlow{RST}} (pin 1), \code{PD0/1 (RX/TX)}, \code{PD2/3 (INT0/1)}, \code{PB6/7 (XTAL 16 MHz)}, \code{PB1/2 (OC1A/B PWM)}, \code{PC0..5 (ADC0..5, pin 23..28)}.
+\end{itemize}
+\end{cheatcard}
+
+\end{multicols*}
+\clearpage
+
+% ==================== HALAMAN 2: PENGONDISIAN ANALOG & ANTARMUKA DAYA ====================
+\begin{center}
+  {\sffamily\bfseries\fontsize{10.5}{12.5}\selectfont\color{SismikDarkIndigo} CHEAT SHEET EL3012 $\cdot$ Halaman 2: Pengondisian Sinyal Analog ($\pm 10\text{ V} \leftrightarrow 0\text{--}3{,}3\text{ V}$), Driver Daya, \& Level Converter}
+\end{center}
+\vspace{1pt}
+
+\begin{multicols*}{2}
+
+\begin{cheatcard}{4. Pengondisi Masukan Bipolar $\pm 10\text{ V} \to 0\text{--}3{,}3\text{ V}$}
+\uasfocus{} Rangkaian penjumlah non-inverting + penyangga untuk ADC ESP32 ($0{,}15\text{--}3{,}15\text{ V}$ zona linear aman) tanpa membebani sensor:
+\begin{center}
+\begin{circuitikz}[scale=0.60, transform shape]
+  \node[op amp, yscale=-1] (op1) at (3.65,0) {};
+  \draw (0,0 |- op1.+) node[left, font=\scriptsize]{$V_{\text{in}}$ ($\pm 10\text{ V}$)} to[R, l={\tiny $R_a=100\text{k}$}] (1.8,0 |- op1.+) node[node dot]{} -- (op1.+);
+  \draw (1.8,2.05) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$} to[R, l={\tiny $R_b=30\text{k}$}] (1.8,0 |- op1.+);
+  \draw (1.8,0 |- op1.+) to[R, l_={\tiny $R_c=43\text{k}$}] (1.8,-1.15) node[ground]{};
+  \draw (op1.-) -- ++(0,-0.80) -| (op1.out) node[node dot]{};
+  \draw (op1.out) -- (5.4,0) node[right, font=\scriptsize]{Ke AAF / \code{GPIO34}};
+\end{circuitikz}
+\end{center}
+\[\begin{aligned}
+  R_{\parallel} &= (R_a^{-1}+R_b^{-1}+R_c^{-1})^{-1} = 15{,}02\text{ k}\Omega, \\
+  V_{\text{ADC}} &= 0{,}1502\,V_{\text{in}} + 1{,}652\text{ V} \in [0{,}15,\ 3{,}15\text{ V}].
+\end{aligned}\]
+\begin{itemize}
+  \item Didahului LPF \textit{Anti-Aliasing} Sallen-Key ($f_c \approx 1{,}1\text{--}1{,}2\,f_{\max}$, contoh $f_c = 12\text{ kHz}$ untuk $f_{\max} = 10\text{ kHz}$) serta dioda Schottky penjepit (\code{BAT54S}) ke $+3{,}3\text{ V}$ dan \code{GND}.
+  \item \textbf{Varian $\pm 0{,}5\text{ V} \to 0\text{--}2{,}5\text{ V}$:} $R_a=10\text{k}$, $R_b=50\text{k}$ (ke $+2{,}5\text{ V}$) dengan gain $G = 1 + 20\text{k}/10\text{k} = 3{,}0 \implies V_{\text{ADC}} = 2{,}5\,V_{\text{in}} + 1{,}25\text{ V}$.
+\end{itemize}
+\end{cheatcard}
+
+\begin{cheatcard}{5. Pengondisi Keluaran DAC $0\text{--}3{,}3\text{ V} \to \pm 10\text{ V}$}
+\uasfocus{} Mengubah DAC unipolar ($0\text{--}3{,}3\text{ V}$) menjadi AC bipolar $\pm 10\text{ V}$ dengan suplai Op-Amp $\pm 15\text{ V}$ s.d. $\pm 20\text{ V}$:
+\begin{center}
+\begin{circuitikz}[scale=0.58, transform shape]
+  \node[op amp] (op2) at (3.4,0) {};
+  \draw (0,-0.45) node[left, font=\scriptsize]{$V_{\text{DAC}}$ (\code{GPIO25})} to[R, l_={\tiny $R_3=33\text{k}$}] (1.75,-0.45) node[node dot]{} |- (op2.+);
+  \draw (1.75,-0.45) to[R, l={\tiny $R_4=200\text{k}$}] (1.75,-1.75) node[ground]{};
+  \draw (0,0.45) node[left, font=\scriptsize]{$+1{,}65\text{ V}$} to[R, l={\tiny $R_1=33\text{k}$}] (1.75,0.45) node[node dot]{} |- (op2.-);
+  \draw (1.75,0.45) -- (1.75,1.50) to[R, l={\tiny $R_f=200\text{k}$}] (4.7,1.50) -- (4.7,0) node[node dot]{} -- (op2.out);
+  \draw (4.7,0) -- (5.6,0) node[right, font=\scriptsize]{Ke RCF ($\pm 10\text{ V}$)};
+\end{circuitikz}
+\end{center}
+\[
+  V_{\text{out}} = \frac{R_f}{R_1}\,(V_{\text{DAC}} - V_{\text{ref}}) = \frac{200\text{k}}{33\text{k}}(V_{\text{DAC}} - 1{,}65\text{ V}) = \pm 10{,}00\text{ V}.
+\]
+Diikuti LPF \textit{Reconstruction Filter} ($f_c \approx 1{,}1\text{--}1{,}2\,f_{\max}$) untuk membuang tangga \textit{Zero-Order Hold} di sekitar $f_s$.
+\end{cheatcard}
+
+\columnbreak
+
+\begin{cheatcard}{6. Driver Output (LED, 7-Seg, Relay, H-Bridge) \& Level Converter}
+\begin{itemize}
+  \item \textbf{Sakelar NPN Beban $5\text{ V}$ (LED Seri / Kumparan Relay $I_C$, $\beta$):}
+  \[\begin{aligned}
+    R_C &= \frac{V_{\text{sup}} - V_{\text{beban}} - V_{CE(\text{sat})}}{I_C}, \\
+    R_B &\le \frac{V_{\text{GPIO}} - 0{,}7\text{ V}}{k_{\text{sat}}\cdot (I_C/\beta)}\quad (k_{\text{sat}} = 2{,}5\text{--}5).
+  \end{aligned}\]
+  Untuk relay/solenoid, \textbf{wajib pasang dioda \textit{flyback}} (\code{1N4148}/\code{1N4007}) anti-paralel di seberang kumparan untuk menyerap lonjakan $L\,\mathrm{d}i/\mathrm{d}t$.
+  \item \textbf{Multiplexing 7-Segmen Common Anode ($4$ digit, $V_f = 2\text{ V}$, $I_{\max}=20\text{ mA}$):} hanya 1 digit aktif sesaat (maks \textbf{8 LED}: \code{a..g,dp}); $R_s = \frac{V_{CC}-V_{EC(\text{sat})}-V_f-V_{OL}}{I_{\text{LED}}}$; $I_C = 8\times 20 = 160\text{ mA}$ menentukan $R_b$ basis PNP.
+  \item \textbf{H-Bridge 4 MOSFET + 4 Dioda:} aktifkan pasangan diagonal (\code{Q1+Q4} maju atau \code{Q2+Q3} mundur), sisipkan \textit{dead-time} cegah \textit{shoot-through}, dan pisahkan \code{VM/PGND} dari rel logika $3{,}3\text{ V}/5\text{ V}$ (\textit{star ground} + kapasitor bulk $\ge 1000\ \mu\text{F}$).
+  \item \textbf{Masukan Tegangan Tinggi ($10\text{ V}$, $5\text{ V}$ $\to 3{,}3\text{ V}$):} sensor $10\text{ V}$ memakai pembagi $22\text{k}/10\text{k}$ ($3{,}125\text{ V}$) + Schottky clamp atau optocoupler \code{PC817}. Encoder $5\text{ V}$ memakai $10\text{k}/18\text{k}$ ($3{,}21\text{ V}$).
+  \item \textbf{BSS138 ($3{,}3\text{ V} \leftrightarrow 5\text{ V}$):} saat kedua bus HIGH, $V_{GS}=0$ (OFF); saat LV LOW, $V_{GS}=+3{,}3\text{ V}$ menarik HV ke LOW; saat HV LOW, dioda badan menarik LV turun hingga $V_{GS}>V_{th}$ menyalakan kanal.
+\end{itemize}
+\begin{center}
+\begin{circuitikz}[scale=0.68, transform shape]
+  \ctikzset{transistors/scale=0.82}
+  % Kiri: Relay NPN + Flyback
+  \draw (1.35,2.2) node[vcc, font=\footnotesize]{$+5\text{ V}$} to[L, l_={\scriptsize Relay}] (1.35,0.85) coordinate (rc);
+  \draw (rc) -- ++(0.95,0) to[D*, l_={\scriptsize 1N4148}] (2.30,2.2) -- (1.35,2.2);
+  \node[npn] (qn) at (1.35,0.0) {};
+  \draw (rc) -- (qn.C); \draw (qn.E) -- (1.35,-0.9) node[ground]{};
+  \draw (-0.55,0.0) node[left, font=\footnotesize]{\code{GPIO}} to[R, l={\scriptsize $R_B$}] (qn.B);
+
+  % Kanan: BSS138 I2C Level Shifter (S=LV kiri, D=HV kanan, G=atas)
+  \draw (5.0,2.1) to[R, l_={\scriptsize $2{,}2\text{k}$}] (5.0,0.2) node[node dot]{};
+  \draw (8.0,2.1) node[vcc, font=\footnotesize]{$+5{,}0\text{ V}$} to[R, l={\scriptsize $2{,}2\text{k}$}] (8.0,0.2) node[node dot]{};
+  \node[nfet, rotate=-90, anchor=S] (qb) at (5.85,0.2) {};
+  \draw (4.2,0.2) node[left, font=\scriptsize, align=right]{\code{SDA}\\$3{,}3\text{V}$} -- (5.0,0.2) -- (qb.S);
+  \draw (qb.D) -- (8.0,0.2) -- (8.8,0.2) node[right, font=\scriptsize, align=left]{\code{SDA}\\$5\text{V}$};
+  \draw (5.0,2.1) -- (qb.G |- 0,2.1) node[vcc, font=\footnotesize]{$+3{,}3\text{ V}$};
+  \draw (qb.G) -- (qb.G |- 0,2.1);
+  \node[font=\tiny\sffamily, text=SismikSlate, anchor=south east] at ($(qb.S)+(-0.04,0.03)$) {S};
+  \node[font=\tiny\sffamily, text=SismikSlate, anchor=south west] at ($(qb.D)+(0.04,0.03)$) {D};
+  \node[font=\scriptsize\sffamily, text=SismikIndigo] at (6.5,-0.70) {Pengubah Level \code{BSS138} Dua Arah};
+\end{circuitikz}
+\end{center}
+\end{cheatcard}
+
+\end{multicols*}
+\clearpage
+
+% ==================== HALAMAN 3: KOMUNIKASI & 3 ARSITEKTUR SOFTWARE ====================
+\begin{center}
+  {\sffamily\bfseries\fontsize{10.5}{12.5}\selectfont\color{SismikDarkIndigo} CHEAT SHEET EL3012 $\cdot$ Halaman 3: Protokol Serial, Nirkabel IoT, \& 3 Template Diagram Alir Arsitektur Software}
+\end{center}
+\vspace{1pt}
+
+\begin{multicols}{2}
+
+\begin{cheatcard}{7. Protokol Serial Kabel \& Rumus Waktu Transfer}
+\uasfocus{} Ringkasan perbandingan antarmuka serial utama:\par\vspace{2pt}
+{\scriptsize
+\begin{tabularx}{\linewidth}{@{}p{1.65cm}p{2.55cm}X@{}}
+  \toprule
+  \textbf{Bus (Jarak)} & \textbf{Pin \& Duplex} & \textbf{Ciri Arsitektur Kritis} \\
+  \midrule
+  UART TTL ($< 2\text{ m}$) & \code{TXD, RXD, GND} (Full) & Asinkron; Start + \code{LSB..MSB} + Stop; silang \code{TX}$\leftrightarrow$\code{RX}. \\
+  RS-232 ($< 15\text{ m}$) & \code{TX, RX, GND} (Full, $\pm 12\text{ V}$) & Butuh IC \code{MAX232} (pembalik level \& pompa muatan). \\
+  RS-485 ($1{,}2\text{ km}$) & \code{A, B, DE/RE} (Half) & Diferensial \code{MAX485/3485}; wajib \textbf{$R_T=120\ \Omega$ di 2 ujung}. \\
+  I2C ($< 1\text{ m}$) & \code{SDA, SCL, GND} (Half) & \textit{Open-drain} + $2\times R_p$; alamat 7-bit + \code{ACK/NACK}. \\
+  SPI ($< 0{,}5\text{ m}$) & \code{MOSI, MISO, SCK, CS} (Full) & \textit{Push-pull} cepat (MHz); selektor \code{\activlow{CS}} per \textit{slave}. \\
+  \bottomrule
+\end{tabularx}}
+\vspace{2pt}
+\begin{itemize}
+  \item \textbf{UART Asinkron:} bingkai $N_{\text{frame}} = 1 + N_{\text{data}} + N_{\text{par}} + N_{\text{stop}}$ (8N1 $= 10$; 8E1/8N2 $= 11$). Laju byte $R_{\text{byte}} = B / N_{\text{frame}}$; waktu $N_B$ byte $= (N_B N_{\text{frame}})/B$; toleransi deviasi clock $\pm \frac{0{,}5}{N_{\text{frame}}-0{,}5}\times 100\%$. Karakter \code{'A'} ($65 = \code{01000001}_2$) dikirim \textbf{LSB dulu}: Start(\code{0}) $\to$ \code{1,0,0,0,0,0,1,0} $\to$ Stop(\code{1}).
+  \item \textbf{Pull-Up I2C ($400\text{ kHz}: t_{r,\max}=300\text{ ns}, V_{OL}=0{,}4\text{ V}, I_{OL}=3\text{ mA}$):}
+  \[\begin{aligned}
+    R_{p,\min} &= \frac{V_{DD} - V_{OL,\max}}{I_{OL,\max}},\qquad
+    R_{p,\max} = \frac{t_{r,\max}}{0{,}8473 \cdot C_{\text{bus}}}, \\
+    t_r &= 0{,}8473\,R_p\,C_{\text{bus}}.
+  \end{aligned}\]
+  \item \textbf{SPI \& RS-485 1 km:} SPI $T_{\text{tx}} = \frac{8(N_{\text{cmd}} + N_{\text{data}})}{f_{\text{SCK}}} + t_{\text{cs}}$. RS-485 memakai paket \code{[SOF | LEN | DATA | CHK | EOF]} dan wajib memanggil \textbf{\code{Serial2.flush()}} sebelum menurunkan \code{DE = LOW}.
+\end{itemize}
+\end{cheatcard}
+
+\columnbreak
+
+\begin{cheatcard}{8. Komunikasi Nirkabel \& Web Server IoT ESP32}
+\begin{itemize}
+  \item \textbf{Bluetooth / BLE:} komunikasi lokal berdaya rendah jarak pendek ($\le 50\text{ m}$), tepat untuk konfigurasi lewat aplikasi ponsel terdekat.
+  \item \textbf{Wi-Fi ($2{,}4\text{ GHz}$, jangkauan $\le 100\text{ m}$):} \code{WIFI\_AP} memancarkan SSID lokal (\code{192.168.4.1}) saat \textit{provisioning}; \code{WIFI\_STA} terhubung sebagai klien router.
+  \item \textbf{HTTP \code{GET} vs \code{POST} (\code{ESPAsyncWebServer}):} \code{GET} untuk membaca status lewat URL; \code{POST} untuk mengirim parameter tersembunyi di badan pesan (\code{hasParam("k", true)}) lalu disimpan ke partisi NVS melalui \code{Preferences}.
+  \item \textbf{LoRa Sub-GHz (\code{SX1278} $433\text{ MHz}$ / \code{RFM95} $923\text{ MHz}$):} terhubung via \textbf{SPI + IRQ \code{DIO0}}, menjangkau $2\text{--}10\text{ km}$ (\textit{line-of-sight}) pada sensor jarak jauh $1\text{ km}$ dengan modulasi \textit{Chirp Spread Spectrum} (\code{SF7}--\code{SF12}) dan CRC perangkat keras aktif.
+  \item \textbf{Isolasi Tugas Radio vs Real-Time:} jangan letakkan koneksi Wi-Fi/HTTP di tugas kendali berfrekuensi tinggi; pin tugas radio ke \code{Core 0} dan kendali deterministik ke \code{Core 1}, hubungkan via \code{Queue} RTOS serta \code{IRAM\_ATTR} di ISR.
+\end{itemize}
+\end{cheatcard}
+
+\end{multicols}
+
+\begin{cheatcard}{9. Tiga Template Diagram Alir Arsitektur Software (Superloop, Timer ISR, \& FreeRTOS)}
+\uasfocus{} Pilih arsitektur yang tepat sesuai tuntutan pewaktuan:
+\begin{center}
+\begin{tikzpicture}[scale=0.68, transform shape]
+  % 1. Superloop GCD
+  \node[font=\sffamily\bfseries\small, text=SismikIndigo] at (0,0.85) {(a) Superloop (GCD Tick + Modulo)};
+  \node[fc start, minimum width=3.1cm] (s1) at (0,0.05) {Init Periferal,\\ \code{c1=0; c2=0;}};
+  \node[fc process, minimum width=3.2cm] (s2) at (0,-1.55) {Update output berdasar \code{c1, c2}};
+  \node[fc process, minimum width=3.2cm] (s3) at (0,-3.10) {\code{delay(T\_FPB);}\\ \code{c1=(c1+1)\%N1; c2=(c2+1)\%N2;}};
+  \draw[fc arrow] (s1) -- (s2); \draw[fc arrow] (s2) -- (s3);
+  \draw[fc arrow] (s3.south) -- ++(0,-0.35) -| ($(s2.west)+(-0.45,0)$) |- (s2.west);
+
+  % 2. Timer ISR + IRAM_ATTR
+  \node[font=\sffamily\bfseries\small, text=SismikIndigo] at (6.7,0.85) {(b) Interupsi Timer + Loop};
+  \node[fc start, minimum width=3.0cm] (i1) at (6.7,0.05) {Init Timer ($T_s$),\\Queue / Flag};
+  \node[fc process, minimum width=3.0cm] (i2) at (6.7,-1.55) {Loop Utama: NVS / UI / Serial};
+  \node[fc isr, minimum width=3.4cm] (i3) at (6.7,-3.35) {\textbf{ISR (\code{IRAM\_ATTR}):}\\Eksekusi tepat $T_s$ + \code{RETI}};
+  \draw[fc arrow] (i1) -- (i2);
+  \draw[fc arrow] (i2.east) -- ++(0.35,0) |- ($(i2.north)+(0,0.32)$);
+  \draw[fc acc arrow, dashed] (i3.north) -- (i2.south);
+
+  % 3. FreeRTOS Multi-Thread
+  \node[font=\sffamily\bfseries\small, text=SismikIndigo] at (14.1,0.85) {(c) Multi-Thread FreeRTOS};
+  \node[fc start, minimum width=4.3cm, inner xsep=10pt] (r1) at (14.1,0.05) {Init Mutex \& Queue,\\Buat Task, Start Sched.};
+  \node[fc process, minimum width=2.45cm] (r2) at (12.1,-2.15) {\textbf{Task Kontrol (Prio Tinggi)}\\Baca $\to$ Hitung $\to$ Aksi\\\code{vTaskDelayUntil($T_s$)}};
+  \node[fc process, minimum width=2.45cm] (r3) at (16.1,-2.15) {\textbf{Task UI/Net (Prio Rendah)}\\Tunggu Queue/HTTP,\\\code{xSemaphoreTake(Mutex)}};
+  \draw[fc arrow] (r1.south) -- ++(0,-0.32) -| (r2.north); \draw[fc arrow] (r1.south) -- ++(0,-0.32) -| (r3.north);
+  \draw[fc arrow] (r2.south) -- ++(0,-0.35) -| ($(r2.west)+(-0.35,0)$) |- (r2.west);
+  \draw[fc arrow] (r3.south) -- ++(0,-0.35) -| ($(r3.east)+(0.35,0)$) |- (r3.east);
+\end{tikzpicture}
+\end{center}
+\vspace{1pt}
+{\scriptsize \textbf{Aturan Penting:} (1) Jangan pernah menumpuk dua \code{delay()} sekuensial untuk dua perioda bebas; (2) Gunakan \code{vTaskDelayUntil()} bukan \code{vTaskDelay()} untuk tugas periodik; (3) Hindari \textit{priority inversion} dengan Mutex ber-fitur \textit{priority inheritance}.}
+\end{cheatcard}
+
+\clearpage
+
+% ==================== HALAMAN 4: RMS/RTA, LTI C-ISR, MOTOR/FSM & TOP-10 JEBAKAN ====================
+\begin{center}
+  {\sffamily\bfseries\fontsize{10.5}{12.5}\selectfont\color{SismikDarkIndigo} CHEAT SHEET EL3012 $\cdot$ Halaman 4: Resep RMS/RTA, Filter Digital LTI ke C-ISR, Motor/FSM, \& Top-10 Jebakan UAS}
+\end{center}
+\vspace{1pt}
+
+\begin{multicols*}{2}
+
+\begin{cheatcard}{10. Resep Penjadwalan Rate Monotonic (RMS) \& Exact RTA}
+\uasfocus{} Untuk $n$ tugas periodik bebas $(T_i, C_i)$ dengan $D_i = T_i$:
+\begin{enumerate}
+  \item \textbf{Prioritas RMS:} tugas berperioda $T_i$ \textbf{terkecil} mendapat prioritas \textbf{tertinggi}.
+  \item \textbf{Utilisasi Total CPU:} $\displaystyle U = \sum_{i=1}^n \frac{C_i}{T_i}$. Jika $U > 1{,}00 \implies$ \textbf{MUSTAHIL dijadwalkan}.
+  \item \textbf{Uji Batas Cukup Liu \& Layland} $U_{\text{LL}}(n) = n(2^{1/n} - 1)$:
+  \begin{center}
+  {\scriptsize\setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}cccccc@{}}
+    \toprule
+    $n$ & 1 & 2 & 3 & 4 & $\infty$ \\
+    \midrule
+    $U_{\text{LL}}(n)$ & $100{,}0\%$ & $\mathbf{82{,}84\%}$ & $\mathbf{77{,}98\%}$ & $75{,}68\%$ & $69{,}31\%$ \\
+    \bottomrule
+  \end{tabular}}
+  \end{center}
+  \begin{itemize}
+    \item $U \le U_{\text{LL}}(n) \implies$ \textbf{PASTI DAPAT DIJADWALKAN}.
+    \item $U_{\text{LL}}(n) < U \le 1{,}00 \implies$ \textbf{INKONKLUSIF} (belum tentu gagal; wajib hitung RTA atau simulasi jadwal hingga $H = \text{KPK}(T_i)$).
+  \end{itemize}
+  \item \textbf{Iterasi RTA Eksak} berawal $R_i^{(0)} = C_i$:
+  \[
+    R_i^{(m+1)} = C_i + \sum_{j \in \text{prio} > i} \left\lceil \frac{R_i^{(m)}}{T_j} \right\rceil C_j \le D_i.
+  \]
+\end{enumerate}
+\end{cheatcard}
+
+\begin{cheatcard}{11. Resep LTI Filter Digital (Bilinear / FIR) ke C-ISR \& Timer}
+\uasfocus{} Transformasi Bilinear hingga kode C siap eksekusi di ISR:
+\begin{enumerate}
+  \item \textbf{Sampling \& Filter Analog:} pilih $f_s \ge 2{,}5\text{--}5\times f_{\max}$; $f_{c,\text{AAF}} = f_{c,\text{RCF}} \approx 1{,}1\text{--}1{,}2\,f_{\max}$.
+  \item \textbf{Bilinear Transform (contoh LPF Orde-1 $H(s) = \frac{\Omega_c}{s + \Omega_c}$):}
+  \begin{itemize}
+    \item \textit{Prewarping:} $\displaystyle \Omega_c = \frac{2}{T_s}\tan\!\left(\frac{\omega_c T_s}{2}\right)$ dengan $\omega_c = 2\pi f_c$.
+    \item Substitusi $\displaystyle s \leftarrow \frac{2}{T_s}\frac{1 - z^{-1}}{1 + z^{-1}}$ menghasilkan $H(z) = \frac{b_0 + b_1 z^{-1}}{1 + a_1 z^{-1}}$ dengan $b_0 = b_1 = \frac{\Omega_c T_s}{2 + \Omega_c T_s}$ dan $a_1 = \frac{\Omega_c T_s - 2}{2 + \Omega_c T_s}$.
+  \end{itemize}
+  \item \textbf{Persamaan Beda ke Fungsi C (\code{static} state):}
+\begin{lstlisting}[style=sumc]
+float filterIIR(float x) { // Orde-1 Bilinear
+  static float x1 = 0.0f, y1 = 0.0f;
+  float y = b0 * x + b1 * x1 - a1 * y1;
+  x1 = x; y1 = y;
+  return y;
+}
+\end{lstlisting}
+  \item \textbf{Timer CTC \& Counter Pulsa:} ATmega328 $\text{OCR1A} = \frac{16\times 10^6}{N f_s} - 1$; ESP32 ($80\text{ MHz}$, $N=80$) alarm $= T_s\,(\mu\text{s})$. Hitung pulsa via: (i) Polling; (ii) \code{attachInterrupt}; atau (iii) Hardware \code{PCNT} ($\le 40\text{ MHz}$).
+\end{enumerate}
+\end{cheatcard}
+
+\columnbreak
+
+\begin{cheatcard}{12. Kendali Motor DC, Rotary Encoder, PID, \& Extended FSM}
+\begin{itemize}
+  \item \textbf{Kecepatan \& Arah Motor:} $\omega_{\text{RPM}} = \frac{\Delta\text{count}}{N_{\text{PPR}} \cdot T_s} \times 60$ (resolusi $4\times$ jika mencacah tepi naik \& turun kanal A dan B).
+  \item \textbf{PID Diskrit di ISR ($T_s$ konstan):} $e_k = r_k - y_k$, $I_k = I_{k-1} + e_k T_s$ (terapkan \textit{anti-windup}), $D_k = (e_k - e_{k-1})/T_s$, $u_k = K_p e_k + K_i I_k + K_d D_k$.
+  \item \textbf{Extended FSM (\code{switch-case}):} definisikan \code{enum} status, pencacah \textit{timeout} non-pemblokir pada tick timer periodik, serta simpan konfigurasi di \code{NVS}/\code{EEPROM}.
+\end{itemize}
+\end{cheatcard}
+
+\begin{cheatcard}{13. Top-10 Jebakan Klasik UAS EL3012 \& Checklist Kumpul}
+\uasfocus{} Periksa 10 jebakan ini sebelum mengumpulkan lembar jawaban:
+\begin{enumerate}
+  \item \textbf{Mengira $U > U_{\text{LL}}(n)$ pasti gagal RMS:} Kekeliruan paling sering; bila $U_{\text{LL}} < U \le 1$, wajib hitung RTA atau simulasi jadwal hingga $H$ (UAS 2023 $U=91{,}67\%$ lolos 100\%).
+  \item \textbf{Salah urutan bit UART \code{'A'}:} Serial asinkron mengirim \textbf{LSB dulu} (\code{D0=1..D6=1, D7=0}), bukan MSB dulu.
+  \item \textbf{Memakai \code{GPIO21/TX0/RX0} pada LOLIN32 Lite:} Tidak ada di header; remap ke \code{Wire.begin(4, 22)} dan \code{Serial2(16, 17)}.
+  \item \textbf{Memakai \code{ADC2} sambil menyalakan Wi-Fi:} \code{ADC2} dikunci radio Wi-Fi; sensor wajib masuk ke \textbf{\code{ADC1}} (\code{GPIO32--36, 39}).
+  \item \textbf{Mengaktifkan \textit{pull-up} internal di \code{GPIO34--39}:} Pin tersebut input-only tanpa resistor internal; wajib pasang resistor $10\text{ k}\Omega$ eksternal.
+  \item \textbf{Lupa terminasi $120\ \Omega$ ganda atau \code{flush()} di RS-485:} Wajib di \textbf{kedua ujung} kabel $1\text{ km}$, dan wajib \code{Serial2.flush()} sebelum menurunkan \code{DE=0}.
+  \item \textbf{Masukan $5\text{ V}$ encoder atau $10\text{ V}$ langsung ke GPIO:} Batas aman ESP32 $3{,}3\text{ V}$; wajib pembagi $10\text{k}/18\text{k}$ ($5\text{ V}$) atau $22\text{k}/10\text{k}$ ($10\text{ V}$) + clamp.
+  \item \textbf{Menumpuk dua \code{delay()} sekuensial pada dua LED periodik:} Merusak perioda keduanya; pakai tick FPB + modulo, timer ISR, atau RTOS multi-task.
+  \item \textbf{Memakai \code{vTaskDelay()} di tugas kendali periodik:} Memicu geseran \textit{drift}; wajib memakai \textbf{\code{vTaskDelayUntil()}}.
+  \item \textbf{Lupa \code{static} di \code{filter(float x)} atau \code{IRAM\_ATTR} di ISR:} Riwayat sampel terhapus tiap panggilan apabila tidak diberi \code{static}.
+\end{enumerate}
+\end{cheatcard}
+
+\end{multicols*}
+\end{document}

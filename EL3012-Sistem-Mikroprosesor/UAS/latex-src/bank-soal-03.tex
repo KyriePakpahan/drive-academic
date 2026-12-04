@@ -1,0 +1,989 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3012-esp32}
+\usepackage{el3012-circuits}
+
+\begin{document}
+
+\makesismikheader{BS-03}{Bank Soal dan Pembahasan}{UAS EL3012 (2024--2025) \& Kisi-Kisi}{Arsip Resmi Ujian Akhir Semester EL3012 Tahun 2024 dan 2025, Studi Kasus Kapita Selekta Kisi-Kisi UAS, Penyelesaian Mandiri Terverifikasi, serta Audit Naskah Asli}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL LATIHAN MANDIRI
+% ==============================================================================
+\sismikpartbanner{BAGIAN I: NASKAH SOAL LATIHAN MANDIRI}{Naskah ujian bersih disusun ulang secara setia dari berkas resmi UAS EL3012 tahun 2024 dan 2025 beserta lembar referensi pinout resmi dan studi kasus integratif kisi-kisi UAS untuk latihan mandiri.}
+
+\section*{1. UAS EL3012 Sistem Mikroprosesor (13 Januari 2025, \textit{Closed Book})}
+
+\begin{examproblem}{Soal 1 (UAS 2024)}{Pengolahan Sinyal Digital (PSD)}
+Suatu mikrokontroler digunakan sebagai filter digital FIR (\textit{Finite Impulse Response}). Input sinyal analog dengan tegangan $-10$ sampai $+10\text{ volt}$. Output tegangan analog $-10$ sampai $+10\text{ volt}$. \textit{Power supply} $\pm 20\text{ volt DC}$. Frekuensi sinyal dalam rentang $0 \sim 10\text{ kHz}$. Mikrokontroler yang dipakai adalah ESP32 atau ATmega328. Komponen tambahan yang dapat digunakan adalah R, L, C, transistor, op-amp.
+
+\noindent Persamaan \textit{difference} filter (FIR) adalah sebagai berikut:
+\[
+  y(k) = a_1 \cdot x(k) + a_2 \cdot x(k-1) + \verbatimexam{a_2} \cdot x(k-2)
+\]
+Dengan:
+\begin{itemize}
+  \item $y(k)$ adalah output filter
+  \item $x(k)$ adalah input filter
+  \item $a_1, a_2, a_3$ adalah konstanta filter
+\end{itemize}
+Diberikan template fungsi (untuk bahasa C) sebagai berikut:
+\begin{lstlisting}[style=esp32c]
+float filter(float x){
+
+  return y;
+}
+\end{lstlisting}
+Pertanyaan:
+\begin{enumerate}[label=\alph*)]
+  \item buatlah diagram blok lengkap PSD berbasis sistem mikroprosesor
+  \item berapa frekuensi \textit{cut off} filter analog pada diagram blok tersebut
+  \item tentukan pin-pin yang digunakan pada mikrokontrolernya
+  \item buatlah \textit{flowchart} software berbasis interupsi timer
+  \item jelaskan keuntungan penggunaan interupsi timer pada PSD dibandingkan tanpa interupsi timer.
+  \item Buatlah kode Bahasa C/Python untuk implementasi filter dengan software sesuai dengan persamaan \textit{difference} di atas. Kode mengikuti template fungsi di atas.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2 (UAS 2024)}{Komunikasi Serial}
+\begin{enumerate}[label=\alph*)]
+  \item Jelaskan apa yang dimaksud dengan komunikasi serial asinkron.
+  \item Gambarkan contoh sinyal (tegangan terhadap waktu) untuk pengiriman huruf \texttt{'A'} dengan kode ASCII 65 dalam basis 10 atau \texttt{01000001} dalam biner.
+  \item Dilakukan pengiriman data sebanyak 100 byte dengan kecepatan 9600 bps. Berapa total waktu yang diperlukan untuk mengirimkan data tersebut.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 3 (UAS 2024)}{Pengendali Kecepatan Motor DC}
+Konsep kendali umpan balik tertutup disajikan pada Gambar~\ref{fig:bs03_2024_q3_blk}.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.82, transform shape]
+  \node[font=\small] (r) at (-0.2,0) {$r$};
+  \node[draw, circle, minimum size=0.55cm, inner sep=0pt, font=\scriptsize] (sum) at (1.1,0) {};
+  \node[font=\tiny] at (0.85,0.22) {$+$};
+  \node[font=\tiny] at (1.30,-0.32) {$-$};
+  \node[ic body, minimum width=1.15cm, minimum height=0.75cm] (C) at (3.0,0) {$C$};
+  \node[ic body, minimum width=1.15cm, minimum height=0.75cm] (P) at (5.3,0) {$P$};
+  \node[font=\small] (y) at (7.1,0) {$y$};
+  \node[ic body, minimum width=1.15cm, minimum height=0.75cm] (F) at (4.15,-1.45) {$F$};
+
+  \draw[sig arrow] (r) -- (sum.west);
+  \draw[sig arrow] (sum.east) -- node[above=1pt, font=\scriptsize]{$e$} (C.west);
+  \draw[sig arrow] (C.east) -- node[above=1pt, font=\scriptsize]{$u$} (P.west);
+  \draw[sig arrow] (P.east) -- (y);
+  \draw[sig arrow] (6.3,0) |- (F.east);
+  \draw[sig arrow] (F.west) -| (sum.south);
+\end{tikzpicture}
+\caption{Konsep kendali umpan balik tertutup pada UAS 2024 Soal 3.}\label{fig:bs03_2024_q3_blk}
+\end{sismikfig}
+
+\noindent Keterangan:
+\begin{itemize}
+  \item $r$: referensi input yang diinginkan
+  \item $e$: \textit{error}
+  \item $C$: pengendali
+  \item $U$: sinyal kendali
+  \item $P$: \textit{plant} yang dikendalikan
+  \item $Y$: output sistem
+  \item $F$: komponen umpan balik
+\end{itemize}
+Sebuah motor 12 volt dikendalikan dengan mikrokontroler ESP32/Atmega328. Output sistem yang diinginkan adalah kecepatan sudut motor. Gerakan motor bisa 2 arah maju mundur. Konsep kendali menggunakan umpan balik tertutup seperti pada Gambar~\ref{fig:bs03_2024_q3_blk}. Kecepatan gerakan diukur dengan \textit{rotary encoder}. Mikrokontroler dapat menggunakan Atmega328 atau ESP32. Catu daya yang digunakan adalah 12 volt. Motor dikendalikan dengan sinyal PWM (\textit{Pulse Width Modulation}).
+Pertanyaan:
+\begin{enumerate}[label=\alph*)]
+  \item Gambarkan rangkaian \verbatimexam{antar muka} dari mikrokontroler ke motor berbasis H-Bridge
+  \item Jelaskan proses yang dilakukan untuk mengukur kecepatan motor termasuk arah pergerakannya
+  \item Jelaskan proses yang dilakukan untuk mengendalikan kecepatan motor
+  \item Jelaskan keunggulan sinyal PWM pada kasus ini
+  \item Bagaimana cara membuat sinyal PWM dengan mikrokontroler.
+  \item Buat diagram blok fungsional sistem
+  \item Buat skema rangkaian lengkap dengan pemilihan pin. Jelaskan alasan pemilihan pin. Jelaskan cara kerja rangkaian.
+  \item Buat diagram alir (\textit{flowchart}) perangkat lunak pengendali tersebut
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Referensi Resmi Halaman 3 (UAS 2024)}{Pinout ATmega328, ESP32 Lolin32 Lite, H-Bridge, dan Rotary Encoder}
+Pada halaman referensi resmi UAS 2024 diberikan empat gambar/tabel rujukan:
+\begin{enumerate}
+  \item \textbf{ATmega328 (28-Pin PDIP):} \code{PC6/\activlow{RESET}} (pin 1), \code{PD0..PD4} (pin 2--6), \code{VCC/GND} (pin 7--8), \code{PB6..PB7/XTAL1--2} (pin 9--10), \code{PD5..PD7} (pin 11--13), \code{PB0..PB5} (pin 14--19), \code{AVCC/AREF/GND} (pin 20--22), dan \code{PC0..PC5/ADC0..ADC5} (pin 23--28).
+  \item \textbf{ESP32 LOLIN32 Lite:} Konfigurasi 13 pin header kiri dan 13 pin header kanan dirangkum tepat sebagaimana tertera pada naskah ujian di Tabel~\ref{tab:bs03_lolin32_pins} (catatan: \code{GPIO21}, \code{GPIO1/TX0}, dan \code{GPIO3/RX0} tidak dikeluarkan ke pin header papan ini).
+\end{enumerate}
+
+\begin{sismiktable}
+  \caption{Daftar pin header ESP32 LOLIN32 Lite pada lembaran referensi resmi UAS 2024 (dibaca atas ke bawah).}
+  \label{tab:bs03_lolin32_pins}
+  \scriptsize
+  \begin{tabularx}{\linewidth}{@{}lll|lll@{}}
+    \toprule
+    \textbf{Label Kiri} & \textbf{GPIO / ADC} & \textbf{Fungsi Tambahan} & \textbf{Label Kanan} & \textbf{GPIO / ADC} & \textbf{Fungsi Tambahan} \\
+    \midrule
+    \code{VP} & \code{GPIO36}, \code{ADC1:0} & \code{SENSOR\_VP} (In only) & \code{3V3} & Catu $+3{,}3\text{ V}$ & Keluaran LDO \\
+    \code{VN} & \code{GPIO39}, \code{ADC1:3} & \code{SENSOR\_VN} (In only) & \code{22} & \code{GPIO22} & \code{HS2\_CMD}, \code{VSPIWP}, LED onboard \\
+    \code{EN} & \code{CHIP\_PU} & Reset aktif-LOW & \code{19} & \code{GPIO19} & \code{VSPIQ}, \code{U0CTS} \\
+    \code{34} & \code{GPIO34}, \code{ADC1:6} & \code{RTC4} (Input only) & \code{23} & \code{GPIO23} & \code{VSPID} (\code{MOSI}) \\
+    \code{35} & \code{GPIO35}, \code{ADC1:7} & \code{RTC5} (Input only) & \code{18} & \code{GPIO18} & \code{VSPICLK} (\code{SCK}) \\
+    \code{32} & \code{GPIO32}, \code{ADC1:4} & \code{RTC9}, \code{TOUCH9} & \code{5} & \code{GPIO5} & \code{VSPICS0} (\code{CS}) \\
+    \code{33} & \code{GPIO33}, \code{ADC1:5} & \code{RTC8}, \code{TOUCH8} & \code{17} & \code{GPIO17} & \code{HS1\_DATA5} (\code{U2TXD}) \\
+    \code{25} & \code{GPIO25}, \code{ADC2:8} & \code{DAC1}, \code{RTC6} & \code{16} & \code{GPIO16} & \code{HS1\_DATA4} (\code{U2RXD}) \\
+    \code{26} & \code{GPIO26}, \code{ADC2:9} & \code{DAC2}, \code{RTC7} & \code{4} & \code{GPIO4}, \code{ADC2:0} & \code{TOUCH0}, \code{RTC10} \\
+    \code{27} & \code{GPIO27}, \code{ADC2:7} & \code{TOUCH7}, \code{RTC17} & \code{0} & \code{GPIO0}, \code{ADC2:1} & \code{TOUCH1}, \code{CLK\_OUT1} \\
+    \code{14} & \code{GPIO14}, \code{ADC2:6} & \code{HSPICLK}, \code{TOUCH6} & \code{2} & \code{GPIO2}, \code{ADC2:2} & \code{TOUCH2}, \code{HSPIWP} \\
+    \code{12} & \code{GPIO12}, \code{ADC2:5} & \code{HSPIQ}, \code{TOUCH5} & \code{15} & \code{GPIO15}, \code{ADC2:3} & \code{HSPICS0}, \code{U0RTS} \\
+    \code{GND} & Referensi $0\text{ V}$ & Ground & \code{13} & \verbatimexam{GPIO0}, \code{ADC2:4} & \code{TOUCH4}, \code{HSPIQ}, \code{MTCK} \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\begin{sismikfig}
+\subcaptionbox{Rangkaian H-Bridge MOSFET (\code{VM}, \code{O1}, \code{O2}, \code{PGND}).\label{fig:bs03_ref_hb}}[0.47\linewidth]{%
+\begin{circuitikz}[scale=0.60, transform shape]
+  \draw (0,3.2) -- (3.4,3.2);
+  \draw (1.7,3.2) -- (1.7,3.55) node[above, font=\scriptsize\sffamily]{\code{VM}};
+  \node[pfet, scale=0.72] (qp1) at (0,2.35) {};
+  \node[nfet, scale=0.72] (qn1) at (0,0.45) {};
+  \node[pfet, xscale=-1, scale=0.72] (qp2) at (3.4,2.35) {};
+  \node[nfet, xscale=-1, scale=0.72] (qn2) at (3.4,0.45) {};
+  \draw (0,3.2) -- (qp1.S); \draw (qp1.D) -- (0,1.4) node[node dot]{} -- (qn1.D);
+  \draw (3.4,3.2) -- (qp2.S); \draw (qp2.D) -- (3.4,1.4) node[node dot]{} -- (qn2.D);
+  \draw (qn1.S) -- (0,-0.4) -- (3.4,-0.4) -- (qn2.S);
+  \draw (1.7,-0.4) -- (1.7,-0.65) node[below, font=\scriptsize\sffamily]{\code{PGND}};
+  \draw (0,1.4) -- (1.15,1.4) node[ocirc]{} node[above=2pt, font=\tiny\sffamily]{\code{O1}};
+  \draw (3.4,1.4) -- (2.25,1.4) node[ocirc]{} node[above=2pt, font=\tiny\sffamily]{\code{O2}};
+  \draw (0.65,1.75) to[D*] (0.65,2.95); \draw (0.65,2.95) -- (0,2.95); \draw (0.65,1.75) -- (0,1.75);
+  \draw (0.65,-0.15) to[D*] (0.65,1.05); \draw (0.65,-0.15) -- (0,-0.15); \draw (0.65,1.05) -- (0,1.05);
+  \draw (2.75,1.75) to[D*] (2.75,2.95); \draw (2.75,2.95) -- (3.4,2.95); \draw (2.75,1.75) -- (3.4,1.75);
+  \draw (2.75,-0.15) to[D*] (2.75,1.05); \draw (2.75,-0.15) -- (3.4,-0.15); \draw (2.75,1.05) -- (3.4,1.05);
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Gelombang kuadratur \textit{rotary encoder} CW dan CCW.\label{fig:bs03_ref_enc}}[0.51\linewidth]{%
+\begin{tikzpicture}[scale=0.62, transform shape]
+  % 1 CW (A mendahului B 90 deg)
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, anchor=west] at (0,3.2) {1. Searah Jarum Jam (CW)};
+  \node[font=\tiny\sffamily, anchor=east] at (-0.1,2.45) {A};
+  \node[font=\tiny\sffamily, anchor=east] at (-0.1,1.65) {B};
+  \draw[line width=0.9pt, color=SismikIndigo]
+    (0,2.2) -- (0.6,2.2) -- (0.6,2.7) -- (1.8,2.7) -- (1.8,2.2) -- (3.0,2.2) -- (3.0,2.7) -- (4.2,2.7) -- (4.2,2.2) -- (5.0,2.2);
+  \draw[line width=0.9pt, color=SismikAccent]
+    (0,1.4) -- (1.2,1.4) -- (1.2,1.9) -- (2.4,1.9) -- (2.4,1.4) -- (3.6,1.4) -- (3.6,1.9) -- (4.8,1.9) -- (4.8,1.4) -- (5.0,1.4);
+  \draw[dashed, color=SismikSlate] (0.6,1.3) -- (0.6,2.85);
+
+  % 2 CCW (B mendahului A 90 deg)
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, anchor=west] at (0,0.75) {2. Berlawanan Jarum Jam (CCW)};
+  \node[font=\tiny\sffamily, anchor=east] at (-0.1,0.05) {A};
+  \node[font=\tiny\sffamily, anchor=east] at (-0.1,-0.75) {B};
+  \draw[line width=0.9pt, color=SismikIndigo]
+    (0,-0.2) -- (1.2,-0.2) -- (1.2,0.3) -- (2.4,0.3) -- (2.4,-0.2) -- (3.6,-0.2) -- (3.6,0.3) -- (4.8,0.3) -- (4.8,-0.2) -- (5.0,-0.2);
+  \draw[line width=0.9pt, color=SismikAccent]
+    (0,-1.0) -- (0.6,-1.0) -- (0.6,-0.5) -- (1.8,-0.5) -- (1.8,-1.0) -- (3.0,-1.0) -- (3.0,-0.5) -- (4.2,-0.5) -- (4.2,-1.0) -- (5.0,-1.0);
+  \draw[dashed, color=SismikSlate] (1.2,-1.1) -- (1.2,0.45);
+\end{tikzpicture}%
+}
+\caption{Referensi skematik H-Bridge dan sinyal fase kuadratur \textit{rotary encoder} pada UAS 2024 halaman 3.}\label{fig:bs03_2024_ref}
+\end{sismikfig}
+\end{examproblem}
+
+\clearpage
+\section*{2. UAS \verbatimexam{E-3012} Sistem Mikroprosesor (23 Desember 2025, \textit{Closed Book})}
+
+\begin{examproblem}{Soal 1 (UAS 2025)}{Pengolahan Sinyal Digital (PSD)}
+Suatu mikrokontroler digunakan sebagai filter digital FIR (\textit{Finite Impulse Response}). Input sinyal analog dengan tegangan $-10$ sampai $+10\text{ volt}$. Output tegangan analog $-10$ sampai $+10\text{ volt}$. \textit{Power supply} $\pm 20\text{ volt DC}$. Frekuensi sinyal yang diolah dalam rentang $0 \sim 10\text{ kHz}$.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.82, transform shape]
+  \node[ic body, minimum width=2.2cm, minimum height=0.85cm] (in) at (0,0) {\sffamily\scriptsize Input analog};
+  \node[ic body, minimum width=4.3cm, minimum height=0.95cm, align=center] (mc) at (4.4,0) {\sffamily\scriptsize Mikrokontroler\\ADC, DAC, \verbatimexam{antar muka} analog \& digital};
+  \node[ic body, minimum width=2.7cm, minimum height=0.85cm] (out) at (9.1,0) {\sffamily\scriptsize \verbatimexam{Output Input analog}};
+  \draw[sig arrow] (in) -- (mc);
+  \draw[sig arrow] (mc) -- (out);
+\end{tikzpicture}
+\caption{Blok diagram sistem PSD tercetak pada naskah asli UAS 2025 Soal 1.}\label{fig:bs03_2025_q1_blk}
+\end{sismikfig}
+
+\noindent Pertanyaan:
+\begin{enumerate}[label=\alph*)]
+  \item Buatlah diagram blok lengkap PSD berbasis sistem mikroprosesor
+  \item Bagaimana cara menentukan frekuensi sampling pada sistem ini
+  \item Bagaimana cara menentukan frekuensi \textit{cut off} pada \textit{anti aliasing filter}
+  \item Bagaimana cara menentukan frekuensi \textit{cut off} pada \textit{reconstruction filter}
+  \item Jelaskan mengapa sistem ini termasuk \textit{real time}.
+  \item Buatlah diagram alir (\textit{flowchart}) perangkat lunak sistem ini jika menggunakan interupsi timer.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2 (UAS 2025)}{Arsitektur Software}
+Diinginkan sebuah sistem mikroprosesor mengendalikan 2 buah lampu LED.
+\begin{itemize}
+  \item Lampu pertama berkedip periodik dengan menyala selama 1 detik, kemudian mati selama 2 detik, kemudian berulang terus.
+  \item \verbatimexam{Lampu pertama} berkedip periodik dengan menyala selama 2 detik, kemudian mati selama 3 detik, kemudian berulang terus.
+\end{itemize}
+Pertanyaan:
+\begin{enumerate}[label=\alph*)]
+  \item Gambarkan \textit{timing diagram} sistem tersebut mulai $t = 0$ sampai $t = 20$
+  \item Buatlah \textit{flowchart} sistem tersebut dengan menggunakan \textit{delay} dengan arsitektur software \textit{super loop}
+  \item Buatlah \textit{flowchart} sistem tersebut dengan menggunakan interupsi timer.
+  \item Buatlah \textit{flowchart} sistem tersebut dengan menggunakan \textit{multi thread} pada \textit{Real Time Operating System} (RTOS)
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 3 (UAS 2025)}{Komunikasi Serial}
+\begin{enumerate}[label=\alph*)]
+  \item Jelaskan apa yang dimaksud dengan komunikasi serial asinkron.
+  \item Pin-pin apa saja yang digunakan pada komunikasi serial asinkron. Jelaskan fungsi masing-masing.
+  \item Jelaskan apa yang dimaksud dengan komunikasi serial I2C.
+  \item Pin-pin apa saja yang digunakan pada komunikasi serial I2C. Jelaskan fungsi masing-masing.
+  \item Jelaskan apa yang dimaksud dengan komunikasi serial SPI.
+  \item Pin-pin apa saja yang digunakan pada komunikasi serial SPI. Jelaskan fungsi masing-masing.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 4 (UAS 2025)}{Komunikasi Mikrokontroler Dengan Kabel}
+Suatu sistem akuisisi data terdiri dari sensor, 2 buah mikrokontroler, dan display. Fungsi sistem adalah menampilkan data dari sensor di display. Antara sensor dan display terpisah jarak $1\text{ km}$. Sensor analog berdekatan dengan mikrokontroler \#1. Display berdekatan dengan mikrokontroler \#2.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[ic body, minimum width=2.2cm, minimum height=0.80cm] (sn) at (0,0) {\sffamily\scriptsize Sensor Analog};
+  \node[ic body, minimum width=2.5cm, minimum height=0.85cm] (m1) at (3.2,0) {\sffamily\scriptsize Mikrokontroler \#1};
+  \node[ic body, minimum width=2.5cm, minimum height=0.85cm] (m2) at (8.1,0) {\sffamily\scriptsize Mikrokontroler \#2};
+  \node[ic body, minimum width=2.1cm, minimum height=0.80cm] (dp) at (11.2,0) {\sffamily\scriptsize Display LCD};
+  \draw[sig arrow] (sn) -- (m1);
+  \draw[bidi arrow] (m1) -- node[above=2pt, font=\scriptsize\sffamily, text=SismikAccent]{Jarak: $1\text{ km}$} (m2);
+  \draw[sig arrow] (m2) -- (dp);
+\end{tikzpicture}
+\caption{Topologi akuisisi data jarak jauh $1\text{ km}$ pada UAS 2025 Soal 4 dan Soal 5.}\label{fig:bs03_2025_q4_blk}
+\end{sismikfig}
+
+\noindent Buatlah:
+\begin{enumerate}[label=\alph*)]
+  \item Desain sistem menggunakan komunikasi serial dengan kabel.
+  \item Buat diagram blok sistem
+  \item Buat diagram alir software di mikrokontroler \#1 dan \#2
+  \item Penjelasan ringkas cara kerja sistem
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 5 (UAS 2025)}{Komunikasi Mikrokontroler Nirkabel}
+Deskripsi sistem \verbatimexam{seperti nomor 4} (sensor analog pada mikrokontroler \#1 dan display LCD pada mikrokontroler \#2 terpisah jarak $1\text{ km}$, Gambar~\ref{fig:bs03_2025_q4_blk}).
+Buatlah:
+\begin{enumerate}[label=\alph*)]
+  \item Desain sistem menggunakan komunikasi nirkabel.
+  \item Buat diagram blok sistem
+  \item Diagram alir software di mikrokontroler \#1 dan \#2
+  \item Penjelasan ringkas cara kerja sistem
+\end{enumerate}
+\end{examproblem}
+
+\clearpage
+\section*{3. Studi Kasus Kapita Selekta Kisi-Kisi UAS EL3012}
+
+\begin{examproblem}{Kasus K1 (Kisi-Kisi)}{Arsitektur Mikrokontroler, Memori, dan Daya ESP32}
+Sebuah node sensor lingkungan bekerja menggunakan ESP32 (LOLIN32 Lite) dengan catu baterai Li-Ion $3{,}7\text{ V}$.
+\begin{enumerate}[label=\alph*)]
+  \item Bandingkan secara singkat peran serta keterbatasan \textbf{mikroprosesor}, \textbf{Single-Board Computer (SBC)} seperti Raspberry Pi, dan \textbf{mikrokontroler ESP32} dalam sistem akuisisi data tertanam.
+  \item Kelompokkan jenis memori ESP32 (SRAM internal, Flash SPI eksternal, dan partisi NVS) ke dalam golongan \textbf{volatil} dan \textbf{non-volatil}, serta jelaskan fungsi masing-masing.
+  \item Uraikan peran prosesor ganda Xtensa LX6 (\code{Core 0} vs \code{Core 1}) dan \textit{ULP Co-processor}. Jika node aktif mengirim data selama $50\text{ ms}$ dengan konsumsi $80\text{ mA}$ setiap $10\text{ detik}$, lalu masuk \textit{deep-sleep} dengan ULP aktif menarik $150\ \mu\text{A}$ selama sisa waktu $9{,}95\text{ s}$, hitung arus rata-rata sistem.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Kasus K2 (Kisi-Kisi)}{IO Digital Arus Besar, Masukan 10 V, dan Akses Register}
+Sebuah mikrokontroler ESP32 ($V_{DD} = 3{,}3\text{ V}$, ambang $V_{IH,\min} = 0{,}75\,V_{DD}$, $I_{OH,\max} \approx 12\text{ mA}$ aman per pin) mengendalikan indikator dua LED bertegangan maju masing-masing $V_f = 2{,}0\text{ V}$ yang dipasang seri (total $4{,}0\text{ V}$) pada arus $I = 10\text{ mA}$ dari sumber $+5\text{ V}$, sekaligus membaca sensor industri keluaran digital $0\text{--}10\text{ V}$.
+\begin{enumerate}[label=\alph*)]
+  \item Jelaskan perbedaan kecepatan antara \code{digitalWrite()} dengan akses register langsung (\code{GPIO\_OUT\_W1TS\_REG} / \code{W1TC\_REG}), serta batas kemampuan \code{GPIO34--GPIO39} pada ESP32.
+  \item Mengapa kedua LED seri tidak boleh dihubungkan langsung ke pin GPIO $3{,}3\text{ V}$? Rancang rangkaian sakelar transistor NPN ($\beta = 100$, $V_{CE(\text{sat})} = 0{,}2\text{ V}$) beserta nilai resistor kolektor $R_C$ dan resistor basis $R_B$.
+  \item Rancang dua opsi antarmuka aman untuk memasukkan sinyal digital $0\text{--}10\text{ V}$ ke pin ESP32: (i) pembagi resistor dengan dioda penjepit, dan (ii) isolasi optocoupler.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Kasus K3 (Kisi-Kisi)}{Desain Bus I2C Cepat dan Pengubah Level Dua Arah}
+Sebuah papan ESP32 LOLIN32 Lite ($3{,}3\text{ V}$) perlu membaca sensor tekanan $3{,}3\text{ V}$ dan modul ekspander layar $5{,}0\text{ V}$ secara bersamaan pada satu bus I2C \textit{Fast Mode} ($400\text{ kHz}$) dengan total kapasitansi bus $C_{\text{bus}} = 120\text{ pF}$ ($V_{OL,\max} = 0{,}4\text{ V}$, $I_{OL,\max} = 3\text{ mA}$, batas waktu naik $t_{r,\max} = 300\text{ ns}$).
+\begin{enumerate}[label=\alph*)]
+  \item Hitung rentang nilai resistor \textit{pull-up} $[R_{p,\min},\ R_{p,\max}]$ pada sisi $3{,}3\text{ V}$, pilih nilai standar E24, lalu periksa waktu naik $t_r = 0{,}8473\,R_p\,C_{\text{bus}}$.
+  \item Gambarkan rangkaian pengubah level logika dua arah berbasis MOSFET kanal-N \code{BSS138} ($3{,}3\text{ V} \leftrightarrow 5{,}0\text{ V}$) pada jalur \code{SDA}/\code{SCL} dan jelaskan ketiga kondisi kerjanya.
+  \item Pin mana yang dipilih pada ESP32 LOLIN32 Lite sebagai \code{SDA} dan \code{SCL} mengingat \code{GPIO21} tidak tersedia pada header?
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Kasus K4 (Kisi-Kisi)}{IoT Wi-Fi STA/AP, Server Web HTTP, dan Isolasi Tugas RTOS}
+Sebuah stasiun ukur suhu berbasis ESP32 menyajikan antarmuka web konfigurasi melalui \code{ESPAsyncWebServer}.
+\begin{enumerate}[label=\alph*)]
+  \item Bedakan kegunaan mode \code{WIFI\_STA} dan \code{WIFI\_AP} saat penyediaan awal (\textit{provisioning}) perangkat di lapangan.
+  \item Bandingkan metode HTTP \code{GET} dan HTTP \code{POST} pada server ESP32 untuk mengubah ambang batas suhu yang disimpan ke memori NVS (\code{Preferences}).
+  \item Jelaskan mengapa kanal \code{ADC2} tidak dapat dipakai saat Wi-Fi aktif serta bagaimana mengombinasikan \code{ADC1}, atribut \code{IRAM\_ATTR} pada ISR tombol kalibrasi, dan antrean FreeRTOS (\code{Queue}).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Kasus K5 (Kisi-Kisi)}{Penghitung Pulsa Tiga Cara dan Mesin Status FSM Terjadwal}
+Sebuah sistem kontrol pengisian tangki air otomatis memiliki sensor aliran pulsa, sakelar batas penuh, katup solenoid, dan antarmuka konfigurasi NVS.
+\begin{enumerate}[label=\alph*)]
+  \item Bandingkan tiga metode implementasi penghitung pulsa pada ESP32: (i) \textit{polling} GPIO, (ii) interupsi eksternal \code{attachInterrupt} dengan variabel \code{volatile}, dan (iii) periferal pencacah perangkat keras \code{PCNT}.
+  \item Rancang diagram transisi dan struktur kode C (\code{switch-case}) untuk \textit{Extended Finite State Machine} (FSM) berbasis timer periodik dengan tiga status (\code{SIAGA}, \code{MENGISI}, \code{PENUH}) dan timer pengaman \textit{timeout}.
+\end{enumerate}
+\end{examproblem}
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN LENGKAP MANDIRI DAN AUDIT ARSIP
+% ==============================================================================
+\clearpage
+\sismikpartbanner{BAGIAN II: PEMBAHASAN LENGKAP MANDIRI DAN AUDIT ARSIP}{Setiap penyelesaian disusun berdiri sendiri dengan skematik CircuiTikZ lengkap, pinout Lolin32 Lite terverifikasi, kode C teruji, serta kotak audit kesalahan cetak pada arsip UAS 2024 dan UAS 2025.}
+
+\section{Pembahasan UAS 2024}
+
+\subsection{Pembahasan Soal 1 (UAS 2024): Pengolahan Sinyal Digital (FIR)}
+
+\begin{auditnote}{Audit Cetak Naskah Asli (UAS 2024 Soal 1)}
+Pada naskah asli UAS 2024 Soal 1, persamaan beda tercetak \code{y(k) = a1.x(k) + a2.x(k-1) + a2.x(k-2)} (suku ketiga mengulang \code{a2}), padahal daftar keterangan di bawahnya mendefinisikan tiga konstanta \code{a1, a2, a3}. Pembahasan ini mencatat salah ketik tersebut secara eksplisit dan memakai bentuk matematis yang konsisten: $y(k) = a_1\,x(k) + a_2\,x(k-1) + a_3\,x(k-2)$.
+\end{auditnote}
+
+\paragraph{(a) Diagram Blok Lengkap Sistem PSD Berbasis Mikrokontroler.}
+Rentang masukan/keluaran $-10\text{ V}$ sampai $+10\text{ V}$ tidak dapat langsung masuk ke pin ADC ($0\text{--}3{,}3\text{ V}$) ataupun keluar dari pin DAC ESP32. Oleh karena itu, sistem memerlukan tahap pengondisian sinyal analog pada sisi masukan maupun keluaran sebagaimana ditunjukkan pada Gambar~\ref{fig:bs03_2024_s1_blk}. Catu daya $\pm 20\text{ V DC}$ disaring untuk menyuplai tahap Op-Amp rel ganda serta diturunkan via regulator terpisah ($+5\text{ V} \to +3{,}3\text{ V}$) bagi mikrokontroler.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.70, transform shape]
+  \node[ic body, minimum width=1.45cm, minimum height=0.85cm, align=center] (in) at (0,0) {\sffamily\scriptsize Input\\$\pm 10\text{ V}$};
+  \node[ic body, minimum width=2.45cm, minimum height=0.95cm, align=center] (aaf) at (2.5,0) {\sffamily\scriptsize Buffer + AAF\\($f_c = 12\text{ kHz}$)\\+ Penggeser DC};
+  \node[ic body, minimum width=3.55cm, minimum height=1.05cm, align=center] (mcu) at (6.15,0) {\sffamily\scriptsize \textbf{ESP32} (Timer $40\text{ kHz}$)\\ADC1 (\code{GPIO34}) $\to$ FIR\\$\to$ DAC1 (\code{GPIO25})};
+  \node[ic body, minimum width=2.45cm, minimum height=0.95cm, align=center] (rcf) at (9.8,0) {\sffamily\scriptsize Penguat Diferensial\\($\pm 10\text{ V}$) + RCF\\($f_c = 12\text{ kHz}$)};
+  \node[ic body, minimum width=1.45cm, minimum height=0.85cm, align=center] (out) at (12.3,0) {\sffamily\scriptsize Output\\$\pm 10\text{ V}$};
+
+  \node[ic body, minimum width=3.9cm, minimum height=0.72cm, align=center] (psu_a) at (2.3, 1.75) {\sffamily\scriptsize PSU Analog ($\pm 20\text{ V}$ + Ref $+3{,}3\text{ V}$)};
+  \node[ic body, minimum width=3.3cm, minimum height=0.72cm, align=center] (psu_d) at (6.7, 1.75) {\sffamily\scriptsize PSU Digital ($+3{,}3\text{ V}$ Terpisah)};
+
+  \draw[sig arrow] (in) -- (aaf);
+  \draw[sig arrow] (aaf) -- (mcu);
+  \draw[sig arrow] (mcu) -- (rcf);
+  \draw[sig arrow] (rcf) -- (out);
+  \draw[ctrl line] (psu_a.south) -- (aaf.north);
+  \draw[ctrl line] (psu_a.north) -- ++(0,0.28) -| (rcf.north);
+  \draw[ctrl line] (psu_d.south) -- ++(0,-0.32) -| (mcu.north);
+\end{tikzpicture}
+\caption{Diagram blok lengkap sistem PSD filter digital FIR pada UAS 2024 Soal 1a.}\label{fig:bs03_2024_s1_blk}
+\end{sismikfig}
+
+\paragraph{(b) Penentuan Frekuensi Sampling dan Frekuensi \textit{Cut-Off} Filter Analog.}
+Rentang frekuensi sinyal adalah $0 \sim 10\text{ kHz}$ sehingga $f_{\max} = 10\text{ kHz}$. Berdasarkan Teorema Sampling Nyquist, $f_s > 2\,f_{\max} = 20\text{ kHz}$. Dalam desain praktis agar pita transisi filter analog orde-2 cukup landai tanpa merusak pita sinyal $0\text{--}10\text{ kHz}$, dipilih frekuensi sampling:
+\[
+  f_s = 40\text{ kHz} \quad (T_s = 25\,\mu\text{s}, \quad f_{\text{Nyquist}} = f_s/2 = 20\text{ kHz}).
+\]
+\begin{itemize}
+  \item \textbf{Frekuensi \textit{cut-off} AAF (\textit{Anti-Aliasing Filter}):} Dipilih $\mathbf{f_c = 12\text{ kHz}}$ (rentang aman $10{,}5\text{--}12\text{ kHz}$). Komponen sinyal hingga $10\text{ kHz}$ lewat dengan atenuasi minimal, sedangkan frekuensi bayangan pertama $f_s - f_{\max} = 30\text{ kHz}$ teredam lebih dari $16\text{ dB}$ oleh LPF Butterworth orde-2 (dan $> 32\text{ dB}$ pada orde-4).
+  \item \textbf{Frekuensi \textit{cut-off} RCF (\textit{Reconstruction Filter}):} Sama, yaitu $\mathbf{f_c = 12\text{ kHz}}$, untuk meloloskan komponen $0\text{--}10\text{ kHz}$ dan membuang harmonik tangga \textit{Zero-Order Hold} DAC di sekitar $f_s = 40\text{ kHz}$.
+\end{itemize}
+
+Gambar~\ref{fig:bs03_2024_s1_cond} menyajikan implementasi pengondisi sinyal eksak berbasis resistor E24 bagi ESP32 ($0\text{--}3{,}3\text{ V}$). Pada masukan, jaringan penjumlah pasif dengan $R_a = 100\text{ k}\Omega$ (dari $V_{\text{in}}$), $R_b = 30\text{ k}\Omega$ (ke referensi presisi $+3{,}3\text{ V}$), dan $R_c = 43\text{ k}\Omega$ (ke \code{GND}) menghasilkan $R_{\parallel} = 15{,}018\text{ k}\Omega$ sehingga tegangan masukan penyangga beruatan-satu (\textit{voltage follower}) menjadi:
+\[
+  V_{\text{ADC}} = 0{,}1502\,V_{\text{in}} + 1{,}6519\text{ V} \in [0{,}150\text{ V},\ 3{,}154\text{ V}],
+\]
+berada tepat di dalam zona kerja paling linear ADC ESP32 ($\approx 0{,}15\text{--}3{,}15\text{ V}$) serta dilindungi dioda Schottky penjepit (\textit{clamp}). Pada keluaran, penguat diferensial dengan $R_1 = R_3 = 33\text{ k}\Omega$, $R_f = R_4 = 200\text{ k}\Omega$ (dua $100\text{ k}\Omega$ seri), dan $V_{\text{ref}} = 1{,}65\text{ V}$ memberikan $V_{\text{out}} = \frac{200}{33}(V_{\text{DAC}} - 1{,}65\text{ V}) = \pm 10{,}00\text{ V}$ penuh dengan suplai Op-Amp $\pm 20\text{ V}$ (aman di bawah batas \textit{headroom}).
+
+\begin{sismikfig}
+\subcaptionbox{Pengondisi Masukan ($\pm 10\text{ V} \to 0{,}15\text{--}3{,}15\text{ V}$).\label{fig:bs03_2024_in}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.61, transform shape]
+  \node[op amp, yscale=-1] (op1) at (3.8,0) {};
+  \draw (0,0 |- op1.+) node[left, font=\scriptsize]{$V_{\text{in}}$ ($\pm 10\text{ V}$)} to[R, l={\tiny $R_a=100\text{k}$}] (1.85,0 |- op1.+) node[node dot]{} -- (op1.+);
+  \draw (1.85,2.05) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$} to[R, l={\tiny $R_b=30\text{k}$}] (1.85,0 |- op1.+);
+  \draw (1.85,0 |- op1.+) to[R, l_={\tiny $R_c=43\text{k}$}] (1.85,-1.15) node[ground]{};
+  \draw (op1.-) -- ++(0,-0.80) -| (op1.out) node[node dot]{};
+  \draw (op1.out) -- (5.6,0) node[right, font=\scriptsize]{Ke \code{GPIO34}};
+  \node[font=\tiny\sffamily, text=SismikSlate, align=center] at (2.8,-2.15) {Disusul/Didahului Sallen-Key AAF $12\text{ kHz}$ + Schottky clamp};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Pengondisi Keluaran ($0\text{--}3{,}3\text{ V} \to \pm 10\text{ V}$).\label{fig:bs03_2024_out}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.57, transform shape]
+  \node[op amp] (op2) at (3.4,0) {};
+  \draw (0,-0.45) node[left, font=\scriptsize]{$V_{\text{DAC}}$ (\code{GPIO25})} to[R, l_={\tiny $R_3=33\text{k}$}] (1.75,-0.45) node[node dot]{} |- (op2.+);
+  \draw (1.75,-0.45) to[R, l={\tiny $R_4=200\text{k}$}] (1.75,-1.85) node[ground]{};
+  \draw (0,0.45) node[left, font=\scriptsize]{$+1{,}65\text{ V}$} to[R, l={\tiny $R_1=33\text{k}$}] (1.75,0.45) node[node dot]{} |- (op2.-);
+  \draw (1.75,0.45) -- (1.75,1.55) to[R, l={\tiny $R_f=200\text{k}$}] (4.7,1.55) -- (4.7,0) node[node dot]{} -- (op2.out);
+  \draw (4.7,0) -- (5.7,0) node[right, font=\scriptsize]{Ke RCF ($\pm 10\text{ V}$)};
+  \node[font=\tiny\sffamily, text=SismikSlate, align=center] at (2.8,-2.35) {Suplai Op-Amp dari rel $\pm 20\text{ V}$; menuju LPF RCF $12\text{ kHz}$};
+\end{circuitikz}%
+}
+\caption{Rangkaian pengondisi sinyal masukan dan keluaran $\pm 10\text{ V}$ pada UAS 2024 Soal 1.}\label{fig:bs03_2024_s1_cond}
+\end{sismikfig}
+
+\paragraph{(c) Pemilihan Pin Mikrokontroler.}
+Pilihan terbaik dari dua opsi soal ialah \textbf{ESP32 (LOLIN32 Lite)} karena kecepatan konversi ADC ($> 100\text{ kSPS}$ jauh melampaui ATmega328 yang hanya $\sim 15\text{ kSPS}$), unit FPU \textit{floating-point} perangkat keras $240\text{ MHz}$, serta ketersediaan DAC internal:
+\begin{itemize}
+  \item \textbf{\code{GPIO34} (\code{ADC1\_CH6}, header kiri pin 4):} Input analog tunggal beresolusi $12$-bit dari Rangkaian A (memakai \code{ADC1} bukan \code{ADC2} agar bebas konflik jika Wi-Fi diaktifkan dan merupakan pin khusus input berkapasitor parasit rendah).
+  \item \textbf{\code{GPIO25} (\code{DAC1}, header kiri pin 8):} Keluaran analog internal $8$-bit langsung menuju Rangkaian B ($V_{\text{DAC}} = 0\text{--}3{,}3\text{ V}$).
+  \item \textbf{\code{3V3} dan \code{GND}:} Catu logika dan referensi nol bersama (\textit{star ground}).
+\end{itemize}
+(Catatan pembanding: apabila memakai ATmega328, pin \code{PC0/ADC0} dipakai sebagai input analog, sementara keluaran wajib menambahkan IC DAC eksternal SPI seperti \code{MCP4921} pada pin \code{PB2/PB3/PB5} karena ATmega328 tidak memiliki DAC internal.)
+
+\paragraph{(d)--(e) Diagram Alir Berbasis Interupsi Timer dan Keunggulannya.}
+Gambar~\ref{fig:bs03_2024_s1_flow} mengilustrasikan program berbasis interupsi timer periodik $T_s = 25\ \mu\text{s}$ ($f_s = 40\text{ kHz}$). Keunggulan interupsi timer dibandingkan loop \textit{polling} atau fungsi tunda ialah jaminan selang pengambilan sampel yang \textbf{konstan dan deterministik} (\textit{jitter} minimal). Perubahan panjang percabangan atau tugas komunikasi pada loop utama tidak menggeser frekuensi $f_s$ sehingga karakteristik respons frekuensi $H(e^{j\omega T_s})$ filter digital tidak terdistorsi.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.71, transform shape]
+  \node[fc start] (init) at (0,0) {Inisialisasi ADC1 (\code{GPIO34}),\\DAC1 (\code{GPIO25}), Timer $25\ \mu\text{s}$};
+  \node[fc process] (main) at (0,-1.80) {Loop Utama:\\Idle / tugas pemantauan non-kritis};
+  \node[fc isr, minimum width=4.2cm] (isr) at (7.0,-1.05) {\textbf{ISR Timer Periodik ($T_s = 25\ \mu\text{s}$):}\\1. Baca tegangan \code{x} dari \code{GPIO34}\\2. Panggil \code{y = filter(x)}\\3. Konversi \& tulis \code{y} ke DAC \code{GPIO25}\\4. Keluar dari ISR};
+
+  \draw[fc arrow] (init) -- (main);
+  \draw[fc arrow] (main.south) -- ++(0,-0.45) -| ($(main.west)+(-0.45,0)$) |- (main.west);
+  \draw[fc acc arrow, dashed] (main.east) -- node[midway, above=2pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{Interupsi\\$40\text{ kHz}$} (isr.west |- main.east);
+\end{tikzpicture}
+\caption{Diagram alir perangkat lunak filter FIR berbasis interupsi timer $40\text{ kHz}$ pada UAS 2024 Soal 1d.}\label{fig:bs03_2024_s1_flow}
+\end{sismikfig}
+
+\paragraph{(f) Kode Bahasa C Mengikuti Template Fungsi \code{filter(float x)}.}
+Variabel tunda \code{x\_prev1} ($x(k-1)$) dan \code{x\_prev2} ($x(k-2)$) dideklarasikan dengan kata kunci \code{static} agar nilainya tersimpan antar-pemanggilan ISR tanpa mengotori ruang nama global (Listing~\ref{lst:bs03_2024_fir}).
+
+\begin{lstlisting}[style=esp32c, caption={Implementasi filter FIR orde-2 dalam bahasa C sesuai template UAS 2024 Soal 1f.}, label=lst:bs03_2024_fir]
+static const float a1 = 0.25f, a2 = 0.50f, a3 = 0.25f; // Contoh koefisien FIR
+
+float filter(float x) {
+  static float x_prev1 = 0.0f; // Menyimpan x(k-1)
+  static float x_prev2 = 0.0f; // Menyimpan x(k-2)
+  float y = a1 * x + a2 * x_prev1 + a3 * x_prev2;
+  x_prev2 = x_prev1;
+  x_prev1 = x;
+  return y;
+}
+\end{lstlisting}
+
+\subsection{Pembahasan Soal 2 (UAS 2024): Komunikasi Serial}
+
+\paragraph{(a) Pengertian Komunikasi Serial Asinkron.}
+Komunikasi serial asinkron adalah metode pengiriman data bit demi bit secara berurutan melalui satu jalur data tanpa menyertakan jalur sinyal \textit{clock} bersama antara pengirim dan penerima. Sinkronisasi dicapai melalui kesepakatan kecepatan transfer (\textit{baud rate}) yang identik pada kedua perangkat serta penambahan bit pembingkai (\textit{start bit} logika LOW sebagai penanda awal karakter dan minimal satu \textit{stop bit} logika HIGH di akhir bingkai).
+
+\paragraph{(b) Sinyal Tegangan Pengiriman Karakter \texttt{'A'} (ASCII 65 = \texttt{01000001}).}
+Pada protokol serial standar (format 8N1 dengan level TTL $0\text{--}3{,}3\text{ V}$ atau $0\text{--}5\text{ V}$), data dikirim mulai dari \textbf{bit paling tidak berarti terlebih dahulu (\textit{LSB-first})}. Nilai biner \code{01000001} dibaca dari kanan ke kiri menghasilkan urutan data: \code{D0=1, D1=0, D2=0, D3=0, D4=0, D5=0, D6=1, D7=0}. Bingkai lengkap beserta bentuk gelombangnya tergambar pada Gambar~\ref{fig:bs03_2024_uartA}.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.68, transform shape]
+  % Grid 11 slot (Idle, Start, D0..D7, Stop, Idle)
+  \draw[color=SismikRule, line width=0.4pt] (0,0) grid[xstep=1, ystep=2] (12,2);
+  % Labels bottom
+  \foreach \i/\lbl/\val in {0/Idle/1, 1/Start/0, 2/D0/1, 3/D1/0, 4/D2/0, 5/D3/0, 6/D4/0, 7/D5/0, 8/D6/1, 9/D7/0, 10/Stop/1, 11/Idle/1} {
+    \node[font=\scriptsize\sffamily, text=SismikDarkIndigo] at (\i+0.5, -0.35) {\lbl};
+    \node[font=\ttfamily\scriptsize, text=SismikInk] at (\i+0.5, -0.78) {\val};
+  }
+  \node[font=\scriptsize\sffamily, anchor=east] at (-0.2, 2.0) {$V_{CC}$ (1)};
+  \node[font=\scriptsize\sffamily, anchor=east] at (-0.2, 0.0) {$0\text{ V}$ (0)};
+
+  % Waveform: Idle=2, Start=0, D0=2, D1..D5=0, D6=2, D7=0, Stop=2, Idle=2
+  \draw[line width=1.4pt, color=SismikIndigo]
+    (0,2) -- (1,2) -- (1,0) -- (2,0) -- (2,2) -- (3,2) -- (3,0) -- (8,0) -- (8,2) -- (9,2) -- (9,0) -- (10,0) -- (10,2) -- (12,2);
+\end{tikzpicture}
+\caption{Bentuk gelombang TTL serial asinkron 8N1 (LSB-first) untuk karakter \texttt{'A'} (\texttt{0x41}) pada UAS 2024 Soal 2b.}\label{fig:bs03_2024_uartA}
+\end{sismikfig}
+
+\paragraph{(c) Total Waktu Pengiriman 100 Byte pada 9600 bps.}
+Pada konfigurasi standar 8N1 (1 \textit{start bit}, 8 \textit{data bit}, tanpa paritas, 1 \textit{stop bit}), tiap byte memakan $N_{\text{frame}} = 10\text{ bit}$:
+\[
+  N_{\text{bit}} = 100 \text{ byte} \times 10 \frac{\text{bit}}{\text{byte}} = 1000 \text{ bit}, \qquad
+  T_{\text{total}} = \frac{1000 \text{ bit}}{9600 \text{ bit/detik}} = 0{,}10417\text{ s} = \mathbf{104{,}17\text{ ms}}.
+\]
+(Catatan tambahan: apabila memakai 1 bit paritas atau 2 \textit{stop bit} sehingga 11 bit/byte, waktu menjadi $1100/9600 = 114{,}58\text{ ms}$.)
+
+\subsection{Pembahasan Soal 3 (UAS 2024): Pengendali Kecepatan Motor DC}
+
+\begin{auditnote}{Audit Cetak Naskah Asli (UAS 2024 Soal 3 dan Halaman Referensi 3)}
+Terdapat dua ketidaksesuaian cetak pada berkas UAS 2024: (1) pada tabel pinout header kanan ESP32 LOLIN32 Lite baris terbawah (pin fisik berlabel \code{13}), kolom nama pin tercetak keliru \code{GPIO0} padahal yang benar adalah \code{GPIO13} (\code{ADC2:4}, \code{TOUCH4}, \code{HSPIQ}); dan (2) pada Soal 3, diagram blok Gambar 1 menggunakan huruf kecil $u$ dan $y$ sementara keterangan teks menuliskan huruf kapital $U$ dan $Y$. Pembahasan memakai \code{GPIO13} serta mempertahankan arti sinyal yang konsisten.
+\end{auditnote}
+
+\paragraph{(a) Rangkaian Antarmuka Mikrokontroler ke Motor Berbasis H-Bridge.}
+ESP32 bekerja pada logika $3{,}3\text{ V}$ sedangkan motor memerlukan $+12\text{ V}$ dengan arus besar. Dua sinyal PWM dari mikrokontroler (\code{PWM\_FWD} dan \code{PWM\_REV}) masuk ke rangkaian penggerak H-Bridge 4 MOSFET lengkap dengan 4 dioda \textit{flyback} pengaman arus induktif (Gambar~\ref{fig:bs03_2024_s3_sch}): transistor sisi atas P-MOSFET digerakkan melalui transistor level-shifter NPN (\code{2N3904}) karena tegangan gate sisi atas mengacu ke $+12\text{ V}$.
+
+\paragraph{(b)--(c) Proses Pengukuran Kecepatan + Arah serta Kendali Kecepatan Motor.}
+\begin{itemize}
+  \item \textbf{(b) Pengukuran Kecepatan dan Arah:} Berdasarkan diagram gelombang referensi, saat motor berputar searah jarum jam (\textbf{CW}), sinyal \code{Channel A} mendahului \code{Channel B} sebesar $90^\circ$: tepat ketika \code{Channel A} mengalami tepi naik (\textit{rising edge}), \code{Channel B} berlogika \textbf{LOW}. Sebaliknya saat berlawanan arah jarum jam (\textbf{CCW}), \code{Channel B} mendahului \code{Channel A}: ketika \code{Channel A} naik, \code{Channel B} berlogika \textbf{HIGH}. ISR interupsi eksternal pada tepi naik \code{Channel A} membaca level \code{Channel B} untuk menambah atau mengurangi pencacah bertanda \code{enc\_count}. Setiap perioda sampling tetap $T_s$ (misal $20\text{ ms}$), laju sudut aktual dihitung:
+  \[
+    \omega_{\text{RPM}} = \frac{\Delta\text{count}}{N_{\text{PPR}} \cdot T_s} \times 60.
+  \]
+  \item \textbf{(c) Proses Kendali Kecepatan:} Referensi kecepatan $r(k)$ dibaca dari potensiometer melalui ADC. Pengendali menghitung error $e(k) = r(k) - y(k)$, lalu algoritma PID diskrit menghitung sinyal kendali $u(k)$: tanda $u(k)$ menentukan arah maju atau mundur (kanal PWM mana yang diberi sinyal dan kanal lawannya ditahan $0$), sementara nilai mutlak $|u(k)|$ mengatur rasio kerja (\textit{duty cycle}) PWM.
+\end{itemize}
+
+\paragraph{(d)--(e) Keunggulan PWM dan Cara Membangkitkannya pada Mikrokontroler.}
+Sinyal PWM menjaga transistor penggerak beroperasi hanya pada kondisi cut-off atau saturasi penuh sehingga rugi panas kecil (efisiensi $> 90\%$) serta memberikan tegangan puncak penuh $12\text{ V}$ pada setiap pulsa untuk torsi awal yang kuat. Pada ESP32, sinyal PWM dibangkitkan melalui periferal \textbf{LEDC} (\code{ledcSetup()} / \code{ledcAttach()} dengan frekuensi misal $20\text{ kHz}$ agar sunyi dari dengung audio dan resolusi 10-bit $0\text{--}1023$) yang membandingkan pencacah timer internal terhadap nilai \textit{duty} secara otomatis di perangkat keras.
+
+\paragraph{(f)--(g) Diagram Blok Fungsional, Skema Lengkap, dan Pemilihan Pin LOLIN32 Lite.}
+Diagram blok fungsional (Gambar~\ref{fig:bs03_2024_s3_blk}) dan skematik lengkap dengan alokasi pin LOLIN32 Lite bebas konflik (Gambar~\ref{fig:bs03_2024_s3_sch}, Tabel~\ref{tab:bs03_2024_s3_pins}) memastikan seluruh periferal beroperasi serentak tanpa benturan pin \textit{strapping} (\code{GPIO0}, \code{GPIO2}, \code{GPIO12}, \code{GPIO15}). Keluaran encoder $5\text{ V}$ diturunkan ke $3{,}21\text{ V}$ aman melalui pembagi resistor $10\text{ k}\Omega / 18\text{ k}\Omega$ sebelum masuk ke pin ESP32.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.76, transform shape]
+  \node[ic body, minimum width=2.0cm, minimum height=0.80cm, align=center] (sp) at (0,0) {\sffamily\scriptsize Potensiometer\\Set Point ($r$)};
+  \node[ic body, minimum width=3.3cm, minimum height=0.95cm, align=center] (mc) at (3.6,0) {\sffamily\scriptsize \textbf{ESP32} (PID + LEDC PWM)\\Timer $20\text{ ms}$ \& Ext. Int.};
+  \node[ic body, minimum width=2.3cm, minimum height=0.85cm, align=center] (hb) at (7.3,0) {\sffamily\scriptsize Gate Driver\\+ H-Bridge $12\text{ V}$};
+  \node[ic body, minimum width=1.9cm, minimum height=0.80cm, align=center] (mt) at (10.3,0) {\sffamily\scriptsize Motor DC\\$12\text{ V}$};
+  \node[ic body, minimum width=3.2cm, minimum height=0.80cm, align=center] (en) at (7.0,-1.65) {\sffamily\scriptsize Rotary Encoder A/B + Divider $5\to 3{,}21\text{ V}$};
+
+  \draw[sig arrow] (sp) -- (mc);
+  \draw[sig arrow] (mc) -- (hb);
+  \draw[bus wire] (hb) -- (mt);
+  \draw[sig arrow] (mt.south) |- (en.east);
+  \draw[sig arrow] (en.west) -| (mc.south);
+\end{tikzpicture}
+\caption{Diagram blok fungsional sistem kendali kecepatan motor DC kalang tertutup (UAS 2024 Soal 3f).}\label{fig:bs03_2024_s3_blk}
+\end{sismikfig}
+
+\begin{sismiktable}
+  \caption{Alokasi pin bebas konflik ESP32 LOLIN32 Lite untuk pengendali motor DC 2 arah (UAS 2024 Soal 3g).}
+  \label{tab:bs03_2024_s3_pins}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lllX@{}}
+    \toprule
+    \textbf{Subsistem} & \textbf{Pin Lolin32 Lite} & \textbf{Mode} & \textbf{Alasan Teknis Pemilihan} \\
+    \midrule
+    Potensiometer \textit{Set Point} & \code{GPIO35} (\code{ADC1\_CH7}) & Analog In & Kanal \code{ADC1} bebas konflik Wi-Fi, dekat ujung header kiri. \\
+    Encoder Kanal A & \code{GPIO32} & Digital In & Mendukung interupsi tepi perangkat keras + bebas pin \textit{boot}. \\
+    Encoder Kanal B & \code{GPIO33} & Digital In & Pasangan bersebelahan \code{GPIO32} untuk membaca arah CW/CCW. \\
+    PWM Maju / Mundur & \code{GPIO16}, \code{GPIO17} & PWM Out & Kanal LEDC cepat, aman saat \textit{boot}, bukan pin \textit{strapping}. \\
+    Catu Logika \& Ref. & \code{3V3}, \code{GND} & Catu & Diambil dari regulator LDO $5\text{ V} \to 3{,}3\text{ V}$ yang disuplai rel $12\text{ V}$. \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.65, transform shape]
+  % PSU + Pot
+  \node[ic body, minimum width=5.6cm, minimum height=0.80cm, align=center] (psu) at (3.2,3.6) {\sffamily\scriptsize PSU $+12\text{ V}$ Motor $\to$ Buck $5\text{ V}$ (Encoder) $\to$ LDO $3{,}3\text{ V}$ (\code{3V3} ESP32)};
+  \draw (-4.8,2.0) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$} to[pR, n=pot, l_={\scriptsize Pot. Ref}] (-4.8,0.4) node[ground]{};
+
+  \sismikic{esp}{0.6}{0.0}{4.8}{4.6}{ESP32 LOLIN32 Lite}{Timer 20 ms | PID | LEDC PWM}
+  \icpinL{esp}{0.95}{ADC}{GPIO35 (ADC1\_7)}
+  \icpinL{esp}{-0.35}{EA}{GPIO32 (Enc A)}
+  \icpinL{esp}{-1.25}{EB}{GPIO33 (Enc B)}
+  \icpinR{esp}{0.95}{PA}{GPIO16 (PWM\_A)}
+  \icpinR{esp}{0.10}{PB}{GPIO17 (PWM\_B)}
+
+  \draw[sig arrow] (pot.wiper) |- (esp-ADC);
+
+  % Divider Encoder 5V -> 3.21V
+  \node[ic body, minimum width=2.5cm, minimum height=1.25cm, align=center] (enc) at (-4.8,-1.15) {\sffamily\scriptsize Encoder $5\text{ V}$\\Ch. A \& B};
+  \draw (enc.east |- esp-EA) to[R, l={\tiny $10\text{k}$}] (-2.8,-0.35) node[node dot]{} -- (esp-EA);
+  \draw (-2.8,-0.35) to[R, l_={\tiny $18\text{k}$}] (-2.8,-1.95) node[ground]{};
+  \draw[sig arrow] (enc.east |- esp-EB) -- (esp-EB);
+  \node[font=\tiny\sffamily, text=SismikSlate] at (-4.3,-2.45) {($\times 2$ kanal divider $5\to 3{,}21\text{ V}$)};
+
+  % H-Bridge block + Motor
+  \node[ic body, minimum width=3.1cm, minimum height=1.85cm, align=center] (hb) at (6.8,0.50) {\sffamily\scriptsize Driver + H-Bridge $12\text{ V}$\\4 MOSFET + 4 Dioda Flyback\\($12\text{ V}$ \code{VM}, \code{PGND})};
+  \draw[sig arrow] (esp-PA) -- (hb.west |- esp-PA);
+  \draw[sig arrow] (esp-PB) -- (hb.west |- esp-PB);
+  \node[elmech, scale=0.80] (mot) at (10.0,0.50) {M};
+  \draw[bus wire] (hb.east |- 0,0.75) -| (mot.north);
+  \draw[bus wire] (hb.east |- 0,0.25) -| (mot.south);
+\end{circuitikz}
+\caption{Skematik lengkap sistem kendali kecepatan motor DC memakai ESP32 LOLIN32 Lite pada UAS 2024 Soal 3g.}\label{fig:bs03_2024_s3_sch}
+\end{sismikfig}
+
+\paragraph{(h) Diagram Alir Perangkat Lunak Pengendali Kecepatan Motor DC.}
+Gambar~\ref{fig:bs03_2024_s3_flow} menggabungkan interupsi eksternal tepi naik \code{Channel A} (penghitung posisi kuadratur dan detektor arah CW/CCW), interupsi timer periodik $T_s = 20\text{ ms}$ (perhitungan RPM, PID, dan pembaruan PWM H-Bridge dengan proteksi batas maksimum), serta loop utama.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.73, transform shape]
+  \node[fc start] (init) at (0,0) {Init \code{GPIO35} ADC, \code{GPIO32/33} Enc,\\LEDC PWM $20\text{ kHz}$ (\code{GPIO16/17}), Timer $20\text{ ms}$};
+  \node[fc process] (main) at (0,-1.85) {Loop Utama:\\Cetak RPM \& diagnosa serial non-kritis};
+  \node[fc isr, minimum width=4.2cm] (ie) at (7.0,-0.45) {\textbf{ISR Ext \code{GPIO32} (Tepi Naik A):}\\Jika \code{B == LOW}: \code{enc\_cnt++} (CW)\\Lainnya: \code{enc\_cnt--} (CCW), \code{RETI}};
+  \node[fc isr, minimum width=4.5cm] (it) at (7.0,-2.65) {\textbf{ISR Timer ($T_s = 20\text{ ms}$):}\\Ambil \code{dc = enc\_cnt; enc\_cnt = 0;}\\Hitung \code{rpm} \& baca \code{ref} dari ADC;\\Hitung PID $\to$ tulis arah \& duty PWM};
+
+  \draw[fc arrow] (init) -- (main);
+  \draw[fc arrow] (main.south) -- ++(0,-0.45) -| ($(main.west)+(-0.45,0)$) |- (main.west);
+  \draw[fc acc arrow, dashed] (ie.west) -- ++(-0.7,0) |- ($(main.east)+(0,0.18)$);
+  \draw[fc acc arrow, dashed] (it.west) -- ++(-0.7,0) |- ($(main.east)+(0,-0.18)$);
+\end{tikzpicture}
+\caption{Diagram alir perangkat lunak pengendali kecepatan motor DC pada UAS 2024 Soal 3h.}\label{fig:bs03_2024_s3_flow}
+\end{sismikfig}
+
+\clearpage
+\section{Pembahasan UAS 2025}
+
+\begin{auditnote}{Audit Cetak Naskah Asli (UAS 2025 Soal 1 dan Soal 2)}
+Pada berkas resmi \code{EL3012\_UAS\_2025.pdf}, ditemukan tiga kekeliruan penulisan cetak:
+\begin{enumerate}
+  \item Tajuk halaman depan mencetak kode mata kuliah \code{E-3012} (kurang huruf \code{L}).
+  \item Pada diagram blok Soal 1, kotak keluaran di sisi kanan tertulis \code{Output Input analog}, padahal semestinya tertulis \code{Output analog}.
+  \item Pada Soal 2, kedua kalimat spesifikasi diawali kata \code{Lampu pertama}; kalimat kedua ($2\text{ s}$ menyala, $3\text{ s}$ mati) secara fungsional memaksudkan \code{Lampu kedua}.
+\end{enumerate}
+Pembahasan berikut memperbaiki pemaknaan ketiga kekeliruan tersebut sambil mempertahankan seluruh angka soal aslinya.
+\end{auditnote}
+
+\subsection{Pembahasan Soal 1 (UAS 2025): Pengolahan Sinyal Digital (PSD)}
+
+\paragraph{(a) Diagram Blok Lengkap Sistem PSD Berbasis Mikrokontroler.}
+Skema tujuh blok lengkap beserta catu daya terpisah $\pm 20\text{ V}$ (analog) dan $+3{,}3\text{ V}$ (digital) disajikan pada Gambar~\ref{fig:bs03_2025_s1_blk}.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.70, transform shape]
+  \node[ic body, minimum width=1.45cm, minimum height=0.85cm, align=center] (in) at (0,0) {\sffamily\scriptsize Input\\$\pm 10\text{ V}$};
+  \node[ic body, minimum width=2.45cm, minimum height=0.95cm, align=center] (aaf) at (2.5,0) {\sffamily\scriptsize Buffer + LPF AAF\\+ Penggeser DC};
+  \node[ic body, minimum width=3.55cm, minimum height=1.00cm, align=center] (mcu) at (6.1,0) {\sffamily\scriptsize Mikrokontroler\\ADC $\to$ FIR $\to$ DAC};
+  \node[ic body, minimum width=2.45cm, minimum height=0.95cm, align=center] (rcf) at (9.7,0) {\sffamily\scriptsize Penguat Diff.\\+ LPF Rekonstruksi};
+  \node[ic body, minimum width=1.45cm, minimum height=0.85cm, align=center] (out) at (12.2,0) {\sffamily\scriptsize Output\\$\pm 10\text{ V}$};
+  \node[ic body, minimum width=4.0cm, minimum height=0.70cm] (pa) at (2.5, 1.65) {\sffamily\scriptsize PSU Analog ($\pm 20\text{ V}$ + Ref)};
+  \node[ic body, minimum width=3.2cm, minimum height=0.70cm] (pd) at (7.8, 1.65) {\sffamily\scriptsize PSU Digital ($+3{,}3\text{ V}$/$+5\text{ V}$)};
+
+  \draw[sig arrow] (in) -- (aaf); \draw[sig arrow] (aaf) -- (mcu);
+  \draw[sig arrow] (mcu) -- (rcf); \draw[sig arrow] (rcf) -- (out);
+  \draw[ctrl line] (pa.south) -- (aaf.north);
+  \draw[ctrl line] (pa.north) -- ++(0,0.28) -| (rcf.north);
+  \draw[ctrl line] (pd.south) -- ++(0,-0.30) -| (mcu.north);
+\end{tikzpicture}
+\caption{Diagram blok lengkap sistem PSD UAS 2025 Soal 1a (dengan koreksi label \textit{Output analog}).}\label{fig:bs03_2025_s1_blk}
+\end{sismikfig}
+
+\paragraph{(b)--(d) Penentuan $f_s$, $f_c$ \textit{Anti-Aliasing Filter}, dan $f_c$ \textit{Reconstruction Filter}.}
+\begin{itemize}
+  \item \textbf{(b) Frekuensi Sampling ($f_s$):} Dari rentang $0 \sim 10\text{ kHz}$ ($f_{\max} = 10\text{ kHz}$), batas minimum teoretis Nyquist ialah $f_s > 2\,f_{\max} = 20\text{ kHz}$. Agar tersedia pita transisi bagi filter analog nyata serta menghindari cacat \textit{aliasing} pada komponen harmonik di tepi $10\text{ kHz}$, dipilih $f_s \approx 4 \text{ s.d. } 5 \times f_{\max}$, yakni $\mathbf{f_s = 40\text{ kHz}}$ ($T_s = 25\,\mu\text{s}$) hingga $\mathbf{50\text{ kHz}}$ ($T_s = 20\,\mu\text{s}$).
+  \item \textbf{(c) Frekuensi \textit{Cut-Off} AAF:} Dipilih sedikit di atas $f_{\max} = 10\text{ kHz}$ dan jauh di bawah $f_s - f_{\max} = 30\text{ kHz}$ (atau $f_{\text{Nyquist}} = 20\text{ kHz}$), yakni $\mathbf{f_{c,\text{AAF}} = 11\text{--}12\text{ kHz}}$ pada topologi aktif Orde-2/Orde-4 agar pita lolos $0\text{--}10\text{ kHz}$ rata tanpa redaman berarti sekaligus menekan sinyal di atas $f_s/2$.
+  \item \textbf{(d) Frekuensi \textit{Cut-Off} RCF:} Dipilih sama, yakni $\mathbf{f_{c,\text{RCF}} = 11\text{--}12\text{ kHz}}$, untuk meloloskan pita dasar $0\text{--}10\text{ kHz}$ tanpa distorsi fasa berlebih sambil membuang spektrum citra tangga DAC pada kelipatan $f_s = 40\text{--}50\text{ kHz}$.
+\end{itemize}
+
+\paragraph{(e)--(f) Alasan Sistem Bersifat \textit{Real-Time} dan Diagram Alir Interupsi Timer.}
+Sistem disebut \textit{real-time} karena tenggat waktu keras (\textit{hard deadline}) menyertai tiap sampel: akuisisi ADC, perhitungan FIR $y(k)$, serta pembaruan DAC wajib tuntas sebelum sampel berikutnya tiba ($T_{\text{ISR}} < T_s = 25\ \mu\text{s}$). Keterlambatan siklus berakibat hilangnya data atau pergeseran perioda sampling $T_s$ yang merusak respons frekuensi filter secara langsung. Diagram alir berbasis interupsi timer periodik ($T_s = 25\ \mu\text{s}$) pada Gambar~\ref{fig:bs03_2025_s1_flow} menjamin eksekusi berkala tanpa variasi tunda.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.76, transform shape]
+  \node[fc start] (st) at (0,0) {Inisialisasi ADC, DAC,\\Buffer $x[0..N]$, Timer ($T_s = 25\ \mu\text{s}$)};
+  \node[fc process] (lp) at (0,-1.80) {Loop Utama: tugas latar belakang\\(idle / diag. / ubah koefisien)};
+  \node[fc isr, minimum width=4.1cm] (isr) at (6.9,-1.0) {\textbf{ISR Timer ($T_s$):}\\1. Baca sampel ADC $\to x(k)$\\2. Hitung $y(k) = \sum a_i x(k-i)$\\3. Tulis $y(k)$ ke DAC\\4. Perbarui riwayat $x$, \code{RETI}};
+
+  \draw[fc arrow] (st) -- (lp);
+  \draw[fc arrow] (lp.south) -- ++(0,-0.45) -| ($(lp.west)+(-0.45,0)$) |- (lp.west);
+  \draw[fc acc arrow, dashed] (lp.east) -- node[midway, above=2pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{Interupsi\\Periodik} (isr.west |- lp.east);
+\end{tikzpicture}
+\caption{Diagram alir perangkat lunak PSD berbasis interupsi timer periodik pada UAS 2025 Soal 1f.}\label{fig:bs03_2025_s1_flow}
+\end{sismikfig}
+
+\subsection{Pembahasan Soal 2 (UAS 2025): Arsitektur Software (2 LED Periodik)}
+
+\paragraph{(a) \textit{Timing Diagram} dari $t = 0$ sampai $t = 20$ detik.}
+\begin{itemize}
+  \item \textbf{LED 1:} Menyala $1\text{ s}$ dan mati $2\text{ s}$ ($\text{perioda } T_1 = 3\text{ s}$); aktif pada selang $[0,1]$, $[3,4]$, $[6,7]$, $[9,10]$, $[12,13]$, $[15,16]$, dan $[18,19]$.
+  \item \textbf{LED 2:} Menyala $2\text{ s}$ dan mati $3\text{ s}$ ($\text{perioda } T_2 = 5\text{ s}$); aktif pada selang $[0,2]$, $[5,7]$, $[10,12]$, dan $[15,17]$.
+\end{itemize}
+Kelipatan persekutuan terkecil (\textit{hyperperiod}) kedua lampu ialah $H = \text{KPK}(3, 5) = \mathbf{15\text{ detik}}$ sehingga pola dari $t=15\text{ s}$ mengulang kondisi awal $t=0$. Diagram pewaktuan disajikan pada Gambar~\ref{fig:bs03_2025_s2_td}.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.60, transform shape]
+  \draw[color=SismikRule, line width=0.45pt] (0,0) grid[xstep=1, ystep=1] (20,2);
+  \foreach \t in {0,1,...,20} {
+    \node[font=\scriptsize\sffamily, text=SismikInk] at (\t, -0.45) {\t};
+  }
+  \node[font=\sffamily\bfseries\small, text=SismikIndigo, anchor=east] at (-0.3, 1.5) {LED 1 (1s ON, 2s OFF; $T_1=3\text{ s}$)};
+  \node[font=\sffamily\bfseries\small, text=SismikAccent, anchor=east] at (-0.3, 0.5) {LED 2 (2s ON, 3s OFF; $T_2=5\text{ s}$)};
+  \node[font=\scriptsize\sffamily, text=SismikSlate] at (10, -1.05) {Waktu $t$ (detik) : pola gabungan berulang setiap \textit{hyperperiod} $H = 15\text{ s}$};
+
+  % LED 1 ON bars (row 1..2)
+  \foreach \a/\b in {0/1, 3/4, 6/7, 9/10, 12/13, 15/16, 18/19} {
+    \fill[SismikIndigo!85!white] (\a,1.1) rectangle (\b,1.9);
+    \draw[line width=0.6pt, color=SismikDarkIndigo] (\a,1.1) rectangle (\b,1.9);
+    \node[font=\tiny\bfseries\sffamily, text=white] at ({(\a+\b)/2}, 1.5) {ON};
+  }
+  % LED 2 ON bars (row 0..1)
+  \foreach \a/\b in {0/2, 5/7, 10/12, 15/17} {
+    \fill[SismikAccent!85!white] (\a,0.1) rectangle (\b,0.9);
+    \draw[line width=0.6pt, color=SismikDarkIndigo] (\a,0.1) rectangle (\b,0.9);
+    \node[font=\tiny\bfseries\sffamily, text=white] at ({(\a+\b)/2}, 0.5) {ON};
+  }
+  \draw[dashed, line width=1.1pt, color=SismikDarkIndigo] (15,-0.15) -- (15,2.30);
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at (15, 2.55) {$H = 15\text{ s}$};
+\end{tikzpicture}
+\caption{\textit{Timing diagram} LED 1 dan LED 2 dari $t = 0$ sampai $t = 20\text{ detik}$ pada UAS 2025 Soal 2a.}\label{fig:bs03_2025_s2_td}
+\end{sismikfig}
+
+\paragraph{(b)--(d) Flowchart Arsitektur \textit{Superloop Delay}, Interupsi Timer, dan RTOS \textit{Multi-Thread}.}
+Pada arsitektur \textit{superloop} memakai \code{delay()} (Gambar~\ref{fig:bs03_2025_s2_f1}), menuliskan \code{delay(1000)} disusul \code{delay(2000)} secara berurutan \textbf{gagal} karena LED 2 tidak dapat berubah di tengah pemblokiran LED 1. Solusinya adalah menyatukan satu basis tunda faktor persekutuan terbesar $\text{FPB}(1, 2, 3) = \mathbf{1\text{ detik}}$ (\code{delay(1000)}) diikuti dua pencacah modulo independen \code{c1 = (c1 + 1) \% 3} dan \code{c2 = (c2 + 1) \% 5}. Sebaliknya, pada \textbf{interupsi timer} (Gambar~\ref{fig:bs03_2025_s2_f2}), ISR timer $1\text{ s}$ memperbarui status kedua LED sambil membebaskan loop utama, dan pada \textbf{RTOS} (Gambar~\ref{fig:bs03_2025_s2_f3}), setiap LED menjadi satu \textit{thread}/\textit{task} terpisah sehingga penundaan tiap lampu langsung memakai \code{vTaskDelay()} tanpa perlu penyelarasan FPB.
+
+\begin{sismikfig}
+\subcaptionbox{Superloop (\textit{tick} FPB $1\text{ s}$ + modulo).\label{fig:bs03_2025_s2_f1}}[0.32\linewidth]{%
+\begin{tikzpicture}[scale=0.58, transform shape]
+  \node[fc start] (i1) at (0,0) {Init GPIO LED 1 \& 2;\\\code{c1=0; c2=0;}};
+  \node[fc process] (u1) at (0,-1.85) {\code{LED1 = (c1 < 1)}\\\code{LED2 = (c2 < 2)}};
+  \node[fc process] (d1) at (0,-3.65) {\code{delay(1000 ms);}\\\code{c1=(c1+1)\%3; c2=(c2+1)\%5;}};
+  \draw[fc arrow] (i1) -- (u1); \draw[fc arrow] (u1) -- (d1);
+  \draw[fc arrow] (d1.south) -- ++(0,-0.45) -| ($(d1.west)+(-0.45,0)$) |- (u1.west);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Berbasis Interupsi Timer $1\text{ s}$.\label{fig:bs03_2025_s2_f2}}[0.32\linewidth]{%
+\begin{tikzpicture}[scale=0.58, transform shape]
+  \node[fc start] (i2) at (0,0.05) {Init GPIO,\\Timer $1\text{ s}$};
+  \node[fc process] (l2) at (0,-1.55) {Loop Utama (Idle / Sleep)};
+  \node[fc isr, minimum width=3.4cm] (s2) at (0,-3.65) {\textbf{ISR Timer ($1\text{ s}$):}\\\code{LED1=(c1<1); LED2=(c2<2);}\\\code{c1=(c1+1)\%3; c2=(c2+1)\%5; RETI}};
+  \draw[fc arrow] (i2) -- (l2);
+  \draw[fc arrow] (l2.east) -- ++(0.35,0) |- ($(l2.south)+(0,-0.3)$) -| ($(l2.west)+(-0.35,0)$) |- (l2.west);
+  \draw[fc acc arrow, dashed] (s2.north) -- (l2.south);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Multi-thread RTOS.\label{fig:bs03_2025_s2_f3}}[0.32\linewidth]{%
+\begin{tikzpicture}[scale=0.58, transform shape]
+  \node[fc start, inner xsep=10pt] (i3) at (2.0,0.05) {Init GPIO, Buat 2 Task,\\Start RTOS Scheduler};
+  \node[fc process, minimum width=2.2cm] (t1) at (0,-2.15) {\textbf{Task LED1:}\\ON, \code{vTaskDelay(1s)}\\OFF, \code{vTaskDelay(2s)}};
+  \node[fc process, minimum width=2.2cm] (t2) at (4.0,-2.15) {\textbf{Task LED2:}\\ON, \code{vTaskDelay(2s)}\\OFF, \code{vTaskDelay(3s)}};
+  \draw[fc arrow] (i3.south) -- ++(0,-0.32) -| (t1.north); \draw[fc arrow] (i3.south) -- ++(0,-0.32) -| (t2.north);
+  \draw[fc arrow] (t1.south) -- ++(0,-0.4) -| ($(t1.west)+(-0.35,0)$) |- (t1.west);
+  \draw[fc arrow] (t2.south) -- ++(0,-0.4) -| ($(t2.east)+(0.35,0)$) |- (t2.east);
+\end{tikzpicture}%
+}
+\caption{Perbandingan diagram alir 2 LED pada tiga arsitektur perangkat lunak (UAS 2025 Soal 2b--d).}\label{fig:bs03_2025_s2_flows}
+\end{sismikfig}
+
+\subsection{Pembahasan Soal 3 (UAS 2025): Komunikasi Serial (Asinkron, I2C, SPI)}
+
+Ringkasan perbandingan definisi dan daftar pin untuk UART asinkron, I2C, dan SPI terangkum secara ringkas dalam Tabel~\ref{tab:bs03_2025_s3}.
+
+\begin{sismiktable}
+  \caption{Ringkasan konsep, pin wajib, dan fungsi tiap pin untuk Asinkron, I2C, dan SPI (UAS 2025 Soal 3a--f).}
+  \label{tab:bs03_2025_s3}
+  \small
+  \begin{tabularx}{\linewidth}{@{}p{2.3cm}p{4.3cm}p{2.6cm}X@{}}
+    \toprule
+    \textbf{Protokol} & \textbf{Definisi \& Sifat Utama} & \textbf{Pin Wajib} & \textbf{Fungsi Masing-Masing Pin} \\
+    \midrule
+    \textbf{Serial Asinkron (UART)} & Pengiriman bit berurutan tanpa sinyal \textit{clock} bersama; sinkronisasi mengandalkan \textit{baud rate} seragam serta bit \textit{start}/\textit{stop}; mendukung penuh \textit{full-duplex} titik-ke-titik. & \code{TXD}, \code{RXD}, \code{GND} (opsional \code{RTS}, \code{CTS}) & \code{TXD}: kirim data keluar; \code{RXD}: terima data masuk (disilang \code{TX}$\leftrightarrow$\code{RX}); \code{GND}: referensi tegangan bersama; \code{RTS/CTS}: kendali alir (\textit{flow control}). \\
+    \midrule
+    \textbf{I2C} & Bus sinkron 2 kabel bersifat \textit{half-duplex}, berbasis \textit{open-drain} dengan resistor \textit{pull-up} eksternal; mendukung \textit{multi-slave} melalui pengalamatan 7/10-bit dan bit ACK/NACK. & \code{SDA}, \code{SCL}, \code{GND} (+ $2\times R_p$ ke $V_{CC}$) & \code{SDA} (\textit{Serial Data}): jalur data dua arah (\textit{bidirectional}); \code{SCL} (\textit{Serial Clock}): detak sinkron dari \textit{master}; \code{GND}: referensi tegangan. \\
+    \midrule
+    \textbf{SPI} & Bus sinkron 4 kabel berkecepatan tinggi bersifat \textit{full-duplex} dan \textit{push-pull}; tidak memakai alamat byte melainkan pemilihan perangkat aktif via jalur selektor perangkat keras. & \code{MOSI}, \code{MISO}, \code{SCK}, \code{\activlow{SS}/\activlow{CS}}, \code{GND} & \code{MOSI}: data \textit{Master Out Slave In}; \code{MISO}: data \textit{Master In Slave Out}; \code{SCK}: \textit{clock} dari \textit{master}; \code{\activlow{SS}/\activlow{CS}}: pemilih \textit{slave} aktif-LOW (1 pin per \textit{slave}); \code{GND}: referensi bersama. \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\subsection{Pembahasan Soal 4 (UAS 2025): Komunikasi Mikrokontroler Dengan Kabel (1 km)}
+
+\paragraph{(a)--(b) Pemilihan Protokol Kabel dan Diagram Blok Sistem.}
+Pada jarak $1\text{ km}$, komunikasi UART TTL ($< 2\text{ m}$), I2C ($< 1\text{ m}$), SPI ($< 0{,}5\text{ m}$), maupun RS-232 ($< 15\text{ m}$) tidak dapat digunakan karena pelemahan tegangan, penurunan tepi sinyal akibat kapasitansi kabel, serta interferensi \textit{common-mode noise}. Solusi standar industri ialah \textbf{RS-485} berbasis sinyal diferensial seimbang (\code{A} dan \code{B}) lewat pasangan kabel terpilin (\textit{twisted pair}, misal Cat5e atau Belden 9841) menggunakan IC \textit{transceiver} \code{MAX485} ($5\text{ V}$) atau \code{MAX3485} ($3{,}3\text{ V}$) pada kecepatan moderat $\mathbf{9600\text{ bps}}$. Resistor terminasi $\mathbf{R_T = 120\ \Omega}$ wajib dipasang pada \textbf{kedua ujung kabel} (dekat MCU \#1 dan dekat MCU \#2) sesuai impedansi karakteristik kabel untuk meniadakan pantulan sinyal, ditambah resistor \textit{fail-safe} ($560\ \Omega\text{--}1\text{ k}\Omega$ \code{A} ke $V_{CC}$ dan \code{B} ke \code{GND}) agar kondisi menganggur terbaca logika HIGH stabil (Gambar~\ref{fig:bs03_2025_s4_blk}).
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.61, transform shape]
+  \node[ic body, minimum width=1.8cm, minimum height=0.80cm, align=center] (sn) at (0,0) {\sffamily\scriptsize Sensor\\Analog};
+  \node[ic body, minimum width=2.4cm, minimum height=0.95cm, align=center] (m1) at (2.8,0) {\sffamily\scriptsize \textbf{MCU \#1}\\ADC + UART2\\+ \code{GPIO\_DE}};
+  \node[ic body, minimum width=2.1cm, minimum height=0.95cm, align=center] (t1) at (5.8,0) {\sffamily\scriptsize \code{MAX3485}\\TX Driver};
+  \node[ic body, minimum width=2.1cm, minimum height=0.95cm, align=center] (t2) at (11.5,0) {\sffamily\scriptsize \code{MAX3485}\\RX Recv.};
+  \node[ic body, minimum width=2.4cm, minimum height=0.95cm, align=center] (m2) at (14.5,0) {\sffamily\scriptsize \textbf{MCU \#2}\\UART2 + I2C};
+  \node[ic body, minimum width=1.8cm, minimum height=0.80cm, align=center] (lc) at (17.3,0) {\sffamily\scriptsize Display\\LCD I2C};
+
+  \draw[sig arrow] (sn) -- (m1);
+  \draw[sig arrow] (m1) -- (t1);
+  \draw[bus wire] (t1.east |- 0,0.22) -- (t2.west |- 0,0.22) node[midway, above=3pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{Bus A/B Twisted Pair\\$1\text{ km}$ ($9600\text{ bps}$)};
+  \draw[bus wire] (t1.east |- 0,-0.22) -- (t2.west |- 0,-0.22);
+  % Terminators 120 Ohm notes
+  \draw[line width=0.9pt] (7.25,0.22) -- (7.25,-0.22) node[below=6pt, font=\tiny\sffamily]{$R_T=120\,\Omega$};
+  \draw[line width=0.9pt] (10.05,0.22) -- (10.05,-0.22) node[below=6pt, font=\tiny\sffamily]{$R_T=120\,\Omega$};
+  \draw[sig arrow] (t2) -- (m2);
+  \draw[sig arrow] (m2) -- (lc);
+\end{tikzpicture}
+\caption{Diagram blok sistem komunikasi RS-485 kabel $1\text{ km}$ dengan terminasi ganda $120\ \Omega$ pada UAS 2025 Soal 4b.}\label{fig:bs03_2025_s4_blk}
+\end{sismikfig}
+
+\paragraph{(c)--(d) Diagram Alir MCU \#1 dan MCU \#2 serta Cara Kerja Sistem.}
+Data disusun ke dalam bingkai terstruktur 7 byte: \code{[SOF=0xAA | LEN | CMD | ADC\_H | ADC\_L | CHK | EOF=0x55]} untuk menolak karakter sampah di kabel panjang. Pada MCU \#1 (Gambar~\ref{fig:bs03_2025_s4_flow} kiri), pin \code{DE} dinaikkan HIGH sebelum mengirim paket, diikuti \code{Serial2.flush()} guna memastikan seluruh bit geser (\textit{shift register}) benar-benar tuntas keluar menuju kabel sebelum \code{DE} dikembalikan ke LOW. Pada MCU \#2 (kanan), ISR UART menerima byte ke buffer, mengecek penanda \code{SOF/EOF} dan \textit{checksum} XOR, lalu memperbarui tampilan LCD jika paket sah. Waktu propagasi sinyal pada kabel sepanjang $1\text{ km}$ hanya sekitar $5\ \mu\text{s}$ jauh di bawah lebar 1 bit ($104\ \mu\text{s}$ pada $9600\text{ bps}$).
+
+\begin{sismikfig}
+\subcaptionbox{MCU \#1 (Pengirim Sensor via RS-485).\label{fig:bs03_2025_s4_f1}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.64, transform shape]
+  \node[fc start] (a1) at (0,0.45) {Init ADC, UART2 ($9600$),\\ \code{DE=0}};
+  \node[fc process] (a2) at (0,-1.55) {Baca ADC sensor \& hitung \code{CHK}};
+  \node[fc process] (a3) at (0,-3.05) {Set \code{DE=HIGH}, kirim 7 byte paket};
+  \node[fc process] (a4) at (0,-4.55) {\code{UART.flush()} $\to$ \code{DE=LOW}, tunda $T_s$};
+  \draw[fc arrow] (a1) -- (a2); \draw[fc arrow] (a2) -- (a3); \draw[fc arrow] (a3) -- (a4);
+  \draw[fc arrow] (a4.south) -- ++(0,-0.35) -| ($(a2.west)+(-0.45,0)$) |- (a2.west);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{MCU \#2 (Penerima RS-485 \& Display LCD).\label{fig:bs03_2025_s4_f2}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.62, transform shape]
+  \node[fc start] (b1) at (0,0.45) {Init UART2 ($9600$),\\ \code{RE=0}, LCD};
+  \node[fc decision] (b2) at (0,-1.85) {Paket lengkap + \code{SOF/EOF} sah?};
+  \node[fc decision] (b3) at (0,-4.05) {\textit{Checksum} \code{CHK} cocok?};
+  \node[fc process] (b4) at (0,-5.95) {Gabung \code{ADC\_H/L} $\to$ tampil di LCD};
+  \draw[fc arrow] (b1) -- (b2);
+  \draw[fc arrow] (b2) -- node[fc yes, pos=0.42, left=3pt]{Ya} (b3);
+  \draw[fc arrow] (b3) -- node[fc yes, pos=0.42, left=3pt]{Ya} (b4);
+  \draw[fc arrow] (b2.west) -- node[fc no, above=2pt]{Tidak} ++(-0.65,0) |- ($(b2.north)+(0,0.45)$);
+  \draw[fc arrow] (b3.east) -- node[fc no, above=2pt]{Tidak} ++(1.30,0) |- ($(b2.north)+(0,0.45)$);
+  \draw[fc arrow] (b4.south) -- ++(0,-0.35) -| ($(b2.west)+(-1.05,0)$) |- ($(b2.north)+(0,0.45)$);
+\end{tikzpicture}%
+}
+\caption{Diagram alir perangkat lunak MCU \#1 dan MCU \#2 pada komunikasi RS-485 $1\text{ km}$ (UAS 2025 Soal 4c).}\label{fig:bs03_2025_s4_flow}
+\end{sismikfig}
+
+\subsection{Pembahasan Soal 5 (UAS 2025): Komunikasi Mikrokontroler Nirkabel (1 km)}
+
+\paragraph{(a)--(b) Pemilihan Teknologi Nirkabel dan Diagram Blok Sistem.}
+Bluetooth/BLE hanya efektif pada jarak $\sim 10\text{--}50\text{ m}$ dan Wi-Fi standar terbatas $\sim 50\text{--}100\text{ m}$ pada kondisi ruang terbuka. Untuk menjangkau jarak $\mathbf{1\text{ km}}$ tanpa menarik kabel dan berdaya rendah, solusi paling tepat ialah modul radio jarak jauh \textbf{LoRa sub-GHz} (\code{SX1278} $433\text{ MHz}$ atau \code{SX1276/RFM95} $915/923\text{ MHz}$ via antarmuka \textbf{SPI}) dengan modulasi \textit{Chirp Spread Spectrum} (CSS) yang sanggup menembus $2\text{--}10\text{ km}$ (\textit{line-of-sight}) bermodalkan antena $\lambda/4$ dan penguatan \textit{Spreading Factor} (\code{SF7}--\code{SF12}). (Opsi lain di lapangan mencakup modem seluler 4G/NB-IoT memakai MQTT/HTTP atau jembatan CPE Wi-Fi direksional $2{,}4/5\text{ GHz}$ dengan catu listrik memadai.) Gambar~\ref{fig:bs03_2025_s5_blk} memetakan koneksi SPI serta pin interupsi \code{DIO0} ke kedua mikrokontroler.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.58, transform shape]
+  \node[ic body, minimum width=1.8cm, minimum height=0.80cm, align=center] (sn) at (0,0) {\sffamily\scriptsize Sensor\\Analog};
+  \node[ic body, minimum width=2.6cm, minimum height=0.95cm, align=center] (m1) at (2.9,0) {\sffamily\scriptsize \textbf{MCU \#1}\\ADC + SPI Master};
+  \node[ic body, minimum width=2.4cm, minimum height=0.95cm, align=center] (l1) at (6.7,0) {\sffamily\scriptsize \textbf{LoRa \code{SX1278}}\\Tx $433/923\text{ MHz}$};
+  \node[ic body, minimum width=2.4cm, minimum height=0.95cm, align=center] (l2) at (11.5,0) {\sffamily\scriptsize \textbf{LoRa \code{SX1278}}\\Rx + \code{DIO0} IRQ};
+  \node[ic body, minimum width=2.6cm, minimum height=0.95cm, align=center] (m2) at (15.3,0) {\sffamily\scriptsize \textbf{MCU \#2}\\SPI Master + I2C};
+  \node[ic body, minimum width=1.8cm, minimum height=0.80cm, align=center] (lc) at (18.3,0) {\sffamily\scriptsize Display\\LCD I2C};
+
+  \draw[sig arrow] (sn) -- (m1);
+  \draw[bidi arrow] (m1) -- node[above=2pt, font=\tiny\sffamily]{SPI} (l1);
+  \draw[acc arrow, dashed] (l1.east) -- node[above=2pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{RF LoRa\\$1\text{ km}$} (l2.west);
+  \draw[bidi arrow] (l2) -- node[above=2pt, font=\tiny\sffamily, align=center]{SPI +\\\code{DIO0}} (m2);
+  \draw[sig arrow] (m2) -- (lc);
+\end{tikzpicture}
+\caption{Diagram blok komunikasi nirkabel LoRa $1\text{ km}$ antarmikrokontroler pada UAS 2025 Soal 5b.}\label{fig:bs03_2025_s5_blk}
+\end{sismikfig}
+
+\paragraph{(c)--(d) Diagram Alir MCU \#1 \& \#2 serta Penjelasan Cara Kerja.}
+Kedua mikrokontroler menginisialisasi parameter radio yang identik: frekuensi pembawa, \textit{bandwidth} ($125\text{ kHz}$), \textit{Spreading Factor} (\code{SF9}), \textit{Sync Word}, serta pemeriksaan \textbf{CRC perangkat keras aktif}. Pada MCU \#1 (Gambar~\ref{fig:bs03_2025_s5_flow} kiri), hasil pembacaan ADC dibentuk menjadi paket lalu ditulis ke FIFO SX1278 melalui SPI hingga transmisi rampung sebelum jeda pengiriman berikutnya (menaati batasan \textit{duty cycle} spektrum RF). Pada sisi penerima (kanan), modul SX1278 berada dalam mode \textit{Receive Continuous}; setiap paket tiba dengan CRC valid, pin \code{DIO0} membangkitkan interupsi ke MCU \#2 untuk membaca muatan lewat SPI serta memperbarui LCD (disertai RSSI bila diperlukan).
+
+\begin{sismikfig}
+\subcaptionbox{MCU \#1 (Pemancar LoRa TX via SPI).\label{fig:bs03_2025_s5_f1}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.64, transform shape]
+  \node[fc start] (p1) at (0,0.35) {Init ADC, SPI, SX1278\\($433\text{ MHz}$, SF9, BW125, CRC)};
+  \node[fc process] (p2) at (0,-1.65) {Baca ADC sensor, susun paket data};
+  \node[fc process] (p3) at (0,-3.20) {Tulis ke FIFO LoRa via SPI,\\ \code{LoRa.endPacket()}};
+  \node[fc process] (p4) at (0,-4.65) {Tunggu interval periodik (misal $2\text{ s}$)};
+  \draw[fc arrow] (p1) -- (p2); \draw[fc arrow] (p2) -- (p3); \draw[fc arrow] (p3) -- (p4);
+  \draw[fc arrow] (p4.south) -- ++(0,-0.35) -| ($(p2.west)+(-0.45,0)$) |- (p2.west);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{MCU \#2 (Penerima LoRa \code{DIO0} + LCD).\label{fig:bs03_2025_s5_f2}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.62, transform shape]
+  \node[fc start] (q1) at (0,0.45) {Init SPI, SX1278 (RX),\\Init LCD};
+  \node[fc decision] (q2) at (0,-1.85) {Pin \code{DIO0} (\textit{RxDone}) \& CRC OK?};
+  \node[fc process] (q3) at (0,-3.95) {Baca FIFO paket sensor via SPI};
+  \node[fc process] (q4) at (0,-5.50) {Tampilkan nilai sensor \& RSSI di LCD};
+  \draw[fc arrow] (q1) -- (q2);
+  \draw[fc arrow] (q2) -- node[fc yes, pos=0.42, left=3pt]{Ya} (q3);
+  \draw[fc arrow] (q3) -- (q4);
+  \draw[fc arrow] (q2.west) -- node[fc no, above=2pt]{Tidak} ++(-0.65,0) |- ($(q2.north)+(0,0.45)$);
+  \draw[fc arrow] (q4.south) -- ++(0,-0.35) -| ($(q2.west)+(-1.05,0)$) |- ($(q2.north)+(0,0.45)$);
+\end{tikzpicture}%
+}
+\caption{Diagram alir perangkat lunak MCU \#1 dan MCU \#2 untuk komunikasi nirkabel LoRa $1\text{ km}$ (UAS 2025 Soal 5c).}\label{fig:bs03_2025_s5_flow}
+\end{sismikfig}
+
+\clearpage
+\section{Pembahasan Studi Kasus Kapita Selekta Kisi-Kisi (K1--K5)}
+
+\subsection{Pembahasan Kasus K1: Arsitektur, Memori, dan Daya ESP32}
+\begin{enumerate}[label=\alph*)]
+  \item \textbf{Mikroprosesor vs SBC vs Mikrokontroler ESP32:} \textbf{Mikroprosesor murni} (misalnya x86) hanya memuat CPU ALU dan register sehingga menuntut IC eksternal terpisah untuk RAM, penyimpanan, serta periferal IO. \textbf{SBC} seperti Raspberry Pi menaruh mikroprosesor, RAM gigabyte, kartu SD, GPU, HDMI, dan port Ethernet/USB pada satu papan guna menjalankan OS Linux, berharga lebih mahal, berdaya watt besar, dan memiliki latensi OS tinggi (\textit{non-real-time}). \textbf{Mikrokontroler ESP32} menyatukan dua CPU Xtensa LX6 $240\text{ MHz}$, SRAM, Wi-Fi/BLE, ADC, DAC, PWM, UART/I2C/SPI dalam satu chip $3{,}3\text{ V}$ berbiaya rendah untuk eksekusi kontrol waktu nyata berdaya miliwatt.
+  \item \textbf{Klasifikasi Memori ESP32:}
+  \begin{itemize}
+    \item \textbf{Volatil (hilang saat catu mati):} \code{Internal SRAM} ($\sim 520\text{ kB}$) untuk variabel kerja, \textit{stack}, dan \textit{heap} RTOS; serta \code{RTC Slow/Fast Memory} yang tetap menyala selama mode \textit{deep-sleep}.
+    \item \textbf{Non-volatil (tetap tersimpan saat catu mati):} \code{ROM} internal berisi \textit{bootloader}, serta \code{SPI Flash} eksternal ($4\text{ MB}$ umum) yang menampung kode program biner dan partisi \code{NVS} (\textit{Non-Volatile Storage}) untuk menyimpan kalibrasi/kredensial secara aman.
+  \end{itemize}
+  \item \textbf{Arsitektur Ganda + ULP dan Perhitungan Arus Rata-Rata:} Pada FreeRTOS ESP32, \code{Core 0} (\code{PRO\_CPU}) umumnya menangani tumpukan protokol Wi-Fi/BLE dan jaringan, sementara \code{Core 1} (\code{APP\_CPU}) menjalankan loop aplikasi dan kendali agar tidak terhambat beban radio. Saat tidur, \textbf{ULP Co-processor} ($< 200\ \mu\text{A}$) memantau sensor analog tanpa menyalakan dua inti utama. Arus rata-rata selama satu siklus $T_{\text{siklus}} = 10\text{ s}$ adalah:
+  \[
+    I_{\text{avg}} = \frac{(0{,}05\text{ s} \times 80\text{ mA}) + (9{,}95\text{ s} \times 0{,}15\text{ mA})}{10\text{ s}} = \frac{4{,}00 + 1{,}4925}{10} = \mathbf{0{,}54925\text{ mA}} \approx 549{,}3\ \mu\text{A}.
+  \]
+\end{enumerate}
+
+\subsection{Pembahasan Kasus K2: IO Digital Arus Besar, Masukan 10 V, dan Register}
+\begin{enumerate}[label=\alph*)]
+  \item \textbf{Akses Register Langsung vs \code{digitalWrite()} dan Batas \code{GPIO34--39}:} Pemanggilan \code{digitalWrite()} melakukan pemeriksaan nomor pin dan penguncian perangkat lunak yang memakan puluhan siklus clock ($\sim 1\text{--}2\ \mu\text{s}$), sedangkan penulisan register atomik \code{GPIO\_OUT\_W1TS\_REG = (1U << pin)} atau \code{W1TC\_REG} langsung membalik pin dalam satu siklus bus APB ($\sim 12{,}5\text{--}50\text{ ns}$). Sementara itu, pin \code{GPIO34}, \code{GPIO35}, \code{GPIO36 (VP)}, dan \code{GPIO39 (VN)} murni \textbf{input-only}: ketiganya tidak memiliki driver output dan \textbf{tidak mempunyai resistor \textit{pull-up}/\textit{pull-down} internal}.
+  \item \textbf{Driver NPN untuk Dua LED Seri $V_f = 4{,}0\text{ V}$:} Pin ESP32 bertegangan $3{,}3\text{ V} < 4{,}0\text{ V}$ tidak mampu menyalakan dua LED seri secara langsung (bahkan di konfigurasi \textit{sink} dari $+5\text{ V}$, saat pin OFF tegangan $5 - 4 = 1\text{ V}$ atau lonjakan akan membebani dioda proteksi GPIO terhadap rel $3{,}3\text{ V}$). Solusinya memakai sakelar NPN (misalnya \code{2N2222} atau \code{BC547}, Gambar~\ref{fig:bs03_k2_io}(a)) dari rel $+5\text{ V}$:
+  \[
+    R_C = \frac{5{,}0 - V_{f,\text{tot}} - V_{CE(\text{sat})}}{I_{\text{LED}}} = \frac{5{,}0 - 4{,}0 - 0{,}2}{0{,}010} = \mathbf{80\ \Omega} \implies \text{pilih standar E24 }\mathbf{82\ \Omega}\text{ (}I_{\text{aktual}} = 9{,}76\text{ mA}\text{)}.
+  \]
+  Dengan $\beta = 100$, $I_{B,\min} = 10\text{ mA}/100 = 0{,}10\text{ mA}$. Memakai faktor saturasi $5\times$ ($I_B = 0{,}50\text{ mA}$):
+  \[
+    R_B = \frac{3{,}3 - 0{,}7}{0{,}50\text{ mA}} = \mathbf{5{,}2\text{ k}\Omega} \implies \text{pilih standar E24 }\mathbf{4{,}7\text{ k}\Omega}\text{ (}I_B = 0{,}553\text{ mA} \ll 12\text{ mA}\text{)}.
+  \]
+  \item \textbf{Dua Opsi Antarmuka Masukan $0\text{--}10\text{ V}$ ke GPIO $3{,}3\text{ V}$:} Pada opsi pembagi resistor (Gambar~\ref{fig:bs03_k2_io}(b)) dengan $R_1 = 22\text{ k}\Omega$ seri dan $R_2 = 10\text{ k}\Omega$ ke \code{GND}:
+  \[
+    V_{\text{GPIO}} = 10\text{ V} \times \frac{10}{22 + 10} = \mathbf{3{,}125\text{ V}},
+  \]
+  memenuhi $V_{IH,\min} = 0{,}75\times 3{,}3 = 2{,}475\text{ V} < 3{,}125\text{ V} \le 3{,}3\text{ V}$, dilengkapi dioda Schottky ke $+3{,}3\text{ V}$ guna menepis lonjakan transien. Pada opsi terisolasi penuh, sinyal $10\text{ V}$ melewati resistor pembatas arus ($1\text{ k}\Omega$) menyalakan LED di dalam optocoupler \code{PC817}, sedangkan fototransistor keluarannya menarik pin GPIO ESP32 ke \code{GND} terhadap resistor \textit{pull-up} $+3{,}3\text{ V}$.
+\end{enumerate}
+
+\begin{sismikfig}
+\subcaptionbox{Driver LED seri $V_f = 4\text{ V}$ dari rel $+5\text{ V}$ via NPN.\label{fig:bs03_k2_led}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.62, transform shape]
+  \draw (2.8,2.7) node[vcc, font=\scriptsize]{$+5\text{ V}$} to[R, l={\tiny $R_C = 82\,\Omega$}] (2.8,1.5)
+        to[leDo, l={\tiny $2\times$ LED ($4\text{ V}$)}] (2.8,0.3);
+  \node[npn, scale=0.85] (q1) at (2.8,-0.55) {};
+  \draw (2.8,0.3) -- (q1.C);
+  \draw (q1.E) -- (2.8,-1.45) node[ground]{};
+  \draw (0,-0.55) node[left, font=\scriptsize]{\code{GPIO}} to[R, l={\tiny $R_B=4{,}7\text{k}$}] (q1.B);
+  \draw (1.5,-0.55) to[R, l_={\tiny $47\text{k}$}] (1.5,-1.45) node[ground]{};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Masukan $0\text{--}10\text{ V}$ ke \code{GPIO} $3{,}3\text{ V}$ ($3{,}125\text{ V}$ + clamp).\label{fig:bs03_k2_10v}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.64, transform shape]
+  \draw (0,0) node[left, font=\scriptsize]{In $10\text{ V}$} to[R, l={\tiny $R_1 = 22\text{ k}\Omega$}] (2.2,0) node[node dot]{} coordinate (n1)
+        to[R, l_={\tiny $R_2 = 10\text{ k}\Omega$}] (2.2,-1.65) node[ground]{};
+  \draw (n1) -- (3.0,0) node[node dot]{} coordinate (n2)
+        to[sD*, l={\tiny BAT54S}] (3.0,1.50) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$};
+  \draw (n2) -- (4.3,0) node[right, font=\scriptsize]{\code{GPIO} ($3{,}125\text{ V}$)};
+\end{circuitikz}%
+}
+\caption{Skematik antarmuka keluaran LED seri $5\text{ V}$ dan masukan sensor industri $10\text{ V}$ pada Kasus K2.}\label{fig:bs03_k2_io}
+\end{sismikfig}
+
+\subsection{Pembahasan Kasus K3: Desain Bus I2C Cepat dan Pengubah Level BSS138}
+\begin{enumerate}[label=\alph*)]
+  \item \textbf{Rentang Resistor \textit{Pull-Up} I2C $400\text{ kHz}$ ($C_{\text{bus}} = 120\text{ pF}$):}
+  \[\begin{aligned}
+    R_{p,\min} &= \frac{V_{DD} - V_{OL,\max}}{I_{OL,\max}} = \frac{3{,}3 - 0{,}4}{3\text{ mA}} = \mathbf{966{,}7\ \Omega}, \\
+    R_{p,\max} &= \frac{t_{r,\max}}{0{,}8473 \cdot C_{\text{bus}}} = \frac{300\text{ ns}}{0{,}8473 \times 120\text{ pF}} = \mathbf{2{,}95\text{ k}\Omega}.
+  \end{aligned}\]
+  Dengan memilih nilai standar E24 $\mathbf{R_p = 2{,}2\text{ k}\Omega}$ (berada tepat di dalam $[0{,}97,\ 2{,}95]\text{ k}\Omega$), waktu naik aktual bus menjadi:
+  \[
+    t_r = 0{,}8473 \times 2200 \times 120\times 10^{-12} = \mathbf{223{,}7\text{ ns}} < 300\text{ ns}.
+  \]
+  \item \textbf{Prinsip Kerja Pengubah Level MOSFET \code{BSS138} Dua Arah ($3{,}3\text{ V} \leftrightarrow 5\text{ V}$):} Memakai skematik Gambar~\ref{fig:bs03_k3_lvl}:
+  \begin{enumerate}
+    \item \textit{Kedua sisi menganggur (HIGH):} Tegangan $V_{GS} = 3{,}3 - 3{,}3 = 0\text{ V} < V_{th}$, MOSFET mati; bus LV tertarik ke $+3{,}3\text{ V}$ oleh $R_{p,L}$ dan bus HV tertarik ke $+5{,}0\text{ V}$ oleh $R_{p,H}$.
+    \item \textit{Sisi $3{,}3\text{ V}$ menarik LOW:} Pin \textit{Source} turun ke $0\text{ V}$ sedangkan \textit{Gate} tetap $+3{,}3\text{ V}$ sehingga $V_{GS} = +3{,}3\text{ V} > V_{th}$; kanal MOSFET konduksi penuh dan menarik bus HV $5\text{ V}$ turun ke LOW.
+    \item \textit{Sisi $5{,}0\text{ V}$ menarik LOW:} Dioda badan internal (\textit{Drain $\to$ Source}) mulai menghantarkan arus menarik \textit{Source} turun di bawah $2{,}6\text{ V}$, lalu $V_{GS} > V_{th}$ menyalakan kanal MOSFET sepenuhnya sehingga kedua sisi sama-sama LOW tanpa bentrok logika.
+  \end{enumerate}
+  \item \textbf{Remapping Pin I2C pada LOLIN32 Lite:} Karena \code{GPIO21} tidak ada di pin header, matriks GPIO ESP32 dipetakan ulang melalui \code{Wire.begin(4, 22, 400000)} memakai \code{GPIO4} sebagai \code{SDA} dan \code{GPIO22} sebagai \code{SCL} (atau pasangan aman lain seperti \code{GPIO18}/\code{GPIO19}).
+\end{enumerate}
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.66, transform shape]
+  \mosfetlevelshifter{0}{0}{\code{GPIO4} ($3{,}3\text{ V}$)}{$+3{,}3\text{ V}$}{Bus HV ($5{,}0\text{ V}$)}{$+5{,}0\text{ V}$}{\scriptsize $2{,}2\text{k}$}{\scriptsize $2{,}2\text{k}$}{Q1}
+\end{circuitikz}
+\caption{Rangkaian pengubah level I2C dua arah $3{,}3\text{ V} \leftrightarrow 5{,}0\text{ V}$ berbasis \code{BSS138} ($\times 2$ kanal: \code{SDA} \& \code{SCL}) pada Kasus K3b.}\label{fig:bs03_k3_lvl}
+\end{sismikfig}
+
+\subsection{Pembahasan Kasus K4: IoT Wi-Fi STA/AP, HTTP POST, dan Isolasi RTOS}
+\begin{enumerate}[label=\alph*)]
+  \item \textbf{Mode \code{WIFI\_STA} vs \code{WIFI\_AP}:} Pada mode \textbf{\code{WIFI\_AP}} (\textit{Access Point}), ESP32 menyiarkan SSID sendiri (misal alamat IP standar \code{192.168.4.1}) supaya ponsel teknisi dapat terhubung langsung guna memasukkan kredensial Wi-Fi router (\textit{provisioning}). Setelah menerima SSID dan kata sandi, ESP32 beralih ke mode \textbf{\code{WIFI\_STA}} (\textit{Station}) untuk bergabung sebagai klien jaringan lokal yang terhubung ke internet atau server pusat.
+  \item \textbf{HTTP \code{GET} vs \code{POST} pada \code{ESPAsyncWebServer}:} Metode \code{GET} melewatkan parameter langsung di URL (\code{/status}) sehingga cocok hanya untuk membaca data status tanpa mengubah konfigurasi. Metode \code{POST} menyembunyikan muatan data di dalam badan (\textit{body}) permintaan sehingga lebih tepat dan aman untuk menulis nilai ambang baru yang diambil dengan \code{req->hasParam("limit", true)} lalu disimpan ke partisi NVS melalui pustaka \code{Preferences} (\code{prefs.putFloat()}).
+  \item \textbf{Konflik \code{ADC2}, \code{IRAM\_ATTR}, dan Antrean RTOS:} Periferal radio Wi-Fi mengambil alih kendali \textbf{\code{ADC2}} di tingkat perangkat keras sehingga panggilan \code{analogRead()} pada pin \code{ADC2} (\code{GPIO4, 12..15, 25..27}) akan gagal mengembalikan bacaan saat Wi-Fi aktif. Pembacaan sensor analog wajib diarahkan ke kanal \textbf{\code{ADC1}} (\code{GPIO32--36, GPIO39}). Sementara itu, ISR tombol kalibrasi diberi atribut \code{IRAM\_ATTR} agar kode selalu menetap di SRAM cepat (tetap berjalan walau cache Flash SPI sedang terkunci selama operasi tulis NVS atau Wi-Fi) dan cukup mengirim pesan singkat lewat \code{xQueueSendFromISR()} menuju \textit{task} pemroses berprioritas tinggi.
+\end{enumerate}
+
+\subsection{Pembahasan Kasus K5: Penghitung Pulsa Tiga Cara dan Mesin Status FSM}
+\begin{enumerate}[label=\alph*)]
+  \item \textbf{Perbandingan Tiga Cara Penghitungan Pulsa:}
+  \begin{itemize}
+    \item \textit{Polling GPIO di loop:} paling sederhana, mudah melewatkan pulsa pendek jika CPU sedang mengerjakan tugas komunikasi.
+    \item \textit{Interupsi eksternal (\code{attachInterrupt}) + variabel \code{volatile}:} merespons dalam mikrodetik terhadap tepi sinyal meskipun CPU sibuk; cocok hingga puluhan kilohertz (dengan penekanan pantulan mekanik \textit{debouncing} $20\text{--}50\text{ ms}$ untuk sakelar mekanik).
+    \item \textit{Periferal perangkat keras \code{PCNT} (\textit{Pulse Counter}):} mencacah pulsa secara mandiri di perangkat keras hingga $40\text{ MHz}$ hampir tanpa beban interupsi CPU sama sekali.
+  \end{itemize}
+  \item \textbf{Extended FSM Berbasis Timer ($100\text{ ms}$) untuk Kontrol Tangki:} Gambar~\ref{fig:bs03_k5_fsm} dan Listing~\ref{lst:bs03_k5_fsm} menampilkan struktur \textit{switch-case} yang bersih bebas blok \code{delay()} dengan variabel waktu pengaman \code{timer\_tick} sehingga sistem otomatis berhenti bila sensor atau aliran macet melebihi batas NVS \code{T\_MAX}.
+\end{enumerate}
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.67, transform shape]
+  \node[fc start, minimum width=2.4cm] (s0) at (0,0) {\code{SIAGA}\\Katup OFF};
+  \node[fc process, minimum width=2.8cm] (s1) at (6.0,0) {\code{MENGISI}\\Katup ON, cacah waktu};
+  \node[fc isr, minimum width=2.8cm] (s2) at (12.0,0) {\code{PENUH}\\Katup OFF, alarm/status};
+  \draw[fc arrow] (s0) -- node[above=2pt, font=\tiny\sffamily, align=center]{\code{START} \&\\belum penuh} (s1);
+  \draw[fc arrow] (s1) -- node[above=2pt, font=\tiny\sffamily, align=center]{Sensor\\Penuh} (s2);
+  \draw[fc acc arrow] (s1.south) -- ++(0,-0.45) -| node[below=2pt, pos=0.25, font=\tiny\sffamily]{\code{tick > T\_MAX} / Darurat} (s0.south);
+  \draw[fc arrow] (s2.north) -- ++(0,0.45) -| node[above=2pt, pos=0.25, font=\tiny\sffamily]{Reset / Kuras habis} (s0.north);
+\end{tikzpicture}
+\caption{Diagram transisi \textit{Extended FSM} pengisian tangki dengan timer pengaman pada Kasus K5b.}\label{fig:bs03_k5_fsm}
+\end{sismikfig}
+
+\begin{lstlisting}[style=esp32c, caption={Implementasi Extended FSM pengisian tangki dipicu setiap tick timer 100 ms.}, label=lst:bs03_k5_fsm]
+typedef enum { SIAGA, MENGISI, PENUH } StateTangki_t;
+static StateTangki_t state = SIAGA;
+static uint32_t tick_isi = 0;
+void updateFsmTangki(bool btnStart, bool swPenuh, bool btnReset, uint32_t tMaxTick) {
+  switch (state) {
+    case SIAGA:
+      setKatup(false); tick_isi = 0;
+      if (btnStart && !swPenuh) state = MENGISI; break;
+    case MENGISI:
+      setKatup(true); tick_isi++;
+      if (swPenuh) state = PENUH;
+      else if (tick_isi >= tMaxTick) state = SIAGA; // Proteksi timeout
+      break;
+    case PENUH:
+      setKatup(false);
+      if (btnReset && !swPenuh) state = SIAGA; break;
+  }
+}
+\end{lstlisting}
+
+\end{document}

@@ -1,0 +1,935 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3012-esp32}
+\usepackage{el3012-circuits}
+\sismiksetchapterseq{0}
+
+\begin{document}
+
+\makesismikheader{MOD-00}{Bab 1--6 $\cdot$ Fondasi Perangkat Keras ESP32}{Fondasi Sistem ESP32: Antarmuka GPIO, ADC/DAC, Interupsi, dan Timer}{Referensi Utama: Materi Kuliah EL3012 ITB, H.\ Kopetz (\textit{Real-Time Systems}), P.\ Marwedel (\textit{Embedded System Design}), Datasheet ESP32 / ATmega328P / LM358 / BC337 / Lolin32 Lite, dan Arsip UAS EL3012 2016--2025}
+
+% ==============================================================================
+% SEKSI 1: TAKSONOMI SISTEM MIKROPROSESOR, MEMORI, DAN REAL-TIME
+% ==============================================================================
+\section{Taksonomi Sistem Mikroprosesor, Memori, dan Komputasi \textit{Real-Time}}
+
+Perancangan perangkat keras dan perangkat lunak sistem tertanam menuntut pemahaman yang jelas mengenai batas fisik prosesor, arsitektur bus memori, dan tenggat waktu komputasi. Kesalahan memilih kelas prosesor, jenis memori penyimpan parameter, atau pola eksekusi program utama menyebabkan sistem gagal merespons gejala fisis tepat waktu meskipun seluruh perhitungan aritmetikanya bernilai benar secara logika.
+
+\subsection{Mikroprosesor, Mikrokontroler, SoC, dan Arsitektur Bus}
+
+Pada tingkat arsitektur perangkat keras, komponen komputasi digital dikelompokkan berdasarkan derajat integrasi subsistemnya. \textbf{Prosesor} adalah unit elektronik pelaksana instruksi perangkat lunak yang mengambil kode biner dari memori lalu menjalankannya secara berurutan atau bercabang. \textbf{Mikroprosesor} merujuk pada unit pemroses pusat (CPU) dalam satu keping terpadu berukuran kecil; pada arsitektur sistem mikroprosesor klasik, CPU tetap berdiri terpisah dari keping memori program, memori data, dan periferal input/output (I/O) eksternal sehingga ketiganya dihubungkan oleh tiga bus utama pada papan sirkuit: \textbf{bus data} (mengalirkan kata biner dua arah), \textbf{bus alamat} (menentukan lokasi memori atau register tujuan), serta \textbf{bus kendali} (membawa sinyal baca, tulis, dan interupsi).
+
+Apabila CPU, memori program, memori data, serta beragam periferal I/O (seperti timer, ADC, dan port serial) digabungkan ke dalam satu keping IC tunggal, perangkat tersebut dinamakan \textbf{mikrokontroler} (contoh klasik: ATmega328P). Apabila satu keping silikon tidak hanya menampung mikrokontroler lengkap tetapi juga menyertakan akselerator pemrosesan sinyal digital (\textbf{DSP}, memiliki instruksi \textit{Multiply-Accumulate} cepat), subsistem radio nirkabel Wi-Fi/Bluetooth, dan unit manajemen daya canggih, perangkat tersebut dikategorikan sebagai \textbf{\textit{System on Chip} (SoC)}, sebagaimana diimplementasikan pada \textbf{ESP32}.
+
+Di balik eksekusi instruksi, tata letak jalur bus memori terbagi menjadi dua arsitektur klasik seperti diperlihatkan pada Gambar~\ref{fig:arch_bus}:
+\begin{itemize}
+  \item \textbf{Arsitektur Von Neumann (Princeton):} Memori program dan memori data menempati satu ruang alamat tunggal dan berbagi satu jalur bus data-alamat yang sama. Akibatnya, pengambilan instruksi (\textit{instruction fetch}) dan pembacaan/penulisan data (\textit{data access}) tidak dapat terjadi bersamaan pada satu siklus bus (\textit{Von Neumann bottleneck}).
+  \item \textbf{Arsitektur Harvard:} Memori program dan memori data dipisahkan ke dalam dua ruang alamat dan dua jalur bus fisik yang independen. CPU dapat mengambil instruksi berikutnya dari bus instruksi serentak sambil memindahkan data di bus data, seperti yang diterapkan pada keluarga AVR ATmega328P maupun bus instruksi/data internal prosesor Xtensa LX6 pada ESP32.
+\end{itemize}
+
+\begin{sismikfig}
+\subcaptionbox{Arsitektur Von Neumann: program dan data memakai satu memori serta bus bersama.\label{fig:arch_vn}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[ic body, minimum width=2.2cm, minimum height=2.25cm] (cpu) at (0,0) {};
+  \node[ic title] at (0,0.45) {CPU};
+  \node[ic sub] at (0,0.02) {ALU + CU};
+  \node[ic sub] at (0,-0.45) {Register};
+  \node[ic body, minimum width=2.40cm, minimum height=2.25cm] (mem) at (5.00,0) {};
+  \node[ic title] at (5.00,0.62) {Memori};
+  \node[ic sub] at (5.00,0.22) {Program + Data};
+  \node[ic sub] at (5.00,-0.25) {(Satu ruang alamat)};
+  \draw[bidi arrow] (1.10, 0.45) -- (3.80, 0.45) node[midway, above=2pt, sig label] {Data / Instruksi};
+  \draw[sig arrow] (1.10, -0.05) -- (3.80, -0.05) node[midway, above=1pt, sig label] {Alamat};
+  \draw[acc arrow] (1.10, -0.55) -- (3.80, -0.55) node[midway, below=2pt, acc label] {Kendali (RD/WR)};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Arsitektur Harvard: bus instruksi terpisah dari bus data dan I/O.\label{fig:arch_harv}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.84, transform shape]
+  \node[ic body, minimum width=2.15cm, minimum height=2.25cm] (cpu) at (2.35,0) {};
+  \node[ic title] at (2.35,0.45) {CPU};
+  \node[ic sub] at (2.35,0.02) {ALU + CU};
+  \node[ic sub] at (2.35,-0.45) {Register};
+  \node[ic body, minimum width=1.65cm, minimum height=1.80cm] (pmem) at (-0.65,0) {};
+  \node[ic title, font=\sffamily\bfseries\scriptsize] at (-0.65,0.28) {Memori};
+  \node[ic sub] at (-0.65,-0.15) {Program};
+  \node[ic body, minimum width=1.65cm, minimum height=1.80cm] (dmem) at (5.35,0) {};
+  \node[ic title, font=\sffamily\bfseries\scriptsize] at (5.35,0.28) {Memori};
+  \node[ic sub] at (5.35,-0.15) {Data + I/O};
+  \draw[sig arrow] (0.18, 0.40) -- (1.27, 0.40) node[midway, above=1pt, font=\scriptsize, text=SismikIndigo] {Inst};
+  \draw[sig arrow] (1.27, -0.40) -- (0.18, -0.40) node[midway, below=1pt, font=\scriptsize, text=SismikSlate] {PC};
+  \draw[bidi arrow] (3.43, 0.40) -- (4.52, 0.40) node[midway, above=1pt, font=\scriptsize, text=SismikAccent] {Data};
+  \draw[acc arrow] (3.43, -0.40) -- (4.52, -0.40) node[midway, below=1pt, font=\scriptsize, text=SismikSlate] {Addr/Ctrl};
+\end{tikzpicture}%
+}
+\caption{Perbandingan arsitektur bus memori: (a) Von Neumann menyatukan memori program dan data pada satu bus; (b) Harvard memisahkan bus instruksi dan bus data sehingga keduanya dapat diakses paralel dalam satu siklus clock.}
+\label{fig:arch_bus}
+\end{sismikfig}
+
+Pengaksesan perangkat I/O di atas bus dapat menggunakan \textbf{\textit{Isolated I/O}} (port I/O memiliki ruang alamat dan instruksi baca/tulis terpisah dari RAM, seperti keluarga x86) atau \textbf{\textit{Memory-Mapped I/O}} (setiap register periferal dipetakan ke alamat memori biasa sehingga diakses dengan instruksi memori standar). ESP32 maupun keluarga AVR ATmega328 menerapkan \textit{memory-mapped I/O} untuk register periferalnya. Selain itu, penyimpanan data multi-byte (misalnya bilangan 32-bit \texttt{0x12345678}) mengikuti aturan urutan byte (\textbf{\textit{endianness}}): pada sistem \textbf{\textit{Little-Endian}} yang dipakai oleh ESP32 dan ATmega328, byte paling tidak signifikan (LSB, \texttt{0x78}) diletakkan di alamat terendah (\texttt{+0}), sedangkan byte paling signifikan (MSB, \texttt{0x12}) diletakkan di alamat tertinggi (\texttt{+3}); pada sistem \textbf{\textit{Big-Endian}}, susunannya berkebalikan dari MSB di \texttt{+0} hingga LSB di \texttt{+3}.
+
+Pemilihan kelas perangkat keras komputasi bergantung pada kebutuhan daya, kapasitas memori, antarmuka fisis langsung, serta sifat eksekusi waktu nyata seperti dirangkum pada Tabel~\ref{tab:cpu_classes}. Alur eksekusi perangkat lunak mikrokontroler juga berbeda mendasar daripada program desktop: program desktop menerima kendali dari sistem operasi lalu berakhir dengan mengembalikan kode status (\code{return 0}), sedangkan mikrokontroler menjalankan inisialisasi satu kali (\code{setup()}) lalu berputar terus-menerus di dalam \textit{superloop} atau \textit{task} RTOS tanpa pernah keluar selama catu daya menyala, sebagaimana diilustrasikan pada Gambar~\ref{fig:desktop_vs_mcu_flow}.
+
+\begin{sismiktable}
+  \caption{Perbandingan tiga kelas sistem pemroses untuk aplikasi rekayasa.}
+  \label{tab:cpu_classes}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Kriteria} & \textbf{Desktop / Laptop (x86)} & \textbf{\textit{Single-Board Computer} (Raspberry Pi)} & \textbf{Mikrokontroler / SoC (ESP32, ATmega328)} \\
+    \midrule
+    Konsumsi Daya & Puluhan hingga ratusan watt & Beberapa watt ($2{,}5\text{--}15\text{ W}$) & Miliwatt aktif; $10\text{--}150\ \mu\text{A}$ mode \textit{deep-sleep} \\
+    Sistem Operasi & OS \textit{general-purpose} non-deterministik & OS Linux penuh (multiuser, penjadwalan \textit{fair}) & Tanpa OS (\textit{bare-metal}) atau RTOS deterministik \\
+    Memori Utama & Gigabita RAM (eksternal) & Ratusan MB hingga GB RAM & Kilobita RAM internal ($2\text{ KB}$ AVR; $520\text{ KB}$ ESP32) \\
+    Antarmuka Fisik & Periferal USB/PCIe terpisah & Header GPIO digital, tanpa ADC presisi \textit{built-in} & Pin GPIO, ADC, DAC, PWM, Timer, UART/I2C/SPI terpadu \\
+    Penggunaan Khas & Komputasi umum, grafis, simulasi & Visi komputer, server tepi, gateway & Akuisisi sensor waktu nyata, kendali motor, node IoT \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\begin{sismikfig}
+\subcaptionbox{Alur eksekusi program desktop/laptop.\label{fig:flow_desktop}}[0.44\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[fc start] (d_start) at (0,0) {Mulai (\texttt{main})};
+  \node[fc process, below=0.45cm of d_start] (d_in) {Baca input / berkas};
+  \node[fc process, below=0.45cm of d_in] (d_calc) {Olah komputasi};
+  \node[fc process, below=0.45cm of d_calc] (d_out) {Cetak hasil ke layar};
+  \node[fc start, below=0.45cm of d_out] (d_end) {Selesai (\texttt{return 0})};
+  \draw[fc arrow] (d_start) -- (d_in);
+  \draw[fc arrow] (d_in) -- (d_calc);
+  \draw[fc arrow] (d_calc) -- (d_out);
+  \draw[fc arrow] (d_out) -- (d_end);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Alur eksekusi program mikrokontroler.\label{fig:flow_mcu}}[0.52\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[fc start] (m_rst) at (0,0) {Reset / Daya ON};
+  \node[fc process, below=0.45cm of m_rst] (m_init) {Inisialisasi port, clock,\\periferal (\texttt{setup})};
+  \node[fc process, below=0.55cm of m_init] (m_read) {Baca sensor / status pin};
+  \node[fc process, below=0.45cm of m_read] (m_ctrl) {Hitung kendali / logika};
+  \node[fc process, below=0.45cm of m_ctrl] (m_act) {Perbarui aktuator / tampilan};
+  \draw[fc arrow] (m_rst) -- (m_init);
+  \draw[fc arrow] (m_init) -- (m_read);
+  \draw[fc arrow] (m_read) -- (m_ctrl);
+  \draw[fc arrow] (m_ctrl) -- (m_act);
+  \draw[fc arrow] (m_act.west) -- ++(-0.75,0) |- ($(m_read.north)+(0,0.28)$);
+\end{tikzpicture}%
+}
+\caption{Kontras eksekusi perangkat lunak: (a) program komputer umum berjalan sekali lalu berhenti; (b) perangkat lunak mikrokontroler berputar tak berujung di dalam loop kendali selama daya aktif.}
+\label{fig:desktop_vs_mcu_flow}
+\end{sismikfig}
+
+\subsection{Sistem \textit{Embedded} dan Definisi Sistem \textit{Real-Time}}
+
+Menurut Marwedel dan Simon, \textbf{sistem \textit{embedded}} adalah sistem pemroses informasi komputasi yang tertanam dan menjadi subsistem fungsional di dalam produk induk (seperti pengendali mesin cuci \textit{front-loading}, \textit{pulse oxymeter}, atau lampu senter SOS) sehingga pengguna berinteraksi dengan produk tersebut alih-alih melihat sebuah komputer umum. Berbeda dari studi sistem mikroprosesor yang menyoroti arsitektur internal CPU, memori, dan I/O, studi sistem \textit{embedded} berfokus pada peran prosesor tersebut saat berintegrasi dengan proses fisik di sekitarnya.
+
+Sementara itu, mengacu definisi baku Hermann Kopetz (2011), \textbf{sistem \textit{real-time}} adalah sistem komputer yang kebenaran perilakunya tidak hanya bergantung pada kebenaran logika hasil komputasi, tetapi \textbf{juga bergantung pada waktu fisik saat hasil tersebut diproduksi}. Hubungan keduanya tidak saling mensyaratkan secara mutlak: tidak semua sistem \textit{embedded} bersifat \textit{real-time} (contohnya pemutar musik MP3 atau pengaturan jam non-kritis), dan tidak semua sistem \textit{real-time} harus berbentuk \textit{embedded} (contohnya sistem kendali lalu lintas udara di stasiun server). Secara rekayasa, kata "cepat" tidak cukup untuk menyatakan sifat \textit{real-time}: sistem \textit{real-time} mensyaratkan penjadwalan CPU yang \textbf{deterministik} dengan batas tenggat waktu (\textit{deadline}) yang diturunkan secara kuantitatif dari dinamika fenomena fisis.
+
+\subsection{Klasifikasi Memori \textit{Volatile} dan \textit{Non-Volatile}}
+
+Memori pada sistem mikroprosesor berfungsi menyimpan deretan bit instruksi maupun data operasional. Berdasarkan sifat bertahannya isi data ketika catu daya dimatikan, memori terbagi menjadi dua kategori utama:
+\begin{enumerate}
+  \item \textbf{Memori \textit{Volatile} (Sementara):} Seluruh isi data langsung hilang saat tegangan catu terputus. Memori jenis ini berfungsi sebagai ruang kerja berkecepatan tinggi bagi CPU untuk menyimpan variabel program, \textit{stack} pemanggilan fungsi, \textit{heap}, dan \textit{buffer} akuisisi sementara selama sistem berjalan. Dua teknologi utamanya adalah \textbf{SRAM (\textit{Static RAM})} yang menyimpan tiap bit di dalam rangkaian \textit{flip-flop} CMOS 6-transistor ($M_1\text{--}M_4$ penyimpan serta transistor akses $M_5, M_6$ pada jalur \code{WL}, \code{BL}, \activlow{BL}) sehingga sangat cepat dan tidak membutuhkan penyegaran, serta \textbf{DRAM (\textit{Dynamic RAM})} yang menyimpan bit sebagai muatan tegangan pada satu kapasitor ($1\text{T}1\text{C}$) sehingga berkerapatan tinggi tetapi wajib disegarkan (\textit{refresh}) secara berkala agar muatan tidak bocor.
+  \item \textbf{Memori \textit{Non-Volatile} (Permanen):} Isi data tetap tersimpan meskipun catu daya dimatikan. Memori ini mutlak diperlukan untuk menyimpan kode program (\textit{firmware}), \textit{bootloader}, serta tabel konstanta agar mikrokontroler langsung berjalan ketika dinyalakan kembali. Selain itu, memori \textit{non-volatile} yang dapat diubah oleh perangkat lunak saat \textit{runtime} (seperti EEPROM dan Flash partisi NVS) bermanfaat untuk menyimpan parameter kalibrasi atau konstanta kendali (misalnya $K_p, K_i, K_d$, alamat IP, atau batas suhu alarm) yang disesuaikan oleh pengguna tanpa harus mengompilasi ulang \textit{source code}.
+\end{enumerate}
+Tabel~\ref{tab:memory_types} merangkum jenis memori yang dijumpai pada perancangan sistem mikrokontroler modern beserta perannya di dalam arsitektur ATmega328 dan ESP32.
+
+\begin{sismiktable}
+  \caption{Taksonomi memori \textit{volatile} dan \textit{non-volatile} pada sistem mikroprosesor.}
+  \label{tab:memory_types}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.25cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{3.45cm}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Jenis Memori} & \textbf{Sifat Daya} & \textbf{Mekanisme Fisik / Hapus} & \textbf{Peran Utama pada Mikrokontroler} \\
+    \midrule
+    SRAM & \textit{Volatile} & \textit{Flip-flop} 6-transistor CMOS & Variabel runtime, \textit{stack}, buffer ($520\text{ KB}$ ESP32; $2\text{ KB}$ ATmega328). \\
+    DRAM & \textit{Volatile} & Muatan kapasitor + 1T (perlu \textit{refresh}) & Memori utama PC/SBC atau PSRAM eksternal berkapasitas megabita. \\
+    ROM / Mask ROM & \textit{Non-volatile} & Ditanam permanen di pabrik & \textit{Bootloader} awal dan fungsi sistem internal ($448\text{ KB}$ di ESP32). \\
+    PROM (OTP) & \textit{Non-volatile} & Sekering semikonduktor, tulis $1\times$ & Identitas pabrik, MAC address, kunci keamanan (\textit{eFuse}). \\
+    EPROM & \textit{Non-volatile} & Hapus serentak sinar UV lewat jendela kuarsa & Penyimpan firmware klasik (sebelum era EEPROM/Flash). \\
+    EEPROM & \textit{Non-volatile} & Hapus/tulis elektrik \textbf{per byte} & Parameter kalibrasi / $K_p, K_i, K_d$ ($1\text{ KB}$ internal ATmega328). \\
+    Flash Memory & \textit{Non-volatile} & Hapus elektrik \textbf{per sektor/blok} & Kode firmware + partisi NVS ($4\text{ MB}$ W25Q32 ESP32; $32\text{ KB}$ ATmega328). \\
+    NVRAM & \textit{Non-volatile} & SRAM + baterai cadangan ($V_{\text{BAT}}$) & Penjaga jam/data tanpa keausan tulis (contoh: $56\text{ byte}$ RAM di RTC \code{DS1307}). \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+% ==============================================================================
+% SEKSI 2: ARSITEKTUR ESP32, DUAL-CORE, ULP, DAN LOLIN32 LITE
+% ==============================================================================
+\section{Arsitektur Internal ESP32, \textit{Dual-Core}, ULP, dan Lolin32 Lite}
+
+Perkembangan kebutuhan perangkat IoT nirkabel serta kendali waktu nyata mendorong pergeseran dari mikrokontroler 8-bit klasik menuju SoC 32-bit berkinerja tinggi seperti ESP32. Pemahaman peta subsistem internal ESP32 menentukan ketepatan alokasi pin, efisiensi konsumsi daya baterai, serta penjadwalan tugas di dalam memori.
+
+\subsection{Subsistem CPU Xtensa LX6, \textit{Dual-Core}, dan Koprosesor ULP}
+
+SoC \textbf{ESP32} (varian inti papan Lolin32 Lite adalah \code{ESP32-D0WDQ6}) mengintegrasikan dua inti prosesor 32-bit \textbf{Xtensa LX6} berkecepatan hingga $240\text{ MHz}$ ($600\text{ MIPS}$), unit aritmetika \textit{floating-point} perangkat keras (\textbf{FPU}), instruksi DSP, serta \textbf{32 vektor interupsi} yang melayani sekitar 70 sumber interupsi perangkat keras. Seperti ditunjukkan pada Gambar~\ref{fig:esp32_arch}, seluruh blok komputasi, memori, radio nirkabel, manajemen daya, dan periferal dihubungkan melalui bus internal berkecepatan tinggi.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.77, transform shape]
+  % Outer SoC boundary
+  \draw[draw=SismikDarkIndigo, fill=SismikSubtle, line width=1.0pt, rounded corners=2pt] (-6.85,-3.75) rectangle (6.85,3.25);
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (-6.60, 2.95) {SoC ESP32 (\texttt{ESP32-D0WDQ6})};
+
+  % CPU Dual-Core block
+  \node[draw=SismikIndigo, fill=white, line width=0.8pt, minimum width=5.9cm, minimum height=1.70cm] (cpus) at (-3.45, 1.70) {};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at (-3.45, 2.30) {Prosesor Utama: Dual-Core Xtensa LX6 ($240\text{ MHz}$)};
+  \node[draw=SismikIndigo, fill=SismikTint, font=\sffamily\scriptsize, minimum width=2.60cm, text width=2.45cm, minimum height=0.84cm, align=center] (c0) at (-4.88, 1.46) {\textbf{Core 0 (\texttt{PRO\_CPU})}\\Wi-Fi / BT / Protokol};
+  \node[draw=SismikAccent, fill=white, font=\sffamily\scriptsize, minimum width=2.60cm, text width=2.45cm, minimum height=0.84cm, align=center] (c1) at (-2.02, 1.46) {\textbf{Core 1 (\texttt{APP\_CPU})}\\Aplikasi / DSP / FPU};
+
+  % Memori Internal + QSPI
+  \node[draw=SismikIndigo, fill=white, line width=0.8pt, minimum width=5.9cm, minimum height=1.70cm] (mem) at (3.35, 1.70) {};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at (3.35, 2.30) {Subsistem Memori \& Kripto};
+  \node[font=\sffamily\scriptsize, text=SismikInk, text width=5.6cm, align=center] at (3.35, 1.46) {ROM $448\text{ KB}$ $\cdot$ SRAM $520\text{ KB}$ $\cdot$ eFuse $1\text{ Kbit}$\\Akselerator Kripto (\texttt{AES, SHA, RSA, RNG})};
+
+  % System Bus horizontal
+  \draw[line width=2.2pt, color=SismikDarkIndigo] (-6.2, 0.35) -- (6.2, 0.35) node[midway, fill=SismikSubtle, font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, inner sep=2pt] {Bus Matriks Data / Instruksi / DMA};
+  \draw[bidi arrow] (cpus.south) -- (-3.45, 0.42);
+  \draw[bidi arrow] (mem.south) -- (3.35, 0.42);
+
+  % Bottom Row 1: Wireless, Periferal Digital, Periferal Analog/Timer
+  \node[draw=SismikIndigo, fill=SismikTint, line width=0.75pt, minimum width=3.85cm, text width=3.65cm, minimum height=1.60cm, align=center] (rf) at (-4.60, -1.00) {\sffamily\bfseries\scriptsize Subsistem Radio\\\mdseries Wi-Fi $802.11\text{b/g/n}$\\BT Classic / BLE 4.2\\RF Balun + MAC};
+  \node[draw=SismikIndigo, fill=white, line width=0.75pt, minimum width=4.55cm, text width=4.35cm, minimum height=1.60cm, align=center] (per) at (0.0, -1.00) {\sffamily\bfseries\scriptsize Periferal Digital \& Waktu\\\mdseries 3$\times$ UART $\cdot$ I2C $\cdot$ SPI $\cdot$ I2S $\cdot$ TWAI\\LED\_PWM (16 ch) $\cdot$ MCPWM\\4$\times$ Timer 64-bit $\cdot$ 3$\times$ WDT $\cdot$ PCNT};
+  \node[draw=SismikIndigo, fill=white, line width=0.75pt, minimum width=3.85cm, text width=3.65cm, minimum height=1.60cm, align=center] (ana) at (4.60, -1.00) {\sffamily\bfseries\scriptsize Antarmuka Analog \& I/O\\\mdseries 2$\times$ SAR ADC 12-bit (18 ch)\\2$\times$ DAC 8-bit (\texttt{GPIO25/26})\\Touch Sensor $\cdot$ GPIO Matrix};
+  \draw[bidi arrow] (rf.north) -- (-4.60, 0.28);
+  \draw[bidi arrow] (per.north) -- (0.0, 0.28);
+  \draw[bidi arrow] (ana.north) -- (4.60, 0.28);
+
+  % Bottom Row 2: ULP/RTC Subsystem & External Flash
+  \node[draw=SismikAccent, fill=SismikTint!55!white, dashed, line width=0.9pt, minimum width=8.2cm, text width=7.95cm, minimum height=1.20cm, align=center] (ulp) at (-2.25, -2.85) {\sffamily\bfseries\scriptsize Koprosesor ULP \& Subsistem RTC (Aktif saat \textit{Deep-Sleep})\\\mdseries PMU $\cdot$ RTC FAST SRAM $8\text{ KB}$ $\cdot$ RTC SLOW SRAM $8\text{ KB}$ $\cdot$ RTC Timer \& Wakeup};
+  \node[draw=SismikSlate, fill=white, line width=0.75pt, minimum width=4.15cm, text width=3.95cm, minimum height=1.20cm, align=center] (qspi) at (4.40, -2.85) {\sffamily\bfseries\scriptsize Memori Eksternal QSPI\\\mdseries Flash SPI ($4\text{ MB}$ \texttt{W25Q32FVSS})\\Opsional PSRAM s.d.\ $8\text{ MB}$};
+  \draw[acc arrow] (-2.25, -2.25) -- (-2.25, -1.80);
+  \draw[bidi arrow] (4.40, -2.25) -- (4.40, -1.80);
+\end{tikzpicture}
+\caption{Diagram blok arsitektur internal SoC ESP32: pemisahan \textit{dual-core} Xtensa LX6, matriks bus kecepatan tinggi, blok radio, periferal campuran analog-digital, serta koprosesor ULP yang tetap aktif saat inti utama tidur.}
+\label{fig:esp32_arch}
+\end{sismikfig}
+
+Dua keputusan arsitektur inti pada ESP32 memiliki alasan rekayasa yang spesifik:
+\begin{enumerate}
+  \item \textbf{Mengapa ESP32 memiliki dua inti (\textit{Dual-Core})?} Tumpukan protokol komunikasi Wi-Fi dan Bluetooth menuntut penanganan paket berlatensi rendah secara terus-menerus. Dengan menyediakan dua inti terpisah, \textbf{Core 0 (\texttt{PRO\_CPU})} melayani tumpukan protokol nirkabel dan manajemen jaringan secara \textit{real-time}, sementara \textbf{Core 1 (\texttt{APP\_CPU})} bebas menjalankan program kendali, pembacaan ADC, atau pemrosesan filter digital milik pengguna tanpa terhenti oleh lonjakan aktivitas radio.
+  \item \textbf{Mengapa ESP32 menyertakan koprosesor ULP (\textit{Ultra Low Power})?} Kedua inti Xtensa LX6 bersama bus memorinya menyerap daya puluhan hingga ratusan miliwatt ketika aktif. Pada aplikasi sensor bertenaga baterai yang hanya perlu membaca suhu atau memantau ambang batas setiap beberapa menit, menyalakan CPU utama terlalu boros. Koprosesor ULP membaca sensor ADC atau I2C memakai program ringan di \textbf{RTC SLOW Memory ($8\text{ KB}$)} saat seluruh CPU utama dimatikan dalam mode \textbf{\textit{Deep-sleep}}, lalu hanya membangunkan CPU utama melalui interupsi ketika nilai sensor melewati ambang batas.
+\end{enumerate}
+
+\begin{sismiktable}
+  \caption{Perbandingan spesifikasi prosesor beberapa mikrokontroler referensi EL3012.}
+  \label{tab:mcu_specs}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lcccX@{}}
+    \toprule
+    \textbf{Mikrokontroler} & \textbf{Clock Maks} & \textbf{Flash} & \textbf{SRAM} & \textbf{ADC \& Catatan Arsitektur} \\
+    \midrule
+    ATmega328P (AVR 8-bit) & $16\text{ MHz}$ & $32\text{ KB}$ & $2\text{ KB}$ & 10-bit; EEPROM internal $1\text{ KB}$, logika $5\text{ V}$ \\
+    STM32F103C8T (ARM M3) & $72\text{ MHz}$ & $64\text{ KB}$ & $20\text{ KB}$ & 12-bit; arsitektur 32-bit, logika $3{,}3\text{ V}$ \\
+    LPC1769 (NXP ARM M3) & $100\text{ MHz}$ & $512\text{ KB}$ & $64\text{ KB}$ & 12-bit; periferal industri berkecepatan tinggi \\
+    ESP8266 (Xtensa L106) & $80\text{--}160\text{ MHz}$ & Ekst. ($\sim 4\text{ MB}$) & $80\text{ KB}$ & 10-bit (1 kanal); Wi-Fi terintegrasi \\
+    \textbf{ESP32 (Dual LX6)} & $\mathbf{240\text{ MHz}}$ & Ekst. ($4\text{--}16\text{ MB}$) & $\mathbf{520\text{ KB}}$ & \textbf{12-bit (18 kanal)}; Wi-Fi/BT, $2\times$ DAC 8-bit, ULP \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+Selain perbedaan kapasitas komputasi dan memori pada Tabel~\ref{tab:mcu_specs}, efisiensi energi node nirkabel ESP32 ditentukan oleh pemilihan mode daya aktif maupun tidur sebagaimana diringkas pada Tabel~\ref{tab:esp32_power}.
+
+\begin{sismiktable}
+  \caption{Profil konsumsi arus serta status subsistem pada berbagai mode daya ESP32.}
+  \label{tab:esp32_power}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    \textbf{Mode Daya ESP32} & \textbf{Konsumsi Arus Tipikal dan Subsistem yang Aktif} \\
+    \midrule
+    \textit{Active} (TX Wi-Fi/BT) & $240\text{ mA}$ (puncak TX $802{,}11\text{b}$ $+19{,}5\text{ dBm}$); $95\text{--}100\text{ mA}$ saat RX Wi-Fi/BT \\
+    \textit{Modem-sleep} & $30\text{--}68\text{ mA}$ (2 core $240\text{ MHz}$); $20\text{--}31\text{ mA}$ ($80\text{ MHz}$); subsistem radio mati \\
+    \textit{Light-sleep} & $0{,}8\text{ mA}$ (CPU dan mayoritas periferal dijeda; isi RAM dan register dipertahankan) \\
+    \textit{Deep-sleep} (ULP/RTC) & $150\ \mu\text{A}$ (ULP terus aktif); $100\ \mu\text{A}$ (sensor \textit{duty} $1\%$); $10\ \mu\text{A}$ (hanya RTC timer/memori) \\
+    \textit{Hibernation} & $5\ \mu\text{A}$ (hanya 1 timer RTC slow-clock); pin \texttt{CHIP\_PU} = LOW: $0{,}1\ \mu\text{A}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\subsection{Bahasa C pada ESP32 versus Desktop dan Karakteristik Lolin32 Lite}
+
+Meskipun sintaks dasarnya sama, penulisan program bahasa C pada ESP32 berbeda dalam empat hal pokok dari pemrograman C di komputer desktop:
+\begin{enumerate}
+  \item \textbf{Akses Perangkat Keras Langsung:} Kode mengakses register \textit{memory-mapped} (seperti \code{GPIO\_OUT\_REG}) dan antarmuka fisik GPIO/ADC/Timer menggunakan tipe data berukuran bit pasti (\code{uint8\_t}, \code{uint16\_t}, \code{uint32\_t}) serta operator bitwise (\code{\&}, \code{|}, \code{\~{}}, \code{<<}).
+  \item \textbf{Kendala Memori dan Atribut Penempatan:} Program harus menjaga alokasi di SRAM ($520\text{ KB}$) dengan menaruh string konstan di Flash (makro \code{F("...")}) serta meletakkan kode kritis waktu nyata (seperti handler ISR) di RAM instruksi internal via atribut \code{IRAM\_ATTR} agar tidak mengalami penundaan \textit{cache miss} SPI Flash.
+  \item \textbf{Eksekusi Tanpa Sistem Operasi Desktop:} Tidak ada proses terminal yang berakhir dengan \code{return 0}; fungsi \code{setup()} dan \code{loop()} berjalan di atas kernel ringan FreeRTOS (atau model \textit{superloop}) secara berkesinambungan.
+  \item \textbf{Kesadaran Tegangan dan Batas Arus Fisik:} Setiap kesalahan konfigurasi arah pin (misalnya dua keluaran aktif saling melawan atau tegangan $> 3{,}6\text{ V}$) langsung merusak silikon secara fisik, tidak sekadar memicu pesan kesalahan di sistem operasi.
+\end{enumerate}
+
+\begin{auditnote}{Papan Referensi Ujian EL3012: Wemos Lolin32 Lite}
+Papan pengembangan \textbf{Lolin32 Lite} memadukan modul \code{ESP32-D0WDQ6} dengan Flash eksternal \code{W25Q32FVSS} ($4\text{ MB}$), jembatan USB-UART \code{CH340C} pada jalur \code{U0TXD/U0RXD}, regulator LDO \code{ME6211} $3{,}3\text{ V}$, pengisi daya Li-Ion \code{TP4054}, serta \textbf{LED internal pada \code{GPIO22} (aktif LOW)}. Header kiri (13 pin) mengekspor \code{VP, VN, EN, 34, 35, 32, 33, 25, 26, 27, 14, 12, GND}, sedangkan header kanan (13 pin) mengekspor \code{3V3, 22, 19, 23, 18, 5, 17, 16, 4, 0, 2, 15, 13}. Pin \code{GPIO21}, \code{GPIO1} (\code{TX0}), dan \code{GPIO3} (\code{RX0}) tidak tersedia pada header fisik Lolin32 Lite. Selain itu, tabel pin pada lembar referensi UAS 2024 mengandung salah ketik cetak pada pin paling bawah header kanan: pin fisik \code{13} (\code{ADC2:4 / TOUCH4 / HSPI MOSI}) keliru tercetak bernama \code{GPIO0} padahal seharusnya \textbf{\code{GPIO13}}.
+\end{auditnote}
+
+\begin{sismikexample}{0.1}{Representasi \textit{Little-Endian} dan Anggaran Baterai Node Sensor ULP ESP32}
+Sebuah node sensor suhu berbasis Lolin32 Lite menyimpan kata penanda 32-bit \texttt{0x12345678} mulai dari alamat memori \texttt{0x3FFB0100}. Tentukan urutan byte di memori menurut arsitektur ESP32 (\textit{Little-Endian}). Selanjutnya, jika node ditenagai baterai Li-Ion $1000\text{ mAh}$ dengan siklus kerja tiap $60\text{ detik}$: aktif selama $1\text{ detik}$ pada arus rata-rata $120\text{ mA}$ dan tidur dalam mode \textit{Deep-sleep} ULP selama $59\text{ detik}$ pada arus $150\ \mu\text{A}$, hitung arus rata-rata dan estimasi masa pakai baterai.
+\sismiksolution
+\textbf{Langkah 1 (Pemetaan Byte \textit{Little-Endian}):}
+Pada arsitektur \textit{Little-Endian}, byte terendah (LSB) disimpan di alamat awal terendah:
+\[
+  \texttt{0x3FFB0100}:\ \texttt{0x78},\quad
+  \texttt{0x3FFB0101}:\ \texttt{0x56},\quad
+  \texttt{0x3FFB0102}:\ \texttt{0x34},\quad
+  \texttt{0x3FFB0103}:\ \texttt{0x12}.
+\]
+(Sebagai pembanding, urutan \textit{Big-Endian} akan menempatkan \texttt{0x12} pada alamat terendah \texttt{0x3FFB0100}).
+
+\noindent\textbf{Langkah 2 (Arus Rata-Rata dan Lama Operasi Baterai):}
+Mengubah arus tidur ke satuan miliampere ($150\ \mu\text{A} = 0{,}15\text{ mA}$), arus rata-rata sepanjang satu siklus $60\text{ detik}$ adalah:
+\[
+  I_{\text{avg}} = \frac{(1\text{ s}\times 120\text{ mA}) + (59\text{ s}\times 0{,}15\text{ mA})}{60\text{ s}} = \frac{120 + 8{,}85}{60} = 2{,}1475\text{ mA}.
+\]
+Dengan kapasitas baterai $1000\text{ mAh}$ (tanpa memperhitungkan \textit{self-discharge}), estimasi lama operasi mencapai:
+\[
+  t_{\text{baterai}} = \frac{1000\text{ mAh}}{2{,}1475\text{ mA}} \approx 465{,}7\text{ jam} \approx 19{,}40\text{ hari}.
+\]
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 3: INPUT-OUTPUT DIGITAL DAN RANGKAIAN ANTARMUKA
+% ==============================================================================
+\section{Input-Output Digital, Register vs \textit{Library}, dan Rangkaian Antarmuka}
+
+Antarmuka I/O digital menghubungkan mikrokontroler ke dunia luar berbentuk sakelar, sensor batas, LED indikator, relay, maupun motor. Perancang wajib menjaga tiga hal: pemilihan cara akses perangkat lunak yang sepadan dengan kecepatan yang dituntut, kepatuhan terhadap batas tegangan dan arus DC absolut setiap pin, serta pencegahan pin masukan mengambang (\textit{floating}).
+
+\subsection{Pemrograman Berbasis \textit{Library} versus Akses Register Langsung}
+
+Pada ESP32 ($V_{DD} = 3{,}3\text{ V}$, rentang catu absolut $-0{,}3\text{ V}$ s.d.\ $+3{,}6\text{ V}$), ambang logika digital memenuhi $V_{IL,\max} = 0{,}25\,V_{DD} = 0{,}825\text{ V}$, $V_{IH,\min} = 0{,}75\,V_{DD} = 2{,}475\text{ V}$, $V_{OL,\max} = 0{,}1\,V_{DD} = 0{,}33\text{ V}$, serta $V_{OH,\min} = 0{,}8\,V_{DD} = 2{,}64\text{ V}$. Untuk mengatur arah maupun membaca/menulis logika pin, tersedia dua pendekatan pemrograman:
+\begin{enumerate}
+  \item \textbf{Pendekatan \textit{Library} (misal Arduino-ESP32 \code{pinMode()}, \code{digitalWrite()}, \code{digitalRead()}):} Fungsi tingkat tinggi membungkus penulisan register di balik abstraksi yang mudah dibaca dan portabel lintas papan. Kelemahannya terletak pada \textit{overhead} waktu pemanggilan fungsi serta pemeriksaan pin saat \textit{runtime} sehingga pergantian keadaan pin memakan puluhan siklus CPU dan tidak serentak untuk banyak pin.
+  \item \textbf{Pendekatan Akses Register Langsung (\textit{Memory-Mapped Registers}):} Program menulis atau membaca langsung register perangkat keras melalui alamat memorinya. Pada ESP32 (\code{GPIO0}--\code{31}), register \code{GPIO\_ENABLE\_REG} menetapkan arah output, \code{GPIO\_OUT\_W1TS\_REG} (\code{0x3FF44008}, \textit{write 1 to set}) menyalakan pin dalam satu operasi atomik tanpa mengganggu bit lain, \code{GPIO\_OUT\_W1TC\_REG} (\code{0x3FF4400C}, \textit{write 1 to clear}) memadamkan pin secara atomik, dan \code{GPIO\_IN\_REG} (\code{0x3FF4403C}) membaca seluruh 32 pin sekaligus dalam beberapa siklus clock. Pada ATmega328P (UAS 2022 Soal 1), tiga register 8-bit berperan serupa: \code{DDRx} (arah: \code{1} = output, \code{0} = input), \code{PORTx} (data output, atau mengaktifkan \textit{pull-up} internal saat mode input apabila bit \code{PUD = 0}), serta \code{PINx} (membaca keadaan logika pin fisik).
+\end{enumerate}
+
+Listing~\ref{lst:esp32_reg_gpio} memperlihatkan pengendalian langsung register GPIO ESP32 untuk memantau sakelar pada \code{GPIO18} dan menyalakan/mematikan LED onboard \code{GPIO22} tanpa \textit{overhead} pustaka tingkat tinggi.
+
+\begin{lstlisting}[style=esp32c, label={lst:esp32_reg_gpio}, caption={Akses register atomik I/O digital pada ESP32 Lolin32 Lite (\texttt{GPIO18} input, \texttt{GPIO22} output).}]
+#include "soc/gpio_reg.h"
+#include "soc/io_mux_reg.h"
+#include "driver/gpio.h"
+
+#define PIN_SW   18
+#define PIN_LED  22
+
+void initGpioReg() {
+  PIN_FUNC_SELECT(GPIO_PIN_MUX_REG[PIN_SW], PIN_FUNC_GPIO);
+  PIN_FUNC_SELECT(GPIO_PIN_MUX_REG[PIN_LED], PIN_FUNC_GPIO);
+  GPIO_DIS_OUTPUT(PIN_SW);                  // Pastikan GPIO18 sebagai input (enable = 0)
+  gpio_pullup_en((gpio_num_t)PIN_SW);       // Aktifkan pull-up internal ~45 kOhm untuk sakelar
+  REG_WRITE(GPIO_ENABLE_W1TS_REG, (1UL << PIN_LED)); // GPIO22 menjadi output tanpa ubah pin lain
+}
+
+void IRAM_ATTR updateLedFast() {
+  uint32_t inState = (REG_READ(GPIO_IN_REG) >> PIN_SW) & 0x01; // Baca level logika GPIO18
+  if (inState == 0) {                                         // Tombol active-low ditekan
+    REG_WRITE(GPIO_OUT_W1TC_REG, (1UL << PIN_LED));           // LED Lolin32 Lite aktif LOW -> ON
+  } else {
+    REG_WRITE(GPIO_OUT_W1TS_REG, (1UL << PIN_LED));           // Tulis bit 22 = 1 ke W1TS -> OFF
+  }
+}
+\end{lstlisting}
+
+Pada baris 13, penulisan masker bit \code{(1UL << PIN\_LED)} ke \code{GPIO\_ENABLE\_W1TS\_REG} menjamin bit arah GPIO lainnya tidak pernah tertimpa secara tidak sengaja, berbeda dengan operasi \textit{read-modify-write} biasa yang rawan gangguan bila terjadi interupsi di tengah eksekusi.
+
+\subsection{Antarmuka Output Digital: Batas \texorpdfstring{$40\text{ mA}/28\text{ mA}$}{40 mA/28 mA}, Penggerak Transistor, dan Beban Induktif}
+
+Menurut datasheet ESP32, arus keluaran maksimum pin GPIO saat mendorong logika HIGH (\textit{source current} $I_{OH,\max}$) adalah \textbf{$40\text{ mA}$} pada domain CPU/RTC ($20\text{ mA}$ pada domain \code{VDD\_SDIO}), sedangkan arus masuk maksimum saat menarik logika LOW (\textit{sink current} $I_{OL,\max}$) hanya \textbf{$28\text{ mA}$}, dengan batas arus kumulatif seluruh pin tidak melebihi $1200\text{ mA}$. Sebagai pembanding, pin ATmega328P mengizinkan hingga $40\text{ mA}$ per pin tetapi membatasi arus total pin \code{VCC}/\code{GND} sebesar $200\text{ mA}$.
+
+Ketika mikrokontroler perlu menggerakkan beban berarus lebih besar dari $40\text{ mA}$ (atau $> 28\text{ mA}$ saat \textit{sinking}) maupun beban bertegangan lebih tinggi daripada $3{,}3\text{ V}$ (seperti LED bertegangan maju $4\text{ V}$, motor DC $12\text{ V}$, atau kumparan relay $5\text{ V}/12\text{ V}$), \textbf{op-amp tidak dianjurkan} sebagai penguat antarmuka digital karena op-amp lambat (\textit{slew rate} terbatas), boros disipasi daya linear, serta memang ditujukan untuk penguatan sinyal analog linear. Solusi rekayasa yang tepat adalah memakai \textbf{transistor sebagai sakelar} (BJT NPN/PNP dalam kondisi \textit{cutoff} dan saturasi penuh, atau MOSFET dalam kondisi \textit{off} dan daerah trioda/$R_{DS(\text{on})}$ minimum) atau \textbf{relay/optocoupler}, seperti digambarkan pada skematik CircuiTikZ Gambar~\ref{fig:gpio_out_drivers}.
+
+\begin{sismikfig}
+\subcaptionbox{Penggerak BJT NPN \textit{low-side} untuk LED seri $4\text{ V}, 10\text{ mA}$ dari catu $5\text{ V}$.\label{fig:out_bjt}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \draw (0,0) node[term dot]{} node[left=2pt, ic pin]{GPIO}
+    to[R, l={$R_B = 2{,}2\text{ k}\Omega$}] (2.3,0) node[npn, anchor=B](Q1){};
+  \node[sig label, anchor=west] at ($(Q1.C)+(0.18,-0.32)$) {\texttt{BC337}};
+  \draw (Q1.E) -- ++(0,-0.45) node[ground]{};
+  \draw (Q1.C) -- ++(0,0.45) to[led, l_={\scriptsize LED ($V_f=4\text{ V}$)}] ++(0,1.45)
+    to[R, l_={$R_C = 82\ \Omega$}] ++(0,1.45) node[vcc, font=\footnotesize]{$+5{,}0\text{ V}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Penggerak MOSFET arus besar ($> 40\text{ mA}$) dan relay dengan dioda \textit{flyback}.\label{fig:out_mos}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \draw (0,0) node[term dot]{} node[left=2pt, ic pin]{GPIO}
+    -- ++(0.65,0) node[node dot]{} coordinate (gtap)
+    to[R, l={$10\ \Omega$}] (2.6,0) node[nfet, anchor=G](M1){};
+  \node[sig label, anchor=west] at ($(M1.D)+(0.20,-0.25)$) {\scriptsize Logic-Level NMOS};
+  \draw (gtap) to[R, l_={\scriptsize$22\text{ k}\Omega$}] ++(0,-1.45) node[ground]{};
+  \draw (M1.S) -- ++(0,-0.55) node[ground]{};
+  % Beban induktif (kumparan relay / solenoid) + dioda flyback 1N4007 anti-paralel
+  \draw (M1.D) -- ++(0,0.45) coordinate (kbot) node[node dot]{}
+    to[L, l={\scriptsize Relay $12\text{ V}$}] ++(0,1.80) coordinate (ktop) node[node dot]{}
+    -- ++(0,0.45) node[vcc, font=\footnotesize]{$+12\text{ V}$};
+  \draw (kbot) -- ++(1.35,0) coordinate (fb_bot) to[diode, l_={\scriptsize\texttt{1N4007}}] (fb_bot |- ktop) -- (ktop);
+\end{circuitikz}%
+}
+\caption{Rangkaian penggerak keluaran digital di luar batas arus/tegangan pin ESP32: (a) BJT NPN menyalakan beban LED $4\text{ V}$ dari catu $5\text{ V}$; (b) MOSFET kanal-N \textit{logic-level} dengan resistor tarik-turun gate $22\text{ k}\Omega$ (menjaga beban mati saat reset) serta dioda \textit{flyback} \texttt{1N4007} untuk meredam lonjakan induktif.}
+\label{fig:gpio_out_drivers}
+\end{sismikfig}
+
+Pada Gambar~\ref{fig:gpio_out_drivers}(a), karena tegangan keluaran maksimum ESP32 ($3{,}3\text{ V}$) lebih rendah daripada tegangan maju rangkaian LED ($4\text{ V}$), arus tidak mungkin mengalir langsung dari pin GPIO meskipun arahnya dibuat output. Oleh karena itu, rangkaian LED dipindahkan ke catu $+5{,}0\text{ V}$ (tersedia dari jalur USB VBUS) yang disambung-putuskan di sisi bawah (\textit{low-side}) oleh transistor BJT NPN \code{BC337}. Agar BJT masuk ke daerah saturasi jenuh ($V_{CE(\text{sat})} \approx 0{,}2\text{ V}$), arus basis dipilih $5\text{--}10$ kali lebih besar daripada batas minimum $I_C / \beta_{\min}$.
+
+Pada Gambar~\ref{fig:gpio_out_drivers}(b), penggerak beban arus besar ($> 40\text{ mA}$, bahkan beberapa ampere) menggunakan MOSFET kanal-N bertipe \textit{logic-level} ($V_{GS(\text{th})} \le 1{,}5\text{ V}$ agar jenuh penuh oleh gerbang $3{,}3\text{ V}$, alih-alih MOSFET $10\text{ V}$ konvensional yang belum terbuka sempurna pada $3{,}3\text{ V}$). Dua detail pengaman wajib disertakan sesuai kaidah perangkat keras: pertama, resistor kecil $10\ \Omega$ seri gate membatasi lonjakan arus pengisian kapasitansi gate serta meredam osilasi parasitik; kedua, \textbf{resistor \textit{pull-down} $22\text{ k}\Omega$} ke ground menjaga tegangan gate tetap $0\text{ V}$ saat mikrokontroler berada dalam kondisi reset (ketika seluruh pin masih berstatus input mengambang/Hi-Z). Untuk beban induktif (kumparan relay, solenoid, atau motor DC satu arah), \textbf{dioda \textit{flyback} (\code{1N4007})} terpasang anti-paralel di kedua kaki kumparan agar arus induktif ($v = L\,\mathrm{d}i/\mathrm{d}t$) bersirkulasi aman saat transistor mendadak padam. Apabila diperlukan isolasi galvanis penuh terhadap jala-jala atau \textit{noise} industri, modul relay memakai optocoupler (\code{PC817} seperti pada modul \code{HW-316}) yang memisahkan rel catu logika \code{VCC} dari catu kumparan \code{JD-VCC}, sedangkan motor DC dua arah memakai konfigurasi \textbf{\textit{H-Bridge}} empat transistor dengan empat dioda \textit{freewheeling}.
+
+\subsection{Antarmuka Input Digital: \textit{Pull-Up}/\textit{Down} dan Masukan Tegangan Tinggi}
+
+Pin input CMOS memiliki impedansi sangat tinggi sehingga kabel terbuka yang terhubung ke sakelar mekanik bertindak sebagai antena penangkap \textit{noise} elektromagnetik dan memicu pembacaan acak (\textit{floating input}). Untuk menjamin keadaan logika yang tegas saat sakelar terbuka, digunakan resistor \textit{pull-up} (ke $V_{CC}$ untuk konfigurasi tombol \textit{active-low} ke ground) atau resistor \textit{pull-down} (ke ground untuk tombol \textit{active-high} ke $V_{CC}$).
+
+Pada ESP32, resistor \textit{pull-up} internal ($\sim 45\text{ k}\Omega$) dan \textit{pull-down} internal ($\sim 45\text{ k}\Omega$) diaktifkan lewat kode \code{pinMode(pin, INPUT\_PULLUP)} atau \code{pinMode(pin, INPUT\_PULLDOWN)}. Namun, perancang wajib memasang \textbf{resistor \textit{pull-up} atau \textit{pull-down} eksternal} pada dua kondisi berikut:
+\begin{enumerate}
+  \item Saat menggunakan pin khusus input \textbf{\code{GPIO34}, \code{GPIO35}, \code{GPIO36} (\code{VP}), dan \code{GPIO39} (\code{VN})} pada ESP32 yang secara perangkat keras memang \textbf{tidak memiliki} rangkaian \textit{pull-up}/\textit{pull-down} internal, atau saat memakai ATmega328P yang tidak memiliki \textit{pull-down} internal.
+  \item Saat kabel tombol cukup panjang atau berada di lingkungan industri penuh gangguan elektromagnetik sehingga nilai internal $45\text{ k}\Omega$ terlalu lemah; pemasangan resistor eksternal $4{,}7\text{ k}\Omega\text{--}10\text{ k}\Omega$ menaikkan kekebalan terhadap gangguan induksi.
+\end{enumerate}
+Selain itu, saat membaca sakelar \textit{matrix keypad} (misalnya $3\times 4$), kolom yang tidak sedang dipindai wajib dikonfigurasi ke kondisi impedansi tinggi (\code{INPUT} / Hi-Z), bukan dipaksa HIGH, agar penekanan dua tombol secara serentak tidak menghubungkan langsung jalur HIGH ke jalur LOW.
+
+Apabila sumber sinyal digital memiliki amplitudo lebih tinggi daripada batas aman $3{,}3\text{ V}$ ESP32 (misalnya sinyal sensor atau PLC bernilai $10\text{ V}$ maupun $12\text{ V}$), sinyal tersebut wajib diturunkan atau diisolasi terlebih dahulu seperti pada skematik Gambar~\ref{fig:gpio_in_10v}.
+
+\begin{sismikfig}
+\subcaptionbox{Pembagi tegangan untuk sinyal digital $10\text{ V} \to 3{,}125\text{ V}$ plus filter RC.\label{fig:in_div}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \draw (0,1.65) node[term dot]{} node[left=2pt, ic pin]{$V_{\text{in}}\ (10\text{ V})$}
+    to[R, l={$R_1 = 22\text{ k}\Omega$}] (2.6,1.65) node[node dot]{} coordinate (vtap)
+    -- ++(1.15,0) node[node dot]{} coordinate (ctap)
+    -- ++(0.75,0) node[term dot]{} node[right=2pt, ic pin]{GPIO ($3{,}125\text{ V}$)};
+  \draw (vtap) to[R, l_={$R_2 = 10\text{ k}\Omega$}] (2.6,0) node[ground]{};
+  \draw (ctap) to[C, l={\scriptsize$100\text{ nF}$}] (3.75,0) node[ground]{};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Antarmuka masukan terisolasi optocoupler \texttt{4N25} untuk lingkungan ber-\textit{noise}.\label{fig:in_opto}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  % LED side
+  \draw (0,1.65) node[term dot]{} node[left=2pt, ic pin]{$V_{\text{in}}\ (10\text{--}12\text{ V})$}
+    to[R, l={$R_s = 1\text{ k}\Omega$}] (2.1,1.65)
+    to[led, l_={\scriptsize\texttt{4N25} LED}] (2.1,0) node[ground]{};
+  % Phototransistor side (symbolizing optical coupling cleanly)
+  \draw[dashed, color=SismikAccent, ->] (2.45, 0.85) -- (3.35, 0.85);
+  \draw (3.95, 0.85) node[npn, anchor=B](Qop){};
+  \draw (Qop.E) -- (3.95, 0) node[ground]{};
+  \draw (Qop.C) -- ++(0,0.40) node[node dot]{} coordinate (opout)
+    to[R, l_={\scriptsize$10\text{ k}\Omega$}] ++(0,1.15) node[vcc, font=\footnotesize]{$+3{,}3\text{ V}$};
+  \draw (opout) -- ++(0.95,0) node[term dot]{} node[right=2pt, ic pin]{GPIO};
+\end{circuitikz}%
+}
+\caption{Dua teknik antarmuka sinyal masukan digital tegangan tinggi ($10\text{--}12\text{ V}$) menuju ESP32 $3{,}3\text{ V}$: (a) pembagi tegangan presisi dengan kapasitor peredam pantulan sakelar; (b) isolasi galvanis memakai optocoupler \texttt{4N25} (logika terbalik: input HIGH menarik GPIO ke LOW).}
+\label{fig:gpio_in_10v}
+\end{sismikfig}
+
+\begin{auditnote}{Peringatan Nilai Pembagi Tegangan $12\text{ V}$ Antara MCU $5\text{ V}$ dan ESP32 $3{,}3\text{ V}$}
+Dalam referensi kuliah antarmuka digital $5\text{ V}$, pembagi tegangan untuk input $12\text{ V}$ dicontohkan memakai resistor seri $1\text{ k}\Omega$ dan resistor bawah $470\ \Omega$, yang menghasilkan $V_{\text{pin}} = 12\times 470 / (1000 + 470) = 3{,}84\text{ V}$. Nilai tersebut aman bagi mikrokontroler $5\text{ V}$ seperti ATmega328 ($V_{IH} = 3{,}0\text{ V}$, batas maks $5{,}5\text{ V}$), tetapi \textbf{melampaui batas absolut $+3{,}6\text{ V}$ pin ESP32} sehingga berisiko merusak keping. Untuk input $12\text{ V}$ pada ESP32 $3{,}3\text{ V}$, gunakan kombinasi seperti $R_1 = 33\text{ k}\Omega$ dan $R_2 = 10\text{ k}\Omega$ ($V_{\text{pin}} = 12\times 10/43 = 2{,}79\text{ V} \in [2{,}475\text{ V},\ 3{,}30\text{ V}]$).
+\end{auditnote}
+
+\begin{sismikexample}{0.2}{Perancangan Driver LED Seri $4\text{ V}$ dan Antarmuka Masukan $10\text{ V}$ pada ESP32}
+Rancang komponen untuk menghubungkan kedua antarmuka berikut ke GPIO ESP32 ($V_{DD} = 3{,}3\text{ V}$, $V_{IH,\min} = 2{,}475\text{ V}$):
+(a) rangkaian LED seri bertegangan jatuh maju total $V_f = 4{,}0\text{ V}$ dan arus kerja $I_{\text{LED}} = 10\text{ mA}$ memakai BJT NPN \texttt{BC337} ($\beta_{\min} = 100$, $V_{BE(\text{sat})} = 0{,}7\text{ V}$, $V_{CE(\text{sat})} = 0{,}2\text{ V}$) dengan catu luar $+5{,}0\text{ V}$;
+(b) sinyal masukan digital $0\text{--}10\text{ V}$ ke pin input ESP32 melalui pembagi tegangan resistor.
+\sismiksolution
+\textbf{Langkah 1 (Perhitungan Driver BJT LED Seri $4\text{ V}, 10\text{ mA}$):}
+Mengacu Gambar~\ref{fig:gpio_out_drivers}(a), resistor kolektor pembatas arus LED pada rel $+5{,}0\text{ V}$ dihitung sebagai:
+\[
+  R_C = \frac{V_{\text{sup}} - V_f - V_{CE(\text{sat})}}{I_{\text{LED}}} = \frac{5{,}0 - 4{,}0 - 0{,}2}{0{,}010} = \frac{0{,}8}{0{,}010} = 80\ \Omega.
+\]
+Memilih resistor standar E24 terdekat di atasnya yaitu \textbf{$R_C = 82\ \Omega$} menghasilkan arus LED aktual $I_C = 0{,}8 / 82 = 9{,}76\text{ mA}$. Agar BJT masuk ke saturasi jenuh dengan faktor \textit{overdrive} minimal $5\times$, dibutuhkan arus basis $I_B \ge 5 \times (I_C/\beta_{\min}) = 5 \times 0{,}0976\text{ mA} = 0{,}488\text{ mA}$, atau $R_B \le (3{,}3 - 0{,}7)/0{,}000488 = 5{,}33\text{ k}\Omega$. Pemilihan \textbf{$R_B = 2{,}2\text{ k}\Omega$} (nilai standar kuliah) memberikan arus GPIO $I_B = (3{,}3 - 0{,}7)/2200 = 1{,}18\text{ mA} \ll 40\text{ mA}$ dengan $\beta_{\text{forced}} = 9{,}76 / 1{,}18 \approx 8{,}3 \ll 100$, menjamin sakelar saturasi sempurna.
+
+\noindent\textbf{Langkah 2 (Perancangan Pembagi Tegangan Masukan $10\text{ V}$):}
+Mengacu Gambar~\ref{fig:gpio_in_10v}(a), sasaran tegangan saat masukan bernilai $10\text{ V}$ adalah di antara ambang tinggi $2{,}475\text{ V}$ dan catu $3{,}30\text{ V}$. Dengan memilih \textbf{$R_1 = 22\text{ k}\Omega$} dan \textbf{$R_2 = 10\text{ k}\Omega$}:
+\[
+  V_{\text{pin}} = 10{,}0\text{ V} \times \frac{10\text{ k}\Omega}{22\text{ k}\Omega + 10\text{ k}\Omega} = 10{,}0 \times \frac{10}{32} = 3{,}125\text{ V}.
+\]
+Tegangan $3{,}125\text{ V}$ melampaui ambang $V_{IH,\min} = 2{,}475\text{ V}$ sekaligus aman di bawah $3{,}30\text{ V}$, sementara arus statis pembagi hanya $10\text{ V}/32\text{ k}\Omega = 0{,}3125\text{ mA}$.
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 4: INPUT-OUTPUT ANALOG (ADC, DAC, DAN PENGONDISI OP-AMP)
+% ==============================================================================
+\section{Input-Output Analog: SAR ADC, DAC, dan Pengondisi Sinyal Op-Amp}
+
+Sebagian besar besaran fisis seperti suhu, gaya, suara, dan tegangan biopotensial berbentuk sinyal analog kontinu yang dapat berayun negatif maupun melebihi $3{,}3\text{ V}$. Mikrokontroler menjembatani besaran tersebut melalui blok pengubah analog-ke-digital (ADC), pengubah digital-ke-analog (DAC), serta rangkaian pengondisi sinyal dan filter analog di luar keping.
+
+\subsection{Prinsip Kerja ADC, Resolusi, Nyquist-Shannon, dan ADC ESP32}
+
+Untuk rentang skala penuh (\textit{Full-Scale Range}) $E_{\text{FSR}} = V_{\text{REFHI}} - V_{\text{REFLO}}$ dan ADC beresolusi $M$ bit, jumlah kode keluaran adalah $2^M$ ($0$ hingga $2^M - 1$), jumlah interval sebanyak $N_{\text{interval}} = 2^M - 1$, serta lebar langkah kuantisasi terkecil (\textbf{resolusi tegangan per LSB}) memenuhi:
+\begin{equation}
+  E_{\text{FSR}} = V_{\text{REFHI}} - V_{\text{REFLO}}, \qquad Q = \frac{E_{\text{FSR}}}{2^M}, \qquad N_{\text{interval}} = 2^M - 1. \label{eq:adc_res}
+\end{equation}
+Pada ADC 12-bit ESP32 dengan skala penuh $3{,}3\text{ V}$, terdapat $2^{12} = 4096$ tingkat kuantisasi ($4095$ interval) dengan lebar langkah $Q = 3{,}3 / 4096 \approx 0{,}8057\text{ mV/LSB}$, jauh lebih halus daripada ADC 10-bit ATmega328P pada $5{,}0\text{ V}$ ($Q = 5{,}0 / 1024 \approx 4{,}883\text{ mV/LSB}$).
+
+Agar sinyal analog berfrekuensi maksimum $f_{\max}$ dapat direkonstruksi kembali tanpa distorsi tumpang tindih spektrum (\textit{aliasing}), frekuensi sampling $f_s$ wajib memenuhi \textbf{teorema sampling Nyquist-Shannon}:
+\begin{equation}
+  f_s > 2\,f_{\max}. \label{eq:nyquist}
+\end{equation}
+Dalam praktik rekayasa, nilai $f_s$ umumnya dipilih $2{,}5\text{--}10\times f_{\max}$ supaya filter \textit{anti-aliasing} analog berorde rendah tetap mampu meredam komponen frekuensi tinggi secara memadai di bawah frekuensi Nyquist $f_s / 2$.
+
+Dari berbagai arsitektur ADC (\textit{Flash ADC} yang memakai $2^M - 1$ komparator paralel sangat cepat hingga GHz tetapi boros keping; \textit{Single/Dual-Slope Integrating ADC} yang sangat lambat tetapi kebal terhadap \textit{noise} jala-jala $50/60\text{ Hz}$), hampir seluruh mikrokontroler termasuk ESP32 dan ATmega328P memakai arsitektur \textbf{SAR (\textit{Successive Approximation Register}) ADC} seperti diagram blok Gambar~\ref{fig:sar_adc}. Di awal konversi, rangkaian \textbf{\textit{Sample \& Hold}} (\texttt{S/H}, contoh klasik \texttt{LF398}) membekukan tegangan masukan sesaat di atas kapasitor tahan agar tegangan tidak berubah selama proses pencarian biner. Register SAR selanjutnya menguji tiap bit dari MSB hingga LSB melalui DAC internal dan komparator dalam $M$ siklus clock konversi.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  % S/H block
+  \node[draw=SismikDarkIndigo, fill=SismikTint, line width=0.8pt, minimum width=1.65cm, minimum height=1.1cm, align=center, font=\sffamily\footnotesize] (sh) at (-3.6, 0.8) {\textbf{Sample}\\\&\ \textbf{Hold}};
+  \draw[sig arrow] (-5.3, 0.8) node[left=2pt, font=\sffamily\footnotesize, text=SismikInk]{$V_{\text{in}}(t)$} -- (sh.west);
+
+  % Comparator triangle
+  \node[draw=SismikIndigo, fill=white, isosceles triangle, isosceles triangle apex angle=60, minimum height=1.25cm, line width=0.85pt] (comp) at (-1.0, 0.50) {};
+  \node[font=\sffamily\bfseries\tiny, text=SismikInk] at (-1.38, 0.78) {$+$};
+  \node[font=\sffamily\bfseries\tiny, text=SismikInk] at (-1.38, 0.22) {$-$};
+  \node[font=\sffamily\scriptsize, text=SismikSlate, anchor=south] at (-0.98, 1.24) {Komparator};
+  \draw[sig arrow] (sh.east) -- (-1.62, 0.80);
+
+  % SAR Logic block
+  \node[draw=SismikDarkIndigo, fill=SismikSubtle, line width=0.85pt, minimum width=2.5cm, minimum height=1.25cm, align=center, font=\sffamily\footnotesize] (sar) at (2.2, 0.50) {\textbf{Logika SAR}\\($M$-bit Biner\\MSB $\to$ LSB)};
+  \draw[sig arrow] (comp.east) -- (sar.west);
+  \draw[sig arrow] (sar.east) -- ++(1.4,0) node[right=2pt, font=\ttfamily\footnotesize, text=SismikDarkIndigo]{Data $M$-bit};
+  \draw[ctrl line, -{Stealth[length=4pt]}] (2.2, 1.72) node[above=1pt, font=\scriptsize\sffamily, text=SismikSlate]{Clock ADC ($M$ siklus)} -- (sar.north);
+
+  % Internal DAC feedback
+  \node[draw=SismikAccent, fill=white, line width=0.85pt, minimum width=2.3cm, minimum height=0.90cm, align=center, font=\sffamily\footnotesize] (dac) at (0.6, -1.25) {\textbf{DAC Internal}\\+ $V_{\text{REF}}$};
+  \draw[acc arrow] (sar.south) |- (dac.east);
+  \draw[acc arrow] (dac.west) -| (-1.95, 0.22) -- (-1.62, 0.22);
+\end{tikzpicture}
+\caption{Arsitektur internal \textit{Successive Approximation Register} (SAR) ADC: blok \textit{Sample \& Hold} membekukan tegangan masukan sementara logika SAR melakukan pencarian biner $M$ siklus memakai komparator dan DAC internal.}
+\label{fig:sar_adc}
+\end{sismikfig}
+
+Kecepatan konversi maksimum suatu ADC ditentukan oleh empat faktor: (1) \textbf{arsitektur konverter} (\textit{Flash} paralel tercepat, SAR menengah $O(M)$ siklus, \textit{Integrating} paling lambat), (2) \textbf{frekuensi clock ADC} ($f_{\text{ADC}}$), (3) \textbf{resolusi bit $M$} (karena SAR membutuhkan minimal $M$ siklus pembandingan berurutan plus siklus penyiapan), serta (4) \textbf{waktu akuisisi \textit{Sample \& Hold}} ($t_{\text{acq}}$ yang bergantung pada konstanta waktu $RC$ antara impedansi keluaran sensor dan kapasitor tahan internal).
+
+Pada \textbf{ESP32}, terdapat dua unit SAR ADC 12-bit (18 kanal) dengan laju hingga $200\text{ ksps}$ lewat kontroler RTC atau $2\text{ Msps}$ lewat kontroler DIG+DMA:
+\begin{itemize}
+  \item \textbf{\code{ADC1} (8 kanal: \code{GPIO32}--\code{GPIO39}):} Dapat digunakan kapan saja termasuk ketika driver Wi-Fi dan Bluetooth aktif.
+  \item \textbf{\code{ADC2} (10 kanal: \code{GPIO0}, \code{2}, \code{4}, \code{12}--\code{14}, \code{25}--\code{27}):} Dipakai bersama oleh subsistem radio Wi-Fi sehingga \textbf{tidak dapat dibaca bersamaan ketika Wi-Fi aktif}.
+\end{itemize}
+Melalui perangkat lunak (API Arduino-ESP32 / ESP-IDF), pengguna dapat mengatur: (a) \textbf{peredam (\textit{attenuator}) internal} per pin lewat \code{analogSetPinAttenuation()} sesuai Tabel~\ref{tab:esp32_atten}, (b) \textbf{lebar bit resolusi} ($9\text{--}12\text{ bit}$) lewat \code{analogReadResolution()}, (c) \textbf{pembacaan terkalibrasi eFuse} dalam milivolt via \code{analogReadMilliVolts()}, serta (d) \textbf{mode DMA kontinu} via \code{analogContinuous()}. Untuk menjaga integritas sinyal dan keselamatan pin ADC ESP32 di dunia nyata, diperlukan komponen eksternal tambahan: \textbf{pengondisi sinyal op-amp} (pengatur skala dan geser offset DC ke $0\text{--}3{,}3\text{ V}$), \textbf{filter \textit{anti-aliasing} LPF analog}, \textbf{penyangga (\textit{buffer}) impedansi rendah}, serta \textbf{dioda penjepit (\textit{clamp diode} Schottky)} menuju rel $+3{,}3\text{ V}$ dan \code{GND} agar tegangan berlebih atau negatif tidak membakar pin.
+
+\begin{sismiktable}
+  \caption{Pengaturan peredam (\textit{attenuator}) perangkat lunak pada SAR ADC 12-bit ESP32.}
+  \label{tab:esp32_atten}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}lcccX@{}}
+    \toprule
+    \textbf{Konstanta Peredam} & \textbf{Atenuasi} & \textbf{Rentang Terukur Nominal} & \textbf{$Q$ Efektif (12-bit)} & \textbf{Catatan Pemakaian} \\
+    \midrule
+    \code{ADC\_ATTEN\_DB\_0} & $0\text{ dB}$ (\textit{default}) & $0{,}0\text{ V} \dots 1{,}1\text{ V}$ & $\approx 0{,}269\text{ mV}$ & Resolusi tertinggi untuk sensor bertegangan rendah. \\
+    \code{ADC\_ATTEN\_DB\_2\_5} & $2{,}5\text{ dB}$ & $0{,}0\text{ V} \dots 1{,}5\text{ V}$ & $\approx 0{,}366\text{ mV}$ & Sinyal rentang menengah dengan non-linearitas rendah. \\
+    \code{ADC\_ATTEN\_DB\_6} & $6\text{ dB}$ & $0{,}0\text{ V} \dots 2{,}2\text{ V}$ & $\approx 0{,}537\text{ mV}$ & Cocok untuk antarmuka sensor berayun $\sim 2\text{ V}$. \\
+    \code{ADC\_ATTEN\_DB\_11} & $11\text{ dB}$ & $0{,}0\text{ V} \dots 3{,}3\text{ V}$ (nominal $3{,}9\text{ V}$) & $\approx 0{,}806\text{ mV}$ & Rentang penuh catu $3{,}3\text{ V}$ ESP32 (batas maks pin tetap $3{,}6\text{ V}$). \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\subsection{Prinsip Kerja DAC (\texorpdfstring{$R$-$2R$}{R-2R} \textit{Ladder}), DAC ESP32, dan Filter Rekonstruksi}
+
+Kebalikan dari ADC, \textbf{DAC (\textit{Digital-to-Analog Converter})} mengubah bilangan biner $N$-bit menjadi tegangan analog bertingkat. Arsitektur penjumlah berbobot biner ($R, 2R, 4R, \dots, 2^{N-1}R$) menjadi tidak praktis pada resolusi di atas $6\text{ bit}$ karena membutuhkan rentang nilai resistor presisi yang terlalu lebar (misal $2^{11} = 2048\times$ pada 12-bit). Oleh sebab itu, implementasi DAC standar memakai jaringan tangga \textbf{$R$-$2R$ Ladder} yang hanya membutuhkan tepat dua nilai resistor presisi ($R$ dan $2R$) seperti pada skematik CircuiTikZ Gambar~\ref{fig:dac_r2r}.
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.80, transform shape]
+  % 4-bit R-2R Ladder feeding an inverting summing op-amp
+  \coordinate (n0) at (0, 2.0);
+  \coordinate (n1) at (2.1, 2.0);
+  \coordinate (n2) at (4.2, 2.0);
+  \coordinate (n3) at (6.3, 2.0);
+  \coordinate (sum) at (7.8, 2.0);
+
+  % Terminasi LSB 2R ke ground di kiri n0
+  \draw (n0) to[R, l_={$2R$}] (-1.8, 2.0) -- (-1.8, 0.75) node[ground]{};
+  % Tangga seri R antar simpul
+  \draw (n0) node[node dot]{} to[R, l={$R$}] (n1) node[node dot]{}
+    to[R, l={$R$}] (n2) node[node dot]{}
+    to[R, l={$R$}] (n3) node[node dot]{}
+    -- (sum);
+
+  % Cabang bit D0..D3 (masing-masing melalui 2R)
+  \draw (n0) to[R, l_={$2R$}] (0,0.35) node[term dot]{} node[below=2pt, ic pin]{$D_0$ (LSB)};
+  \draw (n1) to[R, l_={$2R$}] (2.1,0.35) node[term dot]{} node[below=2pt, ic pin]{$D_1$};
+  \draw (n2) to[R, l_={$2R$}] (4.2,0.35) node[term dot]{} node[below=2pt, ic pin]{$D_2$};
+  \draw (n3) to[R, l_={$2R$}] (6.3,0.35) node[term dot]{} node[below=2pt, ic pin]{$D_3$ (MSB)};
+
+  % Penguat pembalik keluaran
+  \node[op amp, anchor=-] (OA) at (8.4, 2.0) {};
+  \draw (sum) -- (OA.-);
+  \draw (OA.+) -- ++(-0.35,0) -- ++(0,-0.65) node[ground]{};
+  \coordinate (oafb) at ($(OA.-)+(0,1.15)$);
+  \draw (OA.-) node[node dot]{} -- (oafb) to[R, l={$R_f$}] (OA.out |- oafb) -- (OA.out);
+  \draw (OA.out) node[node dot]{} -- ++(0.85,0) node[term dot]{} node[right=2pt, ic pin]{$V_{\text{out}}$};
+\end{circuitikz}
+\caption{Rangkaian DAC 4-bit \textit{$R$-$2R$ Ladder} menuju penguat operasional pembalik: setiap simpul tangga memiliki resistansi Thevenin setara $R$ sehingga kontribusi arus tiap bit membelah tepat setengahnya dari MSB ($D_3$) menuju LSB ($D_0$).}
+\label{fig:dac_r2r}
+\end{sismikfig}
+
+Berdasarkan analisis ekuivalen Thevenin bertingkat pada jaringan tangga $R$-$2R$ Gambar~\ref{fig:dac_r2r}, tegangan keluaran untuk kata digital $N$-bit $[D_{N-1}\dots D_0]$ bernilai:
+\begin{equation}
+  V_{\text{out}} = -\frac{R_f}{R}\,V_{\text{ref}}\sum_{k=0}^{N-1} \frac{D_k}{2^{N-k}}, \qquad
+  V_{\text{DAC,ESP32}} = V_{DDA}\,\frac{\text{kode}}{255} \quad (\text{kode} \in [0, 255]). \label{eq:dac_eq}
+\end{equation}
+Subsistem \textbf{DAC internal ESP32} menyediakan dua kanal 8-bit sejati (\code{DAC\_CHANNEL\_1} pada \code{GPIO25} dan \code{DAC\_CHANNEL\_2} pada \code{GPIO26}) dengan resolusi langkah $3{,}3\text{ V} / 255 \approx 12{,}94\text{ mV}$ per tingkat (misalnya pemanggilan \code{dac\_output\_voltage(DAC\_CHANNEL\_1, 200)} menghasilkan $3{,}3 \times 200/255 \approx 2{,}59\text{ V}$). Perangkat lunak dapat mengatur nilai tegangan 8-bit langsung (\code{dacWrite()}), mengaktifkan atau mematikan kanal keluaran, menyetel \textit{Cosine Waveform Generator} internal, serta mendorong laju keluaran konstan via timer dan DMA. Apabila aplikasi menuntut resolusi lebih tinggi (12-bit) atau antarmuka eksternal, tersedia IC seperti \textbf{MCP4725} (12-bit I2C dengan \textit{settling time} $6\ \mu\text{s}$) maupun \textbf{DAC0800} (8-bit paralel sangat cepat berwaktu menetap $100\text{ ns}$).
+
+Kecepatan konversi maksimum DAC ditentukan oleh \textbf{\textit{settling time}} (waktu yang dibutuhkan keluaran untuk mencapai dan menetap di dalam pita kesalahan $\pm \frac{1}{2}\text{ LSB}$ setelah perubahan kode), \textbf{\textit{slew rate}} penguat op-amp keluaran (misal $0{,}55\text{ V/}\mu\text{s}$), kecepatan bus komunikasi (pada DAC eksternal SPI/I2C), serta kecepatan pembaruan data oleh timer atau DMA CPU. Karena keluaran DAC berbentuk tangga berundak (\textit{Zero-Order Hold}), antarmuka keluaran DAC ke dunia analog membutuhkan komponen eksternal berupa \textbf{\textit{Reconstruction Filter}} (LPF analog untuk menghaluskan tepi tangga frekuensi tinggi), \textbf{penguat/penggeser op-amp} (bila harus mengembalikan rentang unipolar $0\text{--}3{,}3\text{ V}$ ke bipolar $\pm 10\text{ V}$), serta penguat daya apabila beban membutuhkan arus besar.
+
+\subsection{Rangkaian Pengondisi Sinyal Bipolar \texorpdfstring{$\pm 10\text{ V} \to 0\text{--}3{,}3\text{ V}$}{+/-10 V ke 0-3,3 V} dan Proteksi Rail}
+
+Untuk memasukkan sinyal analog bipolar $\pm 10\text{ V}$ ke pin ADC ESP32 ($0\text{--}3{,}3\text{ V}$) tanpa memotong siklus negatif maupun merusak pin, digunakan arsitektur pengondisi sinyal tiga tahap op-amp seperti diperlihatkan pada skematik CircuiTikZ Gambar~\ref{fig:opamp_cond}:
+\begin{enumerate}
+  \item \textbf{Tingkat 1 (\code{IC1} Penguat Pembalik Peredam):} Memperkecil amplitudo $\pm 10\text{ V}$ dengan faktor penguatan $A_{v1} = -R_{f1}/R_1 = -1{,}5\text{ k}\Omega / 10\text{ k}\Omega = -0{,}15$ sehingga keluaran $V_1 = -0{,}15\,V_{\text{in}}$ berayun simetris di $[-1{,}50\text{ V},\ +1{,}50\text{ V}]$.
+  \item \textbf{Tingkat Offset (\code{IC2} Penyangga Tegangan / \textit{Voltage Follower}):} Memisahkan pembagi potensiometer \code{VR2} dari arus beban tahap penjumlah sehingga tegangan geser tetap akurat di $V_{\text{off}} = -1{,}65\text{ V}$.
+  \item \textbf{Tingkat 2 (\code{IC3} Penjumlah Pembalik Satuan, $R_2 = R_3 = R_4 = 10\text{ k}\Omega$):} Menjumlahkan sekaligus membalik ulang fasa sinyal menjadi:
+  \begin{equation}
+    V_{\text{cond}} = -\left(V_1 + V_{\text{off}}\right) = +0{,}15\,V_{\text{in}} + 1{,}65\text{ V}. \label{eq:opamp_cond}
+  \end{equation}
+\end{enumerate}
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.75, transform shape]
+  % Stage 1: IC1 Inverting Attenuator (IC1.- di y=1.35 -> IC1.out di y=0.85)
+  \draw (-6.2, 1.35) node[term dot]{} node[left=2pt, ic pin]{$V_{\text{in}}$ ($\pm 10\text{ V}$)}
+    to[R, l={$R_1 = 10\text{ k}\Omega$}] (-3.8, 1.35) node[node dot]{} coordinate (s1in);
+  \node[op amp, anchor=-] (IC1) at (-3.1, 1.35) {};
+  \draw (s1in) -- (IC1.-);
+  \draw (IC1.+) -- ++(-0.35,0) -- ++(0,-0.45) node[ground]{};
+  \coordinate (rf1L) at ($(s1in)+(0,1.15)$);
+  \draw (s1in) -- (rf1L) to[R, l={$R_{f1} = 1{,}5\text{ k}\Omega$}] (IC1.out |- rf1L) -- (IC1.out);
+  \node[sig label] at (IC1.center) {\scriptsize\code{IC1}};
+  \coordinate (sumJ) at (1.5, 0.85);
+  \draw (IC1.out) node[node dot]{} to[R, l={$R_2 = 10\text{ k}\Omega$}] (sumJ) node[node dot]{};
+
+  % Offset Buffer IC2 from -12 V pot (umpan balik di sisi atas agar tidak menyeberangi bodi)
+  \draw (-5.5, -1.45) node[term dot]{} node[above=2pt, font=\footnotesize]{$-12\text{ V}$}
+    to[pR, name=VR2, l_={\scriptsize\code{VR2}}] (-5.5, -3.45) node[ground]{};
+  \node[op amp, anchor=+] (IC2) at (-3.1, -2.55) {};
+  \draw (VR2.wiper) |- (IC2.+);
+  \coordinate (bufTop) at ($(IC2.-)+(0,0.65)$);
+  \draw (IC2.-) -- (bufTop) -| (IC2.out);
+  \node[sig label] at (IC2.center) {\scriptsize\code{IC2}};
+  \node[font=\scriptsize, text=SismikAccent, anchor=north west] at ($(IC2.out)+(0.05,-0.15)$) {$V_{\text{off}}=-1{,}65\text{ V}$};
+  \coordinate (r3L) at (-0.15, -0.35);
+  \draw (IC2.out) node[node dot]{} -| (r3L) to[R, l_={$R_3 = 10\text{ k}\Omega$}] (sumJ |- r3L) -- (sumJ);
+
+  % Stage 2: IC3 Summing Inverter (IC3.- di y=0.85 -> IC3.out di y=0.35) -> Clamp -> ADC1
+  \node[op amp, anchor=-] (IC3) at (2.25, 0.85) {};
+  \draw (sumJ) -- (IC3.-);
+  \draw (IC3.+) -- ++(-0.35,0) -- ++(0,-0.45) node[ground]{};
+  \coordinate (r4L) at ($(sumJ)+(0,1.25)$);
+  \draw (sumJ) -- (r4L) to[R, l={$R_4 = 10\text{ k}\Omega$}] (IC3.out |- r4L) -- (IC3.out);
+  \node[sig label] at (IC3.center) {\scriptsize\code{IC3}};
+
+  % Clamp diode safety network to 3.3V & GND
+  \draw (IC3.out) node[node dot]{} to[R, l={\scriptsize$R_{\text{prot}}=1\text{ k}\Omega$}] (6.4, 0.35) node[node dot]{} coordinate (clmp)
+    -- ++(1.1,0) node[term dot]{} node[right=2pt, ic pin]{ke \code{ADC1}};
+  \draw (clmp) to[sD, l_={\scriptsize Schottky}] (6.4, 2.05) node[vcc, font=\footnotesize]{$+3{,}3\text{ V}$};
+  \draw (6.4, -1.25) node[ground]{} to[sD, l_={\scriptsize Schottky}] (clmp);
+\end{circuitikz}
+\caption{Skematik lengkap pengondisi sinyal tiga op-amp ($\pm 10\text{ V} \to 0{,}15\text{--}3{,}15\text{ V}$) beserta sepasang dioda penjepit Schottky pengaman pin ADC ESP32 terhadap lonjakan tegangan lebih maupun tegangan negatif. Catatan desain: op-amp \code{IC1}--\code{IC3} membutuhkan catu ganda (misal $\pm 12\text{ V}$ atau $\pm 20\text{ V}$) agar tidak mengalami pemotongan puncak (\textit{clipping}).}
+\label{fig:opamp_cond}
+\end{sismikfig}
+
+Pada Gambar~\ref{fig:opamp_cond}, pemilihan rentang keluaran $0{,}15\text{ V}$ s.d.\ $3{,}15\text{ V}$ (alihan tengah $1{,}65\text{ V}$ dengan ayunan bersih $\pm 1{,}50\text{ V}$) menyisakan batas pengaman $0{,}15\text{ V}$ terhadap rel $0\text{ V}$ dan $3{,}3\text{ V}$ sekaligus menghindari daerah non-linear ekstrem pada ujung bawah maupun puncak ADC ESP32. Sepasang dioda Schottky (\code{BAT54S} atau \code{1N5819}) setelah $R_{\text{prot}} = 1\text{ k}\Omega$ langsung menjepit tegangan di luar $[-0{,}3\text{ V},\ +3{,}6\text{ V}]$ apabila terjadi gangguan sensor. Gambar~\ref{fig:opamp_transfer} memvisualisasikan pemetaan linear Persamaan~\eqref{eq:opamp_cond} antara masukan bipolar sensor dan masukan aman ADC1.
+
+\begin{sismikfig}
+\begin{tikzpicture}
+\begin{axis}[
+  sismik plot,
+  width=11.0cm,
+  height=4.8cm,
+  xlabel={Tegangan Masukan Sensor $V_{\text{in}}$ (V)},
+  ylabel={Tegangan ke ADC1 $V_{\text{cond}}$ (V)},
+  xmin=-12, xmax=12,
+  ymin=-0.4, ymax=3.8,
+  xtick={-10,-5,0,5,10},
+  ytick={0,1.65,3.3},
+  yticklabels={0, {1,65}, {3,3}},
+  legend pos=north west
+]
+  \addplot[curve primary, domain=-10:10, samples=3] {0.15*x + 1.65};
+  \addlegendentry{$V_{\text{cond}} = 0{,}15\,V_{\text{in}} + 1{,}65\text{ V}$}
+  \addplot[curve ref, domain=-12:12] {3.3};
+  \addlegendentry{Batas $V_{DD} = 3{,}3\text{ V}$ ESP32}
+  \addplot[only marks, mark=*, color=SismikAccent, mark size=2pt] coordinates {(-10,0.15) (0,1.65) (10,3.15)};
+  \node[font=\scriptsize, text=SismikAccent, anchor=south west] (ptL) at (axis cs:-9.5, 0.58) {$(-10,\,0{,}15)$};
+  \draw[->, thin, color=SismikAccent] (ptL.south west) -- (axis cs:-10, 0.22);
+  \node[font=\scriptsize, text=SismikAccent, anchor=north east] (ptR) at (axis cs:9.5, 2.65) {$(+10,\,3{,}15)$};
+  \draw[->, thin, color=SismikAccent] (ptR.north east) -- (axis cs:10, 3.08);
+\end{axis}
+\end{tikzpicture}
+\caption{Kurva alih pengondisi sinyal Persamaan~\eqref{eq:opamp_cond}: seluruh ayunan bipolar $[-10\text{ V},\ +10\text{ V}]$ dipetakan secara linear ke jendela aman unipolar $[0{,}15\text{ V},\ 3{,}15\text{ V}]$ di dalam batas catu $3{,}3\text{ V}$.}
+\label{fig:opamp_transfer}
+\end{sismikfig}
+
+\begin{sismikexample}{0.3}{Verifikasi Pengondisian Sinyal Bipolar $\pm 10\text{ V}$ dan Filter \textit{Anti-Aliasing} $10\text{ kHz}$}
+Suatu sistem pemrosesan sinyal digital (pola UAS 2024/2025 Soal 1) menerima sinyal analog dengan rentang frekuensi $0\text{--}10\text{ kHz}$ dan tegangan $\pm 10\text{ V}$ untuk diproses pada ESP32 ($V_{DD} = 3{,}3\text{ V}$, peredam $11\text{ dB}$). Hitung: (a) frekuensi sampling minimum Nyquist serta frekuensi sampling praktis yang aman, (b) kombinasi komponen RC pasif $R\text{--}C$ untuk filter \textit{anti-aliasing} berfrekuensi potong $f_c \approx 10\text{ kHz}$, serta (c) kode ADC 12-bit pada titik masukan $-10\text{ V}$, $0\text{ V}$, dan $+10\text{ V}$ apabila memakai rangkaian Gambar~\ref{fig:opamp_cond}.
+\sismiksolution
+\textbf{Langkah 1 (Frekuensi Sampling dan Filter \textit{Anti-Aliasing}):}
+Dengan $f_{\max} = 10\text{ kHz}$, Persamaan~\eqref{eq:nyquist} mensyaratkan $f_s > 20\text{ kHz}$. Karena filter analog nyata tidak memiliki transisi tebing vertikal, dipilih $f_s = 4 \times f_{\max} = 40\text{ kHz}$ ($T_s = 25\ \mu\text{s}$), dan frekuensi potong filter \textit{anti-aliasing} disetel pada $f_c = 10\text{ kHz}$ (jauh di bawah $f_s/2 = 20\text{ kHz}$). Memilih $C = 10\text{ nF}$ dan resistor E24 terdekat $R = 1{,}6\text{ k}\Omega$ menghasilkan:
+\[
+  f_c = \frac{1}{2\pi R C} = \frac{1}{2\pi \times 1600 \times 10\times 10^{-9}} = 9{,}95\text{ kHz} \approx 10\text{ kHz}.
+\]
+
+\noindent\textbf{Langkah 2 (Pemetaan Tegangan Ujung dan Kode Kuantisasi ADC 12-Bit):}
+Memakai Persamaan~\eqref{eq:opamp_cond} ($V_{\text{cond}} = 0{,}15\,V_{\text{in}} + 1{,}65$) dan $Q = 3{,}3/4096 = 0{,}8057\text{ mV/LSB}$:
+\begin{itemize}
+  \item Saat $V_{\text{in}} = -10\text{ V}$: $V_{\text{cond}} = 0{,}15(-10) + 1{,}65 = 0{,}15\text{ V} \implies \text{kode} \approx \operatorname{round}(0{,}15/3{,}3 \times 4095) = 186$.
+  \item Saat $V_{\text{in}} = 0\text{ V}$: $V_{\text{cond}} = 1{,}65\text{ V} \implies \text{kode} \approx \operatorname{round}(1{,}65/3{,}3 \times 4095) = 2048$.
+  \item Saat $V_{\text{in}} = +10\text{ V}$: $V_{\text{cond}} = 0{,}15(+10) + 1{,}65 = 3{,}15\text{ V} \implies \text{kode} \approx \operatorname{round}(3{,}15/3{,}3 \times 4095) = 3909$.
+\end{itemize}
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 5: INTERUPSI EKSTERNAL DAN HARDWARE TIMER ESP32
+% ==============================================================================
+\section{Interupsi Eksternal, \textit{Hardware Timer} 64-Bit ESP32, dan Arsitektur ISR}
+
+Membaca tombol atau menunggu waktu tunda secara terus-menerus di dalam loop utama membuat CPU membuang siklus eksekusi dan rawan melewatkan pulsa singkat. Mekanisme interupsi perangkat keras bersama unit pencacah waktu (\textit{timer}) memungkinkan CPU menanggapi kejadian eksternal maupun selang waktu secara deterministik dalam hitungan mikrodetik.
+
+\subsection{Mekanisme Interupsi Eksternal dan Perbandingan Diagram Alir}
+
+\textbf{Interupsi (\textit{interrupt})} adalah mekanisme perangkat keras yang menangguhkan sementara eksekusi aliran instruksi utama ketika terjadi sinyal kejadian (\textit{Interrupt Request}, IRQ) secara asinkron dari pin GPIO eksternal maupun dari periferal internal seperti timer atau UART. Begitu sinyal transisi terdeteksi pada pin GPIO (misalnya mode \code{RISING}, \code{FALLING}, \code{CHANGE}, \code{ONLOW}, atau \code{ONHIGH} lewat \code{attachInterrupt(pin, handler, mode)}), pengendali interupsi di CPU segera melakukan empat langkah berurutan:
+\begin{enumerate}
+  \item Menyelesaikan instruksi mesin yang sedang berjalan lalu menyimpan konteks eksekusi saat itu (\textit{Program Counter} serta register status CPU) ke dalam \textit{stack}.
+  \item Menonaktifkan sementara atau memprioritaskan vektor IRQ agar tidak terjadi tabrakan tumpukan yang tidak terkendali.
+  \item Melompat ke alamat fungsi layanan interupsi atau \textbf{ISR (\textit{Interrupt Service Routine})} yang terdaftar di RAM instruksi (\code{IRAM\_ATTR}) lalu mengeksekusinya secara ringkas.
+  \item Mengembalikan konteks register dan \textit{Program Counter} dari \textit{stack} lewat instruksi \code{RETI} (\textit{Return from Interrupt}) sehingga program utama melanjutkan tugasnya tepat di titik sebelum terhenti.
+\end{enumerate}
+
+Gambar~\ref{fig:irq_vs_poll_flows} mengontraskan tiga model alur perangkat lunak dasar: program polling murni tanpa interupsi (rentan melewatkan pulsa cepat saat CPU sibuk pada tugas lain), model umum program berbasis interupsi, serta pola interupsi eksternal GPIO berbasis penanda (\textit{flag}) \code{volatile}.
+
+\begin{sismikfig}
+\subcaptionbox{Tanpa interupsi (\textit{polling}): pulsa cepat saat \texttt{Tugas Lain} berisiko terlewat.\label{fig:flow_poll}}[0.29\linewidth]{%
+\begin{tikzpicture}[scale=0.66, transform shape]
+  \node[fc start] (p0) at (0,0) {Inisialisasi\\(\texttt{setup})};
+  \node[fc decision, below=0.45cm of p0] (p1) {Pin tombol\\aktif LOW?};
+  \node[fc process, below=0.45cm of p1] (p2) {Jalankan\\aksi kejadian};
+  \node[fc process, below=0.45cm of p2] (p3) {Kerjakan\\tugas kendali lain};
+  \draw[fc arrow] (p0) -- (p1);
+  \draw[fc arrow] (p1) -- node[fc yes, left=1pt]{Ya} (p2);
+  \draw[fc arrow] (p2) -- (p3);
+  \draw[fc arrow] (p1.east) -- node[fc no, above=1pt]{Tidak} ++(0.60,0) |- (p3.east);
+  \draw[fc arrow] (p3.west) -- ++(-0.85,0) |- ($(p1.north)+(0,0.22)$);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Pola umum dengan interupsi: ISR asinkron menyela loop saat kejadian tiba.\label{fig:flow_gen_irq}}[0.33\linewidth]{%
+\begin{tikzpicture}[scale=0.66, transform shape]
+  \node[fc start] (g0) at (0,0) {Inisialisasi\\\& aktifkan IRQ};
+  \node[fc process, below=0.48cm of g0] (g1) {Eksekusi tugas\\utama (\texttt{loop})};
+  \node[fc process, below=0.48cm of g1] (g2) {Proses data /\\tampilan};
+  \draw[fc arrow] (g0) -- (g1);
+  \draw[fc arrow] (g1) -- (g2);
+  \draw[fc arrow] (g2.west) -- ++(-0.65,0) |- ($(g1.north)+(0,0.24)$);
+
+  \node[fc isr, minimum width=2.3cm] (gi) at (3.20, -1.60) {\textbf{ISR Kejadian}\\Simpan konteks,\\layani IRQ};
+  \node[fc start, minimum width=1.4cm, below=0.40cm of gi] (gr) {\texttt{RETI}};
+  \draw[fc arrow] (gi) -- (gr);
+  \draw[fc acc arrow, dashed] (gi.west) -- node[above=1pt, font=\scriptsize\sffamily, text=SismikAccent]{IRQ} (g1.east);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Interupsi eksternal GPIO: ISR hanya menaikkan pencacah/flag.\label{fig:flow_ext_irq}}[0.35\linewidth]{%
+\begin{tikzpicture}[scale=0.65, transform shape]
+  \node[fc start] (e0) at (0,0) {Pasang \texttt{attachInterrupt}\\(\texttt{FALLING})};
+  \node[fc decision, below=0.45cm of e0] (e1) {Flag kejadian\\bernilai 1?};
+  \node[fc process, below=0.48cm of e1] (e2) {Reset flag,\\cetak / olah aksi};
+  \draw[fc arrow] (e0) -- (e1);
+  \draw[fc arrow] (e1) -- node[fc yes, left=1pt]{Ya} (e2);
+  \draw[fc arrow] (e1.west) -- node[fc no, above=1pt, pos=0.52]{Tidak} ++(-0.85,0) |- ($(e1.north)+(0,0.22)$);
+  \draw[fc arrow] (e2.west) -- ++(-1.15,0) |- ($(e1.north)+(0,0.22)$);
+
+  \node[fc isr, minimum width=2.25cm] (ei) at (3.65, -1.65) {\textbf{ISR GPIO}\\(\texttt{IRAM\_ATTR})\\ \texttt{cnt++}; \texttt{flag=1}};
+  \node[fc start, minimum width=1.4cm, below=0.40cm of ei] (er) {\texttt{RETI}};
+  \draw[fc arrow] (ei) -- (er);
+  \draw[fc acc arrow, dashed] (ei.west) -- node[above=1pt, font=\scriptsize\sffamily, text=SismikAccent]{flag} (e1.east);
+\end{tikzpicture}%
+}
+\caption{Evolusi pola alur perangkat lunak: (a) \textit{polling} memantau pin di jalur utama; (b) interupsi memindahkan reaksi kejadian ke blok ISR asinkron; (c) interupsi eksternal GPIO memelihara ISR superpendek melalui variabel \code{volatile} menuju loop utama.}
+\label{fig:irq_vs_poll_flows}
+\end{sismikfig}
+
+\subsection{\textit{Hardware Timer} 64-Bit ESP32, Pola Interupsi Ganda, dan Jebakan Watchdog}
+
+Di dalam mikrokontroler, unit \textbf{\textit{Timer/Counter}} berupa register pencacah digital yang bertambah satu setiap menerima pulsa detak. Apabila sumber detaknya berasal dari osilator clock internal CPU/periferal ($f_{\text{APB}} = 80\text{ MHz}$ pada ESP32), unit bekerja sebagai \textbf{Timer} pengukur selang waktu; apabila sumber detaknya berasal dari sinyal transisi luar pada pin GPIO, unit bekerja sebagai \textbf{Counter} penghitung kejadian eksternal (seperti modul khusus \code{PCNT} ESP32).
+
+ESP32 menyediakan \textbf{4 buah General-Purpose Hardware Timer 64-bit} dengan pembagi frekuensi awal (\textbf{\textit{prescaler}} 16-bit bernilai $N_{\text{pre}} \in [2,\ 65536]$), ditambah 3 buah \textit{Watchdog Timer} 32-bit (2 utama dan 1 RTC) untuk memulihkan sistem bila program macet. Fungsi utama timer pada mikrokontroler meliputi:
+\begin{enumerate}
+  \item Membangkitkan selang waktu sampling periodik yang akurat dan deterministik (untuk ADC, filter digital LTI, dan pengendali PID).
+  \item Membentuk sinyal \textbf{PWM} (modul \code{LEDC} 16 kanal dan \code{MCPWM} pengendali motor \textit{H-Bridge}).
+  \item Mengukur frekuensi, periode, atau lebar pulsa eksternal (\textit{input capture} dan \textit{pulse counter}).
+  \item Menjadwalkan pergantian keadaan \textit{Finite State Machine} (FSM), penyapuan tampilan 7-segmen \textit{multiplexing}, serta pengawasan sistem via \textit{Watchdog Timer}.
+\end{enumerate}
+
+Dengan frekuensi clock periferal $f_{\text{APB}} = 80\text{ MHz}$, periode pencacahan dan nilai pembanding \textit{alarm} ($N_{\text{alarm}}$) untuk menghasilkan periode interupsi $T_{\text{int}}$ memenuhi persamaan:
+\begin{equation}
+  f_{\text{cnt}} = \frac{f_{\text{APB}}}{N_{\text{pre}}}, \qquad
+  T_{\text{tick}} = \frac{N_{\text{pre}}}{f_{\text{APB}}}, \qquad
+  N_{\text{alarm}} = \frac{T_{\text{int}}}{T_{\text{tick}}} = \frac{f_{\text{APB}}}{N_{\text{pre}} \cdot f_{\text{int}}}. \label{eq:esp32_timer}
+\end{equation}
+Sebagai contoh, memilih $N_{\text{pre}} = 80$ langsung mengubah detak timer menjadi $80\text{ MHz}/80 = 1\text{ MHz}$ ($T_{\text{tick}} = 1\ \mu\text{s}$) sehingga \code{timer\_delay = 1000000L} memicu interupsi tepat setiap $1\text{ detik}$, sedangkan nilai $N_{\text{alarm}} = 25$ menghasilkan interupsi periodik tepat setiap $25\ \mu\text{s}$ ($40\text{ kHz}$).
+
+Sering kali suatu sistem tertanam menggabungkan \textbf{interupsi timer periodik dan interupsi eksternal sekaligus} (misalnya timer $1\text{ detik}$ mengunci hasil cacahan pulsa sensor dari interupsi pin eksternal sebagai penghitung frekuensi atau takometer). Gambar~\ref{fig:timer_plus_ext_flow} memetakan arsitektur kedua ISR secara bersih tanpa memanggil fungsi komunikasi di dalam ISR.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.74, transform shape]
+  % Kolom Kiri: Main Loop
+  \node[fc start] (m0) at (0,0) {Inisialisasi GPIO,\\Timer $1\text{ s}$ \& IRQ Eksternal};
+  \node[fc decision, below=0.52cm of m0] (m1) {Flag jendela\\$1\text{ s}$ aktif?};
+  \node[fc process, below=0.52cm of m1] (m2) {Salin \texttt{frek = pulsa},\\nolkan \texttt{pulsa} \& flag};
+  \node[fc process, below=0.45cm of m2] (m3) {Cetak ke Serial /\\perbarui LCD};
+  \draw[fc arrow] (m0) -- (m1);
+  \draw[fc arrow] (m1) -- node[fc yes, left=2pt]{Ya} (m2);
+  \draw[fc arrow] (m2) -- (m3);
+  \draw[fc arrow] (m1.west) -- node[fc no, above=1pt, pos=0.50]{Tidak} ++(-0.92,0) |- ($(m1.north)+(0,0.24)$);
+  \draw[fc arrow] (m3.west) -- ++(-1.25,0) |- ($(m1.north)+(0,0.24)$);
+
+  % Kolom Kanan Atas: ISR Timer sejajar horizontal dengan m1 (bebas persilangan)
+  \node[fc isr, minimum width=2.85cm] (tmr_i) at (5.15, -1.62) {\textbf{ISR Hardware Timer}\\Setiap $1\text{ s}$: set \texttt{flag\_1s = 1}};
+  \node[fc start, minimum width=1.60cm, right=0.50cm of tmr_i] (tmr_r) {\texttt{RETI}};
+  \draw[fc arrow] (tmr_i) -- (tmr_r);
+  \draw[fc acc arrow, dashed] (tmr_i.west) -- node[above=2pt, font=\scriptsize\sffamily, text=SismikAccent]{flag} (m1.east);
+
+  % Kolom Kanan Bawah: ISR Eksternal sejajar horizontal dengan m2
+  \node[fc isr, minimum width=2.85cm] (ext_i) at (5.15, -3.32) {\textbf{ISR Eksternal (Pin)}\\ \texttt{pulsa++} tiap tepi naik};
+  \node[fc start, minimum width=1.60cm, right=0.50cm of ext_i] (ext_r) {\texttt{RETI}};
+  \draw[fc arrow] (ext_i) -- (ext_r);
+  \draw[fc acc arrow, dashed] (ext_i.west) -- node[above=2pt, font=\scriptsize\sffamily, text=SismikAccent]{pulsa} (m2.east);
+\end{tikzpicture}
+\caption{Diagram alir sistem gabungan interupsi timer dan interupsi eksternal: pin eksternal hanya menaikkan pencacah \code{pulsa}, timer periodik menaikkan penanda waktu \code{flag\_1s}, sedangkan pencetakan Serial atau LCD dijalankan aman di dalam \code{loop()}.}
+\label{fig:timer_plus_ext_flow}
+\end{sismikfig}
+
+Listing~\ref{lst:esp32_timer_ext} memperlihatkan implementasi lengkap standar kuliah (\textit{API Arduino-ESP32 v2}) untuk gabungan interupsi timer $1\text{ Hz}$ dan interupsi eksternal pin \code{GPIO18}. Perhatikan aturan emas pada kedua ISR: fungsi diberi atribut \code{IRAM\_ATTR}, seluruh variabel penghubung diberi kata kunci \code{volatile}, dan pemanggilan \code{Serial.printf()} dipindahkan sepenuhnya ke \code{loop()}. Memanggil \code{Serial.print()} di dalam ISR akan mengunci inti CPU terlalu lama hingga memicu kesalahan fatal \code{Guru Meditation Error: Core 1 panic'ed (Interrupt wdt timeout on CPU1)}.
+
+\needspace{7\baselineskip}
+\begin{lstlisting}[style=esp32c, label={lst:esp32_timer_ext}, caption={Kombinasi \textit{Hardware Timer} ($80\text{ MHz}/80 = 1\text{ MHz}$) dan interupsi eksternal aman pada ESP32.}]
+#include <Arduino.h>
+
+#define LED_BUILTIN_PIN 22
+#define PULSE_IN_PIN    18
+
+hw_timer_t *My_timer = NULL;
+volatile uint32_t pulseCount = 0;
+volatile bool windowReady = false;
+
+void IRAM_ATTR onPulseEdge() {
+  pulseCount++;                               // Hitung tepi naik secara ringkas di IRAM
+}
+
+void IRAM_ATTR onTimer1s() {
+  digitalWrite(LED_BUILTIN_PIN, !digitalRead(LED_BUILTIN_PIN));
+  windowReady = true;                         // Set flag saja; dilarang Serial.print di ISR
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_BUILTIN_PIN, OUTPUT);
+  pinMode(PULSE_IN_PIN, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(PULSE_IN_PIN), onPulseEdge, RISING);
+
+  My_timer = timerBegin(0, 80, true);         // API Arduino-ESP32 v2: 80 MHz / 80 = 1 MHz
+  timerAttachInterrupt(My_timer, &onTimer1s, true);
+  timerAlarmWrite(My_timer, 1000000L, true);  // Alarm tiap 1.000.000 us = 1,0 detik, auto-reload
+  timerAlarmEnable(My_timer);
+}
+
+void loop() {
+  if (windowReady) {
+    noInterrupts();                           // Bagian kritis singkat saat membaca & reset
+    uint32_t freqHz = pulseCount;
+    pulseCount = 0;
+    windowReady = false;
+    interrupts();
+    Serial.printf("Frekuensi terukur: %lu Hz\n", (unsigned long)freqHz);
+  }
+}
+\end{lstlisting}
+
+\begin{auditnote}{Catatan Kompatibilitas API Timer Arduino-ESP32 v2 vs v3 dan ESP-IDF}
+Kode pada Listing~\ref{lst:esp32_timer_ext} mengikuti sintaks \textbf{Arduino-ESP32 v2.x} yang tercantum di materi kuliah (\code{timerBegin(0, 80, true)}, \code{timerAlarmWrite}, \code{timerAlarmEnable}). Pada \textbf{Arduino-ESP32 v3.x} (basis ESP-IDF 5.x), antarmuka disederhanakan menjadi penetapan frekuensi cacah langsung: \code{My\_timer = timerBegin(1000000); timerAttachInterrupt(My\_timer, \&onTimer1s); timerAlarm(My\_timer, 1000000, true, 0);}, sedangkan pada \textbf{ESP-IDF} asli digunakan driver \code{gptimer}. Pada ketiga versi API tersebut, prinsip hitungan pembagi clock $80\text{ MHz}$ dan aturan wajib \code{IRAM\_ATTR} tetap sama persis.
+\end{auditnote}
+
+\begin{sismikexample}{0.4}{Penentuan Prescaler dan Nilai Alarm Timer ESP32 ($1\text{ Hz}$ dan $40\text{ kHz}$)}
+Sebuah sistem akuisisi pada ESP32 ($f_{\text{APB}} = 80\text{ MHz}$) membutuhkan dua konfigurasi timer:
+(a) Timer 0 untuk menyalakan indikator detak $1\text{ Hz}$ ($T_{\text{int}} = 1{,}0\text{ s}$) menggunakan \textit{prescaler} $N_{\text{pre}} = 80$;
+(b) Timer 1 untuk men-trigger sampling ADC pada frekuensi $f_s = 40\text{ kHz}$ ($T_s = 25\ \mu\text{s}$).
+Tentukan $T_{\text{tick}}$ dan nilai register \textit{alarm} $N_{\text{alarm}}$ untuk kedua konfigurasi tersebut, lalu periksa mengapa \code{Serial.print()} dilarang berada di dalam ISR $40\text{ kHz}$.
+\sismiksolution
+\textbf{Langkah 1 (Timer 0 pada $1\text{ Hz}$ dengan $N_{\text{pre}} = 80$):}
+Dari Persamaan~\eqref{eq:esp32_timer}:
+\[
+  f_{\text{cnt}} = \frac{80\times 10^6}{80} = 1\times 10^6\text{ Hz} \implies T_{\text{tick}} = 1\ \mu\text{s}, \qquad
+  N_{\text{alarm},0} = \frac{1{,}0\text{ s}}{1\ \mu\text{s}} = 1\,000\,000.
+\]
+
+\noindent\textbf{Langkah 2 (Timer 1 untuk Sampling $40\text{ kHz}$):}
+Dengan mempertahankan $N_{\text{pre}} = 80$ ($T_{\text{tick}} = 1\ \mu\text{s}$), nilai pembanding alarm untuk $T_s = 25\ \mu\text{s}$ bernilai:
+\[
+  N_{\text{alarm},1} = \frac{25\ \mu\text{s}}{1\ \mu\text{s}} = 25.
+\]
+(Jika diinginkan resolusi penyetelan lebih halus, gunakan $N_{\text{pre}} = 2$ sehingga $f_{\text{cnt}} = 40\text{ MHz}$ dan $N_{\text{alarm},1} = 1000$). Pada laju $40\text{ kHz}$, seluruh ISR harus selesai jauh lebih cepat daripada $25\ \mu\text{s}$; menaruh \code{Serial.print()} di dalamnya memakan ratusan mikrodetik untuk antrean UART dan penguncian interupsi, yang segera melanggar batas waktu sampling sekaligus memicu \textit{Interrupt Watchdog Panic}.
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 6: RANGKUMAN RUMUS, CONTOH INTEGRATIF, DAN LATIHAN MANDIRI
+% ==============================================================================
+\section{Rangkuman Persamaan Fondasi Perangkat Keras serta Latihan Mandiri}
+
+Perancangan sistem ESP32 terpadu menggabungkan alokasi pin bebas konflik (menghindari \code{ADC2} saat Wi-Fi aktif serta memperhatikan tidak tersedianya \textit{pull-up} internal pada \code{GPIO34}--\code{39}), penyesuaian batas tegangan/arus GPIO lewat pembagi maupun sakelar BJT/MOSFET, serta pemanfaatan interupsi dan timer secara deterministik. Tabel~\ref{tab:m00_formulas} merangkum persamaan inti dari seluruh bab fondasi perangkat keras.
+
+\begin{sismiktable}
+  \caption{Rangkuman persamaan inti fondasi antarmuka perangkat keras ESP32 (terverifikasi numerik).}
+  \label{tab:m00_formulas}
+  \small
+  \renewcommand{\arraystretch}{1.42}
+  \begin{tabularx}{\linewidth}{@{}llX@{}}
+    \toprule
+    \textbf{Topik} & \textbf{Persamaan Kunci} & \textbf{Parameter \& Batas Baku ESP32} \\
+    \midrule
+    Driver BJT & $R_C = \dfrac{V_{\text{sup}} - V_f - V_{CE(\text{sat})}}{I_C},\quad R_B \le \dfrac{V_{OH} - V_{BE(\text{sat})}}{k_{\text{ov}}\,(I_C/\beta_{\min})}$ & $V_{OH}\approx 3{,}3\text{ V}$, $I_{OH,\max}=40\text{ mA}$, $I_{OL,\max}=28\text{ mA}$, $k_{\text{ov}} \approx 5\text{--}10$. \\
+    Pembagi Input & $V_{\text{pin}} = V_{\text{in}} \cdot \dfrac{R_2}{R_1 + R_2}$ & Wajib $2{,}475\text{ V} < V_{\text{pin}} \le 3{,}30\text{ V}$ (maks absolut $3{,}6\text{ V}$). \\
+    Kuantisasi ADC & $Q = \dfrac{E_{\text{FSR}}}{2^M},\quad N_{\text{interval}} = 2^M - 1$ & ESP32 12-bit pada $3{,}3\text{ V}$ ($11\text{ dB}$): $Q \approx 0{,}8057\text{ mV/LSB}$. \\
+    Syarat Nyquist & $f_s > 2\,f_{\max}$ & Praktis: $f_s \approx 4\text{--}10\times f_{\max}$ + LPF $f_c = \frac{1}{2\pi R C} \approx f_{\max}$. \\
+    DAC 8-Bit & $V_{\text{out}} = V_{DDA}\,\dfrac{\text{kode}}{255}$ & \code{GPIO25} (\code{DAC1}), \code{GPIO26} (\code{DAC2}); $\Delta V \approx 12{,}94\text{ mV/LSB}$. \\
+    Op-Amp $\pm 10\text{ V}$ & $V_{\text{cond}} = \dfrac{R_{f1}}{R_1}\,V_{\text{in}} - V_{\text{off}}$ & Pemetaan $[-10,+10]\text{ V} \to [0{,}15, 3{,}15]\text{ V}$ + dioda Schottky. \\
+    Timer ESP32 & $T_{\text{tick}} = \dfrac{N_{\text{pre}}}{f_{\text{APB}}},\quad N_{\text{alarm}} = \dfrac{T_{\text{int}}}{T_{\text{tick}}}$ & $f_{\text{APB}} = 80\text{ MHz}$, $N_{\text{pre}} \in [2, 65536]$, wajib \code{IRAM\_ATTR}. \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\begin{sismikexample}{0.5}{Integrasi Alokasi Pin Bebas Konflik Sistem Pemantau Catu Daya pada Lolin32 Lite}
+Sebuah instrumen berbasis \textbf{Wemos Lolin32 Lite} bekerja terhubung Wi-Fi untuk memantau:
+(1) sensor tegangan analog bipolar $\pm 10\text{ V}$ yang harus di-sampling akurat pada $40\text{ kHz}$ melalui filter anti-aliasing dan pengondisi op-amp;
+(2) sinyal sakelar darurat digital $0\text{--}10\text{ V}$ melalui pembagi resistor yang terhubung ke interupsi eksternal;
+(3) indikator LED seri $4\text{ V}$, $10\text{ mA}$ yang digerakkan dari catu $+5\text{ V}$ lewat transistor \code{BC337}; serta
+(4) keluaran gelombang uji analog menuju osiloskop melalui DAC internal ESP32.
+Susun alokasi pin bebas konflik pada header fisik Lolin32 Lite beserta alasan pemilihan setiap pin.
+\sismiksolution
+\textbf{Langkah 1 (Menghindari Konflik Wi-Fi, \textit{Input-Only}, dan \textit{Strapping Pins}):}
+Karena radio Wi-Fi aktif, seluruh kanal \code{ADC2} tidak dapat digunakan; pembacaan sensor wajib memakai \code{ADC1} (\code{GPIO32}--\code{39}). Pin keluaran DAC tetap berada pada \code{GPIO25} (\code{DAC1}) atau \code{GPIO26} (\code{DAC2}), sementara \textit{strapping pins} (\code{GPIO0}, \code{GPIO2}, \code{GPIO12}, \code{GPIO15}) dihindari untuk beban eksternal aktif agar tidak mengganggu proses \textit{booting}.
+
+\noindent\textbf{Langkah 2 (Pemetaan Akhir pada Header Kiri dan Kanan Lolin32 Lite):}
+\begin{itemize}
+  \item \textbf{Input Analog ($\pm 10\text{ V} \to [0{,}15,\ 3{,}15]\text{ V}$):} \textbf{\code{GPIO34}} (\code{ADC1:6}, tersedia di header kiri; tipe \textit{input-only} ideal untuk masukan ADC dan bebas dari gangguan Wi-Fi). Sampling $40\text{ kHz}$ dijadwalkan memakai \code{Timer 0} ($N_{\text{pre}}=80, N_{\text{alarm}}=25$).
+  \item \textbf{Input Digital Darurat ($10\text{ V} \to 3{,}125\text{ V}$):} \textbf{\code{GPIO35}} (\textit{input-only} di header kiri) melalui pembagi $22\text{ k}\Omega / 10\text{ k}\Omega$ plus $100\text{ nF}$ ke ground, yang sekaligus menyediakan \textit{pull-down} eksternal ke ground karena \code{GPIO35} tidak memiliki resistor \textit{pull-down} internal.
+  \item \textbf{Output LED Seri $4\text{ V}, 10\text{ mA}$ via BJT \code{BC337}:} \textbf{\code{GPIO18}} (header kanan, mendukung penuh output push-pull dengan $R_B = 2{,}2\text{ k}\Omega$ dan $R_C = 82\ \Omega$ ke $+5\text{ V}$).
+  \item \textbf{Output DAC Analog 8-Bit:} \textbf{\code{GPIO25}} (\code{DAC\_CHANNEL\_1}, tersedia di header kiri), diteruskan melalui \textit{reconstruction LPF} eksternal.
+\end{itemize}
+\end{sismikexample}
+
+% ------------------------------------------------------------------------------
+% LATIHAN MANDIRI TERKALIBRASI
+% ------------------------------------------------------------------------------
+\subsection*{Latihan Mandiri}
+
+\begin{sismikexercise}{0.1 (Arsitektur, Memori, dan Siklus Daya Baterai ESP32)}
+Jelaskan secara ringkas: (a) mengapa koprosesor ULP tidak cukup digantikan oleh mode \textit{Light-sleep} pada simpul sensor baterai jangka panjang, (b) mengapa parameter kendali PID $K_p, K_i, K_d$ yang diubah lewat antarmuka pengguna harus disimpan di EEPROM atau Flash NVS alih-alih SRAM, dan (c) jika sebuah node ESP32 memakai baterai $1000\text{ mAh}$ dengan bangun aktif $1\text{ s}$ ($120\text{ mA}$) lalu tidur \textit{Deep-sleep} ULP $59\text{ s}$ ($150\ \mu\text{A}$) secara berulang, berapa hari waktu operasinya.
+\sismikanswer{(a) Pada \textit{Light-sleep}, RAM dan CPU utama tetap dipertahankan dengan arus $\sim 0{,}8\text{ mA}$, sedangkan \textit{Deep-sleep} dengan ULP hanya menyedot $\sim 100\text{--}150\ \mu\text{A}$ (lebih hemat $\sim 5\text{--}8\times$) sambil tetap mampu membaca sensor di RTC SLOW Memory; (b) isi SRAM lenyap saat catu padam, sedangkan EEPROM/NVS bersifat \textit{non-volatile} dan dapat ditulis ulang lewat perangkat lunak tanpa mengompilasi ulang firmware; (c) $I_{\text{avg}} = (1\times 120 + 59\times 0{,}15)/60 = 2{,}1475\text{ mA}$ sehingga lama operasi $1000 / 2{,}1475 \approx 465{,}7\text{ jam} \approx 19{,}40\text{ hari}$.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{0.2 (Driver Output Arus Besar \& Pembagi Tegangan Masukan $12\text{ V}$)}
+Sebuah solenoid $12\text{ V}$ berarus $2{,}0\text{ A}$ akan dikendalikan oleh pin \code{GPIO19} ESP32 memakai MOSFET kanal-N \textit{logic-level} ($R_{DS(\text{on})} = 0{,}05\ \Omega$), sedangkan sensor batas industri berlevel $0\text{--}12\text{ V}$ akan dibaca pada pin input \code{GPIO34}. Hitung disipasi daya pada MOSFET saat solenoid menyala, jelaskan dua fungsi resistor gate ($10\ \Omega$ seri dan $22\text{ k}\Omega$ \textit{pull-down}) serta dioda \code{1N4007}, lalu buktikan mengapa pembagi $1\text{ k}\Omega / 470\ \Omega$ tidak layak untuk \code{GPIO34} ESP32 dan tentukan rasio resistor pengganti yang aman.
+\sismikanswer{Daya MOSFET: $P = I^2 R_{DS(\text{on})} = (2{,}0)^2 \times 0{,}05 = 0{,}20\text{ W}$ (aman tanpa heatsink besar); resistor $10\ \Omega$ meredam arus puncak pengisian gate, $22\text{ k}\Omega$ menahan MOSFET tetap OFF saat pin Hi-Z waktu reset, dan \code{1N4007} melindungi transistor dari tegangan balik induktif saat kumparan dimatikan. Pembagi $1\text{ k}\Omega / 470\ \Omega$ pada $12\text{ V}$ menghasilkan $12\times 470/1470 = 3{,}84\text{ V} > 3{,}6\text{ V}$ (batas absolut ESP32); ganti ke $R_1 = 33\text{ k}\Omega, R_2 = 10\text{ k}\Omega$ agar $V_{\text{pin}} = 12\times 10/43 = 2{,}79\text{ V} \in [2{,}475,\ 3{,}30]\text{ V}$.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{0.3 (Resolusi ADC/Attenuator, Tangga $R$-$2R$, dan DAC ESP32)}
+Bandingkan lebar langkah kuantisasi $Q$ ADC 12-bit ESP32 ketika memakai peredam \code{ADC\_ATTEN\_DB\_0} (rentang $1{,}1\text{ V}$) versus \code{ADC\_ATTEN\_DB\_11} (rentang $3{,}3\text{ V}$). Selanjutnya, pada DAC 8-bit ESP32 (\code{GPIO25}, $V_{DDA} = 3{,}3\text{ V}$), berapa tegangan keluaran teoretis saat kode digital bernilai \code{200}, dan mengapa jaringan tangga $R$-$2R$ lebih disukai daripada penguat penjumlah berbobot biner pada DAC resolusi tinggi.
+\sismikanswer{$Q_{\text{0 dB}} = 1{,}1 / 4096 \approx 0{,}2686\text{ mV/LSB}$, sedangkan $Q_{\text{11 dB}} = 3{,}3 / 4096 \approx 0{,}8057\text{ mV/LSB}$ ($3\times$ lebih kasar tetapi menjangkau hingga $3{,}3\text{ V}$). Untuk DAC 8-bit pada kode \code{200}: $V_{\text{out}} = 3{,}3 \times 200 / 255 \approx 2{,}588\text{ V}$. Jaringan $R$-$2R$ hanya memerlukan tepat dua nilai resistor presisi ($R$ dan $2R$) terlepas dari jumlah bit, berbeda dengan penjumlah berbobot biner yang menuntut rasio resistor hingga ribuan kali sehingga mustahil dibuat presisi di dalam IC.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{0.4 (Pengondisi Sinyal Op-Amp Bipolar dan Proteksi ADC)}
+Menggunakan topologi Gambar~\ref{fig:opamp_cond}, apabila seseorang salah menghubungkan catu \code{IC1} dan \code{IC3} ke suplai tunggal $+5\text{ V}$ / $0\text{ V}$ (bukan catu ganda $\pm 12\text{ V}$) untuk membaca sinyal $-10\text{ V}$ sampai $+10\text{ V}$, gejala apa yang muncul pada \code{IC1} saat masukan bernilai $+8\text{ V}$? Jelaskan pula fungsi penyangga \code{IC2} (\textit{Voltage Follower}) sebelum masuk ke resistor $R_3$.
+\sismikanswer{Pada $+8\text{ V}$ dengan penguatan pembalik $A_{v1} = -0{,}15$, keluaran ideal \code{IC1} seharusnya $-1{,}20\text{ V}$; apabila \code{IC1} hanya disuplai $+5\text{ V} / 0\text{ V}$ tanpa rel negatif, keluarannya terpotong (\textit{clipping}) di sekitar $0\text{ V}$ sehingga setengah siklus sinyal positif hilang seluruhnya. Penyangga \code{IC2} menyekat beban arus dari \code{IC3} agar tidak menarik arus dari pembagi potensiometer \code{VR2}, menjaga tegangan geser $V_{\text{off}} = -1{,}65\text{ V}$ tetap stabil dan linear.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{0.5 (Interupsi Eksternal, \textit{Hardware Timer}, dan Kesalahan \textit{Watchdog})}
+Suatu alat membutuhkan interupsi periodik setiap tepat $500\ \mu\text{s}$ ($f_s = 2\text{ kHz}$) pada ESP32 ($f_{\text{APB}} = 80\text{ MHz}$) dengan \textit{prescaler} $80$. Tentukan nilai \code{timerAlarmWrite} yang harus dipasang, jelaskan apa yang terjadi jika di dalam ISR pengembang menulis \code{Serial.println("Sampel")} maupun mengapa atribut \code{IRAM\_ATTR} mutlak diwajibkan.
+\sismikanswer{Dengan $N_{\text{pre}} = 80$, periode detak $T_{\text{tick}} = 1\ \mu\text{s}$ sehingga untuk $T_{\text{int}} = 500\ \mu\text{s}$ nilai alarmnya adalah $N_{\text{alarm}} = 500$. Memanggil \code{Serial.println()} di dalam ISR mengunci CPU terlalu lama hingga memicu \textit{Interrupt Watchdog Timer panic} (\code{Guru Meditation Error}). Atribut \code{IRAM\_ATTR} menempatkan fungsi ISR langsung di RAM instruksi internal agar eksekusi tetap deterministik dan bebas kegagalan akses \textit{cache} SPI Flash saat penulisan NVS atau operasi Wi-Fi berlangsung.}
+\end{sismikexercise}
+
+\end{document}

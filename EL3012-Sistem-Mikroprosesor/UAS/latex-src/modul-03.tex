@@ -1,0 +1,757 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3012-esp32}
+\usepackage{el3012-circuits}
+\sismiksetchapterseq{3}
+
+\lstdefinestyle{freertosc}{
+  style=esp32c,
+  morekeywords={TickType_t,BaseType_t,TaskHandle_t,QueueHandle_t,SemaphoreHandle_t,
+                portMUX_TYPE,portMUX_INITIALIZER_UNLOCKED,portMAX_DELAY,
+                portTICK_PERIOD_MS,pdTRUE,pdFALSE,pdPASS,NULL,volatile,
+                xTaskCreate,xTaskCreatePinnedToCore,vTaskDelay,vTaskDelayUntil,
+                xTaskGetTickCount,vTaskSuspend,vTaskResume,vTaskDelete,
+                vTaskSuspendAll,xTaskResumeAll,taskENTER_CRITICAL,taskEXIT_CRITICAL,
+                xQueueCreate,xQueueSend,xQueueReceive,xQueueSendFromISR,
+                xSemaphoreCreateMutex,xSemaphoreCreateBinary,xSemaphoreTake,
+                xSemaphoreGive,xSemaphoreGiveFromISR,pdMS_TO_TICKS,
+                portYIELD_FROM_ISR,IRAM_ATTR,hw_timer_t}
+}
+
+\begin{document}
+
+\makesismikheader{MOD-03}{Bab 9 $\cdot$ Real-Time Operating System}{Real-Time Operating System: FreeRTOS, Multithreading, dan Penjadwalan RMS}{Referensi Utama: Materi Kuliah EL3012 ITB, \textit{Mastering the FreeRTOS Real Time Kernel}, W.\ Stallings (\textit{Operating Systems}), P.\ Marwedel (\textit{Embedded System Design}), dan Arsip UAS EL3012 2016--2025}
+
+% ==============================================================================
+% SEKSI 1: KONSEP SISTEM REAL-TIME DAN KARAKTERISTIK RTOS
+% ==============================================================================
+\section{Konsep Dasar Sistem Real-Time dan Peranan RTOS}
+
+Ketika perangkat lunak tertanam hanya menjalankan satu tugas tunggal, perancang dapat menuliskan seluruh langkah secara berurutan di dalam loop utama. Masalah muncul ketika satu mikrokontroler seperti ESP32 harus menjalankan beberapa fungsi serempak dengan periode dan urgensi yang saling bertolak belakang, misalnya membaca sensor pada interval $10\text{ ms}$, menghitung kendali motor, menyegarkan layar LCD setiap $200\text{ ms}$, serta melayani koneksi Wi-Fi yang waktunya tidak dapat diprediksi. Memaksa seluruh pekerjaan tersebut berada dalam satu loop tunggal menyebabkan pekerjaan lambat menunda pekerjaan kritis. Untuk menjaga agar setiap tugas selesai sebelum batas waktunya secara terukur, sistem tertanam menggunakan \textit{Real-Time Operating System} (\textbf{RTOS}).
+
+\subsection{Sistem Real-Time: Batas Waktu Hard, Firm, dan Soft}
+
+Mengacu pada definisi formal Herman Kopetz (2011), suatu sistem komputer disebut \textbf{sistem \textit{real-time}} apabila kebenaran perilakunya tidak hanya bergantung pada kebenaran logika hasil komputasi, tetapi juga bergantung pada \textbf{waktu fisik} saat hasil tersebut diproduksi. Hasil komputasi yang benar secara matematis bernilai salah atau berbahaya apabila tiba melewati tenggat waktu (\textit{deadline}) yang dipersyaratkan oleh dinamika sistem fisik di luar prosesor.
+
+Berdasarkan konsekuensi pelanggaran tenggat waktu $d_i$ (Kopetz, 1997; Stallings, 2018), sistem waktu nyata dikelompokkan menjadi tiga kategori:
+\begin{enumerate}
+  \item \textbf{\textit{Hard Real-Time}:} Keterlambatan melewati tenggat waktu satu kali saja mengakibatkan kegagalan fatal sistem, kerusakan perangkat keras, atau bahaya keselamatan jiwa. Contohnya meliputi pengendali kantung udara (\textit{airbag}) kendaraan, alat pacu jantung, serta loop \textit{sampling} sistem kendali atau filter digital berfrekuensi tinggi yang menyebabkan ketidakstabilan bila sampel terlewat.
+  \item \textbf{\textit{Firm Real-Time}:} Hasil komputasi yang terlambat menjadi tidak berguna dan langsung dibuang tanpa manfaat, walaupun tidak menimbulkan bencana fisik selama kejadiannya jarang. Contohnya adalah dekoder bingkai video konferensi atau pembacaan paket telemetri berkala yang nilai lamanya segera tergantikan oleh sampel terbaru.
+  \item \textbf{\textit{Soft Real-Time}:} Nilai kegunaan hasil menurun secara bertahap setelah tenggat waktu terlewati, tetapi masih dapat diterima. Contohnya mencakup pembaruan layar antarmuka pengguna atau pencatatan log suhu ke kartu SD.
+\end{enumerate}
+
+Istilah \textit{real-time} tidak berarti harus berkecepatan mikrodetik atau gigahertz. Jika dinamika suatu sistem pemanas ruangan berubah dalam skala detik, periode \textit{sampling} $0{,}5\text{ s}$ yang dijamin tepat waktu sudah memenuhi syarat \textit{hard real-time}, sedangkan prosesor $3\text{ GHz}$ dengan sistem operasi desktop umum belum tentu layak disebut \textit{real-time} apabila jeda penjadwalannya tidak terprediksi.
+
+\subsection{Proses versus Thread, Lima Karakteristik RTOS, dan Keterbatasan}
+
+Pada sistem operasi umum, sebuah \textbf{proses} (\textit{process}) merupakan wadah isolasi program yang mencakup satu atau lebih alur eksekusi beserta ruang alamat dan sumber daya sistemnya. Sebaliknya, sebuah \textbf{\textit{thread}} (disebut \textbf{\textit{task}} di dalam ekosistem FreeRTOS) merupakan unit kerja terkecil yang dapat dijadwalkan oleh kernel CPU. Setiap \textit{task} memiliki konteks prosesor tersendiri berupa nilai \textit{Program Counter} (\texttt{PC}), \textit{Stack Pointer} (\texttt{SP}), register CPU, serta area memori \textbf{\textit{stack}} terpisah, sementara variabel global dan periferal dapat diakses bersama antar-\textit{task} di dalam satu ruang alamat mikrokontroler.
+
+Secara formal, \textbf{RTOS} didefinisikan sebagai sistem operasi yang menyediakan mekanisme eksekusi kode secara \textbf{deterministik}. Berdasarkan rujukan Stallings (Bab 10.2) dan Morgan (1992), suatu RTOS yang andal memiliki lima karakteristik inti:
+\begin{enumerate}
+  \item \textbf{\textit{Determinism}:} Kemampuan menyelesaikan operasi dalam batas waktu yang dapat diprediksi dan ditentukan sebelumnya, khususnya waktu tunda sebelum kernel mengakui permintaan interupsi.
+  \item \textbf{\textit{Responsiveness}:} Seberapa cepat sistem operasi melayani interupsi setelah pengakuan diberikan. Parameter kuncinya meliputi latensi perpindahan konteks antar-\textit{task} (\textit{context switch}), durasi eksekusi rutin interupsi (ISR), serta kemampuan \textit{interrupt nesting} agar kejadian berprioritas lebih tinggi segera menyela proses yang kurang mendesak.
+  \item \textbf{\textit{User Control}:} Perancang memiliki kendali penuh dan presisi atas penetapan prioritas relatif tiap \textit{task} untuk memisahkan tugas \textit{hard} dan tugas \textit{soft}, berbeda dari sistem operasi desktop yang mengatur prioritas secara heuristik demi kelancaran antarmuka.
+  \item \textbf{\textit{Reliability}:} Keandalan operasi jangka panjang tanpa kegagalan memori atau kebuntuan penjadwalan pada perangkat industri maupun medis.
+  \item \textbf{\textit{Fail-Soft / Fail-Safe Operation}:} Kemampuan sistem bertahan ketika terjadi gangguan sebagian dengan tetap menjaga kondisi aman dan meminimalkan kehilangan data penting.
+\end{enumerate}
+
+Meskipun menawarkan struktur modular dan determinisme waktu, penggunaan RTOS pada mikrokontroler juga membawa sejumlah \textbf{kelemahan dan biaya teknis} yang wajib diperhitungkan perancang:
+\begin{itemize}
+  \item \textbf{Konsumsi Memori RAM dan Flash:} Setiap \textit{task} membutuhkan satu blok kontrol (\textit{Task Control Block}, TCB, sekitar $120\text{--}368\text{ byte}$) ditambah alokasi memori \textit{stack} pribadi (lazimnya $1\text{--}4\text{ KB}$ per \textit{task} pada ESP32 arsitektur 32-bit), serta memori Flash untuk kode kernel RTOS. Pada mikrokontroler kecil seperti ATmega328 yang hanya memiliki $2\text{ KB}$ SRAM, menjalankan lebih dari 3--4 \textit{task} segera menghabiskan RAM, berbeda dari ESP32 yang berkapasitas $520\text{ KB}$ SRAM.
+  \item \textbf{\textit{Overhead} Waktu CPU:} Interupsi detak penjadwal (\textit{tick interrupt}) berkala dan penyimpanan/pemulihan seluruh register saat \textit{context switch} menyita sebagian siklus prosesor.
+  \item \textbf{Kompleksitas Sinkronisasi dan Debugging:} Eksekusi paralel semu memunculkan potensi kesalahan konkurensi seperti \textit{race condition}, \textit{deadlock}, \textit{priority inversion}, dan \textit{stack overflow} yang sulit dilacak apabila akses sumber daya bersama tidak dilindungi dengan benar.
+\end{itemize}
+
+\begin{sismiktable}
+  \caption{Perbandingan arsitektur eksekusi \textit{bare-metal superloop} versus RTOS \textit{multithread}.}
+  \label{tab:baremetal_vs_rtos}
+  \small
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Kriteria Desain} & \textbf{Bare-Metal Superloop (+ Interupsi)} & \textbf{RTOS Multithread (FreeRTOS)} \\
+    \midrule
+    Kebutuhan RAM & Sangat hemat (1 \textit{stack} tunggal) & Tinggi (TCB + \textit{stack} terpisah tiap \textit{task}) \\
+    Isolasi Periode Tugas & Manual memakai pencacah timer/\code{millis()} & Otomatis terpisah per \textit{task} (\code{vTaskDelayUntil}) \\
+    Jaminan Tenggat Waktu & Sulit dijaga jika ada satu cabang kode lama & Terjamin melalui penjadwalan prioritas \textit{preemptive} \\
+    Risiko Konkurensi & Terbatas antara \textit{main loop} dan ISR & Tinggi antar-\textit{task} (butuh \textit{Mutex}/\textit{Queue}) \\
+    Kesesuaian Perangkat & ATmega328 ($2\text{ KB}$ RAM), aplikasi sederhana & ESP32 ($520\text{ KB}$ RAM), aplikasi kompleks + Wi-Fi/IoT \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+Tabel~\ref{tab:baremetal_vs_rtos} meringkas alasan praktis mengapa sistem berdaya komputasi rendah dan ber-RAM sempit sering bertahan dengan arsitektur \textit{superloop} plus interupsi, sedangkan ESP32 menjalankan FreeRTOS secara bawaan pada dua inti prosesornya untuk mengisolasi tumpukan protokol nirkabel dari tugas kendali pengguna.
+
+% ==============================================================================
+% SEKSI 2: ARSITEKTUR TASK FREERTOS, STATE, DAN DELAY DETERMINISTIK
+% ==============================================================================
+\section{Arsitektur Task FreeRTOS, Transisi State, dan Delay Deterministik}
+
+Di atas inti perangkat keras ESP32, kernel FreeRTOS membangkitkan detak waktu internal secara teratur melalui interupsi perangkat keras (\textbf{\textit{Timer Tick}}) pada frekuensi \code{configTICK\_RATE\_HZ} (baku $1000\text{ Hz}$ pada Arduino-ESP32 sehingga $1\text{ tick} = 1\text{ ms}$, atau $100\text{ Hz}$ pada sejumlah konfigurasi hemat daya). Pada setiap detak, penjadwal (\textit{scheduler}) membandingkan prioritas seluruh \textit{task} yang siap berjalan dan segera melakukan \textbf{\textit{context switch}} apabila terdapat \textit{task} berprioritas lebih tinggi yang baru bangkit.
+
+\subsection{Diagram Alir Multithreading dan Empat State Task FreeRTOS}
+
+Berbeda dari program tunggal yang hanya memiliki satu jalur \code{while(1)}, arsitektur \textit{multithread} FreeRTOS pada Gambar~\ref{fig:rtos_multithread} memecah aplikasi menjadi beberapa \textit{task} independen yang dimulai oleh kernel setelah fase inisialisasi. Setiap \textit{task} memiliki inisialisasi lokal opsional sebelum memasuki loop tak berujung miliknya sendiri. Pada saat yang bersamaan, interupsi perangkat keras (ISR) tetap berjalan di tingkat perangkat keras dengan prioritas di atas seluruh \textit{task} perangkat lunak dan dapat membangunkan \textit{task} terkait melalui \textit{Queue} atau \textit{Semaphore}.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.80, transform shape, node distance=0.42cm and 0.65cm]
+  % Kolom 1: START / Main / Kernel
+  \node[fc start] (st) at (0,0) {\texttt{START} (\texttt{setup})};
+  \node[fc process, below=0.45cm of st] (in) {Inisialisasi HW,\\buat Task 1 \& Task 2};
+  \node[fc process, below=0.45cm of in, draw=SismikAccent, fill=SismikTint] (sch) {\textbf{Kernel Scheduler}\\(Timer Tick \texttt{1 ms})};
+
+  % Kolom 2: Thread 1
+  \node[fc start] (t1s) at (4.4,0) {Task 1 (Prio Tinggi)};
+  \node[fc process, below=0.45cm of t1s] (t1i) {Init lokal Task 1};
+  \node[fc process, below=0.45cm of t1i] (t1p) {Baca sensor / kendali};
+  \node[fc io, below=0.45cm of t1p, minimum width=2.7cm] (t1d) {\code{vTaskDelayUntil()}};
+
+  % Kolom 3: Thread 2
+  \node[fc start] (t2s) at (9.0,0) {Task 2 (Prio Rendah)};
+  \node[fc process, below=0.45cm of t2s] (t2i) {Init lokal Task 2};
+  \node[fc process, below=0.45cm of t2i] (t2p) {Kirim log / layar LCD};
+  \node[fc io, below=0.45cm of t2p, minimum width=2.7cm] (t2d) {\code{vTaskDelayUntil()}};
+
+  % Kolom 4: ISR
+  \node[fc isr, minimum width=2.6cm] (isr) at (13.6,0) {\textbf{ISR Timer / GPIO}\\Simpan data singkat};
+  \node[fc process, below=0.45cm of isr, minimum width=2.6cm] (isrq) {Kirim ke \textit{Queue} /\\beri \textit{Semaphore}};
+  \node[fc start, below=0.45cm of isrq, minimum width=2.0cm] (reti) {\texttt{RETI}};
+
+  % Panah aliran utama
+  \draw[fc arrow] (st) -- (in);
+  \draw[fc arrow] (in) -- (sch);
+  \draw[fc acc arrow, dashed] (sch.east) -| ($(t1s.west)+(-0.45,0)$) |- (t1s.west);
+  \draw[fc acc arrow, dashed] ($(t1s.west)+(-0.45,0)$) ++(0,0.65) -| (t2s.north);
+
+  % Thread 1 loop
+  \draw[fc arrow] (t1s) -- (t1i);
+  \draw[fc arrow] (t1i) -- (t1p);
+  \draw[fc arrow] (t1p) -- (t1d);
+  \draw[fc arrow] (t1d.west) -- ++(-0.50,0) |- (t1p.west);
+
+  % Thread 2 loop
+  \draw[fc arrow] (t2s) -- (t2i);
+  \draw[fc arrow] (t2i) -- (t2p);
+  \draw[fc arrow] (t2p) -- (t2d);
+  \draw[fc arrow] (t2d.west) -- ++(-0.50,0) |- (t2p.west);
+
+  % ISR flow + wake arrow to Task 1
+  \draw[fc acc arrow] (isr) -- (isrq);
+  \draw[fc arrow] (isrq) -- (reti);
+  \draw[fc acc arrow, dashed] (isrq.east) -- ++(0.45,0) |- (6.25,-4.35) |- (t1p.east);
+\end{tikzpicture}
+\caption{Diagram alir arsitektur \textit{multithread} FreeRTOS: kernel penjadwal meluncurkan tiap \textit{task} sebagai loop mandiri yang melepaskan CPU secara terukur lewat fungsi tunda OS, sementara blok ISR perangkat keras membangunkan \textit{task} secara asinkron.}
+\label{fig:rtos_multithread}
+\end{sismikfig}
+
+Selama hidupnya di dalam kernel FreeRTOS, setiap \textit{task} selalu berada tepat pada salah satu dari empat keadaan (\textit{state}) yang ditunjukkan pada diagram transisi Gambar~\ref{fig:freertos_states}:
+\begin{enumerate}
+  \item \textbf{\textit{Running}:} Sedang mengeksekusi instruksi secara fisik di inti CPU. Pada satu inti CPU, paling banyak hanya satu \textit{task} yang dapat berada pada keadaan \textit{Running} di suatu saat (dua \textit{task} bila berjalan pada kedua inti ESP32 sekaligus).
+  \item \textbf{\textit{Ready}:} Siap dieksekusi karena tidak menunggu apa pun, tetapi sedang mengantre giliran sebab ada \textit{task} lain berprioritas lebih tinggi atau berprioritas setara yang sedang memakai CPU.
+  \item \textbf{\textit{Blocked}:} Berhenti sementara menunggu batas waktu berlalu (\code{vTaskDelay}, \code{vTaskDelayUntil}) atau menunggu kejadian sinkronisasi antar-\textit{task} maupun dari ISR (\code{xQueueReceive}, \code{xSemaphoreTake} dengan batas tunggu). Keunggulan terpenting keadaan \textit{Blocked} adalah \textbf{\textit{task} sama sekali tidak mengonsumsi siklus CPU} selama menunggu sehingga \textit{task} berprioritas lebih rendah atau \textit{Idle task} dapat langsung berjalan.
+  \item \textbf{\textit{Suspended}:} Dinonaktifkan secara eksplisit melalui panggilan \code{vTaskSuspend()}. \textit{Task} pada keadaan ini diabaikan oleh penjadwal sampai diaktifkan kembali secara manual melalui \code{vTaskResume()}.
+\end{enumerate}
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.90, transform shape, >=Stealth]
+  \tikzset{
+    fstate/.style={rectangle, rounded corners=6pt, draw=SismikIndigo, fill=SismikSubtle,
+                   line width=0.85pt, font=\sffamily\bfseries\small, text=SismikDarkIndigo,
+                   minimum width=2.45cm, minimum height=0.88cm, align=center},
+    factive/.style={fstate, draw=SismikDarkIndigo, fill=SismikIndigo, text=white},
+    ftrans/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.72pt, color=SismikInk},
+    flbl/.style={font=\scriptsize\sffamily, text=SismikSlate, align=center}
+  }
+  \node[fstate] (susp) at (0, 2.75) {Suspended};
+  \node[fstate] (ready) at (0, 0) {Ready};
+  \node[factive] (run) at (5.6, 0) {Running};
+  \node[fstate, draw=SismikAccent, fill=SismikTint] (blk) at (0, -2.75) {Blocked};
+
+  % Entry from xTaskCreate
+  \node[font=\ttfamily\scriptsize, text=SismikAccent] (crt) at (-2.75, 0) {xTaskCreate()};
+  \draw[ftrans, color=SismikAccent] (crt.east) -- (ready.west);
+
+  % Ready <-> Running
+  \draw[ftrans] ([yshift=4pt]ready.east) -- node[above=2pt, flbl]{Dipilih penjadwal (\textit{dispatch})} ([yshift=4pt]run.west);
+  \draw[ftrans] ([yshift=-4pt]run.west) -- node[below=2pt, flbl]{\textit{Preempted} / \textit{time-slice}} ([yshift=-4pt]ready.east);
+
+  % Running -> Blocked -> Ready
+  \draw[ftrans] (run.south) |- node[pos=0.25, right=4pt, flbl, align=left]{\code{vTaskDelayUntil()},\\\code{xQueueReceive()}, atau\\\code{xSemaphoreTake()} (tunggu)} (blk.east);
+  \draw[ftrans] (blk.north) -- node[right=3pt, flbl]{Waktu tunda habis /\\kejadian tiba} (ready.south);
+
+  % Suspended transitions
+  \draw[ftrans] ([xshift=-14pt]ready.north) -- node[left=3pt, flbl]{\code{vTaskSuspend()}} ([xshift=-14pt]susp.south);
+  \draw[ftrans] ([xshift=14pt]susp.south) -- node[right=3pt, flbl]{\code{vTaskResume()}} ([xshift=14pt]ready.north);
+  \draw[ftrans] (run.north) |- node[pos=0.75, above=2pt, flbl]{\code{vTaskSuspend(self)}} (susp.east);
+  \draw[ftrans, dashed, color=SismikSlate] (blk.west) -- (-4.15, -2.75) -- (-4.15, 2.75) node[pos=0.76, left=2pt, flbl]{\code{vTaskSuspend()}} -- (susp.west);
+\end{tikzpicture}
+\caption{Diagram transisi empat keadaan (\textit{state}) \textit{task} pada kernel FreeRTOS: hanya satu \textit{task} per inti yang berada pada keadaan \textit{Running}, sementara fungsi tunda atau sinkronisasi memindahkan \textit{task} ke keadaan \textit{Blocked} agar CPU tetap produktif.}
+\label{fig:freertos_states}
+\end{sismikfig}
+
+\subsection{Pembuatan Task pada ESP32 Dual-Core dan Konversi Tick}
+
+Pada kernel FreeRTOS standar, fungsi \code{xTaskCreate()} menciptakan \textit{task} baru dengan enam parameter: penunjuk fungsi \code{pvTaskCode}, nama teks \code{pcName}, ukuran \textit{stack} \code{usStackDepth}, argumen \code{pvParameters}, nilai prioritas \code{uxPriority} (dengan \code{0} sebagai prioritas terendah milik \textit{Idle task} dan \code{configMAX\_PRIORITIES - 1} sebagai prioritas tertinggi, lazimnya $24$ pada ESP32), serta penunjuk \textit{handle} opsional \code{pxCreatedTask}.
+
+Pada ESP32 yang memiliki dua inti Xtensa LX6 (\textbf{Core 0 / \code{PRO\_CPU}} untuk protokol Wi-Fi/Bluetooth dan \textbf{Core 1 / \code{APP\_CPU}} untuk kode Arduino \code{loop()} serta tugas aplikasi), pustaka ESP-IDF dan Arduino-ESP32 menyediakan varian \code{xTaskCreatePinnedToCore(..., xCoreID)} agar perancang dapat mengikat \textit{task} deterministik ke Core 1 tanpa terganggu interupsi jaringan Core 0. Perlu diperhatikan satu perbedaan penting implementasi: pada FreeRTOS hulu (misalnya di ATmega328 atau STM32), argumen \code{usStackDepth} dinyatakan dalam satuan \textbf{\textit{word}} ($1\text{ word} = 4\text{ byte}$ pada CPU 32-bit), sedangkan pada ESP-IDF dan Arduino-ESP32 argumen \code{usStackDepth} dinyatakan langsung dalam satuan \textbf{\textit{byte}}. Untuk mengonversi waktu milidetik menjadi satuan \textit{tick} kernel, digunakan makro \code{pdMS\_TO\_TICKS(ms)} atau ekspresi \code{(ms / portTICK\_PERIOD\_MS)}.
+
+\begin{lstlisting}[style=freertosc, caption={Pembuatan dua \textit{task} FreeRTOS terpisah inti pada ESP32 Lolin32 Lite.}]
+#include <Arduino.h>
+
+static const int LED_PIN = 22;  // LED onboard Lolin32 Lite (active-low)
+TaskHandle_t hSensor = NULL;
+TaskHandle_t hLed = NULL;
+
+void taskSensor(void *pvParams) {
+  TickType_t lastWake = xTaskGetTickCount();
+  const TickType_t period = pdMS_TO_TICKS(10); // Periode eksak 10 ms (100 Hz)
+  for (;;) {
+    int raw = analogRead(34);   // Baca kanal ADC1 aman terhadap Wi-Fi
+    (void)raw;                  // Kirim ke Queue/filter pada implementasi penuh
+    vTaskDelayUntil(&lastWake, period);
+  }
+}
+
+void taskBlink(void *pvParams) {
+  pinMode(LED_PIN, OUTPUT);
+  for (;;) {
+    digitalWrite(LED_PIN, !digitalRead(LED_PIN));
+    vTaskDelay(pdMS_TO_TICKS(500)); // Tunda relatif 500 ms
+  }
+}
+
+void setup() {
+  xTaskCreatePinnedToCore(taskSensor, "Sensor100Hz", 4096, NULL, 3, &hSensor, 1);
+  xTaskCreatePinnedToCore(taskBlink,  "BlinkLED",    2048, NULL, 1, &hLed,    0);
+}
+
+void loop() { vTaskDelete(NULL); } // Hapus loop bawaan jika semua tugas di Task RTOS
+\end{lstlisting}
+
+Pada baris 26, \code{taskSensor} dialokasikan ke Core 1 dengan prioritas $3$ dan \textit{stack} $4096\text{ byte}$, sedangkan \code{taskBlink} ditempatkan di Core 0 dengan prioritas $1$ dan \textit{stack} $2048\text{ byte}$ (baris 27). Pada baris 30, pemanggilan \code{vTaskDelete(NULL)} membebaskan memori \textit{stack} milik fungsi \code{loop()} Arduino apabila seluruh pekerjaan sudah dipindahkan ke dalam \textit{task} FreeRTOS mandiri.
+
+\subsection{Pembuktian Jitter: \texttt{vTaskDelay} versus \texttt{vTaskDelayUntil}}
+
+Pemilihan fungsi tunda menentukan kestabilan frekuensi \textit{sampling} pada sistem kendali dan pengolahan sinyal digital. Misalkan sebuah \textit{task} periodik membutuhkan waktu eksekusi aktual $t_1$ untuk membaca ADC dan menghitung algoritma, kemudian meminta waktu tunda $t_2$ dari kernel:
+\begin{enumerate}
+  \item \textbf{\code{vTaskDelay(xTicksToDelay)} (Delay Relatif):} Waktu tunggu $t_2$ dihitung \textbf{sejak saat \code{vTaskDelay()} dipanggil} di akhir badan loop. Akibatnya, periode total satu siklus eksekusi menjadi:
+  \begin{equation}
+    T_{\text{total,rel}} = t_1 + t_2. \label{eq:vtaskdelay_period}
+  \end{equation}
+  Karena lama eksekusi $t_1$ dapat berubah-ubah antariterasi akibat percabangan kondisi kode maupun penyelaan (\textit{preemption}) oleh \textit{task} berprioritas lebih tinggi atau ISR, periode total $T_{\text{total,rel}}$ mengalami \textit{jitter} dan waktu mulai siklus ke-$k$ bergeser maju secara kumulatif sebesar $\sum_{i=0}^{k-1} t_{1,i}$.
+  \item \textbf{\code{vTaskDelayUntil(\&xLastWakeTime, xTimeIncrement)} (Delay Absolut):} Variabel \code{xLastWakeTime} diinisialisasi satu kali sebelum loop memakai \code{xTaskGetTickCount()}, lalu diperbarui otomatis oleh kernel pada setiap pemanggilan sebesar tepat $t_2$ \textit{tick}. Kernel membangunkan \textit{task} pada waktu absolut $t_{\text{last}} + t_2$; dengan demikian, durasi eksekusi $t_1$ berada di dalam selang periode tersebut sehingga periode efektif terkunci tepat pada:
+  \begin{equation}
+    T_{\text{total,abs}} = t_2, \qquad \text{dengan syarat wajib } t_1 < t_2. \label{eq:vtaskdelayuntil_period}
+  \end{equation}
+\end{enumerate}
+
+Gambar~\ref{fig:delay_comparison} memperlihatkan perbandingan garis waktu antara penjumlahan relatif Persamaan~\eqref{eq:vtaskdelay_period} dan periode konstan Persamaan~\eqref{eq:vtaskdelayuntil_period}: pergeseran akumulatif pada \code{vTaskDelay()} tampak nyata dibandingkan kedatangan bangun yang seragam pada \code{vTaskDelayUntil()}.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.92, transform shape, >=Stealth]
+  % Panel atas: vTaskDelay()
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 3.65) {(a) \texttt{vTaskDelay(t2)}: Periode bergeser sebesar $t_1 + t_2$};
+  \draw[->, line width=0.75pt, color=SismikInk] (0, 2.40) -- (13.2, 2.40) node[right, font=\footnotesize\sffamily]{waktu};
+  % Siklus 1: eksekusi t1=1.0, delay t2=2.5 -> mulai lagi 3.5
+  \fill[SismikAccent!75] (0.0, 2.40) rectangle (1.0, 3.15);
+  \draw[line width=0.7pt, color=SismikDarkIndigo] (0.0, 2.40) rectangle (1.0, 3.15);
+  \node[font=\sffamily\bfseries\scriptsize, text=white] at (0.5, 2.77) {Task};
+  \fill[SismikTint] (1.0, 2.40) rectangle (3.5, 2.88);
+  \draw[line width=0.65pt, color=SismikIndigo] (1.0, 2.40) rectangle (3.5, 2.88);
+  \node[font=\ttfamily\scriptsize, text=SismikDarkIndigo] at (2.25, 2.64) {vTaskDelay(t2)};
+  % Siklus 2: eksekusi lebih panjang t1=1.8, delay t2=2.5 -> mulai lagi 7.8
+  \fill[SismikAccent!75] (3.5, 2.40) rectangle (5.3, 3.15);
+  \draw[line width=0.7pt, color=SismikDarkIndigo] (3.5, 2.40) rectangle (5.3, 3.15);
+  \node[font=\sffamily\bfseries\scriptsize, text=white] at (4.4, 2.77) {Task (lama)};
+  \fill[SismikTint] (5.3, 2.40) rectangle (7.8, 2.88);
+  \draw[line width=0.65pt, color=SismikIndigo] (5.3, 2.40) rectangle (7.8, 2.88);
+  \node[font=\ttfamily\scriptsize, text=SismikDarkIndigo] at (6.55, 2.64) {vTaskDelay(t2)};
+  % Siklus 3
+  \fill[SismikAccent!75] (7.8, 2.40) rectangle (8.8, 3.15);
+  \draw[line width=0.7pt, color=SismikDarkIndigo] (7.8, 2.40) rectangle (8.8, 3.15);
+  \node[font=\sffamily\bfseries\scriptsize, text=white] at (8.3, 2.77) {Task};
+  \fill[SismikTint] (8.8, 2.40) rectangle (11.3, 2.88);
+  \draw[line width=0.65pt, color=SismikIndigo] (8.8, 2.40) rectangle (11.3, 2.88);
+  \node[font=\ttfamily\scriptsize, text=SismikDarkIndigo] at (10.05, 2.64) {vTaskDelay(t2)};
+  % Anotasi periode bergeser
+  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikSlate, line width=0.6pt] (0,2.10) -- (1.0,2.10) node[midway, below=1pt, font=\scriptsize]{$t_{1a}$};
+  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikSlate, line width=0.6pt] (1.0,2.10) -- (3.5,2.10) node[midway, below=1pt, font=\scriptsize]{$t_2$};
+  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikAccent, line width=0.65pt] (0,1.72) -- (3.5,1.72) node[midway, below=1pt, font=\scriptsize]{$T_a = t_{1a}+t_2$};
+  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikAccent, line width=0.65pt] (3.5,1.72) -- (7.8,1.72) node[midway, below=1pt, font=\scriptsize]{$T_b = t_{1b}+t_2$ (bergeser)};
+
+  % Garis batas grid periode tetap 2.5 cm di panel bawah
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 0.90) {(b) \texttt{vTaskDelayUntil(\&last, t2)}: Periode konstan tepat $t_2$ ($t_1 < t_2$)};
+  \draw[->, line width=0.75pt, color=SismikInk] (0, -0.35) -- (13.2, -0.35) node[right, font=\footnotesize\sffamily]{waktu};
+  \foreach \xp in {0.0, 2.5, 5.0, 7.5} {
+    \draw[dashed, color=SismikIndigo, line width=0.55pt] (\xp, 0.55) -- (\xp, -0.95);
+  }
+  % Siklus 1: [0, 1.0] task, [1.0, 2.5] delayUntil
+  \fill[SismikIndigo!85] (0.0, -0.35) rectangle (1.0, 0.40);
+  \draw[line width=0.7pt, color=SismikDarkIndigo] (0.0, -0.35) rectangle (1.0, 0.40);
+  \node[font=\sffamily\bfseries\scriptsize, text=white] at (0.5, 0.02) {Task};
+  \fill[SismikSubtle] (1.0, -0.35) rectangle (2.5, 0.13);
+  \draw[line width=0.65pt, color=SismikIndigo] (1.0, -0.35) rectangle (2.5, 0.13);
+  \node[font=\ttfamily\tiny, text=SismikDarkIndigo] at (1.75, -0.11) {DelayUntil};
+  % Siklus 2: [2.5, 4.3] task lebih lama (t1=1.8), [4.3, 5.0] delayUntil sisa 0.7
+  \fill[SismikIndigo!85] (2.5, -0.35) rectangle (4.3, 0.40);
+  \draw[line width=0.7pt, color=SismikDarkIndigo] (2.5, -0.35) rectangle (4.3, 0.40);
+  \node[font=\sffamily\bfseries\scriptsize, text=white] at (3.4, 0.02) {Task (lama)};
+  \fill[SismikSubtle] (4.3, -0.35) rectangle (5.0, 0.13);
+  \draw[line width=0.65pt, color=SismikIndigo] (4.3, -0.35) rectangle (5.0, 0.13);
+  \node[font=\ttfamily\tiny, text=SismikDarkIndigo] at (4.65, -0.11) {Until};
+  % Siklus 3: [5.0, 6.0] task, [6.0, 7.5] delayUntil
+  \fill[SismikIndigo!85] (5.0, -0.35) rectangle (6.0, 0.40);
+  \draw[line width=0.7pt, color=SismikDarkIndigo] (5.0, -0.35) rectangle (6.0, 0.40);
+  \node[font=\sffamily\bfseries\scriptsize, text=white] at (5.5, 0.02) {Task};
+  \fill[SismikSubtle] (6.0, -0.35) rectangle (7.5, 0.13);
+  \draw[line width=0.65pt, color=SismikIndigo] (6.0, -0.35) rectangle (7.5, 0.13);
+  \node[font=\ttfamily\tiny, text=SismikDarkIndigo] at (6.75, -0.11) {DelayUntil};
+  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikDarkIndigo, line width=0.65pt] (0,-0.75) -- (2.5,-0.75) node[midway, below=1pt, font=\scriptsize]{$T = t_2$ eksak};
+  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikDarkIndigo, line width=0.65pt] (2.5,-0.75) -- (5.0,-0.75) node[midway, below=1pt, font=\scriptsize]{$T = t_2$ eksak};
+  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikDarkIndigo, line width=0.65pt] (5.0,-0.75) -- (7.5,-0.75) node[midway, below=1pt, font=\scriptsize]{$T = t_2$ eksak};
+\end{tikzpicture}
+\caption{Perbandingan garis waktu eksekusi antara (a) \texttt{vTaskDelay()} yang menjumlahkan durasi eksekusi $t_1$ dengan tunda $t_2$ dan (b) \texttt{vTaskDelayUntil()} yang mengunci periode total konstan pada $t_2$ selama $t_1 < t_2$.}
+\label{fig:delay_comparison}
+\end{sismikfig}
+
+\begin{sismikexample}{3.1}{Bukti Pergeseran Periode \texttt{vTaskDelay} versus Ketepatan \texttt{vTaskDelayUntil}}
+Sebuah \textit{task} kendali di ESP32 (\code{configTICK\_RATE\_HZ = 1000}) ditargetkan berjalan pada frekuensi $50\text{ Hz}$ ($t_2 = 20\text{ ms}$). Pada lima iterasi berturut-turut, durasi eksekusi \textit{task} terukur akibat percabangan dan penyelaan adalah $t_1 = \{5,\, 9,\, 5,\, 6,\, 8\}\text{ ms}$. Hitung: (a) waktu mulai iterasi ke-6 apabila memakai \code{vTaskDelay(pdMS\_TO\_TICKS(20))}, (b) waktu mulai iterasi ke-6 apabila memakai \code{vTaskDelayUntil(\&last, pdMS\_TO\_TICKS(20))}, serta (c) syarat mutlak agar \code{vTaskDelayUntil} tetap bebas dari pergeseran.
+\sismiksolution
+\textbf{Langkah 1 (Konversi Tick dan Pelacakan \code{vTaskDelay}):}
+Dengan frekuensi tick $1000\text{ Hz}$, satu \textit{tick} tepat bernilai $1\text{ ms}$ sehingga $t_2 = 20\text{ tick}$. Pada \code{vTaskDelay()}, setiap siklus ke-$k$ berlangsung selama $t_{1,k} + 20\text{ ms}$. Dengan iterasi pertama dimulai pada $t = 0\text{ ms}$, waktu mulai siklus berikutnya adalah:
+\[
+  t_{\text{mulai}} = 0 \to 25 \to 54 \to 79 \to 105 \to 133\text{ ms}.
+\]
+Setelah lima siklus saja, waktu bangun sudah bergeser sebesar $\sum t_{1,k} = 5 + 9 + 5 + 6 + 8 = 33\text{ ms}$ dari target ideal $5 \times 20 = 100\text{ ms}$ (frekuensi efektif turun dari $50\text{ Hz}$ menjadi $5 / 0{,}133 = 37{,}59\text{ Hz}$).
+
+\noindent\textbf{Langkah 2 (Pelacakan \code{vTaskDelayUntil} dan Syarat Batas):}
+Pada \code{vTaskDelayUntil()}, seluruh waktu eksekusi memenuhi $\max(t_1) = 9\text{ ms} < t_2 = 20\text{ ms}$; oleh sebab itu, waktu bangun terikat tepat pada kelipatan $20\text{ ms}$ yaitu $\{0,\, 20,\, 40,\, 60,\, 80,\, 100\}\text{ ms}$ dan iterasi ke-6 dimulai tepat pada $t = 100\text{ ms}$ dengan kesalahan akumulatif nol. Syarat mutlaknya adalah $t_1 < t_2$ sepanjang waktu; apabila suatu saat $t_1 > t_2$, tenggat bangun sudah terlewat sehingga \code{vTaskDelayUntil} segera kembali tanpa tidur.
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 3: PROTEKSI SUMBER DAYA BERSAMA DAN PRIORITY INHERITANCE
+% ==============================================================================
+\section{Proteksi Sumber Daya Bersama dan \textit{Priority Inheritance}}
+
+Keuntungan eksekusi bersamaan di dalam RTOS memunculkan risiko serius apabila dua \textit{task} (atau sebuah \textit{task} dan sebuah ISR) mengakses satu sumber daya yang sama tanpa koordinasi. Sumber daya bersama tersebut meliputi variabel global atau \code{static}, fungsi yang tidak aman terhadap pemanggilan ulang (\textit{non-reentrant}), serta periferal perangkat keras seperti port serial UART atau bus SPI.
+
+\subsection{Kondisi Balapan (\textit{Race Condition}) dan Akses Non-Atomik}
+
+Gangguan pada sumber daya bersama terjadi dalam dua bentuk utama:
+\begin{enumerate}
+  \item \textbf{Korupsi Keluaran Periferal:} Bila Task A mencetak string \code{"Hello World"} ke UART atau LCD tetapi terpotong oleh penjadwalan \textit{preemptive} Task B tepat setelah huruf \code{'W'} untuk mencetak \code{"Abort Retry Fail"}, hasil akhir yang terbaca menjadi kacau (\code{"Hello WAbort Retry Failorld"}). Masalah serupa muncul pada pengiriman baris paralel dua \textit{task} ke \code{Serial.println()} pada kecepatan $1200\text{ bps}$ yang menghasilkan deretan angka tercampur.
+  \item \textbf{Operasi \textit{Read-Modify-Write} Non-Atomik:} Operasi sederhana di bahasa C seperti \code{counter++} atau pembaruan jam \code{detik++, menit++, jam++} bukanlah satu instruksi tunggal mesin. Pada arsitektur mikrokontroler AVR, \code{counter++} 16-bit dikompilasi menjadi lima instruksi bahasa rakitan (\code{lds}, \code{lds}, \code{adiw}, \code{sts}, \code{sts}). Apabila interupsi atau \textit{task} lain menyela tepat setelah \code{lds} (membaca nilai lama ke register) dan sebelum \code{sts} (menulis kembali ke RAM), salah satu kenaikan nilai hilang atau struktur waktu sempat terbaca tidak konsisten seperti \code{23:59:60}.
+\end{enumerate}
+
+Untuk melindungi bagian kode kritis (\textit{critical section}), FreeRTOS menyediakan tiga teknik bertingkat sesuai kebutuhan durasi dan sifat pengakses:
+\begin{itemize}
+  \item \textbf{Menonaktifkan Interupsi (\code{taskENTER\_CRITICAL} / \code{taskEXIT\_CRITICAL}):} Menghentikan sementara penyelaan ISR maupun perpindahan \textit{task} (pada ESP32 dua inti, fungsi ini memakai variabel pengunci \code{portMUX\_TYPE} sebagai \textit{spinlock} lintas inti). Teknik ini wajib sangat singkat, hanya untuk menyalin atau mengubah beberapa variabel atomik.
+  \item \textbf{Menonaktifkan Penjadwal (\code{vTaskSuspendAll} / \code{xTaskResumeAll}):} Mencegah perpindahan konteks antar-\textit{task} sambil membiarkan interupsi perangkat keras tetap dilayani secara normal.
+  \item \textbf{Mutex (\textit{Mutual Exclusion}) dan Queue:} Mutex (\code{xSemaphoreCreateMutex()}) bertindak sebagai kunci kepemilikan bersama. Bila Task B mencoba mengambil mutex yang sedang dipegang Task A melalui \code{xSemaphoreTake(xMutex, portMAX\_DELAY)}, Task B masuk ke keadaan \textit{Blocked} (tanpa membuang waktu CPU) hingga Task A memanggil \code{xSemaphoreGive(xMutex)}. Untuk pengiriman data dari ISR maupun antar-\textit{task}, antrean FIFO bebas balapan menggunakan \textbf{\textit{Queue}} (\code{xQueueSend}, \code{xQueueSendFromISR}, \code{xQueueReceive}) merupakan pilihan paling aman.
+\end{itemize}
+
+\subsection{Masalah \textit{Priority Inversion} dan Solusi \textit{Priority Inheritance}}
+
+Penggunaan mekanisme pengunci seperti \textit{Binary Semaphore} biasa pada sistem \textit{real-time} berprioritas memunculkan cacat jadwal berbahaya bernama \textbf{\textit{Priority Inversion}}, seperti digambarkan pada Gambar~\ref{fig:priority_inheritance}(a).
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.84, transform shape, >=Stealth]
+  % Panel (a): Priority Inversion
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (-0.2, 4.15) {(a) \textit{Priority Inversion} (tanpa \textit{Priority Inheritance})};
+  \draw[->, line width=0.7pt, color=SismikInk] (0.5, 1.35) -- (7.4, 1.35) node[right, font=\scriptsize\sffamily]{$t$};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=east] at (0.45, 3.35) {HP (Tinggi)};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikSlate, anchor=east] at (0.45, 2.55) {MP (Sedang)};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikIndigo, anchor=east] at (0.45, 1.75) {LP (Rendah)};
+
+  % LP ambil mutex [0.8, 1.6]
+  \fill[SismikIndigo!75] (0.8, 1.55) rectangle (1.6, 1.95);
+  \node[font=\tiny\sffamily, text=white] at (1.2, 1.75) {Ambil};
+  % HP preempt [1.6, 2.2] lalu blocked minta mutex
+  \fill[SismikAccent!80] (1.6, 3.15) rectangle (2.2, 3.55);
+  \draw[->, color=SismikAccent, line width=0.65pt] (2.2, 3.15) -- (2.2, 1.95);
+  % LP lanjut sebentar [2.2, 2.6]
+  \fill[SismikIndigo!75] (2.2, 1.55) rectangle (2.6, 1.95);
+  % MP masuk preempt LP [2.6, 4.8] -> HP tertunda parah!
+  \fill[SismikSlate!70] (2.6, 2.35) rectangle (4.8, 2.75);
+  \node[font=\tiny\sffamily, text=white] at (3.7, 2.55) {MP menyela LP};
+  % LP selesai & lepas mutex [4.8, 5.4]
+  \fill[SismikIndigo!75] (4.8, 1.55) rectangle (5.4, 1.95);
+  \draw[->, color=SismikDarkIndigo, line width=0.65pt] (5.4, 1.95) -- (5.4, 3.15);
+  % HP baru jalan [5.4, 6.2]
+  \fill[SismikAccent!80] (5.4, 3.15) rectangle (6.2, 3.55);
+  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikAccent, line width=0.65pt] (2.2, 3.72) -- (5.4, 3.72) node[midway, above=1pt, font=\tiny\sffamily]{HP tertunda lama oleh MP};
+
+  % Panel (b): Priority Inheritance
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (8.1, 4.15) {(b) \textit{Priority Inheritance} (Mutex FreeRTOS)};
+  \draw[->, line width=0.7pt, color=SismikInk] (8.8, 1.35) -- (15.7, 1.35) node[right, font=\scriptsize\sffamily]{$t$};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=east] at (8.75, 3.35) {HP};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikSlate, anchor=east] at (8.75, 2.55) {MP};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikIndigo, anchor=east] at (8.75, 1.75) {LP};
+
+  % LP ambil mutex [9.1, 9.9]
+  \fill[SismikIndigo!75] (9.1, 1.55) rectangle (9.9, 1.95);
+  % HP preempt [9.9, 10.5] lalu minta mutex -> LP mewarisi prio HP!
+  \fill[SismikAccent!80] (9.9, 3.15) rectangle (10.5, 3.55);
+  \draw[->, color=SismikAccent, line width=0.65pt] (10.5, 3.15) -- (10.5, 1.95);
+  % LP jalan pada prioritas warisan HP [10.5, 11.5] (MP tertunda!)
+  \fill[SismikIndigo!75] (10.5, 1.55) rectangle (11.5, 1.95);
+  \draw[dashed, color=SismikAccent, line width=0.75pt] (10.5, 3.15) rectangle (11.5, 3.55);
+  \node[font=\tiny\sffamily\bfseries, text=SismikAccent] at (11.0, 3.35) {LP=HP};
+  \node[font=\tiny\sffamily, text=SismikAccent] at (11.0, 3.72) {Warisan Prio};
+  \draw[->, color=SismikDarkIndigo, line width=0.65pt] (11.5, 1.95) -- (11.5, 3.15);
+  % HP langsung selesai [11.5, 12.3]
+  \fill[SismikAccent!80] (11.5, 3.15) rectangle (12.3, 3.55);
+  % Baru setelah HP selesai, MP berjalan [12.3, 14.5]
+  \fill[SismikSlate!70] (12.3, 2.35) rectangle (14.5, 2.75);
+  \node[font=\tiny\sffamily, text=white] at (13.4, 2.55) {MP berjalan terakhir};
+\end{tikzpicture}
+\caption{Perbandingan mekanisme sinkronisasi: (a) tanpa \textit{priority inheritance}, \textit{task} berprioritas sedang (\texttt{MP}) menyela \texttt{LP} dan menunda \texttt{HP} tanpa batas; (b) dengan Mutex FreeRTOS, \texttt{LP} mewarisi prioritas \texttt{HP} sementara hingga mutex dikembalikan sehingga \texttt{MP} tidak dapat menyela.}
+\label{fig:priority_inheritance}
+\end{sismikfig}
+
+Pada Gambar~\ref{fig:priority_inheritance}(a), \textit{task} berprioritas rendah (\texttt{LP}) mengambil mutex terlebih dahulu, lalu disela oleh \textit{task} berprioritas tinggi (\texttt{HP}). Ketika \texttt{HP} mencoba mengambil mutex yang sama, \texttt{HP} masuk ke keadaan \textit{Blocked} menunggu \texttt{LP}. Saat \texttt{LP} melanjutkan eksekusi untuk segera melepaskan mutex, \textit{task} berprioritas sedang (\texttt{MP}) yang sama sekali tidak memerlukan mutex tiba dan langsung menyela \texttt{LP}. Akibatnya, \texttt{HP} yang paling kritis justru tertahan menunggu \texttt{MP} selesai terlebih dahulu.
+
+Berbeda dari \textit{Binary Semaphore}, tipe \textbf{Mutex} di dalam FreeRTOS (\code{xSemaphoreCreateMutex()}) menerapkan mekanisme \textbf{\textit{Priority Inheritance}} secara otomatis seperti pada Gambar~\ref{fig:priority_inheritance}(b). Begitu \texttt{HP} terblokir saat meminta mutex yang dipegang \texttt{LP}, kernel menaikkan prioritas \texttt{LP} sementara menyamai prioritas \texttt{HP} sehingga \texttt{MP} tidak mampu menyela \texttt{LP}. Setelah \texttt{LP} selesai dan memanggil \code{xSemaphoreGive()}, prioritas \texttt{LP} diturunkan kembali ke nilai asalnya dan \texttt{HP} langsung dieksekusi.
+
+\begin{lstlisting}[style=freertosc, caption={Proteksi port serial memakai Mutex dan pengiriman data antar-\textit{task} memakai \textit{Queue}.}]
+#include <Arduino.h>
+
+SemaphoreHandle_t xSerialMutex;
+QueueHandle_t     xSampleQueue;
+
+void taskAcquire(void *pvParams) {
+  TickType_t lastWake = xTaskGetTickCount();
+  for (;;) {
+    uint16_t val = (uint16_t)analogRead(34);
+    xQueueSend(xSampleQueue, &val, 0); // Kirim salinan nilai tanpa mengunci mutex
+    vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(10));
+  }
+}
+
+void taskLogger(void *pvParams) {
+  uint16_t rxVal = 0;
+  for (;;) {
+    if (xQueueReceive(xSampleQueue, &rxVal, portMAX_DELAY) == pdPASS) {
+      if (xSemaphoreTake(xSerialMutex, portMAX_DELAY) == pdTRUE) {
+        Serial.printf("ADC=%u\n", rxVal);
+        xSemaphoreGive(xSerialMutex);  // Wajib dikembalikan secepat mungkin
+      }
+    }
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  xSerialMutex = xSemaphoreCreateMutex();
+  xSampleQueue = xQueueCreate(16, sizeof(uint16_t));
+  xTaskCreate(taskAcquire, "Acquire", 2048, NULL, 3, NULL);
+  xTaskCreate(taskLogger,  "Logger",  3072, NULL, 1, NULL);
+}
+void loop() { vTaskDelete(NULL); }
+\end{lstlisting}
+
+\textbf{Listing~2} memisahkan mekanisme transfer data (\code{xSampleQueue}) dari mekanisme penguncian periferal (\code{xSerialMutex}). Pada baris 10, \code{taskAcquire} memasukkan sampel ADC 16-bit secara langsung ke antrean FIFO berkapasitas 16 elemen dengan waktu tunggu nol agar \textit{sampling} $10\text{ ms}$ tidak pernah terhenti oleh pengirim serial yang lambat. Sebaliknya, \code{taskLogger} tidur di keadaan \textit{Blocked} pada baris 18 sampai data tersedia, lalu mengunci \code{xSerialMutex} sebelum memanggil \code{Serial.printf()} dan wajib melepaskannya kembali pada baris 21.
+
+\begin{sismikexample}{3.2}{Dampak Kuantitatif \textit{Priority Inversion} terhadap Waktu Tunda Task Kritis}
+Sebuah sistem tertanam menjalankan tiga \textit{task}: \texttt{LP} (prioritas $1$, memegang mutex I2C selama $3\text{ ms}$), \texttt{MP} (prioritas $2$, komputasi antarmuka tanpa mutex selama $8\text{ ms}$), dan \texttt{HP} (prioritas $3$, kendali darurat dengan tenggat waktu $10\text{ ms}$). Pada $t = 0$, \texttt{LP} mengambil mutex, kemudian \texttt{HP} menyela dan langsung meminta mutex yang sama, tepat diikuti kedatangan \texttt{MP} sesaat kemudian. Bandingkan waktu tunggu maksimum \texttt{HP} jika memakai \textit{Binary Semaphore} biasa versus \textit{Mutex} berfitur \textit{Priority Inheritance}.
+\sismiksolution
+\textbf{Langkah 1 (Tanpa \textit{Priority Inheritance} / \textit{Binary Semaphore}):}
+Ketika \texttt{HP} terblokir, \texttt{LP} harus menuntaskan sisa bagian kritisnya ($3\text{ ms}$), tetapi segera disela oleh \texttt{MP} selama $8\text{ ms}$. Total waktu tunggu \texttt{HP} sebelum masuk kembali menjadi:
+\[
+  T_{\text{tunggu,tanpa}} = 3\text{ ms} + 8\text{ ms} = 11\text{ ms} > d_{\text{HP}} = 10\text{ ms},
+\]
+yang menyebabkan \texttt{HP} gagal memenuhi tenggat waktu kendali daruratnya.
+
+\noindent\textbf{Langkah 2 (Dengan \textit{Priority Inheritance} / FreeRTOS \textit{Mutex}):}
+Saat \texttt{HP} meminta mutex, FreeRTOS menaikkan prioritas \texttt{LP} sementara menjadi $3$. Task \texttt{MP} (prioritas $2$) tidak diizinkan menyela \texttt{LP} sehingga \texttt{LP} menuntaskan akses I2C dalam $3\text{ ms}$ dan langsung membebaskan \texttt{HP}. Waktu tunggu \texttt{HP} terpangkas menjadi $T_{\text{tunggu,PI}} = 3\text{ ms} \ll 10\text{ ms}$ sehingga tenggat waktu aman terpenuhi.
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 4: TEORI DAN ANALISIS PENJADWALAN RATE MONOTONIC (RMS)
+% ==============================================================================
+\section{Teori dan Analisis Penjadwalan Rate Monotonic (RMS)}
+
+Ketika beberapa \textit{task} periodik berbagi satu inti CPU yang sama, perancang membutuhkan metode matematis untuk membuktikan sebelum kode dijalankan bahwa tidak satu pun \textit{task} akan melanggar tenggat waktunya. Algoritma \textbf{Rate Monotonic Scheduling} (\textbf{RMS}), yang dirumuskan oleh C.\ L.\ Liu dan J.\ W.\ Layland (1973), merupakan standar penjadwalan prioritas statis yang paling luas dipakai dalam sistem RTOS.
+
+\subsection{Terminologi Penjadwalan dan Syarat Perlu Utilisasi CPU}
+
+Dalam analisis penjadwalan sistem waktu nyata (Marwedel, Bab 6; Slide EL3012), setiap tugas $\tau_i$ didefinisikan oleh parameter waktu baku:
+\begin{itemize}
+  \item \textbf{\textit{Periodic Task} dan \textit{Job}:} Tugas yang dilepas secara teratur setiap selang waktu tetap $p_i$ (atau $T_i$, disebut \textbf{perioda}). Setiap eksekusi tunggal dari tugas tersebut disebut sebuah \textbf{\textit{job}}.
+  \item \textbf{\textit{Sporadic Task} dan \textit{Aperiodic Task}:} Tugas \textit{sporadic} tiba pada waktu acak tetapi dijamin memiliki jarak kedatangan minimum $T_i$ antarpelepasan, sedangkan tugas \textit{aperiodic} tidak teratur dan tanpa batas jarak minimum.
+  \item \textbf{Waktu Eksekusi (\textit{BCET} dan \textit{WCET}):} \textit{Best-Case Execution Time} (\textbf{BCET}) adalah durasi tercepat dan \textit{Worst-Case Execution Time} (\textbf{WCET}, dilambangkan $c_i$) adalah durasi terlama yang mungkin ditempuh satu \textit{job} tanpa penyelaan. Analisis keamanan selalu menggunakan nilai $c_i = \text{WCET}$.
+  \item \textbf{Tenggat Waktu ($d_i$) dan \textit{Laxity} / \textit{Slack} ($\ell_i$):} $d_i$ adalah batas selang waktu sejak \textit{job} dilepas hingga harus selesai dieksekusi, dengan kelonggaran $\ell_i = d_i - c_i$.
+  \item \textbf{\textit{Hyperperiod} ($H$):} Kelipatan Persekutuan Terkecil (KPK / LCM) dari seluruh perioda tugas:
+  \begin{equation}
+    H = \operatorname{LCM}(p_1, p_2, \dots, p_n). \label{eq:hyperperiod}
+  \end{equation}
+  Sesuai Persamaan~\eqref{eq:hyperperiod}, seluruh pelepasan tugas periodik berulang persis sama setelah selang $H$; jadwal yang terbukti valid sepanjang $[0, H]$ dijamin valid untuk selamanya.
+\end{itemize}
+
+Agar $n$ buah \textit{task} periodik mungkin dijalankan pada $m$ buah inti prosesor ($m = 1$ untuk satu inti CPU), total fraksi beban komputasi atau \textbf{utilisasi akumulasi} $\mu$ wajib memenuhi \textbf{syarat perlu} (\textit{necessary condition}):
+\begin{equation}
+  \mu = \sum_{i=1}^{n} \frac{c_i}{p_i} \le m \xrightarrow{m = 1} \sum_{i=1}^{n} \frac{c_i}{p_i} \le 1. \label{eq:necessary_util}
+\end{equation}
+Mengacu pada Persamaan~\eqref{eq:necessary_util}, apabila $\mu > 1$ pada satu inti prosesor, mustahil menemukan jadwal apa pun yang bebas pelanggaran tenggat waktu karena kebutuhan CPU melebihi $100\%$ kapasitasnya.
+
+\subsection{Kebijakan Rate Monotonic dan Batas Cukup Liu dan Layland}
+
+Algoritma \textbf{Rate Monotonic (RM)} adalah penjadwal \textbf{prioritas statis \textit{preemptive}} yang menetapkan prioritas sebagai fungsi turun monotonik dari perioda: \textbf{semakin kecil perioda $p_i$ (semakin tinggi frekuensi kerja), semakin tinggi prioritas tetapnya}. Pada setiap saat, prosesor langsung mengeksekusi \textit{task} berprioritas tertinggi di antara semua \textit{task} yang sedang berada pada keadaan \textit{Ready}.
+
+Teorema Liu dan Layland berlaku di bawah lima asumsi dasar: (1) seluruh tugas ber-tenggat \textit{hard} dan bersifat periodik, (2) seluruh tugas saling independen tanpa ketergantungan mutex maupun presedensi, (3) tenggat sama dengan perioda ($d_i = p_i$), (4) waktu eksekusi terburuk $c_i$ tetap dan diketahui, serta (5) waktu \textit{context switch} diabaikan. Apabila seluruh asumsi terpenuhi pada satu prosesor, himpunan $n$ tugas dijamin 100\% dapat dijadwalkan dengan RM apabila memenuhi \textbf{batas utilisasi cukup} (\textit{sufficient bound}):
+\begin{equation}
+  \mu = \sum_{i=1}^{n} \frac{c_i}{p_i} \le U_{\text{RM}}(n) = n\left(2^{1/n} - 1\right), \qquad \lim_{n \to \infty} n\left(2^{1/n} - 1\right) = \ln(2) \approx 0{,}6931. \label{eq:liu_layland}
+\end{equation}
+
+\begin{sismiktable}
+  \caption{Nilai batas utilisasi cukup Liu dan Layland $U_{\text{RM}}(n) = n(2^{1/n}-1)$ untuk $n$ \textit{task} periodik.}
+  \label{tab:liu_layland}
+  \small
+  \setlength{\tabcolsep}{7pt}
+  \begin{tabularx}{\linewidth}{@{}ccccccccc@{}}
+    \toprule
+    \textbf{Jumlah Task ($n$)} & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $\dots$ & $\infty$ \\
+    \midrule
+    \textbf{Batas $U_{\text{RM}}(n)$} & $1{,}0000$ & $0{,}8284$ & $0{,}7798$ & $0{,}7568$ & $0{,}7435$ & $0{,}7348$ & $\dots$ & $0{,}6931$ ($\ln 2$) \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\begin{sismikfig}
+\begin{tikzpicture}
+  \begin{axis}[
+    sismik plot,
+    width=0.88\linewidth, height=4.9cm,
+    xmin=1, xmax=12, ymin=0.60, ymax=1.08,
+    xtick={1,2,3,4,5,6,8,10,12},
+    xlabel={Jumlah \textit{task} periodik independen ($n$)},
+    ylabel={Utilisasi CPU ($\mu$)},
+    legend style={at={(0.5,1.04)}, anchor=south, legend columns=3, font=\scriptsize,
+                  /tikz/every even column/.append style={column sep=0.35cm}}
+  ]
+    % Necessary bound mu = 1
+    \addplot[curve ref, domain=1:12] {1.0};
+    \addlegendentry{Batas perlu $\mu = 1{,}00$}
+    % Liu & Layland sufficient bound
+    \addplot[curve primary, domain=1:12, samples=60, mark=*, mark size=1.5pt, only marks] coordinates {
+      (1,1.0000) (2,0.8284) (3,0.7798) (4,0.7568) (5,0.7435) (6,0.7348)
+      (7,0.7286) (8,0.7241) (9,0.7205) (10,0.7177) (11,0.7154) (12,0.7136)
+    };
+    \addlegendentry{Batas cukup $U_{\text{RM}}(n)$}
+    \addplot[curve primary, domain=1:12, samples=80, forget plot] {x*(2^(1/x) - 1)};
+    % Asymptote ln(2)
+    \addplot[curve accent, domain=1:12] {0.693147};
+    \addlegendentry{Asimtot $\ln(2) \approx 0{,}6931$}
+    % Region labels
+    \node[font=\sffamily\scriptsize\bfseries, text=SismikDarkIndigo] at (axis cs:6.5, 0.645) {Zona Pasti Lolos RM ($\mu \le U_{\text{RM}}$)};
+    \node[font=\sffamily\scriptsize\bfseries, text=SismikAccent] at (axis cs:6.8, 0.885) {Zona Abu-Abu: Wajib Uji RTA / Timeline};
+    \node[font=\sffamily\scriptsize, text=SismikSlate] at (axis cs:6.5, 1.04) {Zona Mustahil ($\mu > 1$)};
+  \end{axis}
+\end{tikzpicture}
+\caption{Kurva batas utilisasi Liu dan Layland terhadap jumlah \textit{task} $n$: nilai $\mu \le U_{\text{RM}}(n)$ menjamin keterjadwalan seketika, sedangkan rentang $U_{\text{RM}}(n) < \mu \le 1$ tidak konklusif dan wajib diverifikasi dengan simulasi garis waktu atau RTA.}
+\label{fig:liu_layland_curve}
+\end{sismikfig}
+
+Tabel~\ref{tab:liu_layland} dan Gambar~\ref{fig:liu_layland_curve} menyoroti satu kaidah terpenting dalam ujian maupun perancangan nyata: \textbf{uji Liu dan Layland hanyalah syarat cukup (\textit{sufficient}), bukan syarat perlu}. Jika $U_{\text{RM}}(n) < \mu \le 1$, himpunan \textit{task} berada pada zona abu-abu dan \textbf{belum tentu gagal}. Untuk memastikannya, perancang wajib melanjutkan ke \textit{Response Time Analysis} (\textbf{RTA}) atau menyusun garis waktu eksekusi pada satu \textit{hyperperiod}.
+
+\subsection{Uji Eksak \textit{Response Time Analysis} (RTA) dan Garis Waktu Eksekusi}
+
+Apabila suatu himpunan \textit{task} diurutkan dari prioritas tertinggi ke terendah ($p_1 \le p_2 \le \dots \le p_n$), waktu respons kasus terburuk $R_i$ untuk \textit{task} $\tau_i$ yang dilepas serempak pada saat kritis ($t = 0$) merupakan jumlah waktu eksekusinya sendiri ditambah seluruh penyelaan dari \textit{task} berprioritas lebih tinggi $hp(i)$:
+\begin{equation}
+  R_i^{(k+1)} = c_i + \sum_{j \in hp(i)} \left\lceil \frac{R_i^{(k)}}{p_j} \right\rceil c_j, \qquad R_i^{(0)} = c_i. \label{eq:rta_formula}
+\end{equation}
+Iterasi pada Persamaan~\eqref{eq:rta_formula} diulang hingga konvergen ($R_i^{(k+1)} = R_i^{(k)}$) atau melampaui tenggat $d_i = p_i$. Himpunan \textit{task} dinyatakan \textbf{lolos jadwal secara eksak} jika dan hanya jika $R_i \le d_i$ untuk setiap $i = 1, \dots, n$.
+
+Gambar~\ref{fig:rm_valid_vs_fail} membandingkan dua kasus klasik pada zona abu-abu: pada panel (a), tiga \textit{task} dengan $\mu = 0{,}875 > U_{\text{RM}}(3) = 0{,}7798$ tetap berhasil dijadwalkan dengan waktu menganggur $0{,}75\text{ s}$ di ujung \textit{hyperperiod} $H = 6$; pada panel (b), dua \textit{task} dengan $\mu = 34/35 \approx 0{,}9714$ gagal memenuhi tenggat karena \textit{task} $\tau_2$ tidak sempat menuntaskan sisa $1\text{ s}$ kerjanya sebelum $t = 7$ akibat tersela oleh pelepasan kedua $\tau_1$ di $t = 5$.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.84, transform shape, >=Stealth]
+  % Panel (a): Valid 3-Task RM despite mu = 0.875 > 0.7798
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 3.65) {(a) Lolos Uji Timeline: $\tau_1(2; 0{,}5),\ \tau_2(6; 2),\ \tau_3(6; 1{,}75) \implies \mu = 0{,}875 > 0{,}780$, $H = 6$};
+  \foreach \k in {0,...,6} {
+    \draw[dashed, color=SismikRule, line width=0.5pt] (1.0 + \k*1.8, 3.35) -- (1.0 + \k*1.8, 0.95);
+    \node[font=\scriptsize, text=SismikSlate] at (1.0 + \k*1.8, 0.72) {\k};
+  }
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikIndigo, anchor=east] at (0.85, 3.00) {$\tau_1\ (p=2)$};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, anchor=east] at (0.85, 2.20) {$\tau_2\ (p=6)$};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=east] at (0.85, 1.40) {$\tau_3\ (p=6)$};
+  % Baseline wires
+  \foreach \yy in {2.78, 1.98, 1.18} {
+    \draw[line width=0.6pt, color=SismikInk] (1.0, \yy) -- (12.1, \yy);
+  }
+  % T1 jobs: [0,0.5], [2,2.5], [4,4.5] (1 unit = 1.8 cm)
+  \foreach \xs in {0, 2, 4} {
+    \fill[SismikIndigo!80] (1.0 + \xs*1.8, 2.78) rectangle (1.0 + \xs*1.8 + 0.9, 3.22);
+    \draw[line width=0.65pt, color=SismikDarkIndigo] (1.0 + \xs*1.8, 2.78) rectangle (1.0 + \xs*1.8 + 0.9, 3.22);
+    \draw[->, color=SismikDarkIndigo, line width=0.6pt] (1.0 + \xs*1.8, 3.35) -- (1.0 + \xs*1.8, 3.22);
+  }
+  % T2 jobs: [0.5, 2.0] (1.5s) and [2.5, 3.0] (0.5s)
+  \fill[SismikTint] (1.0 + 0.5*1.8, 1.98) rectangle (1.0 + 2.0*1.8, 2.42);
+  \draw[line width=0.65pt, color=SismikIndigo] (1.0 + 0.5*1.8, 1.98) rectangle (1.0 + 2.0*1.8, 2.42);
+  \node[font=\tiny\sffamily, text=SismikDarkIndigo] at (1.0 + 1.25*1.8, 2.20) {$1{,}5\text{ s}$};
+  \fill[SismikTint] (1.0 + 2.5*1.8, 1.98) rectangle (1.0 + 3.0*1.8, 2.42);
+  \draw[line width=0.65pt, color=SismikIndigo] (1.0 + 2.5*1.8, 1.98) rectangle (1.0 + 3.0*1.8, 2.42);
+  \node[font=\tiny\sffamily, scale=0.85, text=SismikDarkIndigo] at ({1.0 + 2.75*1.8}, 2.20) {$0{,}5$};
+  % T3 jobs: [3.0, 4.0] (1.0s) and [4.5, 5.25] (0.75s)
+  \fill[SismikAccent!35] ({1.0 + 3.0*1.8}, 1.18) rectangle ({1.0 + 4.0*1.8}, 1.62);
+  \draw[line width=0.65pt, color=SismikAccent] ({1.0 + 3.0*1.8}, 1.18) rectangle ({1.0 + 4.0*1.8}, 1.62);
+  \node[font=\tiny\sffamily, text=SismikInk] at ({1.0 + 3.5*1.8}, 1.40) {$1{,}0\text{ s}$};
+  \fill[SismikAccent!35] ({1.0 + 4.5*1.8}, 1.18) rectangle ({1.0 + 5.25*1.8}, 1.62);
+  \draw[line width=0.65pt, color=SismikAccent] ({1.0 + 4.5*1.8}, 1.18) rectangle ({1.0 + 5.25*1.8}, 1.62);
+  \node[font=\tiny\sffamily, scale=0.85, text=SismikInk] at ({1.0 + 4.875*1.8}, 1.40) {$0{,}75$};
+  \node[font=\scriptsize\sffamily, text=SismikSlate, anchor=west] at ({1.0 + 5.32*1.8}, 1.40) {Idle $0{,}75\text{ s}$};
+
+  % Panel (b): Failing RM T1(5,2), T2(7,4) -> mu = 34/35 = 0.9714 -> miss at t=7
+  \node[font=\sffamily\bfseries\small, text=SismikAccent, anchor=west] at (0, -0.15) {(b) Gagal Memenuhi Tenggat: $\tau_1(5; 2),\ \tau_2(7; 4) \implies \mu = 34/35 \approx 0{,}9714$, $\tau_2$ gagal di $t = 7$};
+  \foreach \k in {0,...,10} {
+    \draw[dashed, color=SismikRule, line width=0.5pt] ({1.0 + \k*1.12}, -0.50) -- ({1.0 + \k*1.12}, -2.35);
+    \node[font=\scriptsize, text=SismikSlate] at ({1.0 + \k*1.12}, -2.58) {\k};
+  }
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikIndigo, anchor=east] at (0.85, -0.82) {$\tau_1\ (p=5)$};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=east] at (0.85, -1.72) {$\tau_2\ (p=7)$};
+  \draw[line width=0.6pt, color=SismikInk] (1.0, -1.04) -- (12.4, -1.04);
+  \draw[line width=0.6pt, color=SismikInk] (1.0, -1.94) -- (12.4, -1.94);
+  % T1 [0,2], [5,7]
+  \fill[SismikIndigo!80] (1.0, -1.04) rectangle ({1.0 + 2*1.12}, -0.60);
+  \fill[SismikIndigo!80] ({1.0 + 5*1.12}, -1.04) rectangle ({1.0 + 7*1.12}, -0.60);
+  \draw[line width=0.65pt, color=SismikDarkIndigo] (1.0, -1.04) rectangle ({1.0 + 2*1.12}, -0.60);
+  \draw[line width=0.65pt, color=SismikDarkIndigo] ({1.0 + 5*1.12}, -1.04) rectangle ({1.0 + 7*1.12}, -0.60);
+  \node[font=\tiny\sffamily, text=white] at ({1.0 + 6*1.12}, -0.82) {T1 menyela};
+  % T2 [2,5] (3s done), [7,8] (1s late!)
+  \fill[SismikTint] ({1.0 + 2*1.12}, -1.94) rectangle ({1.0 + 5*1.12}, -1.50);
+  \draw[line width=0.65pt, color=SismikIndigo] ({1.0 + 2*1.12}, -1.94) rectangle ({1.0 + 5*1.12}, -1.50);
+  \node[font=\tiny\sffamily, text=SismikDarkIndigo] at ({1.0 + 3.5*1.12}, -1.72) {$3\text{ s}$ selesai};
+  \fill[SismikAccent!55] ({1.0 + 7*1.12}, -1.94) rectangle ({1.0 + 8*1.12}, -1.50);
+  \draw[line width=0.75pt, color=SismikAccent] ({1.0 + 7*1.12}, -1.94) rectangle ({1.0 + 8*1.12}, -1.50);
+  \draw[line width=1.1pt, color=SismikAccent] ({1.0 + 7*1.12}, -0.45) -- ({1.0 + 7*1.12}, -2.35);
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=west, fill=white, inner sep=1.5pt] at ({1.0 + 8.15*1.12}, -1.72) {\textit{Missed deadline} ($1\text{ s}$ sisa)};
+\end{tikzpicture}
+\caption{Perbandingan dua kasus yang melampaui batas Liu--Layland ($\mu > U_{\text{RM}}(n)$): (a) penjadwalan 3 \textit{task} tetap berhasil tanpa pelanggaran di dalam $H = 6$; (b) pada 2 \textit{task}, $\tau_2$ tersela oleh pelepasan kedua $\tau_1$ di $t = 5$ dan akhirnya melampaui tenggat $d_2 = 7$.}
+\label{fig:rm_valid_vs_fail}
+\end{sismikfig}
+
+\begin{sismikexample}{3.3}{Uji Keterjadwalan Rate Monotonic Dua Task ($t = 0\text{--}20\text{ s}$, Pola UAS 2023 Soal 2)}
+Suatu sistem mikrokontroler menjalankan dua \textit{task} periodik independen pada satu inti prosesor: \textbf{Task 1} ($p_1 = 4\text{ s}$, $c_1 = 1\text{ s}$) dan \textbf{Task 2} ($p_2 = 3\text{ s}$, $c_2 = 2\text{ s}$). Periksa apakah himpunan \textit{task} ini dapat dijadwalkan secara \textit{real-time} dengan metode Rate Monotonic, buktikan dengan analisis waktu respons (RTA), dan gambarkan jadwal eksekusinya untuk $t = 0\text{--}20\text{ s}$.
+\sismiksolution
+\textbf{Langkah 1 (Cek Syarat Perlu dan Batas Cukup Liu dan Layland):}
+Total utilisasi CPU kedua \textit{task} bernilai:
+\[
+  \mu = \frac{c_1}{p_1} + \frac{c_2}{p_2} = \frac{1}{4} + \frac{2}{3} = \frac{11}{12} \approx 0{,}9167.
+\]
+Nilai $\mu = 0{,}9167 \le 1{,}0$ memenuhi syarat perlu. Namun, $\mu = 0{,}9167$ lebih besar daripada batas cukup Liu dan Layland pada Persamaan~\eqref{eq:liu_layland} untuk $n = 2$ yaitu $U_{\text{RM}}(2) = 2(\sqrt{2}-1) \approx 0{,}8284$. Uji Liu dan Layland hanya berstatus syarat cukup sehingga hasil ini \textbf{belum konklusif}; analisis wajib dilanjutkan ke uji RTA dan simulasi satu \textit{hyperperiod} (Persamaan~\eqref{eq:hyperperiod}) sebesar $H = \operatorname{LCM}(4, 3) = 12\text{ s}$.
+
+\noindent\textbf{Langkah 2 (Penetapan Prioritas RM dan Uji RTA):}
+Menurut kebijakan RM, \textbf{Task 2} mendapat prioritas tertinggi karena periodanya lebih kecil ($p_2 = 3\text{ s} < p_1 = 4\text{ s}$). Menggunakan Persamaan~\eqref{eq:rta_formula}:
+\begin{itemize}
+  \item Waktu respons Task 2: $R_2 = c_2 = 2\text{ s} \le d_2 = 3\text{ s}$ (memenuhi).
+  \item Waktu respons Task 1: $R_1^{(0)} = 1$, lalu $R_1^{(1)} = 1 + \lceil 1/3 \rceil \cdot 2 = 3\text{ s}$, dan $R_1^{(2)} = 1 + \lceil 3/3 \rceil \cdot 2 = 3\text{ s}$ (konvergen). Karena $R_1 = 3\text{ s} \le d_1 = 4\text{ s}$, kedua \textit{task} \textbf{terbukti 100\% dapat dijadwalkan} oleh RM.
+\end{itemize}
+
+\noindent\textbf{Langkah 3 (Simulasi Garis Waktu $t = 0\text{--}20\text{ s}$):}
+Hasil penelusuran detik demi detik dirangkum pada Gambar~\ref{fig:uas2023_rm_20s}: Task 2 selalu dieksekusi tepat pada saat pelepasannya ($0, 3, 6, 9, 12, 15, 18\text{ s}$), Task 1 mengisi celah tersisa secara tuntas sebelum tenggatnya ($4, 8, 12, 16, 20\text{ s}$), dan CPU menganggur $1\text{ s}$ pada $[11, 12]$ di akhir \textit{hyperperiod} pertama.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.88, transform shape, >=Stealth]
+  \draw[line width=0.65pt, color=SismikInk] (0.9, 1.50) -- (14.4, 1.50);
+  \draw[line width=0.65pt, color=SismikInk] (0.9, 0.50) -- (14.4, 0.50);
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=east] at (0.78, 1.78) {Task 2 ($p=3$)};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikIndigo, anchor=east] at (0.78, 0.78) {Task 1 ($p=4$)};
+  \foreach \t in {0,...,20} {
+    \draw[dashed, color=SismikRule, line width=0.45pt] (0.9 + \t*0.66, 2.25) -- (0.9 + \t*0.66, 0.35);
+    \node[font=\tiny, text=SismikSlate] at (0.9 + \t*0.66, 0.16) {\t};
+  }
+  % Hyperperiod marker at t=12
+  \draw[dashed, color=SismikDarkIndigo, line width=0.85pt] (0.9 + 12*0.66, 2.40) -- (0.9 + 12*0.66, 0.30);
+  \node[font=\sffamily\bfseries\tiny, text=SismikDarkIndigo, anchor=south] at (0.9 + 12*0.66, 2.42) {$H = 12\text{ s}$};
+  % Task 2 slots: [0,2], [3,5], [6,8], [9,11], [12,14], [15,17], [18,20]
+  \foreach \s in {0, 3, 6, 9, 12, 15, 18} {
+    \fill[SismikAccent!75] (0.9 + \s*0.66, 1.50) rectangle (0.9 + \s*0.66 + 2*0.66, 2.02);
+    \draw[line width=0.65pt, color=SismikDarkIndigo] (0.9 + \s*0.66, 1.50) rectangle (0.9 + \s*0.66 + 2*0.66, 2.02);
+    \node[font=\tiny\sffamily\bfseries, text=white] at (0.9 + \s*0.66 + 0.66, 1.76) {T2};
+  }
+  % Task 1 slots: [2,3], [5,6], [8,9], [14,15], [17,18]
+  \foreach \s in {2, 5, 8, 14, 17} {
+    \fill[SismikIndigo!80] (0.9 + \s*0.66, 0.50) rectangle (0.9 + \s*0.66 + 0.66, 1.02);
+    \draw[line width=0.65pt, color=SismikDarkIndigo] (0.9 + \s*0.66, 0.50) rectangle (0.9 + \s*0.66 + 0.66, 1.02);
+    \node[font=\tiny\sffamily\bfseries, text=white] at (0.9 + \s*0.66 + 0.33, 0.76) {T1};
+  }
+  % Idle bracket [11,12]
+  \node[font=\tiny\sffamily, text=SismikSlate] at (0.9 + 11.5*0.66, 0.76) {Idle};
+\end{tikzpicture}
+\caption{Jadwal Rate Monotonic untuk $t = 0\text{--}20\text{ s}$ pada kasus Task 1 ($p=4\text{ s}, c=1\text{ s}$) dan Task 2 ($p=3\text{ s}, c=2\text{ s}$): seluruh job selesai sebelum tenggat meski $\mu = 0{,}9167 > U_{\text{RM}}(2) = 0{,}8284$.}
+\label{fig:uas2023_rm_20s}
+\end{sismikfig}
+\end{sismikexample}
+
+\begin{sismikexample}{3.4}{Penetapan Prioritas FreeRTOS dan Uji RTA untuk Tiga Task Kendali ESP32}
+Sebuah node kendali ESP32 menjalankan tiga \textit{task} pada Core 1: $\tau_1$ kendali PID ($p_1 = 10\text{ ms}$, $c_1 = 2\text{ ms}$), $\tau_2$ telemetri RS-485 ($p_2 = 20\text{ ms}$, $c_2 = 5\text{ ms}$), dan $\tau_3$ pencatatan data NVS ($p_3 = 50\text{ ms}$, $c_3 = 10\text{ ms}$). Tentukan prioritas \code{uxPriority} yang sesuai aturan RM dan verifikasi batas waktu respons terburuk tiap \textit{task}.
+\sismiksolution
+\textbf{Langkah 1 (Penetapan Prioritas dan Cek Batas Liu dan Layland):}
+Karena $p_1 < p_2 < p_3$, prioritas RM ditetapkan terbalik terhadap perioda, misalnya \code{uxPriority = 3} untuk $\tau_1$, \code{2} untuk $\tau_2$, dan \code{1} untuk $\tau_3$. Total utilisasinya:
+\[
+  \mu = \frac{2}{10} + \frac{5}{20} + \frac{10}{50} = 0{,}20 + 0{,}25 + 0{,}20 = 0{,}65 \le U_{\text{RM}}(3) = 0{,}7798,
+\]
+sehingga seluruh \textit{task} dijamin langsung memenuhi tenggat waktu menurut teorema Liu dan Layland.
+
+\noindent\textbf{Langkah 2 (Konfirmasi Nilai Eksak Waktu Respons RTA):}
+Dengan Persamaan~\eqref{eq:rta_formula}:
+\begin{itemize}
+  \item $R_1 = c_1 = 2\text{ ms} \le 10\text{ ms}$.
+  \item $R_2^{(0)} = 5 \implies R_2^{(1)} = 5 + \lceil 5/10 \rceil \cdot 2 = 7 \implies R_2 = 7\text{ ms} \le 20\text{ ms}$.
+  \item $R_3^{(0)} = 10 \implies R_3^{(1)} = 10 + \lceil 10/10 \rceil \cdot 2 + \lceil 10/20 \rceil \cdot 5 = 17\text{ ms} \implies R_3^{(2)} = 10 + \lceil 17/10 \rceil \cdot 2 + \lceil 17/20 \rceil \cdot 5 = 10 + 4 + 5 = 19\text{ ms}$ (konvergen, $R_3 = 19\text{ ms} \le 50\text{ ms}$).
+\end{itemize}
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 5: RANGKUMAN RUMUS DAN LATIHAN MANDIRI
+% ==============================================================================
+\section{Rangkuman Persamaan dan Latihan Mandiri}
+
+Tabel~\ref{tab:m03_summary} merangkum persamaan utama pewaktuan FreeRTOS dan kriteria penjadwalan Rate Monotonic yang telah dibuktikan pada bagian sebelumnya.
+
+\begin{sismiktable}
+  \caption{Rangkuman persamaan desain RTOS FreeRTOS dan penjadwalan Rate Monotonic.}
+  \label{tab:m03_summary}
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\linewidth}{@{}llX@{}}
+    \toprule
+    \textbf{Topik} & \textbf{Persamaan Kunci} & \textbf{Keterangan dan Syarat Desain} \\
+    \midrule
+    Delay Relatif & $T_{\text{total}} = t_1 + t_2$ & \code{vTaskDelay}: rentan pergeseran waktu jika $t_1$ bervariasi. \\
+    Delay Absolut & $T_{\text{total}} = t_2\quad (t_1 < t_2)$ & \code{vTaskDelayUntil}: bebas \textit{jitter} untuk sampling dan kendali. \\
+    Hyperperiod & $H = \operatorname{LCM}(p_1, p_2, \dots, p_n)$ & Panjang pola berulang; jadwal sah di $[0,H]$ sah selamanya. \\
+    Syarat Perlu & $\mu = \sum_{i=1}^n \dfrac{c_i}{p_i} \le m$ & Untuk $m = 1$ inti CPU, wajib $\mu \le 1$. \\
+    Batas Liu--Layland & $\mu \le U_{\text{RM}}(n) = n\left(2^{1/n} - 1\right)$ & Syarat cukup saja ($n=2 \to 0{,}8284$, $n=3 \to 0{,}7798$, $\infty \to 0{,}6931$). \\
+    Uji Eksak RTA & $R_i^{(k+1)} = c_i + \sum_{j \in hp(i)} \left\lceil \dfrac{R_i^{(k)}}{p_j} \right\rceil c_j$ & Wajib $R_i \le d_i$ di setiap \textit{task} ketika $U_{\text{RM}}(n) < \mu \le 1$. \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\subsection*{Latihan Mandiri}
+
+\begin{sismikexercise}{3.1 (Perbandingan Drift \texttt{vTaskDelay} versus \texttt{vTaskDelayUntil})}
+Suatu \textit{task} akuisisi pada ESP32 (\code{configTICK\_RATE\_HZ = 1000}) memiliki waktu eksekusi konstan $t_1 = 4\text{ ms}$ dan memanggil delay $t_2 = 50\text{ ms}$. Hitung total waktu yang ditempuh setelah $200$ siklus serta selisih pergeserannya antara penggunaan \code{vTaskDelay} dan \code{vTaskDelayUntil}.
+\sismikanswer{Dengan \code{vTaskDelay}, tiap siklus berdurasi $50 + 4 = 54\text{ ms}$ sehingga $200$ siklus menghabiskan $10{,}8\text{ s}$. Dengan \code{vTaskDelayUntil} ($t_1 = 4\text{ ms} < t_2 = 50\text{ ms}$), durasi tetap $50\text{ ms/siklus}$ atau tepat $10{,}0\text{ s}$ sehingga penggunaan \code{vTaskDelay} bergeser terlambat sebesar $800\text{ ms}$ ($0{,}8\text{ s}$).}
+\end{sismikexercise}
+
+\begin{sismikexercise}{3.2 (Anggaran Memori RAM Task FreeRTOS)}
+Sebuah rancangan aplikasi membutuhkan $4$ \textit{task} FreeRTOS, masing-masing dengan alokasi \textit{stack} $2048\text{ byte}$ dan TCB sebesar $368\text{ byte}$. Hitung total RAM minimum yang tersita oleh keempat \textit{task} tersebut dan jelaskan kelayakannya pada ATmega328 ($2\text{ KB}$ SRAM) versus ESP32 ($520\text{ KB}$ SRAM).
+\sismikanswer{Total kebutuhan RAM = $4 \times (2048 + 368) = 9664\text{ byte} \approx 9{,}44\text{ KB}$. Konfigurasi ini mustahil berjalan pada ATmega328 ($2\text{ KB}$ SRAM), tetapi sangat ringan pada ESP32 karena hanya memakai sekitar $1{,}8\%$ dari $520\text{ KB}$ SRAM internal.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{3.3 (Analisis \textit{Priority Inversion} dan \textit{Priority Inheritance})}
+Tiga \textit{task} (\texttt{LP}, \texttt{MP}, \texttt{HP}) berjalan pada satu inti CPU: \texttt{LP} memegang kunci bus SPI selama $3\text{ ms}$, \texttt{MP} menghitung FFT selama $8\text{ ms}$ tanpa menyentuh bus SPI, dan \texttt{HP} memerlukan bus SPI dengan tenggat $6\text{ ms}$. Bandingkan keterlambatan \texttt{HP} saat memakai \textit{Binary Semaphore} biasa versus \textit{Mutex} FreeRTOS apabila \texttt{MP} siap berjalan ketika \texttt{HP} sedang memblokir menunggu \texttt{LP}.
+\sismikanswer{Dengan \textit{Binary Semaphore}, \texttt{MP} menyela \texttt{LP} sehingga \texttt{HP} tertunda $3 + 8 = 11\text{ ms}$ dan melanggar tenggat $6\text{ ms}$. Dengan \textit{Mutex} FreeRTOS berfitur \textit{priority inheritance}, prioritas \texttt{LP} dinaikkan menyamai \texttt{HP} selama memegang kunci sehingga \texttt{MP} tidak menyela dan waktu tunggu \texttt{HP} turun menjadi $3\text{ ms} < 6\text{ ms}$.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{3.4 (Uji Liu dan Layland serta RTA Tiga Task)}
+Periksa keterjadwalan himpunan tiga \textit{task} periodik berikut pada penjadwal RM satu inti: $\tau_1(p_1=10\text{ ms}, c_1=3\text{ ms})$, $\tau_2(p_2=15\text{ ms}, c_2=4\text{ ms})$, dan $\tau_3(p_3=30\text{ ms}, c_3=6\text{ ms})$. Hitung utilisasi $\mu$, bandingkan dengan $U_{\text{RM}}(3)$, dan tentukan waktu respons terburuk $R_1, R_2, R_3$.
+\sismikanswer{$\mu = 3/10 + 4/15 + 6/30 = 23/30 \approx 0{,}7667 \le U_{\text{RM}}(3) = 0{,}7798$ sehingga dijamin lolos. Uji RTA menghasilkan $R_1 = 3\text{ ms} \le 10$, $R_2 = 4 + 3 = 7\text{ ms} \le 15$, dan $R_3^{(0)}=6 \to R_3^{(1)}=13 \to R_3^{(2)}=16 \to R_3^{(3)}=20\text{ ms} \le 30\text{ ms}$ (seluruh tenggat aman).}
+\end{sismikexercise}
+
+\begin{sismikexercise}{3.5 (Jebakan $\mu = 1{,}0$ pada Penjadwalan RM)}
+Tinjau dua \textit{task} dengan $\tau_1(p_1=4\text{ s}, c_1=2\text{ s})$ dan $\tau_2(p_2=6\text{ s}, c_2=3\text{ s})$. Meskipun total utilisasinya tepat $\mu = 2/4 + 3/6 = 1{,}00$, uji dengan RTA dan garis waktu apakah RM berhasil menjadwalkannya tanpa melanggar tenggat waktu.
+\sismikanswer{Gagal: $\tau_1$ berprioritas lebih tinggi berjalan di $[0,2]$, $\tau_2$ berjalan di $[2,4]$ (baru $2\text{ s}$ dari $3\text{ s}$), lalu disela $\tau_1$ di $[4,6]$. Pada $t = 6\text{ s}$, $\tau_2$ masih kurang $1\text{ s}$ dan melanggar tenggat $d_2 = 6\text{ s}$. Uji RTA mengonfirmasi $R_2^{(0)}=3 \to R_2^{(1)}=5 \to R_2^{(2)}=7\text{ s} > 6\text{ s}$.}
+\end{sismikexercise}
+
+\end{document}

@@ -1,0 +1,881 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3012-esp32}
+\usepackage{el3012-circuits}
+
+\begin{document}
+
+\makesismikheader{BS-02}{Bank Soal dan Pembahasan}{UAS EL3012 (2022--2023)}{Arsip Resmi Ujian Akhir Semester EL3014 Teknik Elektro ITB beserta Penyelesaian Mandiri Terverifikasi dan Catatan Audit Arsip}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL LATIHAN MANDIRI
+% ==============================================================================
+\sismikpartbanner{BAGIAN I: NASKAH SOAL LATIHAN MANDIRI}{Naskah ujian bersih disusun ulang secara setia dari berkas resmi UAS 2022 dan UAS 2023 beserta tabel konfigurasi register dan gambar referensi asli untuk latihan mandiri.}
+
+\section*{1. UAS EL3014 Sistem Mikroprosesor \& Lab (Selasa, 24 Mei 2022, 09:15--11:30, \textit{Closed Book})}
+
+\begin{examproblem}{Soal 1 (UAS 2022)}{Input Output Digital}
+Berikut ini adalah konfigurasi pin dari Atmega328 (Arduino Nano/UNO) pada kemasan 28-pin PDIP: \code{PC6} (pin 1, \activlow{RESET}), \code{PD0..PD4} (pin 2--6), \code{VCC/GND} (pin 7--8), \code{PB6..PB7} (pin 9--10, \code{XTAL1/2}), \code{PD5..PD7} (pin 11--13), \code{PB0..PB5} (pin 14--19), \code{AVCC/AREF/GND} (pin 20--22), dan \code{PC0..PC5} (pin 23--28, \code{ADC0..ADC5}).
+
+Konfigurasi pin pada PORT C dapat diatur dengan register \textit{Data Direction} (\code{DDxn}) dan \code{PORT} (\code{PORTxn}). Status pin dibaca dari register \code{PINxn}. Diketahui tabel kebenaran konfigurasi input output adalah sebagai berikut (Tabel~\ref{tab:bs02_2022_port}):
+
+\begin{sismiktable}
+  \caption{Tabel kebenaran konfigurasi port input-output ATmega328 pada UAS 2022 Soal 1.}
+  \label{tab:bs02_2022_port}
+  \small
+  \begin{tabular}{@{}ccccll@{}}
+    \toprule
+    \textbf{\texttt{DDxn}} & \textbf{\texttt{PORTxn}} & \textbf{\texttt{PUD} (in \texttt{MCUCR})} & \textbf{I/O} & \textbf{Pull-up} & \textbf{Comment} \\
+    \midrule
+    0 & 0 & X & Input & No & Tri-state (Hi-Z) \\
+    0 & 1 & 0 & Input & Yes & Pxn will source current if ext.\ pulled low. \\
+    0 & 1 & 1 & Input & No & Tri-state (Hi-Z) \\
+    1 & 0 & X & Output & No & Output Low (Sink) \\
+    1 & 1 & X & Output & No & Output High (Source) \\
+    \bottomrule
+  \end{tabular}
+\end{sismiktable}
+
+\noindent \texttt{'x'} adalah kode port. Pada Atmega328, \texttt{'x'} ini adalah B, C dan D. \texttt{'n'} adalah nomor bit pada suatu port, dari 0 sampai 7.
+
+\noindent Diinginkan konfigurasi mikroprosesor adalah sebagai berikut:
+\begin{itemize}
+  \item Sebagai input adalah \code{PC0} dan \code{PC1}. Input dihubungkan ke sakelar dengan konfigurasi \textit{active low}. Pull up menggunakan pull internal dari mikrokontroler.
+  \item Sebagai output adalah \code{PC2} dan \code{PC3}. Output dihubungkan ke LED dengan konfigurasi \textit{active high}.
+\end{itemize}
+\verbatimexam{Pertanyaaan}:
+\begin{enumerate}[label=\alph*)]
+  \item Tentukan isi register \code{PORTC} supaya konfigurasi sesuai.
+  \item Tentukan isi register \verbatimexam{DDC} supaya konfigurasi sesuai.
+  \item Buatlah program dalam bahasa C untuk menyalakan lampu pada \code{PC2}, tanpa mengganggu pin lain pada port C. Program tidak menggunakan library Arduino, hanya menggunakan akses register.
+  \item Buatlah program dalam bahasa C untuk membaca status sakelar pada \code{PC0}. Program tidak menggunakan library Arduino, hanya menggunakan akses register. Template program untuk membaca sakelar:
+\begin{lstlisting}[style=esp32c]
+int SakelarBacaPC0 (){
+  int status=0
+  // kode di sini
+  return status; // 0 jika sakelar on, 1 jika sakelar off
+}
+\end{lstlisting}
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2 (UAS 2022)}{Kendali Motor}
+Sebuah motor DC 12 volt dikendalikan dengan sebuah mikrokontroler Atmega328. Tegangan pada motor DC umumnya diberikan dalam bentuk digital dengan bentuk PWM (\textit{Pulse Width Modulation}). Selain PWM, tegangan motor ini dapat juga diberikan dalam bentuk tegangan analog yang dihasilkan dari DAC yang kemudian diperkuat oleh penguat daya (Gambar~\ref{fig:bs02_2022_s2_blk}).
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.84, transform shape]
+  % Jalur 1
+  \node[ic body, minimum width=2.1cm, minimum height=0.75cm] (m1) at (0,1.2) {\sffamily\scriptsize ATmega328};
+  \node[ic body, minimum width=2.2cm, minimum height=0.75cm] (drv) at (3.2,1.2) {\sffamily\scriptsize Motor Driver};
+  \node[ic body, minimum width=2.4cm, minimum height=0.75cm] (mt1) at (6.6,1.2) {\sffamily\scriptsize Motor DC (12 volt)};
+  \draw[sig arrow] (m1.east) -- (drv.west);
+  \draw[sig arrow] (drv.east) -- (mt1.west);
+  % Jalur 2
+  \node[ic body, minimum width=2.1cm, minimum height=0.75cm] (m2) at (0,0.0) {\sffamily\scriptsize ATmega328};
+  \node[ic body, minimum width=1.6cm, minimum height=0.75cm] (dac) at (2.7,0.0) {\sffamily\scriptsize DAC};
+  \node[ic body, minimum width=1.9cm, minimum height=0.75cm] (amp) at (5.1,0.0) {\sffamily\scriptsize Amplifier};
+  \node[ic body, minimum width=2.4cm, minimum height=0.75cm] (mt2) at (7.9,0.0) {\sffamily\scriptsize Motor DC (12 volt)};
+  \draw[sig arrow] (m2.east) -- (dac.west);
+  \draw[sig arrow] (dac.east) -- (amp.west);
+  \draw[sig arrow] (amp.east) -- (mt2.west);
+\end{tikzpicture}
+\caption{Perbandingan dua arsitektur kendali tegangan motor DC 12 V pada UAS 2022 Soal 2.}\label{fig:bs02_2022_s2_blk}
+\end{sismikfig}
+
+\noindent Pertanyaan:
+\begin{enumerate}[label=\alph*)]
+  \item Motor DC dapat juga dikendalikan dengan penguat daya analog (kelas A ataupun B). Apa keuntungan menggunakan PWM dibandingkan menggunakan penguat daya.
+  \item Gambarkan rangkaian motor driver dengan komponen transistor bipolar atau MOS (NPN, PNP, MOSFET kanal N, MOSFET kanal P).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 3 (UAS 2022)}{Pengolahan Sinyal Digital}
+Blok diagram sistem adalah sebagai berikut (Gambar~\ref{fig:bs02_2022_s3_blk}):
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.84, transform shape]
+  \node[ic body, minimum width=2.0cm, minimum height=0.75cm] (ia) at (0,0) {\sffamily\scriptsize Input Analog};
+  \node[ic body, minimum width=2.1cm, minimum height=0.75cm] (ra) at (2.6,0) {\sffamily\scriptsize Rangkaian A};
+  \node[ic body, minimum width=2.2cm, minimum height=0.75cm] (mc) at (5.3,0) {\sffamily\scriptsize Mikrokontroler};
+  \node[ic body, minimum width=2.1cm, minimum height=0.75cm] (rb) at (8.0,0) {\sffamily\scriptsize Rangkaian B};
+  \node[ic body, minimum width=2.1cm, minimum height=0.75cm] (oa) at (10.7,0) {\sffamily\scriptsize Output Analog};
+  \draw[sig arrow] (ia.east) -- (ra.west);
+  \draw[sig arrow] (ra.east) -- (mc.west);
+  \draw[sig arrow] (mc.east) -- (rb.west);
+  \draw[sig arrow] (rb.east) -- (oa.west);
+\end{tikzpicture}
+\caption{Diagram blok sistem pengolahan sinyal digital pada UAS 2022 Soal 3.}\label{fig:bs02_2022_s3_blk}
+\end{sismikfig}
+
+\noindent Diketahui sumber sinyal analog sebagai berikut: suatu sumber sinyal frekuensi dengan jangkauan $100\text{ Hz}$ sampai dengan $10\text{ kHz}$; tegangan output sinyal adalah $1\text{ volt peak-to-peak}$; impedansi sumber sinyal $50\ \Omega$. Sinyal ini diolah dengan filter digital pada sebuah mikroprosesor: sumber sinyal dihubungkan sebagai input analog; mikroprosesor memiliki periferal ADC dan DAC \textit{built-in}; rentang tegangan input ADC adalah $0\text{ volt}$ sampai $2{,}5\text{ volt}$; rentang tegangan output DAC adalah $0\text{ volt}$ sampai $2{,}5\text{ volt}$; output analog memiliki rentang tegangan $2\text{ volt peak-to-peak}$; frekuensi sampling $40\text{ kHz}$; sumber daya menggunakan jala-jala $220\text{ volt AC}$.
+
+\noindent Pertanyaan:
+\begin{enumerate}[label=\alph*)]
+  \item Gambarkan dan jelaskan isi dari ``Rangkaian A'' di gambar di atas.
+  \item Gambarkan dan jelaskan isi dari ``Rangkaian B'' di gambar di atas.
+  \item Jelaskan cara agar frekuensi sampling $40\text{ kHz}$ dapat dicapai dengan akurat.
+  \item Buatlah diagram alir (\textit{flowchart}) dari program filter digital di mikrokontroler.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 4 (UAS 2022)}{Penghitung Frekuensi}
+Diinginkan membuat suatu alat penghitung frekuensi berbasis mikrokontroler ATmega328:
+\begin{itemize}
+  \item Input digital dengan level tegangan TTL 5 volt.
+  \item Output display LED 7 segment 4 digit.
+  \item Cara pengukuran dengan cara menghitung jumlah pulsa selama 1 detik, kemudian menampilkan jumlah pulsa tersebut di LED 7 segmen.
+\end{itemize}
+Display menggunakan rangkaian pada Gambar~\ref{fig:bs02_2022_s4_disp} dengan transistor PNP, arus kolektor maksimum $200\text{ mA}$, arus maksimum pada setiap LED adalah $20\text{ mA}$, dan penguatan arus pada transistor adalah $100$.
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.68, transform shape]
+  % Rel +5V atas
+  \draw (8.8, 3.2) node[vcc, font=\scriptsize]{$+5\text{ V}$};
+  \draw (2.5, 2.9) -- (8.8, 2.9);
+  \draw (8.8, 2.9) -- (8.8, 3.2);
+  % 4 Transistor PNP untuk 4 digit Common Anode
+  \foreach \k/\xpos in {1/2.5, 2/4.4, 3/6.3, 4/8.2} {
+    \node[pnp, scale=0.75] (t\k) at (\xpos, 1.95) {};
+    \draw (\xpos, 2.9) -- (t\k.E);
+    \draw (t\k.B) to[R, l_={\tiny $R_b$}] (\xpos-0.95, 1.95) -- (-1.6, 1.95 + 0.35*\k);
+    \node[ic body, minimum width=1.45cm, minimum height=1.85cm] (d\k) at (\xpos, -0.55) {\sffamily\bfseries\Large 8.};
+    \draw (t\k.C) -- (d\k.north);
+  }
+  % Bus 8 segmen paralel (a..dp) dengan 8 resistor Rs
+  \foreach \j/\sname in {0/a, 1/b, 2/c, 3/d, 4/e, 5/f, 6/g, 7/dp} {
+    \pgfmathsetmacro{\yy}{0.25 - \j*0.30}
+    \draw (-1.6, \yy) to[R, l={\tiny $R_s$}] (0.6, \yy) -- (8.9, \yy);
+    \node[left=2pt, font=\tiny\ttfamily] at (-1.6, \yy) {\sname};
+  }
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at (5.3, -2.2) {4 \textit{Common Anode Seven Segment LED Displays}};
+\end{circuitikz}
+\caption{Rangkaian antarmuka 4 digit 7-segmen \textit{Common Anode} pada UAS 2022 Soal 4.}\label{fig:bs02_2022_s4_disp}
+\end{sismikfig}
+
+\noindent Pertanyaan:
+\begin{enumerate}[label=\alph*)]
+  \item Jelaskan peranan interupsi pada sistem ini.
+  \item Tentukan pin-pin apa saja yang diperlukan pada Atmega328, serta fungsinya masing-masing.
+  \item Buatlah skema rangkaian lengkap. Jelaskan cara kerjanya.
+  \item Buatlah diagram alir perangkat lunak. Jelaskan cara kerjanya.
+  \item Berapa maksimum jumlah LED yang menyala pada suatu saat.
+  \item Hitunglah nilai $R_s$.
+  \item Hitunglah nilai $R_b$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 5 (UAS 2022)}{Kendali Digital}
+Sebuah sistem kendali posisi berbasis mikrokontroler ditunjukkan pada Gambar~\ref{fig:bs02_2022_s5_blk}.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[ic body, minimum width=2.2cm, minimum height=0.82cm, align=center] (pc) at (0,1.6) {\sffamily\scriptsize Personal\\Computer};
+  \node[ic body, minimum width=2.3cm, minimum height=0.82cm, align=center] (ser) at (3.6,1.6) {\sffamily\scriptsize Komunikasi\\Serial};
+  \node[ic body, minimum width=1.9cm, minimum height=0.90cm, align=center] (pin) at (0,0) {\sffamily\scriptsize Potensiometer\\input};
+  \node[ic body, minimum width=2.3cm, minimum height=0.90cm, align=center] (mc) at (3.6,0) {\sffamily\scriptsize Sistem\\Mikrokontroler};
+  \node[ic body, minimum width=1.4cm, minimum height=0.82cm] (dr) at (6.4,0) {\sffamily\scriptsize Driver};
+  \node[ic body, minimum width=1.6cm, minimum height=0.82cm, align=center] (mt) at (8.7,0) {\sffamily\scriptsize Motor\\DC};
+  \node[font=\scriptsize\sffamily, align=center] (out) at (10.9,0) {Output\\Posisi};
+  \node[ic body, minimum width=2.3cm, minimum height=0.82cm, align=center] (pfb) at (5.6,-1.45) {\sffamily\scriptsize Potensiometer\\(\textit{feedback})};
+
+  \draw[bidi arrow] (pc.east) -- (ser.west);
+  \draw[bidi arrow] (ser.south) -- (mc.north);
+  \draw[sig arrow] (pin.east) -- (mc.west);
+  \draw[sig arrow] (mc.east) -- (dr.west);
+  \draw[sig arrow] (dr.east) -- (mt.west);
+  \draw[sig arrow] (mt.east) -- (out.west);
+  \draw[bus wire] (9.9,0) node[node dot]{} |- (pfb.east);
+  \draw[sig arrow] (pfb.west) -| (mc.south);
+\end{tikzpicture}
+\caption{Diagram blok sistem kendali posisi berbasis mikrokontroler pada UAS 2022 Soal 5.}\label{fig:bs02_2022_s5_blk}
+\end{sismikfig}
+
+\noindent Diketahui: prosesor dengan ATmega328 (Arduino UNO/Nano); input posisi menggunakan potensiometer yang menghasilkan tegangan analog $0$ sampai $+5\text{ volt}$; posisi poros diukur dengan potensiometer \textit{feedback}; sistem motor dianggap \verbatimexam{linier} dan \textit{time invariant} (LTI); motor DC memiliki tegangan kerja $12\text{ volt}$; tegangan output potensiometer adalah $0$ sampai $5\text{ volt}$; frekuensi sampling $1\text{ kHz}$; pengendalian dengan PID (\textit{Proportional Integral Derivative}); parameter kendali ($K_p\ K_i\ K_d$) dapat diubah oleh pengguna melalui port komunikasi serial; parameter kendali dikirim sebagai string, misal \code{"Kp=2 Ki=5.4 Kd=0.2"}; parameter kendali tidak boleh hilang kalau listrik dari jala-jala dimatikan; sumber daya sistem menggunakan jala-jala listrik $220\text{ volt}$.
+
+\noindent Pertanyaan:
+\begin{enumerate}[label=\alph*)]
+  \item Bagaimana cara menyimpan parameter kendali supaya tidak hilang kalau listrik dimatikan.
+  \item Buatlah skema rangkaian \verbatimexam{antar muka} dari mikrokontroler ke \textit{personal computer}.
+  \item Buatlah skema rangkaian \verbatimexam{antar muka} dari potensiometer ke mikrokontroler.
+  \item Buatlah skema rangkaian \verbatimexam{antar muka} dari mikrokontroler ke motor.
+  \item Skema rangkaian \verbatimexam{antar muka} dari plant ke mikrokontroler (untuk \textit{feedback}).
+  \item Jelaskan power supply yang diperlukan untuk sistem ini, dari sisi tegangan yang diperlukan dan arus yang diperlukan.
+  \item Jelaskan cara menghasilkan sinyal PWM pada mikrokontroler.
+  \item Diagram alir (\textit{flowchart}) perangkat lunak berbasis interupsi. Hal-hal yang perlu ada pada diagram alir: membaca potensiometer input; membaca potensiometer \textit{feedback}; sinyal kendali ke motor; pengubahan parameter kendali.
+\end{enumerate}
+\end{examproblem}
+
+\section*{2. UAS EL3014 Sistem Mikroprosesor \& Lab (Selasa, 23 Mei 2023, \textit{Closed Book})}
+
+\begin{examproblem}{Soal 1 (UAS 2023)}{Teori}
+\begin{enumerate}[label=\alph*)]
+  \item Apa yang dimaksud dengan mikrokontroler?
+  \item Jelaskan apa yang dimaksud dengan sistem mikrokontroler yang \textit{real time}.
+  \item Jelaskan kelemahan penggunaan sistem operasi \textit{real time} (RTOS) pada sistem mikrokontroler.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2 (UAS 2023)}{Penjadwalan}
+Suatu sistem mikrokontroler memiliki 2 pekerjaan yang mesti dijalankan secara periodik. Daftar pekerjaan adalah sebagai berikut (Tabel~\ref{tab:bs02_2023_s2}):
+
+\begin{sismiktable}
+  \caption{Daftar \textit{task} periodik sistem waktu nyata pada UAS 2023 Soal 2.}
+  \label{tab:bs02_2023_s2}
+  \small
+  \begin{tabular}{@{}ccc@{}}
+    \toprule
+    \textbf{Task} & \textbf{Perioda (detik)} & \textbf{Waktu eksekusi (detik)} \\
+    \midrule
+    1 & 4 & 1 \\
+    2 & 3 & 2 \\
+    \bottomrule
+  \end{tabular}
+\end{sismiktable}
+
+\begin{enumerate}[label=\alph*)]
+  \item Apakah dapat dibuat jadwal \textit{real time} untuk sistem ini? Jelaskan alasannya.
+  \item Buatlah jadwal \textit{real time} dengan metode \textit{Rate Monotonic} (RM) dari $t = 0$ sampai dengan $t = 20$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 3 (UAS 2023)}{Pengolahan Sinyal Digital}
+Suatu sistem PSD memiliki input analog, output analog. Proses filter menggunakan filter digital yang diimplementasikan sebagai software di mikrokontroler. Komponen sistem meliputi: ADC, mikrokontroler, DAC, penguat analog, filter, power supply.
+\begin{enumerate}[label=\alph*)]
+  \item Gambarkan blok diagram sistem tersebut.
+  \item Jelaskan mengapa sistem ini merupakan sistem \textit{real time}.
+  \item Jelaskan mengapa catu daya analog dan digital lebih baik dipisahkan.
+  \item Filter digital memiliki beberapa parameter filter. Jelaskan bagaimana caranya pengguna dapat mengubah parameter filter tanpa mengubah \textit{source code}.
+  \item Gambarkan diagram alir (\textit{flowchart}) sistem ini jika hanya menggunakan interupsi timer.
+  \item Gambarkan diagram alir (\textit{flowchart}) sistem ini jika menggunakan RTOS (\textit{Real Time Operating System}).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 4 (UAS 2023)}{Perancangan dan Implementasi Sistem Kendali Posisi Motor DC dengan Mikrokontroler}
+Sebuah motor DC digunakan untuk memutar suatu benda yang memiliki momen inersia sudut tertentu. Yang dikendalikan adalah sudut benda tersebut. Sensor posisi benda menggunakan potensiometer. \textit{Set point} posisi diberikan dari potensiometer. Algoritma kendali menggunakan PID (\textit{Proportional, Integral Derivative}). Konstanta kendali: $K_p, K_i, K_d$ dapat diubah oleh pemakai tanpa harus mengubah \textit{source code}. Motor digerakkan menggunakan rangkaian transistor dengan konfigurasi jembatan H (Gambar~\ref{fig:bs02_2023_s4}).
+
+\begin{sismikfig}
+\subcaptionbox{Blok diagram sistem kendali posisi sederhana (Gambar~1).\label{fig:bs02_2023_g1}}[0.56\linewidth]{%
+\begin{tikzpicture}[scale=0.72, transform shape]
+  \node[ic body, minimum width=1.9cm, minimum height=0.80cm, align=center] (sp) at (0,0) {\sffamily\scriptsize Potensiometer\\Set point};
+  \node[ic body, minimum width=1.8cm, minimum height=0.80cm] (mc) at (2.5,0) {\sffamily\scriptsize Mikrokontroler};
+  \node[ic body, minimum width=1.3cm, minimum height=0.80cm] (hb) at (4.7,0) {\sffamily\scriptsize H Bridge};
+  \node[ic body, minimum width=1.3cm, minimum height=0.80cm] (mt) at (6.6,0) {\sffamily\scriptsize Motor DC};
+  \node[ic body, minimum width=1.5cm, minimum height=0.80cm, align=center] (mi) at (8.5,0) {\sffamily\scriptsize Momen\\inersia};
+  \node[ic body, minimum width=2.1cm, minimum height=0.80cm, align=center] (fb) at (5.0,-1.45) {\sffamily\scriptsize Potensiometer\\Sensor posisi};
+  \draw[sig arrow] (sp.east) -- (mc.west);
+  \draw[sig arrow] (mc.east) -- (hb.west);
+  \draw[sig arrow] (hb.east) -- (mt.west);
+  \draw[sig arrow] (mt.east) -- (mi.west);
+  \draw[bus wire] (mi.south) |- (fb.east);
+  \draw[sig arrow] (fb.west) -| (mc.south);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Rangkaian jembatan H (Gambar~2).\label{fig:bs02_2023_g2}}[0.40\linewidth]{%
+\begin{circuitikz}[scale=0.66, transform shape]
+  \draw (2.5, 2.8) node[above, font=\scriptsize\sffamily]{VM};
+  \draw (0.5, 2.5) -- (4.5, 2.5);
+  \node[pfet, scale=0.80] (q1) at (0.5, 1.6) {};
+  \node[nfet, scale=0.80] (q3) at (0.5, -1.0) {};
+  \draw (0.5,2.5) -- (q1.S); \draw (q1.D) -- (0.5,0.3) node[node dot]{} -- (q3.D);
+  \node[pfet, xscale=-1, scale=0.80] (q2) at (4.5, 1.6) {};
+  \node[nfet, xscale=-1, scale=0.80] (q4) at (4.5, -1.0) {};
+  \draw (4.5,2.5) -- (q2.S); \draw (q2.D) -- (4.5,0.3) node[node dot]{} -- (q4.D);
+  \draw (q3.S) -- (0.5,-1.9) -- (4.5,-1.9) -- (q4.S);
+  \node[below, font=\scriptsize\sffamily] at (2.5,-2.0) {PGND};
+  % Freewheeling diodes
+  \draw (1.2,0.65) to[D*] (1.2,2.35); \draw (1.2,2.35) -- (0.5,2.35); \draw (1.2,0.65) -- (0.5,0.65);
+  \draw (1.2,-1.75) to[D*] (1.2,-0.05); \draw (1.2,-1.75) -- (0.5,-1.75); \draw (1.2,-0.05) -- (0.5,-0.05);
+  \draw (3.8,0.65) to[D*] (3.8,2.35); \draw (3.8,2.35) -- (4.5,2.35); \draw (3.8,0.65) -- (4.5,0.65);
+  \draw (3.8,-1.75) to[D*] (3.8,-0.05); \draw (3.8,-1.75) -- (4.5,-1.75); \draw (3.8,-0.05) -- (4.5,-0.05);
+  % Output terminals O1 O2
+  \draw (0.5,0.3) -- (1.9,0.3) node[term dot]{} node[above=2pt, font=\scriptsize]{O1};
+  \draw (4.5,0.3) -- (3.1,0.3) node[term dot]{} node[above=2pt, font=\scriptsize]{O2};
+\end{circuitikz}%
+}
+\caption{Diagram blok dan rangkaian H-Bridge MOSFET pada UAS 2023 Soal 4.}\label{fig:bs02_2023_s4}
+\end{sismikfig}
+
+\noindent Pertanyaan:
+\begin{enumerate}[label=\alph*)]
+  \item Tentukan komponen apa yang perlu ditambah agar pengguna dapat mengubah-ubah $K_p, K_i$ dan $K_d$ tanpa mengubah \textit{source code}. Ubahlah Gambar~1 untuk membuat blok diagram sistem dengan komponen tambahan tersebut.
+  \item Buatlah skematik perangkat keras berupa mikrokontroler dengan berbagai komponen di dalam mikrokontroler maupun di luar mikrokontroler yang terlibat pada sistem di atas. Komponen yang meliputi misalnya: potensiometer, PWM, ADC, DAC, dan sub sistem lainnya yang dibutuhkan.
+  \item Jelaskan proses apa saja yang dilakukan oleh mikrokontroler pada sistem kendali ini.
+  \item Buatlah diagram alir (\textit{flowchart}) sistem kendali posisi secara keseluruhan.
+  \item Jelaskan mengapa sistem ini merupakan sistem \textit{real time}.
+  \item Jelaskan bagaimana sistem ini dapat dibuat \textit{real time}.
+  \item Jelaskan teknik pemasangan catu daya agar fluktuasi arus pada motor tidak mengganggu mikrokontroler.
+\end{enumerate}
+\end{examproblem}
+
+\clearpage
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN LENGKAP MANDIRI DAN AUDIT ARSIP
+% ==============================================================================
+\sismikpartbanner{BAGIAN II: PEMBAHASAN LENGKAP MANDIRI DAN AUDIT ARSIP}{Setiap penyelesaian disusun berdiri sendiri dengan skematik CircuiTikZ, jadwal \textit{Rate Monotonic} terverifikasi Python, diagram alir, dan kotak audit naskah asli.}
+
+\section{Pembahasan UAS 2022}
+
+\subsection{Pembahasan Soal 1 (UAS 2022): Input Output Digital}
+
+\paragraph{(a) Isi Register \texttt{PORTC}.}
+Berdasarkan tabel kebenaran konfigurasi port, pin input dengan \textit{pull-up} internal aktif membutuhkan \code{DDxn = 0} dan \code{PORTxn = 1} (dengan asumsi \code{PUD = 0} pada \code{MCUCR}). Untuk \code{PC0} dan \code{PC1}, bit 0 dan bit 1 pada \code{PORTC} diberi nilai \code{1}. Pin output \code{PC2} dan \code{PC3} berkonfigurasi \textit{active-high} sehingga pada kondisi awal LED mati ditetapkan berlogika \code{0} (bit 2 dan bit 3 bernilai \code{0}). Bit sisanya (\code{PC4..PC7}) dibiarkan \code{0} (\textit{Hi-Z} jika input):
+\[
+  \texttt{PORTC} = \texttt{0b00000011} = \texttt{0x03}.
+\]
+
+\paragraph{(b) Isi Register \texttt{DDRC} (tertulis \texttt{DDC} pada naskah).}
+Pin \code{PC0} dan \code{PC1} sebagai input menuntut \code{DDC0 = 0} dan \code{DDC1 = 0}; pin \code{PC2} dan \code{PC3} sebagai output menuntut \code{DDC2 = 1} dan \code{DDC3 = 1}; sedangkan \code{PC4..PC7} tetap \code{0}:
+\[
+  \texttt{DDRC} = \texttt{0b00001100} = \texttt{0x0C}.
+\]
+
+\begin{auditnote}{Audit Cetak Naskah Asli (UAS 2022 Soal 1)}
+Pada naskah asli UAS 2022 Soal 1, terdapat tiga salah ketik minor: (1) kata pengantar tercetak \code{Pertanyaaan}, (2) butir (b) mencetak nama register \code{DDC} alih-alih \code{DDRC}, serta (3) baris pertama template fungsi butir (d) kehilangan titik koma \code{;} pada \code{int status=0}. Pada implementasi C sesungguhnya wajib ditulis \code{DDRC} dan \code{int status = 0;}.
+\end{auditnote}
+
+\paragraph{(c) Program Bahasa C Menyalakan LED pada \texttt{PC2} Tanpa Mengganggu Pin Lain.}
+Untuk mengubah hanya bit ke-2 tanpa mengubah bit 0, 1, maupun 3--7, gunakan operator \textit{bitwise OR} (\code{|=}) dengan masker bit \code{(1 << 2)}:
+\begin{lstlisting}[style=esp32c, caption={Menyalakan LED pada \texttt{PC2} menggunakan akses register murni.}]
+void nyalakanLedPC2(void) {
+  PORTC |= (1 << 2);   // Set bit PC2 menjadi HIGH (0x04), bit lain tetap
+}
+\end{lstlisting}
+
+\paragraph{(d) Program Bahasa C Membaca Status Sakelar pada \texttt{PC0}.}
+Register masukan dibaca melalui \code{PINC}. Sakelar dipasang \textit{active-low} dengan \textit{pull-up} internal sehingga saat sakelar ditekan (\textit{on}) pin \code{PC0} tertarik ke \code{GND} dan bit \code{(PINC \& (1 << 0))} bernilai \code{0}; sebaliknya saat sakelar dilepas (\textit{off}), resistor \textit{pull-up} menjaga pin pada \code{1}:
+\begin{lstlisting}[style=esp32c, caption={Pembacaan status sakelar \textit{active-low} pada \texttt{PC0} via register \texttt{PINC}.}]
+int SakelarBacaPC0(void) {
+  int status = 0;
+  if (PINC & (1 << 0)) {
+    status = 1; // pin HIGH berarti sakelar off
+  } else {
+    status = 0; // pin LOW berarti sakelar on
+  }
+  return status; // 0 jika sakelar on, 1 jika sakelar off
+}
+\end{lstlisting}
+
+\subsection{Pembahasan Soal 2 (UAS 2022): Kendali Motor}
+
+\paragraph{(a) Keuntungan PWM dibandingkan Penguat Daya Analog (Kelas A atau B).}
+\begin{enumerate}
+  \item \textbf{Efisiensi daya tinggi dan panas rendah:} Pada penguat analog kelas A ($\eta_{\max} = 25\%\text{--}50\%$) maupun kelas B ($\eta_{\max} = 78{,}5\%$), transistor bekerja di daerah aktif dan menjatuhkan selisih tegangan $(V_{\text{suplai}} - V_{\text{motor}})$ secara kontinu menjadi panas sebesar $P_{\text{rugi}} = (12\text{ V} - V_{\text{motor}})I_{\text{motor}}$. Sebaliknya, pada teknik PWM, transistor hanya bekerja sebagai sakelar penuh: saat ON nilai $V_{CE(\text{sat})} \approx 0{,}2\text{ V}$ atau $R_{DS(\text{on})}$ dalam miliohm, dan saat OFF arus bernilai nol sehingga efisiensi melampaui $90\%\text{--}95\%$ tanpa kebutuhan pendingin besar.
+  \item \textbf{Tidak membutuhkan DAC maupun penguat linear berdaya besar:} Mikrokontroler ATmega328 membangkitkan sinyal PWM langsung dari timer perangkat keras (\code{OC0A}, \code{OC1A}, \code{OC2A}) dengan kekebalan terhadap noise jauh lebih baik daripada jalur analog.
+  \item \textbf{Torsi awal (\textit{starting torque}) lebih kuat:} Pada kecepatan rendah, setiap pulsa PWM tetap memberikan tegangan puncak penuh $12\text{ V}$ sehingga arus puncak mampu mengatasi gesekan statis poros motor jauh lebih baik daripada tegangan DC rendah dari penguat analog.
+\end{enumerate}
+
+\paragraph{(b) Rangkaian Motor Driver Transistor Bipolar / MOSFET.}
+Gambar~\ref{fig:bs02_2022_s2_sch} menyajikan dua topologi driver: kiri untuk putaran satu arah memakai MOSFET kanal-N \textit{logic-level} (\code{Q1}), dan kanan untuk dua arah memakai H-Bridge lengkap (dua PMOS sisi atas \code{Q2, Q3} dengan level-shifter NPN dan dua NMOS sisi bawah \code{Q4, Q5} beserta 4 dioda \textit{flyback}). Resistor \textit{pull-down} $22\text{ k}\Omega$ pada gate memastikan motor tetap mati saat mikrokontroler berada dalam kondisi reset.
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.68, transform shape]
+  % Kiri: Single-direction Low-Side MOSFET + Flyback
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikIndigo] at (1.6,3.95) {Driver 1 Arah (Low-Side)};
+  \draw (2.4,2.8) node[vcc, font=\scriptsize]{$+12\text{ V}$} -- (2.4,2.2) node[node dot]{} coordinate (mtop);
+  \node[elmech, scale=0.80] (m1) at (2.4,1.35) {M};
+  \draw (mtop) -- (m1.north);
+  \draw (m1.south) -- (2.4,0.45) node[node dot]{} coordinate (mbot);
+  \draw (mbot) -- ++(0.95,0) to[D*, l_={\tiny 1N4007}] (3.35,2.2) -- (mtop);
+  \node[nfet, scale=0.85] (q1) at (2.4,-0.55) {};
+  \node[font=\tiny\sffamily, right] at (2.75,-0.55) {\code{Q1}};
+  \draw (mbot) -- (q1.D);
+  \draw (q1.S) -- (2.4,-1.45) node[ground]{};
+  \draw (-0.6,-0.55) node[left, font=\scriptsize]{\code{PWM}} to[R, l={\tiny $220\,\Omega$}] (1.0,-0.55) node[node dot]{} -- (q1.G);
+  \draw (1.0,-0.55) to[R, l_={\tiny $22\text{ k}\Omega$}] (1.0,-1.45) node[ground]{};
+
+  \draw[dashed, color=SismikRule] (4.9,-2.1) -- (4.9,4.1);
+
+  % Kanan: H-Bridge 2 Arah
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikIndigo] at (8.7,3.95) {Driver 2 Arah (H-Bridge)};
+  \draw (8.7,2.9) node[vcc, font=\scriptsize]{$+12\text{ V}$} -- (8.7,2.55);
+  \draw (6.6,2.55) -- (10.8,2.55);
+  \node[pfet, scale=0.78] (qp1) at (6.6,1.65) {};
+  \node[nfet, scale=0.78] (qn1) at (6.6,-0.85) {};
+  \node[font=\tiny\sffamily, left] at (5.9,1.65) {\code{Q2}};
+  \node[font=\tiny\sffamily, left] at (5.9,-0.85) {\code{Q4}};
+  \draw (6.6,2.55) -- (qp1.S); \draw (qp1.D) -- (6.6,0.4) node[node dot]{} coordinate (ha) -- (qn1.D);
+  \node[pfet, xscale=-1, scale=0.78] (qp2) at (10.8,1.65) {};
+  \node[nfet, xscale=-1, scale=0.78] (qn2) at (10.8,-0.85) {};
+  \node[font=\tiny\sffamily, right] at (11.5,1.65) {\code{Q3}};
+  \node[font=\tiny\sffamily, right] at (11.5,-0.85) {\code{Q5}};
+  \draw (10.8,2.55) -- (qp2.S); \draw (qp2.D) -- (10.8,0.4) node[node dot]{} coordinate (hb) -- (qn2.D);
+  \draw (qn1.S) -- (6.6,-1.65) -- (10.8,-1.65) -- (qn2.S);
+  \draw (8.7,-1.65) node[node dot]{} -- (8.7,-2.0) node[ground]{};
+  \node[elmech, scale=0.78] (m2) at (8.7,0.4) {M};
+  \draw[bus wire] (ha) -- (m2.west); \draw[bus wire] (m2.east) -- (hb);
+  \draw (7.3,0.75) to[D*] (7.3,2.35); \draw (7.3,2.35) -- (6.6,2.35); \draw (7.3,0.75) -- (6.6,0.75);
+  \draw (7.3,-1.45) to[D*] (7.3,0.05); \draw (7.3,-1.45) -- (6.6,-1.45); \draw (7.3,0.05) -- (6.6,0.05);
+  \draw (10.1,0.75) to[D*] (10.1,2.35); \draw (10.1,2.35) -- (10.8,2.35); \draw (10.1,0.75) -- (10.8,0.75);
+  \draw (10.1,-1.45) to[D*] (10.1,0.05); \draw (10.1,-1.45) -- (10.8,-1.45); \draw (10.1,0.05) -- (10.8,0.05);
+\end{circuitikz}
+\caption{Rangkaian driver motor DC $12\text{ V}$ satu arah (kiri) dan dua arah H-Bridge (kanan) pada UAS 2022 Soal 2b.}\label{fig:bs02_2022_s2_sch}
+\end{sismikfig}
+
+\subsection{Pembahasan Soal 3 (UAS 2022): Pengolahan Sinyal Digital}
+
+\paragraph{(a) Rangkaian A (Pengondisi Sinyal Masukan dan \textit{Anti-Aliasing}).}
+Sinyal masukan memiliki frekuensi $100\text{ Hz}\text{--}10\text{ kHz}$, amplitudo $1\text{ V}_{\text{pp}}$ ($\pm 0{,}5\text{ V}$), dan impedansi sumber $50\ \Omega$, sedangkan ADC menerima $0\text{--}2{,}5\text{ V}$ pada $f_s = 40\text{ kHz}$ ($f_s/2 = 20\text{ kHz}$). Rangkaian A pada Gambar~\ref{fig:bs02_2022_s3_cond}(a) terdiri atas tiga tahap berurutan:
+\begin{enumerate}
+  \item \textbf{\textit{Buffer} dan Filter \textit{Anti-Aliasing} (\textit{Sallen-Key} LPF Orde-2):} Memberikan impedansi masukan tinggi ($Z_{\text{in}} \gg 50\ \Omega$) agar sumber sinyal tidak terbebani sekaligus meredam komponen frekuensi di atas $f_s/2 = 20\text{ kHz}$ dengan frekuensi \textit{cut-off} $f_c = 12\text{ kHz}$ (lolos penuh di $100\text{ Hz}\text{--}10\text{ kHz}$).
+  \item \textbf{Penguat dan Penggeser Level DC (\textit{Non-Inverting Summing}):} Mengubah rentang $\pm 0{,}5\text{ V}$ ($1\text{ V}_{\text{pp}}$) menjadi $0\text{--}2{,}5\text{ V}$ melalui relasi $V_{\text{ADC}} = 2{,}5\,V_{\text{in}} + 1{,}25\text{ V}$. Memakai $R_a = 10\text{ k}\Omega$ (dari keluaran LPF) dan $R_b = 50\text{ k}\Omega$ (dari referensi presisi $+2{,}5\text{ V}$), diperoleh:
+  \[
+    V_+ = \frac{V_{\text{in}}/10 + 2{,}5/50}{1/10 + 1/50} = \frac{5}{6}V_{\text{in}} + \frac{2{,}5}{6}.
+  \]
+  Dengan penguatan non-inverting $G = 1 + \frac{R_f}{R_g} = 1 + \frac{20\text{ k}\Omega}{10\text{ k}\Omega} = 3{,}0$, diperoleh tepat $V_{\text{ADC}} = 2{,}5\,V_{\text{in}} + 1{,}25\text{ V}$ (uji batas: $-0{,}5\text{ V} \to 0\text{ V}$ dan $+0{,}5\text{ V} \to +2{,}5\text{ V}$).
+  \item \textbf{Dioda Penjepit (\textit{Clamp}):} Sepasang dioda Schottky ke $+2{,}5\text{ V}$ (atau $+3{,}3\text{ V}$ sesuai batas pin) dan \code{GND} melindungi masukan ADC dari tegangan berlebih.
+\end{enumerate}
+
+\paragraph{(b) Rangkaian B (Pengondisi Keluaran dan \textit{Reconstruction Filter}).}
+Keluaran DAC berupa sinyal bertangga ($0\text{--}2{,}5\text{ V}$), sedangkan beban membutuhkan sinyal AC $2\text{ V}_{\text{pp}}$ ($\pm 1{,}0\text{ V}$ tanpa komponen DC). Rangkaian B pada Gambar~\ref{fig:bs02_2022_s3_cond}(b) terdiri atas:
+\begin{enumerate}
+  \item \textbf{Pengurang \textit{Offset} DC dan Pelemah $0{,}8\times$:} Menerapkan transformasi $V_{\text{out}} = 0{,}8\,(V_{\text{DAC}} - 1{,}25\text{ V})$. Dengan Op-Amp diferensial ber-resistor $R_1 = R_3 = 20\text{ k}\Omega$ dan $R_f = R_4 = 16\text{ k}\Omega$ serta referensi $+1{,}25\text{ V}$ pada masukan pembalik, keluaran menjadi $V_{\text{out}} = 0{,}8\,V_{\text{DAC}} - 1{,}0\text{ V}$ (uji: $0\text{ V} \to -1{,}0\text{ V}$ dan $2{,}5\text{ V} \to +1{,}0\text{ V}$, yakni $2\text{ V}_{\text{pp}}$).
+  \item \textbf{\textit{Reconstruction Filter} (LPF Orde-2, $f_c = 12\text{ kHz}$):} Menghaluskan anak tangga \textit{Zero-Order Hold} DAC dengan membuang komponen bayangan spektrum di sekitar kelipatan $40\text{ kHz}$ (dapat pula ditambah kapasitor kopling seri bila beban mengizinkan pemblokiran DC secara pasif pada $f_{\text{HPF}} \approx 10\text{ Hz} \ll 100\text{ Hz}$).
+\end{enumerate}
+
+\begin{sismikfig}
+\subcaptionbox{Rangkaian A: AAF $12\text{ kHz}$ + Penggeser $2{,}5\,V_{\text{in}} + 1{,}25\text{ V}$.\label{fig:bs02_2022_ra}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.64, transform shape]
+  \node[op amp, yscale=-1] (op1) at (3.5,0) {};
+  \draw (0,0 |- op1.+) node[left, font=\scriptsize]{$V_{\text{in}}$ ($\pm 0{,}5\text{ V}$)} to[R, l_={\tiny $R_a=10\text{k}$}] (1.8,0 |- op1.+) node[node dot]{} -- (op1.+);
+  \draw (1.8,1.85) node[vcc, font=\scriptsize]{$+2{,}5\text{ V}$} to[R, l={\tiny $R_b=50\text{k}$}] (1.8,0 |- op1.+);
+  \draw (op1.-) -- ++(0,-0.95) coordinate (fb) to[R, l={\tiny $R_g=10\text{k}$}] ++(-1.55,0) node[ground]{};
+  \draw (fb) to[R, l_={\tiny $R_f=20\text{k}$}] (fb -| 4.8,0) -- (4.8,0) node[node dot]{} -- (op1.out);
+  \draw (4.8,0) -- (5.7,0) node[right, font=\scriptsize]{Ke ADC ($0\text{--}2{,}5\text{ V}$)};
+  \node[ic body, minimum width=2.4cm, minimum height=0.68cm, align=center] (aaf) at (2.8,-2.55) {\sffamily\tiny Didahului Buffer + AAF LPF $12\text{ kHz}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Rangkaian B: Diferensial $0{,}8(V_{\text{DAC}}-1{,}25\text{ V})$ + LPF.\label{fig:bs02_2022_rb}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.64, transform shape]
+  \node[op amp] (op2) at (3.2,0) {};
+  \draw (0,-0.4) node[left, font=\scriptsize]{$V_{\text{DAC}}$ ($0\text{--}2{,}5\text{ V}$)} to[R, l_={\tiny $R_3=20\text{k}$}] (1.8,-0.4) node[node dot]{} |- (op2.+);
+  \draw (1.8,-0.4) to[R, l={\tiny $R_4=16\text{k}$}] (1.8,-1.7) node[ground]{};
+  \draw (0,0.4) node[left, font=\scriptsize]{$+1{,}25\text{ V}$} to[R, l={\tiny $R_1=20\text{k}$}] (1.8,0.4) node[node dot]{} |- (op2.-);
+  \draw (1.8,0.4) -- (1.8,1.5) to[R, l={\tiny $R_f=16\text{k}$}] (4.5,1.5) -- (4.5,0) node[node dot]{} -- (op2.out);
+  \draw (4.5,0) -- (5.5,0) node[right, font=\scriptsize]{Ke LPF $12\text{ kHz}$ ($\pm 1\text{ V}$)};
+  \node[ic body, minimum width=2.4cm, minimum height=0.68cm, align=center] (rcf) at (2.8,-2.55) {\sffamily\tiny Ditutup Reconstruction LPF $12\text{ kHz}$};
+\end{circuitikz}%
+}
+\caption{Skematik pengondisi sinyal masukan Rangkaian A dan keluaran Rangkaian B pada UAS 2022 Soal 3a--b.}\label{fig:bs02_2022_s3_cond}
+\end{sismikfig}
+
+\paragraph{(c) Cara Mencapai Frekuensi Sampling $40\text{ kHz}$ secara Akurat.}
+Gunakan \textbf{interupsi timer perangkat keras} pada mode CTC dengan sumber clock kristal eksternal yang stabil. Pada $f_s = 40\text{ kHz}$, perioda sampling eksak adalah $T_s = 1/40000 = 25{,}0\ \mu\text{s}$. Sebagai contoh pada clock $16\text{ MHz}$ dengan \textit{prescaler} $N = 1$, nilai pembanding $\text{OCR1A} = \frac{16\times 10^6}{1\times 40000} - 1 = 399$ menghasilkan interupsi tepat setiap $25{,}0\ \mu\text{s}$ (atau dengan clock $80\text{ MHz}$ \textit{prescaler} $80$, alarm timer $= 25$ menghasilkan $25{,}0\ \mu\text{s}$). Fungsi tunda perangkat lunak (\code{delayMicroseconds}) maupun loop \textit{polling} tidak boleh dipakai karena lama eksekusi aritmetika mengubah selang waktu aktual.
+
+\paragraph{(d) Diagram Alir Program Filter Digital.}
+Gambar~\ref{fig:bs02_2022_s3_flow} menunjukkan alur eksekusi filter digital berbasis interupsi timer periodik setiap $25\ \mu\text{s}$ agar $y(k)$ dikirim ke DAC tanpa variasi waktu (\textit{jitter}).
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.78, transform shape]
+  \node[fc start] (init) at (0,0) {Inisialisasi ADC, DAC,\\Koefisien Filter, Timer ($25\ \mu\text{s}$)};
+  \node[fc process] (main) at (0,-1.85) {Loop Utama:\\Tugas non-kritis / konfigurasi koefisien};
+  \node[fc isr, minimum width=3.9cm] (isr) at (7.0,-1.00) {\textbf{ISR Timer ($T_s = 25\ \mu\text{s}$):}\\1. Baca $x(k)$ dari ADC\\2. Hitung $y(k)$ dari $x(k), x(k-1), \dots$\\3. Tulis $y(k)$ ke DAC\\4. Geser buffer status tunda};
+  \node[fc start, minimum width=1.8cm] (reti) at (7.0,-3.10) {\code{RETI}};
+
+  \draw[fc arrow] (init) -- (main);
+  \draw[fc arrow] (main.south) -- ++(0,-0.45) -| ($(main.west)+(-0.55,0)$) |- (main.west);
+  \draw[fc arrow] (isr) -- (reti);
+  \draw[fc acc arrow, dashed] (main.east) -- node[midway, above=2pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{Interupsi\\$40\text{ kHz}$} (isr.west |- main.east);
+\end{tikzpicture}
+\caption{Diagram alir perangkat lunak filter digital berbasis interupsi timer (UAS 2022 Soal 3d).}\label{fig:bs02_2022_s3_flow}
+\end{sismikfig}
+
+\subsection{Pembahasan Soal 4 (UAS 2022): Penghitung Frekuensi}
+
+\paragraph{(a) Peranan Interupsi pada Sistem Penghitung Frekuensi.}
+Sistem membutuhkan interupsi untuk dua tugas berwaktu kritis yang berjalan bersamaan tanpa saling memblokir:
+\begin{enumerate}
+  \item \textbf{Menghitung pulsa masukan secara akurat:} Setiap tepi naik pulsa TTL $5\text{ V}$ memicu interupsi eksternal (\code{INT0}) untuk menaikkan pencacah \code{pulse\_count++} (atau masuk ke pencacah perangkat keras Timer1 \code{T1} pada \code{PD5}), menjamin pulsa berfrekuensi tinggi tidak terlewat selama CPU menyegarkan tampilan.
+  \item \textbf{Menentukan jendela waktu ukur tepat $1\text{ detik}$ dan penyegaran display:} Interupsi timer periodik (misalnya Timer2 setiap $5\text{ ms}$) mengatur pergantian 4 digit 7-segmen (\textit{multiplexing} $\sim 200\text{ Hz}$ sehingga bebas kedip) sekaligus mencacah tepat $200\times 5\text{ ms} = 1\text{ s}$ untuk menyalin \code{pulse\_count} ke register tampilan lalu mereset pencacah ke nol.
+\end{enumerate}
+
+\paragraph{(b) Daftar Pin ATmega328 yang Diperlukan.}
+Penempatan pin bebas konflik ditunjukkan pada Tabel~\ref{tab:bs02_2022_s4_pins}.
+
+\begin{sismiktable}
+  \caption{Alokasi pin ATmega328 untuk penghitung frekuensi 4 digit 7-segmen (UAS 2022 Soal 4b).}
+  \label{tab:bs02_2022_s4_pins}
+  \small
+  \begin{tabularx}{\linewidth}{@{}lllX@{}}
+    \toprule
+    \textbf{Fungsi} & \textbf{Pin ATmega328} & \textbf{Arah} & \textbf{Keterangan} \\
+    \midrule
+    Input Pulsa TTL & \code{PD2} (\code{INT0}) / \code{PD5} (\code{T1}) & Input & Masukan sinyal TTL $0\text{--}5\text{ V}$ pencacah pulsa. \\
+    Bus Segmen \code{a..g, dp} & \code{PB0..PB5, PD6..PD7} (8 pin) & Output & Katoda segmen via $8\times R_s$ (\textit{active-low}). \\
+    Basis Digit 1--4 & \code{PC0..PC3} (4 pin) & Output & Ke basis 4 PNP via $4\times R_b$ (\textit{active-low}). \\
+    Osilator & \code{PB6, PB7} (\code{XTAL1/2}) & Sistem & Kristal $16\text{ MHz}$ + $2\times 22\text{ pF}$ akurasi jendela $1\text{ s}$. \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\paragraph{(c)--(d) Skema Lengkap dan Diagram Alir Perangkat Lunak.}
+Pada skematik Gambar~\ref{fig:bs02_2022_s4_sch}, sinyal TTL masuk ke \code{PD2 (INT0)}, sementara delapan jalur segmen dihubungkan ke \code{PB0..PB5} dan \code{PD6..PD7} melewati $R_s$. Empat transistor PNP (misalnya \code{BC557} / \code{2N2907}) dikendalikan oleh \code{PC0..PC3} melalui $R_b$ untuk menyalakan anoda bersama satu digit tiap selang $5\text{ ms}$. Dalam diagram alir Gambar~\ref{fig:bs02_2022_s4_flow}, ketika \code{tick} $5\text{ ms}$ mencapai $200$ ($1\text{ s}$), nilai pencacah disimpan menjadi angka frekuensi (Hz), pencacah direset, dan loop utama memecah bilangan tersebut menjadi 4 digit desimal untuk ditampilkan secara bergilir.
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.68, transform shape]
+  \sismikic{mcu}{0}{0}{5.5}{5.0}{ATmega328}{5 V / 16 MHz}
+  \icpinL{mcu}{1.05}{IN}{(4) PD2/INT0}
+  \icpinL{mcu}{0.00}{XT}{(9,10) PB6/PB7 (16 MHz)}
+  \icpinL{mcu}{-1.15}{RST}{(1) PC6/\activlow{RST} (10k)}
+  \icpinR{mcu}{1.00}{SEG}{PB0..5, PD6..7 (8)}
+  \icpinR{mcu}{-0.80}{DIG}{PC0..PC3 (4)}
+
+  \draw (-4.9,1.05) node[left, font=\scriptsize]{Pulsa TTL $5\text{ V}$} to[R, l={\tiny $330\,\Omega$}] (mcu-IN);
+  \node[ic body, minimum width=3.5cm, minimum height=2.5cm, align=center] (disp) at (7.3, 0.1) {\sffamily\scriptsize 4 Digit 7-Segmen CA\\$8\times R_s = 150\ \Omega$\\$4\times$ PNP (\code{2N2907}) + $R_b = 1\text{ k}\Omega$\\($+5\text{ V}$ terpasang)};
+  \draw[sig arrow] (mcu-SEG) -- (disp.west |- mcu-SEG);
+  \draw[ctrl line] (mcu-DIG) -- (disp.west |- mcu-DIG);
+\end{circuitikz}
+\caption{Skematik lengkap alat penghitung frekuensi berbasis ATmega328 pada UAS 2022 Soal 4c.}\label{fig:bs02_2022_s4_sch}
+\end{sismikfig}
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.74, transform shape]
+  \node[fc start] (init) at (0,0) {Inisialisasi \code{INT0}, Timer2 ($5\text{ ms}$),\\Port Segmen \& Digit};
+  \node[fc process] (bcd) at (0,-1.85) {Loop Utama:\\Pecah nilai \code{freq\_hz} ke 4 digit BCD};
+  \node[fc isr, minimum width=3.5cm] (ie) at (6.8,-0.55) {\textbf{ISR \code{INT0} (Tepi Naik)}\\ \code{pulse\_cnt++}; lalu \code{RETI}};
+  \node[fc isr, minimum width=4.0cm] (it) at (6.8,-2.65) {\textbf{ISR Timer2 ($5\text{ ms}$):}\\Matikan semua digit, tulis segmen,\\aktifkan 1 digit berikutnya;\\Tiap $200\times$ ($1\text{ s}$): \code{freq\_hz=pulse\_cnt},\\reset \code{pulse\_cnt=0}, \code{RETI}};
+
+  \draw[fc arrow] (init) -- (bcd);
+  \draw[fc arrow] (bcd.south) -- ++(0,-0.45) -| ($(bcd.west)+(-0.55,0)$) |- (bcd.west);
+  \draw[fc acc arrow, dashed] (ie.west) -- ++(-0.8,0) |- ($(bcd.east)+(0,0.18)$);
+  \draw[fc acc arrow, dashed] (it.west) -- ++(-0.8,0) |- ($(bcd.east)+(0,-0.18)$);
+\end{tikzpicture}
+\caption{Diagram alir perangkat lunak penghitung frekuensi pada UAS 2022 Soal 4d.}\label{fig:bs02_2022_s4_flow}
+\end{sismikfig}
+
+\paragraph{(e) Maksimum Jumlah LED yang Menyala pada Suatu Saat.}
+Karena keempat digit 7-segmen terhubung paralel pada satu bus resistor $R_s$, perangkat lunak menggunakan teknik \textit{multiplexing} agar \textbf{hanya 1 digit yang menyala pada satu saat}. Satu digit memiliki 7 LED segmen (\code{a}--\code{g}) ditambah 1 titik desimal (\code{dp}) sehingga maksimum \textbf{8 buah LED} menyala serempak (atau \textbf{7 buah LED} jika titik desimal tidak dipakai). Pemeriksaan batas kolektor: $I_{C,\max,\text{digit}} = 8 \times 20\text{ mA} = 160\text{ mA} < 200\text{ mA}$ (memenuhi rating transistor PNP).
+
+\paragraph{(f) Perhitungan Nilai Resistor Segmen $R_s$.}
+Dengan catu $V_{CC} = 5{,}0\text{ V}$, tegangan jenuh transistor PNP $V_{EC(\text{sat})} \approx 0{,}2\text{ V}$, tegangan maju LED merah standar $V_f \approx 2{,}0\text{ V}$, tegangan jatuh pin sink mikrokontroler $V_{OL} \approx 0{,}2\text{ V}$, dan arus maksimum $I_{\text{LED,max}} = 20\text{ mA}$:
+\[
+  R_{s,\min} = \frac{V_{CC} - V_{EC(\text{sat})} - V_f - V_{OL}}{I_{\text{LED,max}}} = \frac{5{,}0 - 0{,}2 - 2{,}0 - 0{,}2}{0{,}020} = \frac{2{,}6\text{ V}}{0{,}020\text{ A}} = 130\ \Omega.
+\]
+(Jika jatuh transistor/pin diabaikan ideal: $(5 - 2)/0{,}020 = 150\ \Omega$.) Dengan memilih nilai standar \textbf{$R_s = 150\ \Omega$}, arus aktual per segmen menjadi $2{,}6/150 = 17{,}33\text{ mA} \le 20\text{ mA}$, aman bagi LED maupun pin ATmega328.
+
+\paragraph{(g) Perhitungan Nilai Resistor Basis $R_b$.}
+Pada kondisi terburuk semua 8 LED pada 1 digit aktif serempak pada $20\text{ mA}$ per LED, arus kolektor total mencapai $I_C = 8 \times 20\text{ mA} = 160\text{ mA}$. Dengan penguatan arus $\beta = 100$, arus basis minimum agar transistor jenuh ialah:
+\[
+  I_{B,\min} = \frac{I_C}{\beta} = \frac{160\text{ mA}}{100} = 1{,}6\text{ mA}.
+\]
+Dengan emitor PNP di $+5{,}0\text{ V}$, tegangan basis $V_B = 5{,}0 - V_{EB(\text{on})} = 5{,}0 - 0{,}7 = 4{,}3\text{ V}$, dan keluaran pin LOW $V_{OL} \approx 0{,}2\text{ V}$ (atau $0\text{ V}$ ideal):
+\[
+  R_{b,\max} = \frac{5{,}0 - 0{,}7 - 0{,}2}{1{,}6\times 10^{-3}} = 2{,}56\text{ k}\Omega \quad \text{(ideal } 4{,}3/1{,}6\text{ mA} = 2{,}69\text{ k}\Omega\text{)}.
+\]
+Untuk menjamin transistor bekerja di wilayah saturasi penuh memakai faktor pengali $2{,}5\times$ ($I_B \approx 4{,}1\text{ mA} \ll 40\text{ mA}$ batas pin), dipilih nilai standar \textbf{$R_b = 1{,}0\ \text{k}\Omega$} (rentang aman $[110\ \Omega,\ 2{,}5\text{ k}\Omega]$).
+
+\subsection{Pembahasan Soal 5 (UAS 2022): Kendali Digital}
+
+\paragraph{(a) Penyimpanan Parameter agar Tidak Hilang saat Listrik Dimatikan.}
+Konstanta PID ($K_p, K_i, K_d$, masing-masing 4 byte tipe \code{float} = 12 byte) disimpan di \textbf{EEPROM internal ATmega328} (berkapasitas $1\text{ kB}$) disertai byte tanda validitas (\textit{magic number}) dan \textit{checksum}. Ketika perangkat menyala (\textit{boot}), mikrokontroler membaca nilai dari EEPROM terlebih dahulu sebelum menjalankan loop PID; setiap kali pengguna mengirim parameter baru lewat port serial, nilai terbaru ditulis ke EEPROM melalui fungsi \code{EEPROM.put()} (yang hanya menulis byte berubah untuk menghemat umur tulis $100.000$ siklus).
+
+\paragraph{(b)--(e) Skema Antarmuka Serial PC, Potensiometer Input/Feedback, dan Motor 12 V.}
+Gambar~\ref{fig:bs02_2022_s5_sch} menyatukan keempat antarmuka:
+\begin{itemize}
+  \item \textbf{(b) Mikrokontroler ke PC:} Jalur \code{PD1 (TXD)} dan \code{PD0 (RXD)} dihubungkan melalui IC \textbf{USB-to-UART} (\code{CH340G} atau \code{ATmega16U2} pada Arduino UNO/Nano) menuju port USB komputer, atau melalui IC \textbf{MAX232} ($4\times 1\,\mu\text{F}$) ke konektor DB9 RS-232 PC.
+  \item \textbf{(c) \& (e) Potensiometer Input dan Feedback:} Keduanya dihubungkan ke rel $+5\text{ V}$ dan \code{GND}; \textit{wiper} \textit{set point} masuk ke \code{PC0 (ADC0)} dan \textit{wiper} sensor posisi poros masuk ke \code{PC1 (ADC1)}, masing-masing dengan kapasitor filter $100\text{ nF}$ ke ground analog dan referensi \code{AREF} yang di-\textit{bypass} $100\text{ nF}$.
+  \item \textbf{(d) Mikrokontroler ke Motor DC 12 V:} Memakai H-Bridge MOSFET/BJT $12\text{ V}$ beserta 4 dioda \textit{flyback} yang digerakkan oleh sinyal PWM \code{PB1 (OC1A)} dan \code{PB2 (OC1B)} untuk mengendalikan arah maju/mundur serta besar tegangan rata-rata motor.
+\end{itemize}
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.68, transform shape]
+  % Power tree
+  \node[ic body, minimum width=6.6cm, minimum height=0.90cm, align=center] (psu) at (3.6, 3.85) {\sffamily\scriptsize 220 VAC $\to$ SMPS/Trafo $12\text{ V}$ ($\ge 2\text{--}3\text{ A}$ Motor) + \textbf{LM7805} ($+5\text{ V}$, $\ge 0{,}5\text{ A}$ Logika)};
+
+  \draw (-4.5,2.35) node[vcc, font=\scriptsize]{$+5\text{ V}$} to[pR, n=p1, l_={\scriptsize Pot Input}] (-4.5,0.90) node[ground]{};
+  \draw (-4.5,-0.90) node[vcc, font=\scriptsize]{$+5\text{ V}$} to[pR, n=p2, l_={\scriptsize Pot Feedback}] (-4.5,-2.35) node[ground]{};
+
+  \sismikic{mcu}{0.8}{0.0}{4.8}{4.9}{ATmega328}{5 V / 16 MHz}
+  \icpinL{mcu}{1.00}{PC0}{(23) PC0/ADC0}
+  \icpinL{mcu}{-0.90}{PC1}{(24) PC1/ADC1}
+  \icpinR{mcu}{1.10}{OC1A}{(15) PB1/OC1A}
+  \icpinR{mcu}{0.40}{OC1B}{(16) PB2/OC1B}
+  \icpinR{mcu}{-0.65}{TX}{(3) PD1/TXD}
+  \icpinR{mcu}{-1.35}{RX}{(2) PD0/RXD}
+
+  \draw[sig arrow] (p1.wiper) |- (mcu-PC0);
+  \draw[sig arrow] (p2.wiper) |- (mcu-PC1);
+
+  \node[ic body, minimum width=2.4cm, minimum height=1.5cm, align=center] (hb) at (6.4, 1.00) {\sffamily\scriptsize H-Bridge + 4 Dioda\\($+12\text{ V}$ Motor)};
+  \draw[sig arrow] (mcu-OC1A) -- (hb.west |- mcu-OC1A);
+  \draw[sig arrow] (mcu-OC1B) -- (hb.west |- mcu-OC1B);
+  \node[elmech, scale=0.80] (mt) at (9.4, 1.00) {M};
+  \draw[bus wire] (hb.east |- 0,1.25) -| (mt.north);
+  \draw[bus wire] (hb.east |- 0,0.75) -| (mt.south);
+
+  \node[ic body, minimum width=2.4cm, minimum height=1.4cm, align=center] (usb) at (6.4, -1.15) {\sffamily\scriptsize CH340G / MAX232\\$\leftrightarrow$ PC Serial};
+  \draw[sig arrow] (mcu-TX) -- (usb.west |- mcu-TX);
+  \draw[acc arrow] (usb.west |- mcu-RX) -- (mcu-RX);
+\end{circuitikz}
+\caption{Skematik terpadu sistem kendali PID dengan penyimpanan EEPROM dan port serial PC (UAS 2022 Soal 5b--f).}\label{fig:bs02_2022_s5_sch}
+\end{sismikfig}
+
+\paragraph{(f) Spesifikasi \textit{Power Supply} (Tegangan dan Arus).}
+Dari sumber jala-jala $220\text{ V}$ AC diperlukan dua rel tegangan DC terisolasi atau tersaring rapi:
+\begin{enumerate}
+  \item \textbf{Rel Motor $+12\text{ V}$ DC:} Arus minimal disesuaikan arus puncak (\textit{stall}) motor DC (lazimnya $2\text{--}5\text{ A}$) agar saat arah berbalik mendadak tegangan tidak anjlok; dilengkapi kapasitor bulk $\ge 1000\ \mu\text{F}$.
+  \item \textbf{Rel Logika $+5\text{ V}$ DC (via regulator LM7805 / DC-DC terpisah):} Arus $\approx 300\text{--}500\text{ mA}$ sudah sangat mencukupi untuk ATmega328 ($\sim 20\text{ mA}$), konverter USB-UART/MAX232 ($\sim 20\text{ mA}$), dan kedua potensiometer ($1\text{--}10\text{ mA}$).
+\end{enumerate}
+
+\paragraph{(g) Cara Menghasilkan Sinyal PWM pada Mikrokontroler.}
+Timer1 ($16$-bit) dikonfigurasi ke mode \textit{Fast PWM} atau \textit{Phase-Correct PWM} (misal frekuensi $15{,}6\text{--}31{,}25\text{ kHz}$ di atas jangkauan pendengaran manusia). Perangkat keras membandingkan nilai register pencacah \code{TCNT1} terhadap register pembanding \code{OCR1A} dan \code{OCR1B}: pin keluaran berlogika HIGH saat $\text{TCNT1} < \text{OCR1x}$ dan LOW saat $\text{TCNT1} \ge \text{OCR1x}$ sehingga rasio waktu nyala (\textit{duty cycle}) sebanding dengan besaran keluaran PID.
+
+\paragraph{(h) Diagram Alir Perangkat Lunak Berbasis Interupsi.}
+Gambar~\ref{fig:bs02_2022_s5_flow} menjalankan kalang kendali PID $1\text{ kHz}$ ($T_s = 1\text{ ms}$, \code{OCR1A = 249} pada prescaler 64) pada ISR Timer secara deterministik, sementara ISR UART RX menangkap karakter serial hingga baris baru \code{'\textbackslash n'} dan loop utama mem-parsing string \code{"Kp=2 Ki=5.4 Kd=0.2"} lalu menyimpannya ke EEPROM.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.74, transform shape]
+  \node[fc start] (init) at (0,0) {Baca $K_p, K_i, K_d$ dari EEPROM;\\Init ADC0/1, PWM, UART, Timer ($1\text{ kHz}$)};
+  \node[fc decision] (cmd) at (0,-1.85) {String lengkap serial\\diterima di buffer?};
+  \node[fc process] (prs) at (0,-3.75) {Parse \code{Kp, Ki, Kd}, perbarui variabel\\(proteksi atomik), tulis ke EEPROM};
+
+  \node[fc isr, minimum width=3.8cm] (it) at (6.5,-0.80) {\textbf{ISR Timer $1\text{ kHz}$ ($T_s = 1\text{ ms}$):}\\Baca \code{ADC0} (input) \& \code{ADC1} (\textit{feedback}),\\hitung PID $\to$ tulis duty PWM H-Bridge, \code{RETI}};
+  \node[fc isr, minimum width=3.8cm] (iu) at (6.5,-3.20) {\textbf{ISR UART RX:}\\Simpan karakter ke buffer RX;\\Jika \code{'\textbackslash n'} set flag string siap, \code{RETI}};
+
+  \draw[fc arrow] (init) -- (cmd);
+  \draw[fc arrow] (cmd) -- node[fc yes, left=2pt]{Ya} (prs);
+  \draw[fc arrow] (cmd.west) -- ++(-1.05,0) |- node[fc no, pos=0.25, above=1pt]{Tidak} ($(cmd.north)+(0,0.35)$);
+  \draw[fc arrow] (prs.west) -- ++(-1.40,0) |- ($(cmd.north)+(0,0.35)$);
+  \draw[fc acc arrow, dashed] (iu.west) -- ++(-0.8,0) |- node[below=2pt, pos=0.75, font=\tiny\sffamily, text=SismikAccent]{Set flag RX} (cmd.east);
+\end{tikzpicture}
+\caption{Diagram alir perangkat lunak sistem kendali posisi berbasis interupsi ganda pada UAS 2022 Soal 5h.}\label{fig:bs02_2022_s5_flow}
+\end{sismikfig}
+
+\clearpage
+\section{Pembahasan UAS 2023}
+
+\subsection{Pembahasan Soal 1 (UAS 2023): Teori}
+
+\paragraph{(a) Pengertian Mikrokontroler.}
+Mikrokontroler adalah sebuah komputer kecil pada satu keping IC tunggal (\textit{single-chip}) yang mengintegrasikan inti prosesor (CPU), memori program non-volatil (Flash/ROM), memori data volatil (SRAM/EEPROM), serta perangkat keras input/output (GPIO, timer, ADC, PWM, UART, I2C, SPI) guna menjalankan fungsi pemantauan maupun kendali tertanam secara mandiri.
+
+\paragraph{(b) Pengertian Sistem Mikrokontroler \textit{Real-Time}.}
+Sistem \textit{real-time} adalah sistem komputasi yang kebenaran operasinya tidak hanya ditentukan oleh kebenaran logika dan numerik hasil komputasi, tetapi juga \textbf{ketepatan waktu fisik} saat hasil tersebut dihasilkan. Setiap operasi memiliki batas tenggat waktu (\textit{deadline}) yang dipastikan terpenuhi secara deterministik oleh pewaktuan perangkat keras atau penjadwal RTOS sesuai dinamika proses fisik yang dikendalikan.
+
+\paragraph{(c) Kelemahan Penggunaan RTOS pada Sistem Mikrokontroler.}
+\begin{enumerate}
+  \item \textbf{Konsumsi memori RAM dan Flash lebih besar:} Setiap \textit{task} membutuhkan alokasi memori \textit{stack} dan struktur \textit{Task Control Block} (TCB) tersendiri di samping kode kernel penjadwal.
+  \item \textbf{\textit{Overhead} waktu CPU:} Interupsi \textit{tick} berkala serta proses \textit{context switching} menyita siklus CPU yang seharusnya dapat dipakai langsung oleh aplikasi.
+  \item \textbf{Kompleksitas sinkronisasi dan bug konkurensi:} Muncul risiko \textit{race condition}, \textit{deadlock}, \textit{priority inversion}, dan \textit{stack overflow} sehingga untuk aplikasi kecil dengan 1--2 tugas sederhana, arsitektur \textit{superloop} berbasis interupsi jauh lebih ringan.
+\end{enumerate}
+
+\subsection{Pembahasan Soal 2 (UAS 2023): Penjadwalan \textit{Rate Monotonic} (RMS)}
+
+\paragraph{(a) Kelayakan Penjadwalan \textit{Real-Time}.}
+Diberikan Task 1 ($T_1 = 4\text{ s}, C_1 = 1\text{ s}$) dan Task 2 ($T_2 = 3\text{ s}, C_2 = 2\text{ s}$). Langkah pertama memeriksa syarat perlu utilisasi total CPU:
+\[
+  U = \sum_{i=1}^{2}\frac{C_i}{T_i} = \frac{1}{4} + \frac{2}{3} = \frac{3 + 8}{12} = \frac{11}{12} \approx 0{,}9167 = 91{,}67\% \le 1{,}00.
+\]
+Selanjutnya, batas syarat cukup Liu dan Layland untuk $n = 2$ tugas adalah:
+\[
+  U_{\text{LL}}(2) = 2\left(2^{1/2} - 1\right) \approx 0{,}8284 = 82{,}84\%.
+\]
+Karena $0{,}8284 < U = 0{,}9167 \le 1{,}00$, uji batas Liu dan Layland bersifat \textbf{inkonklusif} (belum tentu gagal karena batas Liu-Layland hanyalah syarat cukup, bukan syarat perlu). Penentuan pasti dilakukan melalui \textbf{Analisis Waktu Respons Eksak (RTA)} atau simulasi penuh satu \textit{hyperperiod} $H = \text{KPK}(4, 3) = 12\text{ detik}$.
+
+Pada kebijakan \textit{Rate Monotonic} (RM), tugas berperioda lebih pendek mendapat prioritas lebih tinggi: \textbf{Task 2 ($T_2 = 3\text{ s}$) memiliki prioritas tertinggi} dan \textbf{Task 1 ($T_1 = 4\text{ s}$) memiliki prioritas lebih rendah}. Evaluasi waktu respons terburuk:
+\begin{itemize}
+  \item Task 2 (prioritas tertinggi): $R_2 = C_2 = 2\text{ s} \le D_2 = 3\text{ s}$ (memenuhi tenggat).
+  \item Task 1 (dapat disela oleh Task 2):
+  \[
+    R_1^{(0)} = 1,\qquad R_1^{(1)} = 1 + \left\lceil\frac{1}{3}\right\rceil \cdot 2 = 3,\qquad R_1^{(2)} = 1 + \left\lceil\frac{3}{3}\right\rceil \cdot 2 = 3\text{ s} \le D_1 = 4\text{ s}.
+  \]
+\end{itemize}
+Karena $R_2 \le T_2$ dan $R_1 \le T_1$ (serta seluruh tenggat di dalam $H = 12\text{ s}$ terpenuhi), \textbf{sistem DAPAT dijadwalkan secara \textit{real-time} menggunakan metode \textit{Rate Monotonic} tanpa satu pun pelanggaran tenggat}.
+
+\begin{auditnote}{Peringatan Jebakan Klasik UAS 2023 Soal 2}
+Kesalahan paling sering pada soal ini adalah langsung menyimpulkan ``tidak dapat dijadwalkan'' semata-mata karena $U = 0{,}9167 > 0{,}8284$. Batas Liu dan Layland hanya menjamin kelayakan bila $U \le 0{,}8284$; bila $0{,}8284 < U \le 1{,}00$, wajib dilakukan simulasi jadwal atau RTA. Simulasi eksak membuktikan seluruh instansi Task 1 dan Task 2 selalu rampung sebelum tenggatnya.
+\end{auditnote}
+
+\paragraph{(b) Jadwal \textit{Rate Monotonic} dari $t = 0$ sampai $t = 20$ detik.}
+Urutan eksekusi detik demi detik disajikan lengkap pada Gambar~\ref{fig:bs02_2023_rms}:
+\begin{itemize}
+  \item $[0, 2]$: Task 2 (instansi 1, tenggat $3$); $[2, 3]$: Task 1 (instansi 1, tenggat $4$).
+  \item $[3, 5]$: Task 2 (instansi 2, tenggat $6$; Task 1 instansi 2 tiba di $t=4$ dan menunggu); $[5, 6]$: Task 1 (instansi 2, selesai di $6 \le 8$).
+  \item $[6, 8]$: Task 2 (instansi 3, tenggat $9$); $[8, 9]$: Task 1 (instansi 3, selesai di $9 \le 12$).
+  \item $[9, 11]$: Task 2 (instansi 4, selesai di $11 \le 12$); $[11, 12]$: CPU \textbf{IDLE} ($1/12 = 8{,}33\%$).
+  \item Pola identik berulang sejak \textit{hyperperiod} $t = 12$: $[12, 14]$ Task 2, $[14, 15]$ Task 1, $[15, 17]$ Task 2, $[17, 18]$ Task 1, $[18, 20]$ Task 2.
+\end{itemize}
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.62, transform shape]
+  % Grid 0..20
+  \draw[color=SismikRule, line width=0.45pt] (0,0) grid[xstep=1, ystep=1] (20,2);
+  \foreach \t in {0,1,...,20} {
+    \node[font=\scriptsize\sffamily, text=SismikInk] at (\t, -0.45) {\t};
+  }
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=east] at (-0.3, 1.5) {Task 2 ($T_2=3, C_2=2$)};
+  \node[font=\sffamily\bfseries\small, text=SismikIndigo, anchor=east] at (-0.3, 0.5) {Task 1 ($T_1=4, C_1=1$)};
+  \node[font=\scriptsize\sffamily, text=SismikSlate] at (10, -1.05) {Waktu $t$ (detik): Hyperperiod $H = 12\text{ s}$ (slot $[11,12]$ \textit{IDLE})};
+
+  % Task 2 slots (high prio, row y=1..2)
+  \foreach \a/\b in {0/2, 3/5, 6/8, 9/11, 12/14, 15/17, 18/20} {
+    \fill[SismikAccent!80!white] (\a,1.08) rectangle (\b,1.92);
+    \draw[line width=0.7pt, color=SismikDarkIndigo] (\a,1.08) rectangle (\b,1.92);
+    \node[font=\sffamily\bfseries\scriptsize, text=white] at ({(\a+\b)/2}, 1.5) {T2};
+  }
+  % Task 1 slots (low prio, row y=0..1)
+  \foreach \a/\b in {2/3, 5/6, 8/9, 14/15, 17/18} {
+    \fill[SismikIndigo!85!white] (\a,0.08) rectangle (\b,0.92);
+    \draw[line width=0.7pt, color=SismikDarkIndigo] (\a,0.08) rectangle (\b,0.92);
+    \node[font=\sffamily\bfseries\scriptsize, text=white] at ({(\a+\b)/2}, 0.5) {T1};
+  }
+  % Arrival arrows for Task 2 (top) & Task 1 (bottom)
+  \foreach \t in {0,3,6,9,12,15,18} {
+    \draw[-{Stealth[length=4pt]}, line width=0.7pt, color=SismikAccent] (\t, 2.35) -- (\t, 1.98);
+  }
+  \foreach \t in {0,4,8,12,16,20} {
+    \draw[-{Stealth[length=4pt]}, line width=0.7pt, color=SismikIndigo] (\t, -0.15) -- (\t, 0.02);
+  }
+  % Hyperperiod marker at t=12
+  \draw[dashed, line width=1.1pt, color=SismikDarkIndigo] (12,-0.15) -- (12,2.40);
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at (12, 2.65) {$H = 12\text{ s}$};
+\end{tikzpicture}
+\caption{Diagram jadwal eksekusi \textit{Rate Monotonic} untuk Task 1 dan Task 2 pada $t = 0\text{--}20\text{ detik}$ (UAS 2023 Soal 2b).}\label{fig:bs02_2023_rms}
+\end{sismikfig}
+
+\subsection{Pembahasan Soal 3 (UAS 2023): Pengolahan Sinyal Digital}
+
+\paragraph{(a)--(c) Blok Diagram Sistem PSD, Sifat \textit{Real-Time}, dan Pemisahan Catu Daya.}
+\begin{itemize}
+  \item \textbf{(a) Blok Diagram:} Mengacu Gambar~\ref{fig:bs02_2023_s3_blk}, jalur masukan meliputi \code{Input Analog} $\to$ \code{Penguat/Penggeser Level + Anti-Aliasing LPF} $\to$ \code{ADC} $\to$ \code{Mikrokontroler (Filter Digital)} $\to$ \code{DAC} $\to$ \code{Reconstruction LPF + Penguat Keluaran} $\to$ \code{Output Analog}, didukung blok \code{Catu Daya Terpisah} untuk bagian analog dan digital.
+  \item \textbf{(b) Alasan Bersifat \textit{Real-Time}:} Sistem wajib menyelesaikan akuisisi ADC, perhitungan persamaan beda $y(n)$, serta pembaruan DAC sebelum datangnya sampel berikutnya ($T_{\text{eksekusi}} < T_s$). Pelanggaran tenggat $T_s$ menyebabkan hilangnya sampel dan pergeseran frekuensi \textit{cut-off} filter digital.
+  \item \textbf{(c) Alasan Pemisahan Catu Daya Analog dan Digital:} Rangkaian digital menarik pulsa arus berfrekuensi tinggi setiap transisi logika sehingga menimbulkan riak pensaklaran pada rel $V_{CC}$ dan jalur \code{GND}. Apabila berbagi jalur daya langsung tanpa pemisahan regulator/filter maupun \textit{star ground}, riak digital tersebut merusak presisi referensi ADC/DAC dan menurunkan rasio sinyal-terhadap-noise (SNR) pada penguat analog.
+\end{itemize}
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.76, transform shape]
+  \node[ic body, minimum width=1.4cm, minimum height=0.80cm] (in) at (0,0) {\sffamily\scriptsize Input};
+  \node[ic body, minimum width=2.3cm, minimum height=0.85cm, align=center] (aa) at (2.4,0) {\sffamily\scriptsize Penguat +\\LPF Anti-Alias};
+  \node[ic body, minimum width=3.45cm, minimum height=0.95cm, align=center] (mc) at (5.9,0) {\sffamily\scriptsize Mikrokontroler\\(ADC $\to$ DSP $\to$ DAC)};
+  \node[ic body, minimum width=2.3cm, minimum height=0.85cm, align=center] (rf) at (9.4,0) {\sffamily\scriptsize LPF Rekonst.\\+ Penguat};
+  \node[ic body, minimum width=1.4cm, minimum height=0.80cm] (out) at (11.8,0) {\sffamily\scriptsize Output};
+  \node[ic body, minimum width=3.1cm, minimum height=0.72cm] (pa) at (2.4,1.70) {\sffamily\scriptsize Power Supply Analog};
+  \node[ic body, minimum width=3.1cm, minimum height=0.72cm] (pd) at (5.9,1.70) {\sffamily\scriptsize Power Supply Digital};
+
+  \draw[sig arrow] (in) -- (aa); \draw[sig arrow] (aa) -- (mc);
+  \draw[sig arrow] (mc) -- (rf); \draw[sig arrow] (rf) -- (out);
+  \draw[ctrl line] (pa.south) -- (aa.north);
+  \draw[ctrl line] (pa.north) -- ++(0,0.28) -| ($(rf.north)+(0,0.02)$);
+  \draw[ctrl line] (pd.south) -- (mc.north);
+\end{tikzpicture}
+\caption{Blok diagram sistem PSD dengan pemisahan catu daya analog dan digital pada UAS 2023 Soal 3a.}\label{fig:bs02_2023_s3_blk}
+\end{sismikfig}
+
+\paragraph{(d) Mengubah Parameter Filter Tanpa Mengubah \textit{Source Code}.}
+Koefisien filter tidak ditulis sebagai konstanta tetap di kode program (\textit{hardcoded}), melainkan disimpan sebagai variabel di RAM yang dimuat dari memori non-volatil (\textbf{EEPROM} atau \textbf{NVS Flash}). Pengguna mengubah parameter dari PC atau modul HMI melalui antarmuka komunikasi (port serial \textbf{UART/USB}, \textbf{Wi-Fi/HTTP}, atau tombol + LCD); perangkat lunak mem-parsing nilai baru, memperbarui koefisien di RAM, dan menyimpannya kembali ke EEPROM/NVS.
+
+\paragraph{(e)--(f) Diagram Alir Berbasis Interupsi Timer versus Berbasis RTOS.}
+Pada Gambar~\ref{fig:bs02_2023_s3_flow}(a), seluruh pemrosesan sampel terjadi deterministik di dalam ISR Timer periodik sementara loop utama melayani penerimaan serial parameter baru. Pada Gambar~\ref{fig:bs02_2023_s3_flow}(b), RTOS membagi pekerjaan menjadi dua \textit{task} terpisah: \textit{Task Filter} berprioritas tinggi memakai \code{vTaskDelayUntil()} untuk menjaga perioda $T_s$ eksak, dan \textit{Task Parameter} berprioritas rendah menunggu paket serial tanpa mengganggu eksekusi filter (dilindungi \textit{mutex}).
+
+\begin{sismikfig}
+\subcaptionbox{Arsitektur Interupsi Timer.\label{fig:bs02_2023_f1}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.66, transform shape]
+  \node[fc start] (i1) at (0,0) {Init EEPROM, ADC/DAC,\\UART, Timer ($T_s$)};
+  \node[fc process] (l1) at (0,-1.6) {Loop: cek UART RX,\\perbarui koef. + EEPROM};
+  \node[fc isr, minimum width=2.8cm] (s1) at (4.3,-1.2) {\textbf{ISR Timer ($T_s$):}\\Baca ADC, hitung $y(k)$,\\tulis DAC, \code{RETI}};
+  \draw[fc arrow] (i1) -- (l1);
+  \draw[fc arrow] (l1.south) -- ++(0,-0.45) -| ($(l1.west)+(-0.40,0)$) |- (l1.west);
+  \draw[fc acc arrow, dashed] (s1.west) -- (l1.east |- s1.west);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Arsitektur RTOS Multithread.\label{fig:bs02_2023_f2}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.66, transform shape]
+  \node[fc start, inner xsep=10pt] (i2) at (2.3,0.10) {Init Periferal \& Mutex,\\Buat Task 1--2, Start Sched.};
+  \node[fc process, minimum width=2.5cm] (t1) at (0,-2.05) {\textbf{Task 1 (Prio Tinggi)}\\Baca ADC $\to$ Filter $\to$ DAC\\ \code{vTaskDelayUntil($T_s$)}};
+  \node[fc process, minimum width=2.5cm] (t2) at (4.6,-2.05) {\textbf{Task 2 (Prio Rendah)}\\Tunggu UART/Queue,\\ambil Mutex $\to$ ubah koef.};
+  \draw[fc arrow] (i2.south) -- ++(0,-0.32) -| (t1.north);
+  \draw[fc arrow] (i2.south) -- ++(0,-0.32) -| (t2.north);
+  \draw[fc arrow] (t1.south) -- ++(0,-0.4) -| ($(t1.west)+(-0.45,0)$) |- (t1.west);
+  \draw[fc arrow] (t2.south) -- ++(0,-0.4) -| ($(t2.east)+(0.45,0)$) |- (t2.east);
+\end{tikzpicture}%
+}
+\caption{Perbandingan diagram alir sistem PSD berbasis interupsi timer dan berbasis RTOS (UAS 2023 Soal 3e--f).}\label{fig:bs02_2023_s3_flow}
+\end{sismikfig}
+
+\subsection{Pembahasan Soal 4 (UAS 2023): Sistem Kendali Posisi Motor DC}
+
+\paragraph{(a) Penambahan Komponen untuk Perubahan Konstanta PID Tanpa Mengubah \textit{Source Code}.}
+Diperlukan dua komponen tambahan: (1) antarmuka komunikasi masukan pengguna berupa \textbf{komunikasi serial (UART/USB ke PC)} atau \textbf{keypad + LCD lokal}, serta (2) \textbf{memori non-volatil (EEPROM / NVS Flash)} untuk menyimpan $K_p, K_i, K_d$ secara permanen. Modifikasi blok diagram ditunjukkan pada Gambar~\ref{fig:bs02_2023_s4_mod}.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.76, transform shape]
+  \node[ic body, minimum width=2.0cm, minimum height=0.78cm] (pc) at (2.8,1.35) {\sffamily\scriptsize PC / Antarmuka Serial};
+  \node[ic body, minimum width=1.8cm, minimum height=0.78cm] (ee) at (0,1.35) {\sffamily\scriptsize EEPROM / NVS};
+  \node[ic body, minimum width=1.9cm, minimum height=0.80cm, align=center] (sp) at (0,0) {\sffamily\scriptsize Potensiometer\\Set point};
+  \node[ic body, minimum width=2.0cm, minimum height=0.85cm] (mc) at (2.8,0) {\sffamily\scriptsize Mikrokontroler};
+  \node[ic body, minimum width=1.3cm, minimum height=0.80cm] (hb) at (5.1,0) {\sffamily\scriptsize H Bridge};
+  \node[ic body, minimum width=1.4cm, minimum height=0.80cm] (mt) at (7.0,0) {\sffamily\scriptsize Motor DC};
+  \node[ic body, minimum width=1.5cm, minimum height=0.80cm, align=center] (mi) at (9.0,0) {\sffamily\scriptsize Momen\\inersia};
+  \node[ic body, minimum width=2.1cm, minimum height=0.80cm, align=center] (fb) at (5.5,-1.45) {\sffamily\scriptsize Potensiometer\\Sensor posisi};
+
+  \draw[bidi arrow] (pc.south) -- (mc.north);
+  \draw[bidi arrow] (ee.east) -- (pc.west |- ee.east);
+  \draw[sig arrow] (sp.east) -- (mc.west);
+  \draw[sig arrow] (mc.east) -- (hb.west);
+  \draw[sig arrow] (hb.east) -- (mt.west);
+  \draw[sig arrow] (mt.east) -- (mi.west);
+  \draw[bus wire] (mi.south) |- (fb.east);
+  \draw[sig arrow] (fb.west) -| (mc.south);
+\end{tikzpicture}
+\caption{Modifikasi blok diagram UAS 2023 Soal 4a dengan penambahan jalur Serial PC dan memori non-volatil EEPROM/NVS.}\label{fig:bs02_2023_s4_mod}
+\end{sismikfig}
+
+\paragraph{(b) Skematik Perangkat Keras Internal dan Eksternal Mikrokontroler.}
+Gambar~\ref{fig:bs02_2023_s4_sch} memetakan subsistem di dalam mikrokontroler (ADC membaca potensiometer \textit{set point} dan posisi sudut, CPU menghitung algoritma PID dan menyimpan parameter di EEPROM/NVS, Timer PWM membangkitkan sinyal kendali ke driver gate H-Bridge, serta UART berkomunikasi ke PC; periferal DAC internal dicatat sebagai opsional apabila diinginkan sinyal pemantauan analog ke osiloskop karena penggerak utama H-Bridge memakai modulasi PWM digital).
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.66, transform shape]
+  \draw (-4.5,2.25) node[vcc, font=\scriptsize]{$+5\text{ V}_{\text{A}}$} to[pR, n=p1, l_={\scriptsize Pot. Set Point}] (-4.5,0.85) node[ground]{};
+  \draw (-4.5,-0.90) node[vcc, font=\scriptsize]{$+5\text{ V}_{\text{A}}$} to[pR, n=p2, l_={\scriptsize Pot. Sensor}] (-4.5,-2.30) node[ground]{};
+
+  \sismikic{mcu}{1.2}{0.0}{6.0}{5.1}{Mikrokontroler}{ADC | PID | PWM | Timer | EEPROM | UART}
+  \icpinL{mcu}{1.00}{A0}{ADC0 (Set Point)}
+  \icpinL{mcu}{-0.90}{A1}{ADC1 (Posisi)}
+  \icpinR{mcu}{1.05}{PW1}{PWM\_A (Maju)}
+  \icpinR{mcu}{0.25}{PW2}{PWM\_B (Mundur)}
+  \icpinR{mcu}{-0.65}{URT}{UART TX/RX}
+  \icpinR{mcu}{-1.55}{DAC}{DAC Out (Opsional)}
+
+  \draw[sig arrow] (p1.wiper) |- (mcu-A0);
+  \draw[sig arrow] (p2.wiper) |- (mcu-A1);
+
+  \node[ic body, minimum width=2.8cm, minimum height=1.7cm, align=center] (hb) at (7.6, 0.90) {\sffamily\scriptsize Gate Driver + H-Bridge\\MOSFET (\code{VM}, \code{PGND}, 4 Dioda)\\$\to$ Motor DC (\code{O1, O2})};
+  \draw[sig arrow] (mcu-PW1) -- (hb.west |- mcu-PW1);
+  \draw[sig arrow] (mcu-PW2) -- (hb.west |- mcu-PW2);
+  \node[ic body, minimum width=2.5cm, minimum height=0.95cm, align=center] (pc) at (7.6, -0.85) {\sffamily\scriptsize USB-UART / MAX232\\$\leftrightarrow$ PC Terminal};
+  \draw[bidi arrow] (mcu-URT) -- (pc.west |- mcu-URT);
+  \node[font=\scriptsize, text=SismikSlate, anchor=west] at ($(mcu-DAC)+(0.2,0)$) {Ke titik uji analog};
+\end{circuitikz}
+\caption{Skematik subsistem internal dan eksternal pada sistem kendali posisi motor DC (UAS 2023 Soal 4b).}\label{fig:bs02_2023_s4_sch}
+\end{sismikfig}
+
+\paragraph{(c)--(d) Proses pada Mikrokontroler dan Diagram Alir Keseluruhan.}
+Mikrokontroler menjalankan lima proses utama: (1) menginisialisasi ADC, PWM, UART, dan memuat konstanta $K_p, K_i, K_d$ dari EEPROM saat menyala; (2) membaca masukan analog \textit{set point} dan posisi sudut aktual lewat ADC pada selang waktu tetap $T_s$; (3) menghitung error $e(k) = r(k) - y(k)$ serta hukum kendali PID diskrit; (4) mengatur polaritas dan siklus kerja PWM menuju H-Bridge sesuai tanda dan besar sinyal kendali $u(k)$; serta (5) memantau antrean UART secara asinkron untuk memperbarui konstanta PID dan menyimpannya ke EEPROM (Gambar~\ref{fig:bs02_2023_s4_flow}).
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.74, transform shape]
+  \node[fc start] (st) at (0,0) {Inisialisasi ADC, PWM, UART,\\Timer ($T_s$), Muat $K_p,K_i,K_d$ EEPROM};
+  \node[fc decision] (ch) at (0,-1.85) {Ada perintah ubah\\$K_p, K_i, K_d$ via UART?};
+  \node[fc process] (up) at (0,-3.90) {Parse parameter baru,\\perbarui RAM \& simpan ke EEPROM};
+  \node[fc isr, minimum width=3.9cm] (it) at (6.4,-1.05) {\textbf{ISR Timer Periodik ($T_s$):}\\Baca ADC \textit{set point} \& posisi,\\hitung $e(k)$ dan sinyal PID $u(k)$,\\atur arah \& duty PWM H-Bridge, \code{RETI}};
+  \node[fc isr, minimum width=3.4cm] (iu) at (6.4,-3.40) {\textbf{ISR UART RX:}\\Masukkan byte ke buffer,\\set flag saat baris lengkap, \code{RETI}};
+
+  \draw[fc arrow] (st) -- (ch);
+  \draw[fc arrow] (ch) -- node[fc yes, pos=0.45, left=3pt]{Ya} (up);
+  \draw[fc arrow] (ch.west) -- ++(-1.05,0) |- node[fc no, pos=0.25, above=1pt]{Tidak} ($(ch.north)+(0,0.35)$);
+  \draw[fc arrow] (up.west) -- ++(-1.40,0) |- ($(ch.north)+(0,0.35)$);
+  \draw[fc acc arrow, dashed] (iu.west) -- ++(-0.8,0) |- node[below=2pt, pos=0.75, font=\tiny\sffamily, text=SismikAccent]{Set flag RX} (ch.east);
+\end{tikzpicture}
+\caption{Diagram alir perangkat lunak kendali posisi motor DC secara keseluruhan pada UAS 2023 Soal 4d.}\label{fig:bs02_2023_s4_flow}
+\end{sismikfig}
+
+\paragraph{(e)--(f) Alasan Sistem Bersifat \textit{Real-Time} dan Cara Mewujudkannya.}
+Karena beban memiliki momen inersia mekanik, proses kendali PID mengasumsikan selang waktu sampling $T_s$ seragam guna menghitung komponen integral ($K_i\sum e\cdot T_s$) dan derivatif ($K_d(e_k - e_{k-1})/T_s$). Keterlambatan siklus kontrol akan menambah pergeseran fasa dan dapat memicu osilasi tak stabil atau \textit{overshoot} besar. Sifat \textit{real-time} diwujudkan dengan memakai \textbf{interupsi timer perangkat keras} berperioda tetap $T_s$ (jauh lebih kecil daripada konstanta waktu mekanik, misalnya $T_s = 1\text{--}5\text{ ms}$) atau memakai \textit{task} RTOS berprioritas tertinggi yang dijadwalkan dengan \code{vTaskDelayUntil()}, sementara komunikasi UART/penyimpanan EEPROM diletakkan di loop utama atau \textit{task} berprioritas lebih rendah.
+
+\paragraph{(g) Teknik Pemasangan Catu Daya agar Fluktuasi Arus Motor Tidak Mengganggu Mikrokontroler.}
+\begin{enumerate}
+  \item \textbf{Pemisahan rel catu daya dan jalur \textit{ground}:} Motor dan H-Bridge memakai sumber daya motor khusus (\code{VM}) dengan jalur balik arus tinggi (\code{PGND}) terpisah dari catu logika $5\text{ V}$ atau $3{,}3\text{ V}$ serta ground mikrokontroler (\code{DGND} dan \code{AGND}). Kedua \textit{ground} hanya disatukan pada satu titik tunggal (\textit{star ground}) di terminal negatif sumber utama.
+  \item \textbf{Kapasitor penyangga (\textit{decoupling} dan \textit{bulk}):} Kapasitor elektrolit bernilai besar ($1000\text{--}2200\,\mu\text{F}$) dipasang antara \code{VM} dan \code{PGND} dekat H-Bridge untuk meredam lonjakan arus start motor, disertai kapasitor keramik $100\text{ nF}$ tepat di sebelah pin \code{VCC} dan \code{GND} mikrokontroler.
+  \item \textbf{Dioda isolasi dan peredam \textit{noise}:} Bila terpaksa berasal dari satu baterai induk, pasang dioda Schottky seri sebelum regulator logika 7805 agar penurunan tegangan sesaat pada \code{VM} tidak menguras kapasitor penyangga regulator mikrokontroler, ditambah dioda \textit{flyback} pada jembatan H serta \textit{optocoupler} atau \textit{gate driver} terisolasi bila diperlukan.
+\end{enumerate}
+
+\end{document}

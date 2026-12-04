@@ -1,0 +1,772 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3012-esp32}
+\usepackage{el3012-circuits}
+\sismiksetchapterseq{5}
+
+\lstdefinestyle{capstonec}{
+  style=esp32c,
+  morekeywords={enum,typedef,struct,volatile,bool,true,false,
+                Preferences,WiFi,HTTPClient,TickType_t,QueueHandle_t,
+                SemaphoreHandle_t,hw_timer_t,pcnt_config_t,pcnt_unit_t,
+                pcnt_channel_t,IRAM_ATTR,pdMS_TO_TICKS,pdPASS,NULL,
+                xTaskCreatePinnedToCore,vTaskDelayUntil,xTaskGetTickCount,
+                xQueueCreate,xQueueSendFromISR,xQueueReceive,portYIELD_FROM_ISR,
+                WIFI_STA,WL_CONNECTED}
+}
+
+\begin{document}
+
+\makesismikheader{MOD-05}{Bab 12 $\cdot$ Aplikasi Terpadu Sistem Mikroprosesor}{Sintesis Aplikasi Terpadu: Penghitung Pulsa, Filter Digital LTI, FSM, dan Node IoT}{Referensi Utama: Materi Kuliah EL3012 ITB (\textit{GPIO}, \textit{Timer}, \textit{Pengolahan Sinyal Digital}, \textit{Transformasi Bilinear}, \textit{FSM}, \textit{HTTP-POST}), Kisi-Kisi Bab 12, dan Arsip UAS EL3012 2018--2025}
+
+% ==============================================================================
+% SEKSI 1: APLIKASI 1 -- PENGHITUNG PULSA (POLLING, INTERUPSI, HARDWARE PCNT)
+% ==============================================================================
+\section{Aplikasi 1: Penghitung Pulsa dan Pengukur Frekuensi}
+
+Penghitungan jumlah pulsa dari sakelar, sensor aliran cairan, atau \textit{rotary encoder} kecepatan motor merupakan blok pembangun dasar dalam instrumentasi digital. Meskipun sekilas tampak cukup dengan membaca status logika pin secara berulang, kesalahan memilih mekanisme akuisisi menyebabkan pulsa sempit terlewat saat frekuensi meningkat atau bahkan melumpuhkan CPU akibat banjir interupsi (\textit{interrupt storm}).
+
+\subsection{Tiga Arsitektur Penghitung Pulsa dan Diagram Alir}
+
+Untuk menghitung jumlah pulsa masuk pada satu pin digital mikrokontroler, terdapat tiga alternatif desain perangkat lunak dan perangkat keras seperti dirangkum dalam diagram alir Gambar~\ref{fig:pulse_counter_flows}:
+\begin{enumerate}
+  \item \textbf{\textit{GPIO Polling} Tanpa Interupsi:} Sesuai Gambar~\ref{fig:pulse_counter_flows}(a), loop utama membaca status pin lewat \code{digitalRead()} dan membandingkannya dengan kondisi lama (\code{pin == LOW} dan \code{prev == HIGH} untuk tombol aktif-LOW). Jika CPU sempat tertahan oleh tugas lain seperti penulisan LCD atau \code{delay()}, transisi naik-turun pulsa yang terjadi di tengah penundaan akan terlewat seluruhnya.
+  \item \textbf{Interupsi Eksternal (Gambar~\ref{fig:pulse_counter_flows}(b)):} Pin dihubungkan ke pemicu tepi perangkat keras via fungsi \code{attachInterrupt()} pada mode \code{FALLING}. Setiap tepi jatuh langsung memanggil rutin \code{IRAM\_ATTR isrPulse()} yang hanya menaikkan pencacah bertipe \code{volatile uint32\_t} dan menyetel bendera \code{flag = 1}, lalu segera keluar (\texttt{RETI}). Pembaruan tampilan Serial atau LCD tetap dijalankan di dalam \code{loop()} utama untuk mencegah pelanggaran \textit{Interrupt Watchdog Timer}.
+  \item \textbf{Pencacah Periferal Hardware Timer / \code{PCNT} (Gambar~\ref{fig:pulse_counter_flows}(c)):} Pada ESP32, subsistem \textbf{\textit{Pulse Counter}} (\textbf{\code{PCNT}}) menyediakan $8$ unit pencacah bertanda 16-bit berbasis perangkat keras (dan pada ATmega328 tersedia pin clock eksternal \code{T0/T1}). Sinyal pulsa langsung menggerakkan register pencacah internal tanpa mengeksekusi satu instruksi CPU pun per pulsa, sementara sebuah \textit{Timer ISR} periodik (misalnya $1\text{ s}$) cukup membaca nilai register terakumulasi dan meresetnya kembali ke nol untuk menghasilkan pembacaan frekuensi ($\text{Hz}$).
+\end{enumerate}
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.63, transform shape, node distance=0.42cm and 0.55cm]
+  % (a) GPIO Polling
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (0, 0.72) {(a) \textit{GPIO Polling}};
+  \node[fc start, minimum width=2.3cm] (pa0) at (0, 0) {\texttt{START}};
+  \node[fc process, minimum width=2.4cm] (pa1) at (0, -1.20) {Init \code{INPUT\_PULLUP},\\\code{cnt=0, prev=1}};
+  \node[fc process, minimum width=2.4cm] (pa2) at (0, -2.55) {Baca \code{pin = digitalRead}};
+  \node[fc decision, aspect=2.0] (pa3) at (0, -4.15) {\code{pin==0 \&\&}\\\code{prev==1}?};
+  \node[fc process, minimum width=2.4cm] (pa4) at (0, -5.85) {\code{cnt++}, cetak/\textit{display}};
+  \node[fc process, minimum width=2.4cm] (pa5) at (0, -7.15) {\code{prev = pin}};
+  \draw[fc arrow] (pa0) -- (pa1);
+  \draw[fc arrow] (pa1) -- (pa2);
+  \draw[fc arrow] (pa2) -- (pa3);
+  \draw[fc arrow] (pa3) -- node[fc yes, left=2pt]{Ya} (pa4);
+  \draw[fc arrow] (pa4) -- (pa5);
+  \draw[fc arrow] (pa3.east) -- ++(0.65,0) |- node[fc no, right=2pt, pos=0.25]{Tidak} (pa5.east);
+  \draw[fc arrow] (pa5.west) -- ++(-0.65,0) |- ($(pa2.north)+(0,0.32)$);
+
+  % Sep 1
+  \draw[dashed, color=SismikRule, line width=0.75pt] (2.40, 0.90) -- (2.40, -7.75);
+
+  % (b) External Interrupt
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (6.95, 0.72) {(b) Interupsi Eksternal};
+  \node[fc start, minimum width=2.2cm] (pb0) at (5.05, 0) {\texttt{START}};
+  \node[fc process, minimum width=2.3cm] (pb1) at (5.05, -1.20) {Init \code{attachInterrupt}\\(\code{FALLING})};
+  \node[fc decision, aspect=2.0] (pb2) at (5.05, -2.95) {\code{flag == 1}?};
+  \node[fc process, minimum width=2.3cm] (pb3) at (5.05, -4.65) {Reset \code{flag},\\tampilkan \code{cnt}};
+  \draw[fc arrow] (pb0) -- (pb1);
+  \draw[fc arrow] (pb1) -- (pb2);
+  \draw[fc arrow] (pb2) -- node[fc yes, left=2pt]{Ya} (pb3);
+  \draw[fc arrow] (pb2.west) -- node[fc no, above=1pt, pos=0.45]{Tidak} ++(-0.65,0) |- ($(pb2.north)+(0,0.32)$);
+  \draw[fc arrow] (pb3.west) -- ++(-0.98,0) |- ($(pb2.north)+(0,0.32)$);
+
+  \node[fc isr, minimum width=2.5cm] (pb_i) at (8.70, 0) {\textbf{ISR GPIO (\code{FALLING})}};
+  \node[fc process, minimum width=2.5cm] (pb_p) at (8.70, -1.35) {\code{cnt++}, \code{flag = 1}};
+  \node[fc start, minimum width=1.9cm] (pb_r) at (8.70, -2.65) {\texttt{RETI}};
+  \draw[fc acc arrow] (pb_i) -- (pb_p);
+  \draw[fc arrow] (pb_p) -- (pb_r);
+  \draw[fc acc arrow, dashed] (pb_p.west) -- ++(-0.55,0) |- (pb2.east);
+
+  % Sep 2
+  \draw[dashed, color=SismikRule, line width=0.75pt] (10.15, 0.90) -- (10.15, -7.75);
+
+  % (c) Hardware PCNT + 1s Timer
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (15.40, 0.72) {(c) \textit{Hardware Counter} (\code{PCNT})};
+  \node[fc start, minimum width=2.3cm] (pc0) at (13.25, 0) {\texttt{START}};
+  \node[fc process, minimum width=2.4cm] (pc1) at (13.25, -1.25) {Init \code{PCNT} + \textit{glitch filter}\\+ Timer jendela $1\text{ s}$};
+  \node[fc decision, aspect=2.0] (pc2) at (13.25, -3.00) {\code{done1s == 1}?};
+  \node[fc process, minimum width=2.4cm] (pc3) at (13.25, -4.75) {Tampilkan frekuensi\\(\code{freq = latCnt})};
+  \draw[fc arrow] (pc0) -- (pc1);
+  \draw[fc arrow] (pc1) -- (pc2);
+  \draw[fc arrow] (pc2) -- node[fc yes, left=2pt]{Ya} (pc3);
+  \draw[fc arrow] (pc2.west) -- node[fc no, above=1pt, pos=0.45]{Tidak} ++(-0.65,0) |- ($(pc2.north)+(0,0.32)$);
+  \draw[fc arrow] (pc3.west) -- ++(-0.98,0) |- ($(pc2.north)+(0,0.32)$);
+
+  \node[fc isr, minimum width=2.7cm] (pc_i) at (17.20, 0) {\textbf{ISR Timer ($1\text{ s}$)}};
+  \node[fc process, minimum width=2.7cm] (pc_p) at (17.20, -1.45) {Baca \code{pcnt\_get\_counter},\\reset \code{PCNT}, set \code{done1s}};
+  \node[fc start, minimum width=1.9cm] (pc_r) at (17.20, -2.90) {\texttt{RETI}};
+  \draw[fc acc arrow] (pc_i) -- (pc_p);
+  \draw[fc arrow] (pc_p) -- (pc_r);
+  \draw[fc acc arrow, dashed] (pc_p.west) -- ++(-0.50,0) |- (pc2.east);
+  \node[fc io, minimum width=2.7cm] (pc_hw) at (17.20, -4.75) {\textbf{HW \code{PCNT}} cacah tepi\\(0\% beban CPU)};
+  \draw[fc acc arrow, dashed] (pc_hw.east) -- ++(0.45,0) |- (pc_p.east);
+\end{tikzpicture}
+\caption{Diagram alir tiga arsitektur penghitung pulsa: (a) \textit{GPIO polling} berisiko kehilangan pulsa sempit saat loop sibuk; (b) interupsi eksternal menangkap tepi cepat, tetapi terbatas laju interupsi CPU; (c) \textit{hardware counter} \code{PCNT} mencacah pulsa hingga puluhan megahertz tanpa beban CPU per pulsa.}
+\label{fig:pulse_counter_flows}
+\end{sismikfig}
+
+\subsection{Analisis Kuantitatif Batas Laju Pulsa dan Implementasi \texorpdfstring{\code{PCNT}}{PCNT}}
+
+Perbedaan kapasitas ketiga metode tampak mencolok ketika dihitung secara kuantitatif:
+\begin{itemize}
+  \item \textbf{Batas \textit{GPIO Polling}:} Agar keadaan HIGH dan LOW sebuah gelombang persegi tidak terlewat di antara dua pembacaan loop berdurasi $T_{\text{loop}}$, setengah periode pulsa harus melebihi $T_{\text{loop}}$ sehingga:
+  \begin{equation}
+    f_{\max,\text{poll}} < \frac{1}{2\,T_{\text{loop}}}. \label{eq:poll_max_freq}
+  \end{equation}
+  Sesuai batas Persamaan~\eqref{eq:poll_max_freq}, jika satu iterasi \code{loop()} yang mencakup pembaruan layar memakan $T_{\text{loop}} = 5\text{ ms}$, \textit{polling} hanya andal hingga $f_{\max,\text{poll}} = 1/(2 \times 5\text{ ms}) = 100\text{ Hz}$.
+  \item \textbf{Batas Interupsi Eksternal:} Jika satu eksekusi ISR ringan di RAM (\code{IRAM\_ATTR}) menghabiskan $T_{\text{ISR}} = 2{,}5\ \mu\text{s}$, fraksi beban CPU pada frekuensi pulsa $f_{\text{pulse}}$ adalah $\eta_{\text{CPU}} = f_{\text{pulse}} \cdot T_{\text{ISR}}$. Pada $f_{\text{pulse}} = 400\text{ kHz}$, CPU jenuh $100\%$ hanya untuk melayani interupsi. Menjaga anggaran beban ISR di bawah $20\%$ membatasi laju pulsa maksimum pada $f_{\max,\text{ISR}} = 0{,}20 / 2{,}5\ \mu\text{s} = 80\text{ kHz}$.
+  \item \textbf{Batas Periferal \code{PCNT} ESP32:} Unit \code{PCNT} dicacah langsung oleh clock APB $f_{\text{APB}} = 80\text{ MHz}$ sehingga secara teoretis mampu menghitung sinyal hingga $f_{\text{APB}}/2 = 40\text{ MHz}$ dengan beban CPU nyaris $0\%$. Untuk menekan pantulan sakelar mekanis maupun \textit{spike} elektromagnetik, \code{PCNT} juga menyediakan \textit{glitch filter} perangkat keras hingga $1023$ siklus APB ($1023 / 80\text{ MHz} = 12{,}79\ \mu\text{s}$).
+\end{itemize}
+
+\begin{sismiktable}
+  \caption{Perbandingan kuantitatif tiga metode penghitung pulsa pada ESP32 ($240\text{ MHz}$, $f_{\text{APB}} = 80\text{ MHz}$).}
+  \label{tab:pulse_counter_cmp}
+  \small
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\linewidth}{@{}lcccX@{}}
+    \toprule
+    \textbf{Metode Akuisisi} & \textbf{Laju Pulsa Aman} & \textbf{Beban CPU} & \textbf{Tahan Jeda Loop} & \textbf{Aplikasi Tepat Guna} \\
+    \midrule
+    \textit{GPIO Polling} & $< 100\text{ Hz}$ ($T_{\text{loop}}=5\text{ ms}$) & Tinggi (terus baca) & Tidak & Tombol manual sangat sederhana \\
+    Interupsi Eksternal & $\le 80\text{ kHz}$ ($\le 20\%$ CPU) & Linear ($f \cdot T_{\text{ISR}}$) & Ya & Tombol darurat, \textit{encoder} pelan \\
+    \textit{Hardware} \code{PCNT} & Hingga $40\text{ MHz}$ & $\approx 0\%$ per pulsa & Ya & Pengukur frekuensi, \textit{encoder} cepat \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+Tabel~\ref{tab:pulse_counter_cmp} mengonfirmasi mengapa rancangan pengukur frekuensi atau \textit{encoder} cepat wajib memanfaatkan pencacah perangkat keras. Listing berikut memperlihatkan cara mengonfigurasi \code{PCNT} Unit 0 pada pin \code{GPIO19} ESP32 dengan filter \textit{glitch} terintegrasi dan pembacaan jendela $1\text{ s}$ via Timer.
+
+\needspace{16\baselineskip}
+\begin{lstlisting}[style=capstonec, caption={Penghitung frekuensi berbasis \textit{hardware} \texttt{PCNT} ESP32 dan jendela ukur $1\text{ detik}$.}]
+#include <Arduino.h>
+#include "driver/pcnt.h"
+
+static const int PULSE_PIN = 19;
+hw_timer_t *gateTimer = NULL;
+volatile int16_t latestCount = 0;
+volatile bool frameReady = false;
+
+void IRAM_ATTR onGate1s() {
+  int16_t val = 0;
+  pcnt_get_counter_value(PCNT_UNIT_0, &val);
+  pcnt_counter_clear(PCNT_UNIT_0);
+  latestCount = val;
+  frameReady = true;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pcnt_config_t cfg = {};
+  cfg.pulse_gpio_num = PULSE_PIN;
+  cfg.ctrl_gpio_num  = PCNT_PIN_NOT_USED;
+  cfg.unit           = PCNT_UNIT_0;
+  cfg.channel        = PCNT_CHANNEL_0;
+  cfg.pos_mode       = PCNT_COUNT_INC; // Cacah setiap tepi naik
+  cfg.neg_mode       = PCNT_COUNT_DIS;
+  cfg.counter_h_lim  = 32767;
+  pcnt_unit_config(&cfg);
+  pcnt_set_filter_value(PCNT_UNIT_0, 800); // Tolak glitch < 10 us (800/80 MHz)
+  pcnt_filter_enable(PCNT_UNIT_0);
+  pcnt_counter_clear(PCNT_UNIT_0);
+  pcnt_counter_resume(PCNT_UNIT_0);
+
+  gateTimer = timerBegin(0, 80, true);
+  timerAttachInterrupt(gateTimer, &onGate1s, true);
+  timerAlarmWrite(gateTimer, 1000000, true); // Jendela pengukuran 1.0 s
+  timerAlarmEnable(gateTimer);
+}
+
+void loop() {
+  if (frameReady) {
+    frameReady = false;
+    Serial.printf("Frekuensi = %d Hz\n", latestCount);
+  }
+}
+\end{lstlisting}
+
+Pada baris 28, pemanggilan \code{pcnt\_set\_filter\_value(PCNT\_UNIT\_0, 800)} membuang pulsa palsu berdurasi di bawah $800 / 80\text{ MHz} = 10\ \mu\text{s}$ langsung di perangkat keras sebelum masuk ke pencacah. Untuk frekuensi di atas $32{,}7\text{ kHz}$ dalam jendela $1\text{ s}$, perancang cukup memperpendek jendela ukur menjadi $100\text{ ms}$ (lalu mengalikan hasil dengan $10$) atau mengaktifkan interupsi \textit{overflow} batas atas \code{PCNT}.
+
+\begin{sismikexample}{5.1}{Perancangan Frekuensi-Meter 4-Digit 7-Segmen (Pola UAS 2022 Soal 4)}
+Suatu alat penghitung frekuensi $5\text{ V}$ menghitung pulsa TTL selama $1\text{ s}$ dan menampilkannya secara \textit{multiplexing} pada $4$ digit 7-segmen \textit{common anode} ($V_f = 2{,}0\text{ V}$, target arus segmen $15\text{ mA}$). Tiap anoda digit digerakkan oleh transistor PNP ($I_{C,\max} = 200\text{ mA}$, $\beta = 100$, $V_{CE(\text{sat})} = 0{,}2\text{ V}$, $V_{BE(\text{sat})} = 0{,}7\text{ V}$) dengan $8$ resistor segmen $R_s$ dan $4$ resistor basis $R_b$. Hitung: (a) jumlah LED maksimum yang menyala serempak, serta nilai standar $R_s$ dan $R_b$ (faktor \textit{overdrive} $3\times$).
+\sismiksolution
+\textbf{Langkah 1 (Jumlah LED Serempak dan Nilai $R_s$):}
+Karena keempat digit diaktifkan bergantian satu per satu (\textit{time-division multiplexing}), pada satu saat maksimum hanya $1$ digit yang menyala dengan seluruh $7$ segmen angka \code{8} ditambah titik desimal (\code{dp}), yakni \textbf{$8$ LED}. Nilai resistor pembatas arus segmen ideal adalah:
+\[
+  R_s = \frac{V_{CC} - V_{CE(\text{sat})} - V_f}{I_{\text{seg}}} = \frac{5{,}0 - 0{,}2 - 2{,}0}{0{,}015} = 186{,}7\ \Omega.
+\]
+Dipilih nilai standar E24 aman berikutnya \textbf{$R_s = 220\ \Omega$} sehingga arus tiap segmen menjadi $I_{\text{seg}} = 2{,}8 / 220 = 12{,}73\text{ mA}$ dan arus kolektor puncak satu digit sebesar $I_{C,\max,\text{digit}} = 8 \times 12{,}73\text{ mA} = 101{,}8\text{ mA} < 200\text{ mA}$ (aman di dalam rating PNP).
+
+\noindent\textbf{Langkah 2 (Perhitungan Resistor Basis PNP $R_b$):}
+Agar PNP jenuh penuh, dibutuhkan arus basis minimal $I_B = 3 \times \frac{I_{C,\max,\text{digit}}}{\beta} = 3 \times \frac{101{,}8\text{ mA}}{100} = 3{,}05\text{ mA}$ sehingga:
+\[
+  R_{b,\max} = \frac{V_{CC} - V_{BE(\text{sat})}}{I_B} = \frac{5{,}0 - 0{,}7}{3{,}05\times 10^{-3}} \approx 1{,}41\text{ k}\Omega.
+\]
+Dipilih \textbf{$R_b = 1{,}2\text{ k}\Omega$} yang menarik arus basis $4{,}3 / 1200 = 3{,}58\text{ mA}$, jauh di bawah batas $40\text{ mA}$ pin GPIO mikrokontroler.
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 2: APLIKASI 2 -- FILTER DIGITAL LTI REAL-TIME PADA ESP32
+% ==============================================================================
+\section{Aplikasi 2: Filter Digital LTI Real-Time pada ESP32}
+
+Pengolahan Sinyal Digital (\textbf{PSD}) waktu nyata pada mikrokontroler memadukan seluruh lapisan sistem tertanam sekaligus: pengondisian sinyal analog bipolar di sisi masukan, pemastian batas Nyquist, pengeksekusian persamaan \textit{difference} di dalam tenggat deterministik $T_s$, serta rekonstruksi sinyal analog halus di sisi keluaran. Rancangan lengkap berikut disusun untuk sinyal pita dasar $0\text{--}10\text{ kHz}$ dengan ayunan $\pm 10\text{ V}$ sesuai pola soal ujian UAS 2024 dan UAS 2025.
+
+\subsection{Rantai Perangkat Keras PSD, Isolasi Catu Daya, dan Pengondisi \texorpdfstring{$\pm 10\text{ V}$}{+/- 10 V}}
+
+Gambar~\ref{fig:psd_block_chain} memperlihatkan diagram blok lengkap sistem PSD berbasis ESP32. Sinyal masukan $\pm 10\text{ V}$ terlebih dahulu melewati \textbf{\textit{Anti-Aliasing Filter}} (LPF analog) untuk membuang komponen frekuensi di atas $f_s/2$, lalu diskalakan dan digeser oleh \textbf{Pengondisi Sinyal Op-Amp + Dioda Clamp} agar masuk aman ke rentang ADC unipolar ($0\text{--}3{,}3\text{ V}$ ESP32), ditahan oleh \textbf{\textit{Sample \& Hold}} internal ADC1, diolah oleh filter digital (IIR atau FIR) di inti CPU, diubah kembali ke tegangan oleh \textbf{DAC} (atau DAC eksternal 12-bit SPI/I2C seperti MCP4725), dinaikkan kembali ke rentang $\pm 10\text{ V}$, dan akhirnya dihaluskan oleh \textbf{\textit{Reconstruction Filter}} untuk membuang komponen undakan \textit{Zero-Order Hold} (ZOH).
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.73, transform shape, >=Stealth]
+  \tikzset{
+    ablock/.style={rectangle, draw=SismikIndigo, fill=SismikSubtle, line width=0.75pt,
+                   font=\sffamily\scriptsize, text=SismikDarkIndigo, minimum width=1.95cm,
+                   minimum height=1.02cm, align=center, rounded corners=1.5pt},
+    dblock/.style={rectangle, draw=SismikAccent, fill=SismikTint, line width=0.85pt,
+                   font=\sffamily\bfseries\scriptsize, text=SismikInk, minimum width=2.25cm,
+                   minimum height=1.02cm, align=center, rounded corners=1.5pt},
+    pwr/.style={rectangle, draw=SismikDarkIndigo, fill=SismikIndigo, text=white,
+                font=\sffamily\bfseries\scriptsize, minimum width=2.9cm, minimum height=0.72cm, align=center}
+  }
+  % Main horizontal signal path
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikInk, align=center] (in) at (0,0) {Input\\$\pm 10\text{ V}$};
+  \node[ablock] (aaf) at (2.1,0) {LPF Anti-\\Aliasing};
+  \node[ablock] (afe) at (4.5,0) {Op-Amp\\Skala/Offset\\+ Clamp};
+  \node[ablock] (adc) at (6.9,0) {S\&H +\\ADC1 12-bit};
+  \node[dblock] (mcu) at (9.65,0) {ESP32 Core 1\\Filter LTI\\(Timer ISR)};
+  \node[ablock] (dac) at (12.4,0) {DAC 8/12-bit\\(ZOH)};
+  \node[ablock] (outc) at (14.8,0) {Op-Amp\\Output $\pm 10\text{ V}$};
+  \node[ablock] (rec) at (17.2,0) {LPF Recon-\\struction};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikInk, align=center] (out) at (19.3,0) {Output\\$\pm 10\text{ V}$};
+
+  \draw[sig arrow] (in) -- (aaf);
+  \draw[sig arrow] (aaf) -- (afe);
+  \draw[sig arrow] (afe) -- (adc);
+  \draw[sig arrow] (adc) -- (mcu);
+  \draw[sig arrow] (mcu) -- (dac);
+  \draw[sig arrow] (dac) -- (outc);
+  \draw[sig arrow] (outc) -- (rec);
+  \draw[sig arrow] (rec) -- (out);
+
+  % Analog Power Supply (Bottom)
+  \node[pwr, fill=SismikAccent] (apwr) at (9.65, -2.05) {Catu Daya Analog ($\pm 15\text{ V}$ / $\pm 20\text{ V}$)};
+  \draw[ctrl line, color=SismikAccent] (apwr.west) -| (aaf.south);
+  \draw[ctrl line, color=SismikAccent] (apwr.west) -| (afe.south);
+  \draw[ctrl line, color=SismikAccent] (apwr.east) -| (outc.south);
+  \draw[ctrl line, color=SismikAccent] (apwr.east) -| (rec.south);
+
+  % Digital Power Supply + Core 0 Comms (Top)
+  \node[pwr] (dpwr) at (6.9, 1.95) {Catu Digital ($+5\text{ V} / +3{,}3\text{ V}$)};
+  \draw[ctrl line, color=SismikIndigo] (dpwr.south) -- (adc.north);
+  \draw[ctrl line, color=SismikIndigo] (dpwr.east) -| (mcu.north);
+  \draw[ctrl line, color=SismikIndigo] (dpwr.east) -| (dac.north);
+
+  \node[ablock, draw=SismikSlate, fill=white, minimum width=3.1cm] (core0) at (12.4, 1.95) {Core 0 / UART / NVS\\(Ubah parameter runtime)};
+  \draw[acc arrow, dashed] (core0.south) -- (mcu.north east);
+\end{tikzpicture}
+\caption{Diagram blok lengkap sistem pengolahan sinyal digital \textit{real-time} berbasis ESP32: jalur pemrosesan analog $\pm 10\text{ V}$ memakai catu daya ganda terpisah dari rel catu digital arus tinggi untuk mencegah injeksi \textit{noise} pensaklaran CPU/Wi-Fi.}
+\label{fig:psd_block_chain}
+\end{sismikfig}
+
+Pemisahan catu daya analog dan digital pada Gambar~\ref{fig:psd_block_chain} bertujuan menjaga integritas rasio sinyal terhadap \textit{noise} (SNR): arus transien cepat mikrokontroler dan radio Wi-Fi menimbulkan riak tegangan pada rel $3{,}3\text{ V}$ digital yang langsung merusak ketelitian penguat analog apabila dicatu bersama.
+
+\begin{auditnote}{Catatan Salah Cetak pada Materi Sumber UAS PSD}
+Pada slide referensi perkuliahan pemisahan catu daya serta pada lembar soal cetak UAS 2025 Soal 1, terdapat dua salah cetak yang wajib diwaspadai: (1) kotak sebelah kanan mikrokontroler pada gambar diagram blok slide tertulis \code{"ADC"} padahal seharusnya \code{"DAC"}, dan (2) kotak keluaran kanan pada soal UAS 2025 tercetak \code{"Output Input analog"} padahal seharusnya \code{"Output analog"}. Selain itu, pada soal UAS 2024 No. 1, suku ketiga FIR tertulis \code{a2.x(k-2)} padahal daftar parameter di bawahnya mendefinisikan \code{a1, a2, a3}.
+\end{auditnote}
+
+Untuk menggeser dan melemahkan sinyal masukan $\pm 10\text{ V}$ ke rentang aman ADC ESP32 ($[0{,}15\text{ V},\ 3{,}15\text{ V}]$, menghindari daerah non-linear ekstrem di bawah $0{,}1\text{ V}$ dan di atas $3{,}15\text{ V}$), Gambar~\ref{fig:opamp_afe_sch} menyajikan skematik pengondisi sinyal tiga tahap op-amp catu ganda ($\pm 15\text{ V}$) lengkap dengan pengaman dioda \textit{clamp} Schottky ke $+3{,}3\text{ V}$ dan \code{GND}:
+\begin{enumerate}
+  \item \textbf{Tahap 1 (\texttt{IC1} Pelemah Pembalik):} Dengan $R_1 = 10\text{ k}\Omega$ dan umpan balik variabel $VR_1 = 1{,}5\text{ k}\Omega$, keluaran bernilai $V_1 = -\frac{VR_1}{R_1}V_{\text{in}} = -0{,}15\,V_{\text{in}}$ ($\mp 1{,}50\text{ V}$).
+  \item \textbf{Tahap 2 (\texttt{IC2} Penyangga Tegangan Offset):} Pembagi tegangan resistor $R_a, R_b$ (atau potensiometer $VR_2$) antara $0\text{ V}$ dan $-15\text{ V}$ disetel menghasilkan $-1{,}65\text{ V}$ dan disangga oleh pengikut tegangan agar tidak terbebani.
+  \item \textbf{Tahap 3 (\texttt{IC3} Penjumlah Pembalik + Clamp):} Memakai $R_2 = R_3 = R_4 = 10\text{ k}\Omega$, keluaran op-amp menjadi positif tidak terbalik:
+  \begin{equation}
+    V_{\text{AFE}} = -\left(V_1 + V_{\text{off}}\right) = +0{,}15\,V_{\text{in}} + 1{,}65\text{ V} \in [0{,}15\text{ V},\ 3{,}15\text{ V}]. \label{eq:afe_transfer}
+  \end{equation}
+  Persamaan~\eqref{eq:afe_transfer} memastikan ayunan bipolar penuh terpetakan linear ke daerah kerja aman ADC1 ESP32, sementara sepasang dioda Schottky \texttt{D1/D2} dan resistor seri $R_{\text{cl}} = 1\text{ k}\Omega$ membatasi tegangan pin ADC1 tetap aman di dalam batas mutlak $[-0{,}3\text{ V},\ +3{,}6\text{ V}]$ bila masukan luar mengalami lonjakan.
+\end{enumerate}
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.74, transform shape]
+  % IC1: Inverting attenuator (strictly orthogonal)
+  \node[op amp] (ic1) at (4.5, 2.55) {};
+  \draw (ic1.-) -- ++(-0.65, 0) coordinate (n1m)
+    to[R, l_={$R_1=10\text{ k}\Omega$}] ++(-2.5, 0) node[term dot]{} node[left=3pt, sismik label]{$V_{\text{in}}\ (\pm 10\text{ V})$};
+  \draw (ic1.+) -- ++(-0.55, 0) -- ++(0, -0.55) node[ground]{};
+  \draw (n1m) node[node dot]{} -- ++(0, 1.35) coordinate (fb1L)
+    to[pR, l={$VR_1=1{,}5\text{ k}\Omega$}] (ic1.out |- fb1L) -- (ic1.out) node[node dot]{};
+  \node[font=\sffamily\bfseries\tiny, text=SismikDarkIndigo] at ($(ic1.center)+(0.08,0)$) {\texttt{IC1}};
+
+  % IC2: Offset follower (shifted cleanly below IC1, unity feedback above)
+  \node[op amp] (ic2) at (4.5, -1.75) {};
+  \draw (ic2.+) -- ++(-2.1, 0) coordinate (vofftap) node[node dot]{};
+  \draw (vofftap) to[R, l={$R_b$}] ++(0, 1.35) coordinate (rbtop) -- ++(0.55, 0) -- ++(0, -0.25) node[ground]{};
+  \draw (vofftap) to[R, l_={$R_a$}] ++(0, -1.50) node[vee, font=\scriptsize]{$-15\text{ V}$};
+  \node[font=\scriptsize, text=SismikSlate, anchor=south] at ($(vofftap)!0.52!(ic2.+)$) {$-1{,}65\text{ V}$};
+  \draw (ic2.out) node[node dot]{} -- ++(0, 1.25) coordinate (fb2R) -| ($(ic2.-)+(-0.45, 0)$) -- (ic2.-);
+  \node[font=\sffamily\bfseries\tiny, text=SismikDarkIndigo] at ($(ic2.center)+(0.08,0)$) {\texttt{IC2}};
+
+  % IC3: Summing amplifier (pure horizontal/vertical bus)
+  \node[op amp] (ic3) at (9.9, 0.40) {};
+  \draw (ic3.-) -- ++(-0.65, 0) coordinate (sumj) node[node dot]{};
+  \draw (ic1.out) to[R, l={$R_2=10\text{ k}\Omega$}] (sumj |- ic1.out) -- (sumj);
+  \draw (ic2.out) to[R, l_={$R_3=10\text{ k}\Omega$}] (sumj |- ic2.out) -- (sumj);
+  \draw (ic3.+) -- ++(-0.55, 0) -- ++(0, -0.55) node[ground]{};
+  \draw (sumj) -- ++(0, 1.35) coordinate (fb3L)
+    to[R, l={$R_4=10\text{ k}\Omega$}] (ic3.out |- fb3L) -- (ic3.out) node[node dot]{};
+  \node[font=\sffamily\bfseries\tiny, text=SismikDarkIndigo] at ($(ic3.center)+(0.08,0)$) {\texttt{IC3}};
+
+  % Output Clamp Diode to +3.3V and GND -> ESP32 ADC1 (pure horizontal)
+  \draw (ic3.out) to[R, l={$R_{\text{cl}}=1\text{ k}\Omega$}] ++(2.9, 0) coordinate (clmp) node[node dot]{}
+    -- ++(1.3, 0) node[term dot]{} node[right=3pt, sismik label, align=left]{\texttt{GPIO34}\\(\texttt{ADC1})};
+  \draw (clmp) to[sD, l={\scriptsize\texttt{D1}}] ++(0, 1.65) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$};
+  \draw ($(clmp)+(0,-1.65)$) node[ground]{} to[sD, l={\scriptsize\texttt{D2}}] (clmp);
+\end{circuitikz}
+\caption{Skematik pengondisi sinyal op-amp 3-tingkat ($\pm 15\text{ V}$) pemeta $\pm 10\text{ V} \to 0{,}15\text{--}3{,}15\text{ V}$ disertai pengaman dioda \textit{clamp} Schottky ke $+3{,}3\text{ V}$ dan \code{GND} sebelum masuk ke pin \code{ADC1} ESP32.}
+\label{fig:opamp_afe_sch}
+\end{sismikfig}
+
+\subsection{Penentuan Frekuensi Sampling dan Cut-Off Filter Analog}
+
+Berdasarkan teorema \textit{sampling} Nyquist--Shannon, sinyal pita dasar dengan komponen frekuensi tertinggi $f_{\max} = 10\text{ kHz}$ menuntut batas minimum teoretis $f_s > 2\,f_{\max} = 20\text{ kHz}$. Dalam implementasi fisik, filter anti-aliasing tidak mampu memotong vertikal seketika di $f_{\max}$ sehingga dipilih \textit{oversampling} $f_s = 3\text{--}5 \times f_{\max}$. Memilih \textbf{$f_s = 40\text{ kHz}$} ($T_s = 25\ \mu\text{s}$) meletakkan frekuensi bayangan pelipatan terendah di $f_{\text{alias}} = f_s - f_{\max} = 30\text{ kHz}$:
+\begin{itemize}
+  \item \textbf{Cut-off Anti-Aliasing Filter:} Ditetapkan pada $f_{c,\text{AA}} \approx f_{\max} = 10\text{ kHz}$ (wajib di bawah frekuensi Nyquist $f_s/2 = 20\text{ kHz}$). Pada frekuensi pelipatan $30\text{ kHz}$ ($3\,f_c$), filter RC orde-1 hanya meredam $-10\log_{10}(1 + 3^2) = -10{,}0\text{ dB}$, sedangkan filter aktif \textbf{Butterworth orde-4} meredam $-10\log_{10}(1 + 3^8) = -38{,}17\text{ dB}$ (faktor hampir $81\times$). Jika keutuhan bentuk gelombang waktu (misalnya pulsa atau EKG) lebih penting daripada kelandaian amplitudo, dipilih keluarga \textbf{Bessel} (tanggapan fasa linear) alih-alih \textbf{Chebyshev} yang menimbulkan osilasi tepi (\textit{ringing}).
+  \item \textbf{Cut-off Reconstruction Filter:} Ditetapkan pula pada $f_{c,\text{rec}} \approx 10\text{ kHz}$ di belakang DAC untuk menghapus replika spektrum mulai $f_s - f_{\max} = 30\text{ kHz}$ akibat undakan ZOH (dengan pelemahan alami fungsi $\operatorname{sinc}(f/f_s)$ pada $10\text{ kHz}$ sebesar $20\log_{10}|\operatorname{sinc}(0{,}25)| = -0{,}91\text{ dB}$).
+\end{itemize}
+
+Gambar~\ref{fig:aa_bode_plot} memperlihatkan perbandingan magnitudo atenuasi antara filter RC orde-1 dan Butterworth orde-4 pada daerah pelipatan $f \ge 30\text{ kHz}$.
+
+\begin{sismikfig}
+\begin{tikzpicture}
+  \begin{axis}[
+    sismik plot,
+    xmode=log,
+    width=0.86\linewidth, height=4.6cm,
+    xmin=1e3, xmax=1e5, ymin=-65, ymax=3,
+    xlabel={Frekuensi $f$ (Hz) [skala log]},
+    ylabel={Penguatan $|H(j2\pi f)|$ (dB)},
+    legend pos=south west
+  ]
+    % 1st-order RC fc = 10 kHz
+    \addplot[curve accent, domain=1000:100000, samples=120] {-10*log10(1 + (x/10000)^2)};
+    \addlegendentry{RC Orde-1 ($-10{,}0\text{ dB}$ di $30\text{ kHz}$)}
+    % 4th-order Butterworth fc = 10 kHz
+    \addplot[curve primary, domain=1000:100000, samples=120] {-10*log10(1 + (x/10000)^8)};
+    \addlegendentry{Butterworth Orde-4 ($-38{,}17\text{ dB}$ di $30\text{ kHz}$)}
+    \draw[dashed, color=SismikDarkIndigo, line width=0.6pt] (axis cs:10000,-65) -- (axis cs:10000,3) node[pos=0.36, right=5pt, font=\scriptsize, text=SismikDarkIndigo]{$f_c=10\text{ kHz}$};
+    \draw[dashed, color=SismikSlate, line width=0.6pt] (axis cs:30000,-65) -- (axis cs:30000,3) node[pos=0.92, right=2pt, font=\scriptsize, text=SismikSlate]{$f_s-f_{\max}=30\text{ kHz}$};
+    \fill[SismikIndigo] (axis cs:30000, -38.17) circle (2.0pt);
+    \fill[SismikAccent] (axis cs:30000, -10.0) circle (2.0pt);
+  \end{axis}
+\end{tikzpicture}
+\caption{Kurva atenuasi filter \textit{anti-aliasing} ($f_c = 10\text{ kHz}$, $f_s = 40\text{ kHz}$): Butterworth orde-4 menekan energi alias di $f \ge 30\text{ kHz}$ hingga $-38{,}17\text{ dB}$ dibandingkan $-10{,}0\text{ dB}$ pada filter RC orde-1.}
+\label{fig:aa_bode_plot}
+\end{sismikfig}
+
+\subsection{Penurunan Transformasi Bilinear dan Circular Buffer FIR dalam ISR Timer}
+
+Untuk mengubah fungsi alih analog domain Laplace menjadi kode bahasa C mikrokontroler, diterapkan \textbf{Transformasi Bilinear}. Tinjau filter \textit{low-pass} orde-1 (dari bahan kuliah EL3012) dengan tetapan waktu $\tau = 0{,}1\text{ s}$ pada periode sampling $T_s = 0{,}01\text{ s}$ ($f_s = 100\text{ Hz}$):
+\begin{equation}
+  H(s) = \frac{10}{s + 10}, \qquad s = \frac{2(z - 1)}{T_s(z + 1)} = \frac{200(z - 1)}{z + 1}. \label{eq:bilinear_sub}
+\end{equation}
+(Perhatikan tanda kurung $T_s(z+1)$ pada penyebut transformasi bilinear dalam Persamaan~\eqref{eq:bilinear_sub}; kesalahan cetak tanpa tanda kurung akan mengubah skala koefisien.) Menyubstitusikan $s$ ke $H(s)$ lalu membagi pembilang dan penyebut dengan $21z$ menghasilkan fungsi alih diskrit Persamaan~\eqref{eq:bilinear_hz} dan persamaan \textit{difference} Persamaan~\eqref{eq:bilinear_diff}:
+\begin{equation}
+  H(z) = \frac{10}{\frac{200(z - 1)}{z + 1} + 10} = \frac{z + 1}{21z - 19} = \frac{\frac{1}{21} + \frac{1}{21}z^{-1}}{1 - \frac{19}{21}z^{-1}} \approx \frac{0{,}0476 + 0{,}0476\,z^{-1}}{1 - 0{,}9048\,z^{-1}}, \label{eq:bilinear_hz}
+\end{equation}
+\begin{equation}
+  y(n) = 0{,}0476\,x(n) + 0{,}0476\,x(n-1) + 0{,}9048\,y(n-1). \label{eq:bilinear_diff}
+\end{equation}
+Gambar~\ref{fig:bilinear_step_plot} memverifikasi respons undak satuan Persamaan~\eqref{eq:bilinear_diff} terhadap respons kontinu eksak $1 - e^{-10t}$: pada $\tau = 0{,}10\text{ s}$ ($n = 10$), nilai kontinu mencapai $0{,}6321$ dan keluaran diskrit bernilai $0{,}6499$, sementara penguatan sinusoidal pada $\omega_c = 10\text{ rad/s}$ terukur $-3\text{ dB}$ ($0{,}7068$) dengan geser fasa $-45^\circ$.
+
+\begin{sismikfig}
+\begin{tikzpicture}
+  \begin{axis}[
+    sismik plot,
+    width=0.86\linewidth, height=4.4cm,
+    xmin=0, xmax=0.35, ymin=0, ymax=1.08,
+    xlabel={Waktu $t$ (s) pada $T_s = 0{,}01\text{ s}$},
+    ylabel={Respons undak $y(t)$},
+    legend pos=south east
+  ]
+    \addplot[curve accent, domain=0:0.35, samples=80] {1 - exp(-10*x)};
+    \addlegendentry{Kontinu $1 - e^{-10t}$ ($y(0{,}10) = 0{,}6321$)}
+    \addplot[curve primary, mark=*, mark size=1.4pt] coordinates {
+      (0.00,0.0476) (0.01,0.1383) (0.02,0.2204) (0.03,0.2946) (0.04,0.3618)
+      (0.05,0.4226) (0.06,0.4776) (0.07,0.5273) (0.08,0.5724) (0.09,0.6131)
+      (0.10,0.6499) (0.11,0.6833) (0.12,0.7134) (0.13,0.7407) (0.14,0.7654)
+      (0.15,0.7878) (0.18,0.8434) (0.22,0.8962) (0.26,0.9312) (0.30,0.9544) (0.35,0.9729)
+    };
+    \addlegendentry{Bilinear diskrit ($y[10] = 0{,}6499$)}
+    \draw[dashed, color=SismikSlate, line width=0.55pt] (axis cs:0.10,0) -- (axis cs:0.10,1.08);
+  \end{axis}
+\end{tikzpicture}
+\caption{Verifikasi respons undak satuan filter Transformasi Bilinear $H(s) = 10/(s+10)$ pada $T_s = 0{,}01\text{ s}$ terhadap fungsi alih analog eksak.}
+\label{fig:bilinear_step_plot}
+\end{sismikfig}
+
+Untuk filter \textbf{FIR orde-$(N-1)$} seperti pada pola soal UAS 2024 Q1 ($y(k) = a_1 x(k) + a_2 x(k-1) + a_3 x(k-2)$), implementasi dengan menggeser elemen array secara berantai menjadi lambat ketika orde $N$ membesar. Teknik baku sistem waktu nyata memakai \textbf{\textit{circular buffer}} berukuran pangkat dua $N_{\text{buf}} = 2^m \ge N$ dengan indeks bitmask \code{(head - i) \& (N\_buf - 1)} di dalam \textbf{\code{IRAM\_ATTR} Timer ISR} agar waktu eksekusi konstan $O(N)$ tanpa menggeser memori.
+
+Pemisahan proses pada ESP32 dual-core untuk tugas berat non-deterministik (tampilan LCD, log serial, pembaruan parameter via NVS/Wi-Fi) diperlihatkan pada Gambar~\ref{fig:dsp_dualcore_flow} dan diwujudkan langsung pada Listing di bawahnya.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.76, transform shape, node distance=0.45cm and 0.75cm]
+  % (a) Arsitektur Interupsi Timer murni
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (2.25, 0.72) {(a) Filter Digital Berbasis Interupsi Timer};
+  \node[fc start, minimum width=2.2cm] (da0) at (0, 0) {\texttt{START}};
+  \node[fc process, minimum width=2.3cm] (da1) at (0, -1.25) {Init ADC1, DAC,\\NVS koef, Timer $T_s$};
+  \node[fc process, minimum width=2.3cm] (da2) at (0, -2.75) {Baca perintah Serial/NVS\\(latar belakang)};
+  \draw[fc arrow] (da0) -- (da1);
+  \draw[fc arrow] (da1) -- (da2);
+  \draw[fc arrow] (da2.south) -- ++(0,-0.45) -- ++(-1.55,0) |- ($(da2.north)+(0,0.32)$);
+
+  \node[fc isr, minimum width=2.75cm] (da_i) at (4.35, 0) {\textbf{ISR Timer ($T_s = 25\ \mu\text{s}$)}};
+  \node[fc process, minimum width=2.75cm] (da_p1) at (4.35, -1.30) {Baca \code{ADC1}, skala ke $x(n)$};
+  \node[fc process, minimum width=2.75cm] (da_p2) at (4.35, -2.60) {Tulis \textit{circular buffer},\\hitung FIR/IIR $y(n)$};
+  \node[fc process, minimum width=2.75cm] (da_p3) at (4.35, -3.90) {Skala \& tulis ke \code{DAC}};
+  \node[fc start, minimum width=2.0cm] (da_r) at (4.35, -5.15) {\texttt{RETI}};
+  \draw[fc acc arrow] (da_i) -- (da_p1);
+  \draw[fc arrow] (da_p1) -- (da_p2);
+  \draw[fc arrow] (da_p2) -- (da_p3);
+  \draw[fc arrow] (da_p3) -- (da_r);
+
+  % Sep
+  \draw[dashed, color=SismikRule, line width=0.8pt] (6.35, 0.90) -- (6.35, -5.85);
+
+  % (b) Arsitektur Multi-Core FreeRTOS
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (11.75, 0.72) {(b) Pembagian Dua Inti FreeRTOS (Multi-Proses)};
+  \node[fc start, minimum width=2.4cm] (db_m) at (8.85, 0) {Core 1: Task DSP};
+  \node[fc process, minimum width=2.45cm] (db_1) at (8.85, -1.30) {Baca ADC + Filter LTI\\+ Tulis DAC ($T_{\text{exec}} < T_s$)};
+  \node[fc process, minimum width=2.45cm] (db_2) at (8.85, -2.75) {Salin sampel berkala\\ke \textit{Queue} pengamatan};
+  \node[fc io, minimum width=2.3cm] (db_3) at (8.85, -4.15) {\code{vTaskDelayUntil($T_s$)}};
+  \draw[fc arrow] (db_m) -- (db_1);
+  \draw[fc arrow] (db_1) -- (db_2);
+  \draw[fc arrow] (db_2) -- (db_3);
+  \draw[fc arrow] (db_3.south) -- ++(0,-0.42) -- ++(-1.90,0) |- ($(db_1.north)+(0,0.32)$);
+
+  \node[fc start, minimum width=2.5cm] (db_c0) at (14.25, 0) {Core 0: Task UI/IoT};
+  \node[fc process, minimum width=2.6cm] (db_c1) at (14.25, -1.45) {Terima data \textit{Queue},\\update LCD / Serial / Wi-Fi};
+  \node[fc process, minimum width=2.6cm] (db_c2) at (14.25, -2.95) {Terima koefisien baru,\\simpan aman ke NVS};
+  \draw[fc arrow] (db_c0) -- (db_c1);
+  \draw[fc arrow] (db_c1) -- (db_c2);
+  \draw[fc arrow] (db_c2.south) -- ++(0,-0.45) -- ++(1.75,0) |- ($(db_c1.north)+(0,0.32)$);
+  \draw[fc acc arrow, dashed] (db_2.east) -- ++(0.75,0) |- (db_c1.west) node[pos=0.82, above=2pt, font=\scriptsize\sffamily, text=SismikAccent]{Queue};
+\end{tikzpicture}
+\caption{Diagram alir perangkat lunak filter digital LTI: (a) eksekusi deterministik langsung di dalam ISR Timer pada laju tinggi; (b) pemisahan dua inti FreeRTOS agar tugas lambat (LCD, Serial, Wi-Fi) di Core 0 tidak mengganggu tenggat $T_s$ pada Core 1.}
+\label{fig:dsp_dualcore_flow}
+\end{sismikfig}
+
+\begin{lstlisting}[style=capstonec, caption={Implementasi filter FIR dengan \textit{circular buffer} di dalam ISR Timer deterministik ESP32.}]
+#include <Arduino.h>
+
+#define BUF_SIZE 4                         // Pangkat dua >= jumlah tap (3 tap)
+static const int ADC_PIN = 34;             // ADC1 kanal 6 (aman saat Wi-Fi aktif)
+static const int DAC_PIN = 25;             // DAC1 keluaran 8-bit
+static float aCoeff[3] = {0.25f, 0.50f, 0.25f};
+static float ringBuf[BUF_SIZE] = {0};
+static uint8_t headIdx = 0;
+hw_timer_t *dspTimer = NULL;
+
+float IRAM_ATTR firFilterStep(float x) {
+  ringBuf[headIdx] = x;
+  float y = 0.0f;
+  for (uint8_t k = 0; k < 3; k++) {
+    uint8_t idx = (headIdx - k) & (BUF_SIZE - 1); // Wrap-around tanpa pembagian modulo
+    y += aCoeff[k] * ringBuf[idx];
+  }
+  headIdx = (headIdx + 1) & (BUF_SIZE - 1);
+  return y;
+}
+
+void IRAM_ATTR onSampleTimer() {
+  float x = (float)analogRead(ADC_PIN) * (3.3f / 4095.0f);
+  float y = firFilterStep(x);
+  int dacCode = (int)(y * (255.0f / 3.3f));
+  if (dacCode < 0) dacCode = 0; else if (dacCode > 255) dacCode = 255;
+  dacWrite(DAC_PIN, (uint8_t)dacCode);
+}
+
+void setup() {
+  analogReadResolution(12);
+  dspTimer = timerBegin(0, 80, true);      // 1 MHz tick (1 us)
+  timerAttachInterrupt(dspTimer, &onSampleTimer, true);
+  timerAlarmWrite(dspTimer, 25, true);     // Periode Ts = 25 us (fs = 40 kHz)
+  timerAlarmEnable(dspTimer);
+}
+void loop() {}
+\end{lstlisting}
+
+Pada baris 15, operasi \code{(headIdx - k) \& (BUF\_SIZE - 1)} memanfaatkan aturan aritmetika biner komplemen-2 untuk pangkat dua (\code{BUF\_SIZE = 4}) sehingga indeks melingkar tanpa biaya instruksi pembagian modulo. Pada laju sampling cepat $f_s = 40\text{ kHz}$ ($T_s = 25\ \mu\text{s}$), perhatikan bahwa fungsi \code{analogRead()} Arduino standar masih memiliki \textit{overhead} kalibrasi beberapa mikrodetik; untuk laju di atas $20\text{--}40\text{ kHz}$ pada produksi nyata, digunakan driver \textbf{I2S-ADC DMA} atau pembacaan register SAR langsung agar $T_{\text{exec}} \ll T_s$ tetap terpenuhi.
+
+\needspace{18\baselineskip}
+\begin{sismikexample}{5.2}{Anggaran Waktu Eksekusi $T_{\text{exec}} < T_s$ dan Batas Orde FIR pada ESP32}
+Sebuah filter FIR di ESP32 ($240\text{ MHz}$) berjalan pada $f_s = 40\text{ kHz}$ ($T_s = 25\ \mu\text{s}$) di dalam \code{IRAM\_ATTR} Timer ISR. Total \textit{overhead} tetap tiap siklus (latensi masuk/keluar ISR $1{,}5\ \mu\text{s}$, pembacaan register ADC1 cepat $2{,}0\ \mu\text{s}$, serta penulisan DAC $1{,}0\ \mu\text{s}$) adalah $4{,}5\ \mu\text{s}$, sedangkan setiap operasi \textit{multiply-accumulate} (\textit{tap} FIR) pada FPU 32-bit memakan $50\text{ ns}$. Hitung: (a) beban CPU saat memakai $10$ \textit{tap}, serta (b) orde maksimum $N_{\max}$ jika seluruh waktu $T_s$ dipakai dan jika beban dibatasi maksimal $20\%$.
+\sismiksolution
+\textbf{Langkah 1 (Beban CPU untuk $10$ Tap FIR):}
+Waktu komputasi $10$ tap adalah $10 \times 0{,}05\ \mu\text{s} = 0{,}5\ \mu\text{s}$ sehingga total waktu eksekusi ISR per sampel bernilai:
+\[
+  T_{\text{exec}} = 4{,}5\ \mu\text{s} + 0{,}5\ \mu\text{s} = 5{,}0\ \mu\text{s} < T_s = 25\ \mu\text{s}.
+\]
+Persentase beban CPU akibat interupsi filter adalah $\frac{5{,}0}{25{,}0} \times 100\% = 20{,}0\%$, menyisakan $80\%$ kapasitas inti untuk tugas lain.
+
+\noindent\textbf{Langkah 2 (Orde Maksimum Filter $N_{\max}$):}
+Untuk batas teoretis penuh $T_{\text{exec}} \le 25\ \mu\text{s}$:
+\[
+  N_{\max,\text{teori}} = \left\lfloor \frac{25{,}0 - 4{,}5}{0{,}05} \right\rfloor = 410\text{ tap}.
+\]
+Dengan aturan rekayasa menjaga beban ISR $\le 20\%$ ($T_{\text{exec}} \le 5{,}0\ \mu\text{s}$), batas aman adalah $N_{\max,20\%} = \lfloor (5{,}0 - 4{,}5) / 0{,}05 \rfloor = 10\text{ tap}$ (atau tingkatkan ke I2S-DMA blok apabila membutuhkan FIR berorde ratusan).
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 3: APLIKASI 3 -- PENGENDALI MULTI-STATE FSM BERBASIS TIMER
+% ==============================================================================
+\section{Aplikasi 3: Pengendali Multi-State FSM Berbasis Timer}
+
+Aplikasi Bab 12.3 menyatukan konsep FSM ber-pencacah dengan penjadwalan interupsi timer untuk mengendalikan proses sekuensial berwaktu pasti, misalnya pengendali lampu lalu lintas simpang dengan tombol penyeberangan pejalan kaki, sistem pengisian tangki bertahap, atau urutan mesin cuci. Kunci keandalannya adalah menggunakan satu tick timer dasar (misalnya $100\text{ ms}$) untuk menggerakkan variabel waktu internal di dalam \textit{Extended FSM} tanpa pernah memanggil \code{delay()}.
+
+Gambar~\ref{fig:traffic_fsm} memodelkan pengendali lampu lalu lintas jalan utama yang dilengkapi tombol permintaan penyeberangan (bendera \code{gPedReq}, diaktifkan oleh interupsi eksternal \textit{debounced}). Selama tidak ada permintaan atau durasi minimum hijau belum tercapai ($5\text{ s} = 50\text{ tick}$), sistem bertahan di \code{S\_MAIN\_GREEN}. Begitu \code{gPedReq == 1} dan waktu minimum hijau terpenuhi, sistem mengalir melewati \code{S\_MAIN\_YELLOW} ($2\text{ s} = 20\text{ tick}$), \code{S\_PED\_WALK} ($4\text{ s} = 40\text{ tick}$), lalu \code{S\_ALL\_RED} ($1\text{ s} = 10\text{ tick}$ sebagai pengaman jeda) sebelum kembali ke hijau utama.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.84, transform shape, >=Stealth]
+  \tikzset{
+    mstate/.style={rectangle, rounded corners=6pt, draw=SismikIndigo, fill=SismikSubtle,
+                   line width=0.85pt, font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo,
+                   minimum width=2.85cm, minimum height=0.98cm, align=center},
+    mact/.style={mstate, draw=SismikAccent, fill=SismikTint, text=SismikInk}
+  }
+  \node[mact]   (sg) at (0, 0)     {\texttt{S\_MAIN\_GREEN}\\Hijau Utama ($t \ge 5\text{ s}$)};
+  \node[mstate] (sy) at (4.8, 0)   {\texttt{S\_MAIN\_YELLOW}\\Kuning ($2\text{ s}$ / $20\text{ tick}$)};
+  \node[mact]   (sp) at (9.6, 0)   {\texttt{S\_PED\_WALK}\\Pejalan Jalan ($4\text{ s}$)};
+  \node[mstate] (sr) at (14.4, 0)  {\texttt{S\_ALL\_RED}\\Pengaman ($1\text{ s}$)};
+
+  \draw[->, line width=0.75pt, color=SismikAccent] (-2.3, 0) -- node[above=1pt, font=\scriptsize\sffamily]{init} (sg.west);
+  \draw[->, line width=0.75pt] (sg.east) -- node[above=2pt, font=\tiny\sffamily, align=center]{\code{gTick>=50}\\\code{\&\& gPedReq}} (sy.west);
+  \draw[->, line width=0.75pt] (sy.east) -- node[above=2pt, font=\tiny\sffamily]{\code{gTick>=20}} (sp.west);
+  \draw[->, line width=0.75pt] (sp.east) -- node[above=2pt, font=\tiny\sffamily]{\code{gTick>=40}} (sr.west);
+  \draw[->, line width=0.75pt, color=SismikIndigo] (sr.south) -- ++(0,-0.65) -| node[pos=0.25, below=2pt, font=\scriptsize\sffamily]{\code{gTick>=10} / reset \code{gPedReq = 0, gTick = 0}} (sg.south);
+\end{tikzpicture}
+\caption{Diagram transisi \textit{Extended FSM} empat-\textit{state} pengendali lampu lalu lintas dengan tombol penyeberangan: setiap langkah bertransisi secara deterministik pada kelipatan tick timer $100\text{ ms}$.}
+\label{fig:traffic_fsm}
+\end{sismikfig}
+
+\begin{lstlisting}[style=capstonec, caption={Implementasi C pengendali multi-\textit{state} FSM berbasis interupsi timer $100\text{ ms}$.}]
+#include <Arduino.h>
+
+typedef enum { S_MAIN_GREEN, S_MAIN_YELLOW, S_PED_WALK, S_ALL_RED } TrafficState_t;
+
+volatile TrafficState_t gFsm = S_MAIN_GREEN;
+volatile uint16_t gTick = 0;
+volatile bool gPedReq = false;
+hw_timer_t *fsmTimer = NULL;
+
+void IRAM_ATTR onPedButtonISR() { gPedReq = true; } // Tombol aktif-LOW + RC debounce
+
+void IRAM_ATTR onFsm100ms() {
+  gTick++;
+  switch (gFsm) {
+    case S_MAIN_GREEN:
+      if (gTick >= 50 && gPedReq) { gFsm = S_MAIN_YELLOW; gTick = 0; }
+      break;
+    case S_MAIN_YELLOW:
+      if (gTick >= 20) { gFsm = S_PED_WALK; gTick = 0; }
+      break;
+    case S_PED_WALK:
+      if (gTick >= 40) { gFsm = S_ALL_RED; gTick = 0; }
+      break;
+    case S_ALL_RED:
+      if (gTick >= 10) { gFsm = S_MAIN_GREEN; gTick = 0; gPedReq = false; }
+      break;
+  }
+}
+\end{lstlisting}
+
+Pada baris 16, sistem tetap mengunci status lampu hijau utama minimal $50 \times 100\text{ ms} = 5\text{ s}$ sebelum menanggapi permintaan \code{gPedReq} sehingga lalu lintas tidak pernah terganggu oleh penekanan berulang. Pembaruan fisik pin lampu dapat dilakukan di dalam fungsi pemetaan keluaran berbasis \code{gFsm} setelah blok \code{switch}.
+
+% ==============================================================================
+% SEKSI 4: APLIKASI 4 -- NODE IOT TERPADU (SENSOR + INTERUPSI + WI-FI + NVS)
+% ==============================================================================
+\section{Aplikasi 4: Node IoT Terpadu (Sensor, Interupsi, Wi-Fi, dan NVS)}
+
+Aplikasi terpadu keempat menyatukan akuisisi sensor analog, penangkapan kejadian cepat melalui interupsi eksternal, pengiriman data nirkabel melalui Wi-Fi (\code{HTTP POST JSON}), serta penyimpanan parameter ambang di NVS pada satu keping ESP32 Lolin32 Lite. Rancangan terpadu ini menuntut kepatuhan ketat terhadap batasan perangkat keras ESP32 agar subsistem nirkabel dan subsistem waktu nyata tidak saling menjatuhkan.
+
+\subsection{Arsitektur Dua Inti, Pemetaan Pin Lolin32 Lite, dan Kendala ADC2}
+
+Saat membangun node IoT berbasis ESP32 Lolin32 Lite, tiga aturan perangkat keras wajib dipatuhi:
+\begin{enumerate}
+  \item \textbf{Wajib Memakai \code{ADC1} (\code{GPIO32--39}):} Modul \code{ADC2} (\code{GPIO0, 2, 4, 12--14, 25--27}) dipakai bersama secara internal oleh driver radio Wi-Fi. Memanggil \code{analogRead()} pada pin \code{ADC2} ketika Wi-Fi aktif menyebabkan kegagalan pembacaan atau kesalahan driver. Oleh karena itu, sensor analog ditempatkan pada \textbf{\code{GPIO34} (\code{ADC1\_CH6})} yang tersedia di deretan pin kiri Lolin32 Lite.
+  \item \textbf{Dilarang Memanggil Wi-Fi/HTTP atau \code{Serial.print()} di dalam ISR:} Operasi HTTP POST memakan waktu puluhan hingga ratusan milidetik. ISR eksternal pada \textbf{\code{GPIO19}} (sisi kanan Lolin32 Lite) hanya mencatat kejadian dan mengirim pesan singkat lewat \code{xQueueSendFromISR()}, sedangkan komunikasi Wi-Fi dijalankan oleh \textit{task} FreeRTOS di \textbf{Core 0} (\code{PRO\_CPU}).
+  \item \textbf{Anggaran Catu Daya Puncak $\ge 500\text{ mA}$:} Transmisi Wi-Fi 802.11b $+19{,}5\text{ dBm}$ menarik arus puncak \textbf{$240\text{ mA}$} ditambah beban sensor/relai sekitar $30\text{ mA}$ (total $270\text{ mA}$). Regulator $3{,}3\text{ V}$ wajib berkapasitas minimal $500\text{ mA}$ disertai kapasitor penyangga $100\ \mu\text{F}$ dan $100\text{ nF}$ agar tidak memicu \textit{brownout reset}.
+\end{enumerate}
+
+Gambar~\ref{fig:iot_dualcore_arch} merangkum pembagian tugas lintas dua inti CPU serta aliran data antara sensor analog, interupsi darurat, NVS, dan server HTTP.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.74, transform shape, >=Stealth]
+  \tikzset{
+    cbox/.style={rectangle, draw=SismikIndigo, fill=SismikSubtle, line width=0.8pt,
+                 font=\sffamily\scriptsize, text=SismikDarkIndigo, minimum width=3.1cm,
+                 minimum height=0.88cm, align=center, rounded corners=2pt},
+    hbox/.style={cbox, draw=SismikAccent, fill=SismikTint, text=SismikInk}
+  }
+  % Background Core 1 (Left) & Core 0 (Right)
+  \draw[dashed, color=SismikIndigo, line width=0.85pt] (-0.8, 1.55) rectangle (4.85, -2.25);
+  \node[font=\sffamily\bfseries\small, text=SismikIndigo, anchor=west] at (-0.5, 1.25) {Core 1 (\texttt{APP\_CPU}): Waktu Nyata};
+
+  \draw[dashed, color=SismikAccent, line width=0.85pt] (8.1, 1.55) rectangle (14.9, -2.25);
+  \node[font=\sffamily\bfseries\small, text=SismikAccent, anchor=west] at (8.4, 1.25) {Core 0 (\texttt{PRO\_CPU}): Nirkabel \& HTTP};
+
+  % Core 1 nodes
+  \node[hbox, minimum width=3.5cm] (isr_g) at (1.55, 0.25) {\textbf{ISR \code{GPIO19}} (\code{IRAM\_ATTR})\\Deteksi pulsa/darurat};
+  \node[cbox, minimum width=3.5cm] (t_acq) at (1.55, -1.35) {\textbf{Task Akuisisi} (\code{DelayUntil})\\Baca \code{ADC1 (GPIO34)} + \code{GPIO23}};
+
+  % Shared Queue cleanly in SRAM gap between Core 1 and Core 0
+  \node[rectangle, draw=SismikDarkIndigo, fill=SismikIndigo, text=white, font=\sffamily\bfseries\scriptsize,
+        minimum width=2.0cm, minimum height=0.90cm, align=center] (que) at (6.45, -1.35) {\code{xIoTQueue}\\(FIFO RAM)};
+
+  % Core 0 nodes
+  \node[cbox, minimum width=2.85cm] (t_net) at (9.85, -1.35) {\textbf{Task Wi-Fi \& HTTP}\\Ambil pesan \code{Queue}};
+  \node[hbox, minimum width=2.75cm] (http_p) at (13.25, -1.35) {\textbf{HTTP POST JSON}\\ke Server / Broker};
+
+  % External shared hardware: Flash NVS & Power Regulator outside both CPU cores
+  \node[cbox, minimum width=3.4cm] (nvs_c) at (1.55, -3.55) {\textbf{Flash NVS \code{Preferences}}\\Ambang \code{gThreshVolt} (\textit{boot})};
+  \node[hbox, minimum width=4.6cm] (pwr_s) at (11.55, -3.55) {\textbf{Regulator Daya $3{,}3\text{ V} \ge 500\text{ mA}$}\\Catu bersama (Puncak TX $240\text{ mA}$)};
+
+  \draw[acc arrow] (isr_g.east) -| (que.north);
+  \draw[sig arrow] (t_acq.east) -- (que.west);
+  \draw[sig arrow] (que.east) -- (t_net.west);
+  \draw[sig arrow] (t_net.east) -- (http_p.west);
+  \draw[ctrl line] (nvs_c.north) -- (t_acq.south);
+  \draw[ctrl line] (pwr_s.north) -- (11.55, -2.25);
+  \draw[ctrl line] (pwr_s.west) -- (4.15, -3.55) -- (4.15, -2.25);
+\end{tikzpicture}
+\caption{Arsitektur dua inti node IoT ESP32 Lolin32 Lite: Core 1 menangani \code{ADC1} (\code{GPIO34}) dan ISR eksternal (\code{GPIO19}) lalu mendorong pesan ke \code{xIoTQueue} di RAM bersama, sedangkan Core 0 mengeksekusi \code{HTTP POST}; Flash NVS dan regulator $3{,}3\text{ V}$ bekerja di luar kedua inti.}
+\label{fig:iot_dualcore_arch}
+\end{sismikfig}
+
+\begin{lstlisting}[style=capstonec, caption={Kerangka terpadu node IoT ESP32 (\code{ADC1}, \code{IRAM\_ATTR} ISR, \code{Queue}, NVS, dan \code{HTTP POST}).}]
+#include <Arduino.h>
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <Preferences.h>
+
+static const int PIN_ADC = 34;     // ADC1:6 pada Lolin32 Lite (aman bersama Wi-Fi)
+static const int PIN_INT = 19;     // Pin interupsi eksternal aktif-LOW
+static const int PIN_RELAY = 23;   // Keluaran kendali beban (via driver transistor)
+
+typedef struct { float volt; uint8_t alarm; } TelemetryMsg_t;
+QueueHandle_t xIoTQueue;
+Preferences prefs;
+float gThreshVolt = 2.50f;
+
+void IRAM_ATTR onAlarmISR() {
+  TelemetryMsg_t msg = {0.0f, 1};
+  BaseType_t woken = pdFALSE;
+  xQueueSendFromISR(xIoTQueue, &msg, &woken);
+  if (woken) portYIELD_FROM_ISR();
+}
+
+void taskSensorCore1(void *pv) {
+  TickType_t lastWake = xTaskGetTickCount();
+  for (;;) {
+    float v = (float)analogRead(PIN_ADC) * (3.3f / 4095.0f);
+    uint8_t alarm = (v >= gThreshVolt) ? 1 : 0;
+    digitalWrite(PIN_RELAY, alarm ? HIGH : LOW);
+    TelemetryMsg_t msg = {v, alarm};
+    xQueueSend(xIoTQueue, &msg, 0);
+    vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(1000)); // Kirim periodik 1 Hz
+  }
+}
+
+void taskHttpCore0(void *pv) {
+  TelemetryMsg_t rx;
+  for (;;) {
+    if (xQueueReceive(xIoTQueue, &rx, portMAX_DELAY) == pdPASS) {
+      if (WiFi.status() == WL_CONNECTED) {
+        HTTPClient http;
+        http.begin("http://192.168.1.10/api/telemetry");
+        http.addHeader("Content-Type", "application/json");
+        String body = "{\"volt\":" + String(rx.volt, 2) + ",\"alarm\":" + String(rx.alarm) + "}";
+        http.POST(body);
+        http.end();
+      }
+    }
+  }
+}
+
+void setup() {
+  pinMode(PIN_INT, INPUT_PULLUP);
+  pinMode(PIN_RELAY, OUTPUT);
+  prefs.begin("iotnode", true);
+  gThreshVolt = prefs.getFloat("thresh", 2.50f);
+  prefs.end();
+  WiFi.mode(WIFI_STA);
+  WiFi.begin("SSID_LAB", "PASSWORD");
+  xIoTQueue = xQueueCreate(12, sizeof(TelemetryMsg_t));
+  attachInterrupt(PIN_INT, onAlarmISR, FALLING);
+  xTaskCreatePinnedToCore(taskSensorCore1, "Sensor1", 4096, NULL, 3, NULL, 1);
+  xTaskCreatePinnedToCore(taskHttpCore0,   "Http0",   6144, NULL, 1, NULL, 0);
+}
+void loop() { vTaskDelete(NULL); }
+\end{lstlisting}
+
+Pada baris 18, ISR eksternal \code{onAlarmISR()} tidak langsung memanggil \code{http.POST()}, melainkan menyalin struktur pesan ke \code{xIoTQueue} memakai varian khusus interupsi \code{xQueueSendFromISR()} dan memicu perpindahan konteks hanya jika \code{woken == pdTRUE} (baris 19). Alokasi \textit{stack} lebih besar ($6144\text{ byte}$) pada baris 61 ditujukan khusus bagi \code{taskHttpCore0} karena pustaka \code{WiFi.h} dan \code{HTTPClient} membutuhkan ruang buffer string serta soket TCP/IP yang besar.
+
+\begin{sismikexample}{5.3}{Audit Kegagalan Rancangan Node IoT Sensor--Interupsi--Wi-Fi}
+Seorang mahasiswa merancang node IoT pemantau tegangan menggunakan ESP32 Lolin32 Lite dengan kesalahan sebagai berikut: (1) sensor tegangan dihubungkan ke \code{GPIO27}, (2) fungsi \code{http.POST()} dipanggil langsung di dalam fungsi \code{attachInterrupt()}, dan (3) seluruh rangkaian dicatu melalui regulator LDO $3{,}3\text{ V}$ berkapasitas $150\text{ mA}$. Identifikasi penyebab kegagalan tiap butir dan berikan perbaikannya.
+\sismiksolution
+\textbf{Langkah 1 (Perbaikan Konflik \code{ADC2} pada \code{GPIO27}):}
+Pada Lolin32 Lite, \code{GPIO27} terhubung ke kanal \code{ADC2:7} yang dipakai secara internal oleh driver radio Wi-Fi sehingga pembacaan analog gagal saat Wi-Fi aktif. Pindahkan sensor ke kanal \code{ADC1} seperti \textbf{\code{GPIO34} (\code{ADC1:6})}.
+
+\noindent\textbf{Langkah 2 (Perbaikan \textit{Interrupt Watchdog Panic} di ISR):}
+Memanggil \code{http.POST()} di dalam ISR memblokir interupsi selama puluhan hingga ratusan milidetik dan memicu \code{Guru Meditation Error (Interrupt wdt timeout)}. Ubah ISR agar hanya memasukkan kejadian ke \code{xQueueSendFromISR()} dan pindahkan \code{http.POST()} ke \textit{task} FreeRTOS prioritas rendah pada Core 0.
+
+\noindent\textbf{Langkah 3 (Perbaikan Anggaran Arus Regulator):}
+Transmisi puncak Wi-Fi $802.11\text{b}$ menarik arus $240\text{ mA}$ (ditambah beban sensor/relai $\approx 30\text{ mA}$ menjadi $270\text{ mA}$), jauh melebihi batas $150\text{ mA}$ sehingga tegangan jatuh dan memicu reset \textit{brownout}. Ganti LDO dengan regulator berkapasitas minimal \textbf{$500\text{ mA}$} plus kapasitor penampung $100\ \mu\text{F}$ dan $100\text{ nF}$ dekat pin \code{3V3}.
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 5: MATRIKS SINTESIS BAB 12 DAN LATIHAN MANDIRI
+% ==============================================================================
+\section{Matriks Sintesis Desain dan Latihan Mandiri}
+
+Tabel~\ref{tab:capstone_matrix} merangkum pilihan perangkat keras dan arsitektur perangkat lunak baku untuk keempat kategori aplikasi terpadu Bab 12.
+
+\begin{sismiktable}
+  \caption{Matriks keputusan desain keempat aplikasi terpadu EL3012 pada ESP32 Lolin32 Lite.}
+  \label{tab:capstone_matrix}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.65cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Aplikasi Bab 12} & \textbf{Pin / Periferal Kunci} & \textbf{Arsitektur SW Optimal} & \textbf{Jebakan Desain Utama} \\
+    \midrule
+    1. Penghitung Pulsa & \code{PCNT} + \textit{glitch filter} + Timer $1\text{ s}$ & \textit{Hardware counter} + Timer ISR jendela & \textit{Polling} kehilangan pulsa; ISR di $> 100\text{ kHz}$ membebani CPU \\
+    2. Filter Digital LTI & \code{ADC1} ($\pm 10\text{ V} \to 0\text{--}3{,}3\text{ V}$) + \code{DAC1} + LPF & Timer ISR / Core 1 DSP ($T_{\text{exec}} < T_s$) + Core 0 UI & \textit{Aliasing}, catu analog-digital tercampur, jeda cetak di ISR \\
+    3. Pengendali FSM & GPIO input (\textit{debounce}) + Timer $100\text{ ms}$ & \textit{Extended FSM} \code{switch-case} di Timer ISR / Task & Kesalahan batas \textit{off-by-one} pencacah dan pantulan kontak \\
+    4. Node IoT Terpadu & \code{ADC1 (GPIO34)} + \code{INT (GPIO19)} + Wi-Fi + NVS & Dual-Core FreeRTOS + \code{xQueueSendFromISR} + \code{Preferences} & Pakai \code{ADC2} bersama Wi-Fi, panggil HTTP di ISR, LDO $< 500\text{ mA}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\subsection*{Latihan Mandiri}
+
+\begin{sismikexercise}{5.1 (Batas Laju Pulsa Interupsi Eksternal versus PCNT)}
+Suatu penghitung pulsa memakai interupsi eksternal \code{IRAM\_ATTR} dengan waktu eksekusi total per interupsi $T_{\text{ISR}} = 3{,}2\ \mu\text{s}$. Hitung frekuensi pulsa maksimum agar beban CPU dari interupsi tidak melebihi $25\%$, dan jelaskan periferal alternatif pada ESP32 jika sinyal masuk berfrekuensi $1\text{ MHz}$.
+\sismikanswer{Beban $25\%$ memberi $f_{\max} = 0{,}25 / (3{,}2\times 10^{-6}) = 78{,}125\text{ kHz}$. Untuk sinyal $1\text{ MHz}$, interupsi eksternal tidak memadai ($320\%$ beban CPU) sehingga wajib menggunakan periferal \textit{hardware} \textbf{\code{PCNT}} ESP32 yang mampu mencacah hingga $40\text{ MHz}$ dengan beban CPU $0\%$ per pulsa.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{5.2 (Pengondisi Sinyal Op-Amp untuk Rentang $\pm 5\text{ V}$ ke ESP32)}
+Sebuah sensor mengeluarkan tegangan bipolar $-5\text{ V}$ sampai $+5\text{ V}$ yang akan dibaca oleh \code{ADC1} ESP32 dalam rentang aman $0{,}30\text{ V}$ sampai $3{,}00\text{ V}$. Tentukan penguatan $G$ dan tegangan geser $V_{\text{off}}$ pada persamaan linear $V_{\text{AFE}} = G\,V_{\text{in}} + V_{\text{off}}$, serta jelaskan fungsi dua dioda Schottky di keluaran pengondisi sinyal.
+\sismikanswer{Rentang masukan $10\text{ V}_{p-p}$ dipetakan ke $2{,}70\text{ V}_{p-p}$ sehingga $G = 2{,}70 / 10{,}0 = 0{,}27$ dan $V_{\text{off}} = 1{,}65\text{ V}$ ($0{,}27(-5) + 1{,}65 = 0{,}30\text{ V}$ dan $0{,}27(+5) + 1{,}65 = 3{,}00\text{ V}$). Sepasang dioda Schottky ke $+3{,}3\text{ V}$ dan \code{GND} berfungsi memotong lonjakan tegangan lebih maupun negatif agar tidak merusak pin masukan \code{ADC1}.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{5.3 (Transformasi Bilinear untuk Frekuensi Cut-Off Baru)}
+Diketahui fungsi alih analog $H(s) = \frac{20}{s + 20}$ di-sampling pada periode $T_s = 0{,}005\text{ s}$ ($f_s = 200\text{ Hz}$). Gunakan transformasi bilinear $s = \frac{2(z - 1)}{T_s(z + 1)}$ untuk menurunkan persamaan \textit{difference} $y(n)$ dalam domain waktu diskrit.
+\sismikanswer{Substitusi $s = \frac{400(z-1)}{z+1}$ memberikan $H(z) = \frac{20(z+1)}{400(z-1)+20(z+1)} = \frac{z+1}{21z - 19} = \frac{\frac{1}{21} + \frac{1}{21}z^{-1}}{1 - \frac{19}{21}z^{-1}}$, menghasilkan $y(n) = 0{,}0476\,x(n) + 0{,}0476\,x(n-1) + 0{,}9048\,y(n-1)$.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{5.4 (Penelusuran Keluaran Filter FIR 4-Tap pada Masukan Step)}
+Suatu filter FIR memiliki persamaan $y(k) = 0{,}1\,x(k) + 0{,}4\,x(k-1) + 0{,}4\,x(k-2) + 0{,}1\,x(k-3)$ dengan kondisi awal seluruh memori nol. Hitung nilai keluaran $y(0)$ hingga $y(4)$ apabila diberi masukan undak satuan $x(k) = 1$ untuk $k \ge 0$.
+\sismikanswer{$y(0) = 0{,}1$; $y(1) = 0{,}1 + 0{,}4 = 0{,}5$; $y(2) = 0{,}1 + 0{,}4 + 0{,}4 = 0{,}9$; $y(3) = 0{,}1 + 0{,}4 + 0{,}4 + 0{,}1 = 1{,}0$; dan $y(4) = 1{,}0$ (penguatan DC tepat $1{,}0$).}
+\end{sismikexercise}
+
+\begin{sismikexercise}{5.5 (Anggaran Daya Baterai Node IoT Deep-Sleep vs Aktif Wi-Fi)}
+Sebuah node sensor IoT berdaya baterai $2000\text{ mAh}$ bangun setiap $60\text{ detik}$ untuk membaca \code{ADC1} dan mengirim paket Wi-Fi selama $2\text{ s}$ dengan arus rata-rata aktif $180\text{ mA}$, lalu tidur pada mode \textit{Deep-sleep} selama $58\text{ s}$ dengan arus $150\ \mu\text{A}$ ($0{,}15\text{ mA}$). Hitung arus rata-rata siklus dan perkiraan umur baterai dalam jam serta hari.
+\sismikanswer{Arus rata-rata $I_{\text{avg}} = \frac{180 \times 2 + 0{,}15 \times 58}{60} = \frac{368{,}7}{60} = 6{,}145\text{ mA}$. Perkiraan waktu hidup baterai $= 2000 / 6{,}145 = 325{,}47\text{ jam} \approx 13{,}56\text{ hari}$.}
+\end{sismikexercise}
+
+\end{document}

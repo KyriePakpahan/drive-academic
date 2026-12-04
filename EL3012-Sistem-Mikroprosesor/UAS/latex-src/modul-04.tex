@@ -1,0 +1,700 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3012-esp32}
+\usepackage{el3012-circuits}
+\sismiksetchapterseq{4}
+
+\lstdefinestyle{fsmnvs}{
+  style=esp32c,
+  morekeywords={enum,typedef,struct,volatile,bool,true,false,
+                Preferences,TickType_t,hw_timer_t,portMUX_TYPE,
+                portMUX_INITIALIZER_UNLOCKED,IRAM_ATTR,pdMS_TO_TICKS,
+                xTaskCreatePinnedToCore,vTaskDelayUntil,xTaskGetTickCount,vTaskDelete}
+}
+
+\begin{document}
+
+\makesismikheader{MOD-04}{Bab 10 \& 11 $\cdot$ Arsitektur Perangkat Lunak, FSM, \& Konfigurasi}{Arsitektur Perangkat Lunak: Superloop, Interupsi, RTOS, FSM, dan Konfigurasi NVS}{Referensi Utama: Materi Kuliah EL3012 ITB (\textit{Arsitektur Perangkat Lunak}, \textit{Finite State Machine}, \textit{Konfigurasi Sistem}), Dokumentasi ESP-IDF NVS, dan Arsip UAS EL3012 2016--2025}
+
+% ==============================================================================
+% SEKSI 1: PERBANDINGAN KUANTITATIF TIGA ARSITEKTUR PERANGKAT LUNAK
+% ==============================================================================
+\section{Perbandingan Kuantitatif Tiga Arsitektur Perangkat Lunak}
+
+Program komputer desktop pada umumnya dimulai dari \texttt{START}, memproses sekumpulan berkas atau masukan pengguna, lalu berakhir pada titik \texttt{STOP} dan mengembalikan kendali ke sistem operasi. Sebaliknya, perangkat lunak mikrokontroler tertanam harus berjalan terus-menerus selama catu daya menyala tanpa pernah berhenti. Cara perancang menyusun alur eksekusi tersebut menentukan seberapa cepat sistem merespons kejadian luar, seberapa tepat periode waktunya, serta seberapa besar memori RAM yang dikonsumsi.
+
+\subsection{Taksonomi Arsitektur: Superloop, Interupsi, dan RTOS Multithread}
+
+Dalam rekayasa sistem mikroprosesor (mengacu materi kuliah EL3012), terdapat tiga arsitektur perangkat lunak utama ditambah varian \textit{non-blocking} pada \textit{superloop}:
+\begin{enumerate}
+  \item \textbf{\textit{Superloop} dengan \code{delay()} (\textit{Blocking}):} Setelah inisialisasi satu kali di \code{setup()}, seluruh logika dijalankan berurutan di dalam loop tak berujung \code{while(1)} atau \code{loop()}. Pemanggilan fungsi \code{delay(ms)} menghentikan eksekusi instruksi di dalam loop utama (pada level CPU, prosesor berputar pada loop kosong hingga waktu habis). Selama CPU tertahan di \code{delay()}, pembacaan tombol maupun sensor lain terhenti total.
+  \item \textbf{\textit{Superloop Non-Blocking} Berbasis \code{millis()}:} Alih-alih berhenti menunggu, program memeriksa selisih waktu \code{(millis() - tPrev >= interval)} pada setiap iterasi loop. CPU tetap terus berputar melayani fungsi lain sehingga respons tombol membaik, tetapi ketepatan waktu periode tetap bergantung pada durasi cabang kode terlama di dalam \code{loop()}.
+  \item \textbf{\textit{Superloop} Berbasis Interupsi (\textit{Event/Timer-Driven}):} Loop utama hanya menjalankan tugas latar belakang (atau masuk mode tidur hemat daya), sedangkan tugas berjadwal tepat (melalui \textit{Timer ISR}) dan kejadian cepat (melalui \textit{External Interrupt ISR}) dijalankan secara asinkron di dalam rutin interupsi terpisah yang selalu diakhiri instruksi pengembalian \texttt{RETI}.
+  \item \textbf{\textit{RTOS Multithread}:} Kernel RTOS menjalankan setiap subsistem sebagai \textit{task} terpisah dengan \textit{stack} dan prioritasnya sendiri. Fungsi tunda \code{vTaskDelayUntil()} memindahkan \textit{task} ke keadaan \textit{Blocked} tanpa menyita CPU, sementara interupsi perangkat keras tetap menangani kejadian berlatensi mikrodetik.
+\end{enumerate}
+
+Gambar~\ref{fig:three_sw_arch} memperlihatkan perbedaan struktur diagram alir ketiga arsitektur inti secara berdampingan. Pada panel (b), blok ISR ditempatkan terpisah secara asinkron di samping loop utama agar jelas bahwa interupsi bukan dipanggil secara berurutan setelah inisialisasi, melainkan dipicu oleh perangkat keras kapan saja.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.72, transform shape, node distance=0.45cm and 0.65cm]
+  % Panel (a): Superloop
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (0, 0.72) {(a) \textit{Superloop}};
+  \node[fc start, minimum width=2.2cm] (a_st) at (0, 0) {\texttt{START}};
+  \node[fc process, minimum width=2.2cm] (a_in) at (0, -1.25) {Inisialisasi};
+  \node[fc process, minimum width=2.2cm] (a_pr) at (0, -2.55) {Proses 1\\(\code{delay}/\code{millis})};
+  \draw[fc arrow] (a_st) -- (a_in);
+  \draw[fc arrow] (a_in) -- (a_pr);
+  \draw[fc arrow] (a_pr.south) -- ++(0,-0.45) -- ++(-1.55,0) |- ($(a_pr.north)+(0,0.32)$);
+
+  % Separator 1
+  \draw[dashed, color=SismikRule, line width=0.75pt] (2.15, 0.90) -- (2.15, -4.10);
+
+  % Panel (b): Superloop + Interupsi
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (5.75, 0.72) {(b) \textit{Superloop} + Interupsi};
+  \node[fc start, minimum width=2.1cm] (b_st) at (3.9, 0) {\texttt{START}};
+  \node[fc process, minimum width=2.1cm] (b_in) at (3.9, -1.25) {Inisialisasi};
+  \node[fc process, minimum width=2.1cm] (b_pr) at (3.9, -2.55) {Proses 1\\(Loop Utama)};
+  \draw[fc arrow] (b_st) -- (b_in);
+  \draw[fc arrow] (b_in) -- (b_pr);
+  \draw[fc arrow] (b_pr.south) -- ++(0,-0.45) -- ++(-1.45,0) |- ($(b_pr.north)+(0,0.32)$);
+
+  \node[fc isr, minimum width=2.3cm] (b_i1) at (7.3, 0) {\textbf{ISR Timer}\\(Asinkron)};
+  \node[fc process, minimum width=2.3cm] (b_p2) at (7.3, -1.35) {Proses 2 /\\Set \textit{flag}};
+  \node[fc start, minimum width=1.8cm] (b_rt) at (7.3, -2.65) {\texttt{RETI}};
+  \draw[fc acc arrow] (b_i1) -- (b_p2);
+  \draw[fc arrow] (b_p2) -- (b_rt);
+  \draw[fc acc arrow, dashed] (b_p2.west) -- ++(-0.58,0) coordinate (flagbend) |- (b_pr.east);
+  \node[font=\tiny\sffamily, text=SismikAccent, left=1pt] at ($(flagbend)!0.5!(flagbend |- b_pr.east)$) {\textit{flag}};
+
+  % Separator 2
+  \draw[dashed, color=SismikRule, line width=0.75pt] (9.25, 0.90) -- (9.25, -4.10);
+
+  % Panel (c): RTOS Multithread
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (13.9, 0.72) {(c) RTOS \textit{Multithread}};
+  \node[fc start, minimum width=2.0cm] (c_st) at (10.8, 0) {\texttt{START}};
+  \node[fc process, minimum width=2.0cm] (c_in) at (10.8, -1.25) {Init \& Start\\Scheduler};
+  \node[fc process, minimum width=2.0cm] (c_lp) at (10.8, -2.55) {Idle / Loop\\(\textit{Opsional})};
+  \draw[fc arrow] (c_st) -- (c_in);
+  \draw[fc arrow] (c_in) -- (c_lp);
+  \draw[fc arrow] (c_lp.south) -- ++(0,-0.45) -- ++(-1.35,0) |- ($(c_lp.north)+(0,0.32)$);
+
+  \node[fc start, minimum width=2.0cm] (t1h) at (13.8, 0) {Task 1};
+  \node[fc process, minimum width=2.0cm] (t1b) at (13.8, -1.25) {Proses Task 1};
+  \node[fc io, minimum width=2.0cm] (t1d) at (13.8, -2.55) {\code{DelayUntil}};
+  \draw[fc arrow] (t1h) -- (t1b);
+  \draw[fc arrow] (t1b) -- (t1d);
+  \draw[fc arrow] (t1d.south) -- ++(0,-0.45) -- ++(-1.35,0) |- ($(t1b.north)+(0,0.32)$);
+
+  \node[fc start, minimum width=2.0cm] (t2h) at (16.8, 0) {Task 2};
+  \node[fc process, minimum width=2.0cm] (t2b) at (16.8, -1.25) {Proses Task 2};
+  \node[fc io, minimum width=2.0cm] (t2d) at (16.8, -2.55) {\code{DelayUntil}};
+  \draw[fc arrow] (t2h) -- (t2b);
+  \draw[fc arrow] (t2b) -- (t2d);
+  \draw[fc arrow] (t2d.south) -- ++(0,-0.45) -- ++(-1.35,0) |- ($(t2b.north)+(0,0.32)$);
+
+  \draw[fc acc arrow, dashed] (c_in.north) -- ++(0,0.32) -| (t1h.north);
+  \draw[fc acc arrow, dashed] (c_in.north) -- ++(0,0.32) -| (t2h.north);
+\end{tikzpicture}
+\caption{Perbandingan struktur diagram alir tiga arsitektur perangkat lunak mikrokontroler: (a) \textit{superloop} tunggal berurutan, (b) \textit{superloop} dengan blok ISR asinkron, dan (c) \textit{multithread} RTOS dengan \textit{task} terisolasi.}
+\label{fig:three_sw_arch}
+\end{sismikfig}
+
+\subsection{Perbandingan Kuantitatif Kinerja dan Sumber Daya}
+
+Pemilihan di antara keempat pendekatan tersebut selalu merupakan kompromi kuantitatif antara latensi respons, stabilitas periode (\textit{jitter}), serta kebutuhan memori SRAM. Tabel~\ref{tab:arch_quant_cmp} menyajikan ringkasan parameter terukur pada ESP32 ($240\text{ MHz}$) dan ATmega328 ($16\text{ MHz}$).
+
+\begin{sismiktable}
+  \caption{Perbandingan kuantitatif empat variasi arsitektur perangkat lunak pada sistem tertanam.}
+  \label{tab:arch_quant_cmp}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Metrik Rekayasa} & \textbf{Superloop \code{delay()}} & \textbf{Superloop \code{millis()}} & \textbf{Interupsi + Superloop} & \textbf{RTOS Multithread} \\
+    \midrule
+    Latensi Respons Event & Buruk ($\sim$ durasi \code{delay}, orde $\text{ms}$--$\text{s}$) & Sedang ($\sim T_{\text{loop}}$, puluhan $\mu\text{s}$--$\text{ms}$) & Sangat cepat ($1\text{--}3\ \mu\text{s}$ ke ISR) & Cepat ($5\text{--}15\ \mu\text{s}$ \textit{preemption} task) \\
+    \textit{Jitter} Periode Sampling & Sangat besar ($T_{\text{kerja}} + T_{\text{delay}}$) & Sedang (bergantung cabang \code{loop}) & Sangat rendah ($< 1\ \mu\text{s}$ di Timer ISR) & Rendah ($\le 1\text{ tick}$ lewat \code{DelayUntil}) \\
+    Konsumsi RAM Ekstra & Minimal ($1$ \textit{stack}) & Minimal ($+$ variabel \code{uint32\_t}) & Rendah ($+$ variabel \code{volatile}/FIFO) & Tinggi ($1\text{--}4\text{ KB}$ \textit{stack} per \textit{task}) \\
+    Multi-Periode Independen & Sulit (harus diurai ke KPK/GCD) & Cukup mudah, tetapi bercampur di \code{loop} & Mudah lewat pencacah di ISR Timer & Sangat alami (satu \textit{task} per periode) \\
+    Bahaya Konkurensi & Tidak ada & Tidak ada & Ada antara \code{loop} dan ISR (\code{volatile}) & Tinggi antar-\textit{task} (butuh Mutex/Queue) \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+Pada Tabel~\ref{tab:arch_quant_cmp}, \textit{superloop} berbasis \code{millis()} sudah cukup memadai untuk aplikasi ringan non-kritis, tetapi tidak mampu menjamin ketepatan waktu sampling berfrekuensi puluhan kilohertz apabila terdapat cabang program lain yang lambat seperti penulisan layar LCD atau transaksi jaringan. Pada skenario semacam itu, arsitektur interupsi timer atau RTOS \textit{multithread} menjadi keharusan.
+
+% ==============================================================================
+% SEKSI 2: STUDI KASUS DUA LED BERPERIODE BERBEDA (t = 0..20 S)
+% ==============================================================================
+\section{Studi Kasus Dua LED Berperiode Berbeda \texorpdfstring{($t = 0\text{--}20\text{ s}$)}{(t = 0-20 s)}}
+
+Pengujian terbaik untuk memahami perbedaan nyata ketiga arsitektur adalah mengendalikan dua keluaran digital yang memiliki periode saling prima. Tinjau spesifikasi masalah yang diujikan pada UAS EL3012 tahun 2025 (Soal 2):
+\begin{itemize}
+  \item \textbf{LED 1 (\code{L1}):} menyala (\texttt{ON}) selama $1\text{ s}$, lalu mati (\texttt{OFF}) selama $2\text{ s}$, berulang terus dengan periode $T_1 = 1 + 2 = 3\text{ s}$ (siklus kerja $33{,}33\%$).
+  \item \textbf{LED 2 (\code{L2}):} menyala (\texttt{ON}) selama $2\text{ s}$, lalu mati (\texttt{OFF}) selama $3\text{ s}$, berulang terus dengan periode $T_2 = 2 + 3 = 5\text{ s}$ (siklus kerja $40\%$).
+\end{itemize}
+
+\begin{auditnote}{Catatan Redaksi Naskah Asli UAS EL3012 2025 Soal 2}
+Pada lembar soal cetak UAS 2025 Soal 2, kalimat ketiga tercetak keliru berbunyi \textit{"Lampu pertama berkedip periodik dengan menyala selama 2 detik, kemudian mati selama 3 detik..."} mengulang frasa \textit{"Lampu pertama"}. Berdasarkan konteks bahwa sistem mengendalikan dua lampu LED, kalimat kedua tersebut merujuk kepada \textbf{Lampu kedua} ($T_2 = 5\text{ s}$).
+\end{auditnote}
+
+\subsection{Diagram Pewaktuan Eksak Dua LED untuk \texorpdfstring{$t = 0\text{--}20\text{ s}$}{t = 0-20 s}}
+
+Untuk memetakan kondisi kedua LED pada setiap detik sejak $t = 0\text{ s}$, tentukan terlebih dahulu \textit{hyperperiod} gabungan kedua sinyal periodik tersebut:
+\begin{equation}
+  H = \operatorname{LCM}(T_1, T_2) = \operatorname{LCM}(3, 5) = 15\text{ s}, \qquad \Delta t_{\text{dasar}} = \operatorname{GCD}(1, 2, 2, 3) = 1\text{ s}. \label{eq:dual_led_lcm}
+\end{equation}
+Persamaan~\eqref{eq:dual_led_lcm} memastikan bahwa pola gabungan (\code{L1}, \code{L2}) akan tepat berulang identik setelah $t = 15\text{ s}$ (selang $[15, 20]$ sama persis dengan $[0, 5]$) dan resolusi waktu terkecil yang diperlukan untuk memperbarui status kedua lampu adalah $\Delta t_{\text{dasar}} = 1\text{ s}$. Secara matematis pada detik ke-$t$ ($t = 0, 1, \dots, 19$ mewakili selang $[t, t+1)$):
+\begin{itemize}
+  \item \code{L1} bernilai \texttt{ON} ketika $(t \bmod 3) < 1$, yaitu pada selang $[0,1)$, $[3,4)$, $[6,7)$, $[9,10)$, $[12,13)$, $[15,16)$, dan $[18,19)$.
+  \item \code{L2} bernilai \texttt{ON} ketika $(t \bmod 5) < 2$, yaitu pada selang $[0,2)$, $[5,7)$, $[10,12)$, dan $[15,17)$ (lalu kembali menyala mulai $t = 20\text{ s}$).
+  \item Kedua LED menyala serempak tepat pada selang $[0,1)$, $[6,7)$, dan $[15,16)$.
+\end{itemize}
+Seluruh bentuk gelombang tersebut digambarkan secara presisi pada Gambar~\ref{fig:dual_led_timing}.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  % Grid 0..20 s
+  \foreach \t in {0,...,20} {
+    \draw[dashed, color=SismikRule, line width=0.45pt] (1.1 + \t*0.64, 3.35) -- (1.1 + \t*0.64, 0.25);
+    \node[font=\tiny, text=SismikSlate] at (1.1 + \t*0.64, 0.05) {\t};
+  }
+  \node[font=\scriptsize\sffamily, text=SismikSlate, anchor=west] at (14.05, 0.05) {$t\text{ (s)}$};
+
+  % Hyperperiod line at t=15
+  \draw[dashed, color=SismikAccent, line width=0.9pt] (1.1 + 15*0.64, 3.50) -- (1.1 + 15*0.64, 0.22);
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=south] at (1.1 + 15*0.64, 3.52) {$H = 15\text{ s}$};
+
+  % LED 1 (T1=3s: 1 ON, 2 OFF) at y = 2.25..2.95
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikIndigo, anchor=east] at (0.95, 2.75) {LED 1};
+  \node[font=\scriptsize\sffamily, text=SismikSlate, anchor=east] at (0.95, 2.42) {($1\text{ s ON},\ 2\text{ s OFF}$)};
+  \draw[line width=0.65pt, color=SismikRule] (1.1, 2.25) -- (13.9, 2.25);
+  \fill[SismikTint] (1.1, 2.25) rectangle (1.1 + 1*0.64, 2.95);
+  \fill[SismikTint] (1.1 + 3*0.64, 2.25) rectangle (1.1 + 4*0.64, 2.95);
+  \fill[SismikTint] (1.1 + 6*0.64, 2.25) rectangle (1.1 + 7*0.64, 2.95);
+  \fill[SismikTint] (1.1 + 9*0.64, 2.25) rectangle (1.1 + 10*0.64, 2.95);
+  \fill[SismikTint] (1.1 + 12*0.64, 2.25) rectangle (1.1 + 13*0.64, 2.95);
+  \fill[SismikTint] (1.1 + 15*0.64, 2.25) rectangle (1.1 + 16*0.64, 2.95);
+  \fill[SismikTint] (1.1 + 18*0.64, 2.25) rectangle (1.1 + 19*0.64, 2.95);
+  \draw[line width=1.15pt, color=SismikIndigo]
+    (1.1, 2.25) -- (1.1, 2.95) -- (1.1+1*0.64, 2.95) -- (1.1+1*0.64, 2.25)
+    -- (1.1+3*0.64, 2.25) -- (1.1+3*0.64, 2.95) -- (1.1+4*0.64, 2.95) -- (1.1+4*0.64, 2.25)
+    -- (1.1+6*0.64, 2.25) -- (1.1+6*0.64, 2.95) -- (1.1+7*0.64, 2.95) -- (1.1+7*0.64, 2.25)
+    -- (1.1+9*0.64, 2.25) -- (1.1+9*0.64, 2.95) -- (1.1+10*0.64, 2.95) -- (1.1+10*0.64, 2.25)
+    -- (1.1+12*0.64, 2.25) -- (1.1+12*0.64, 2.95) -- (1.1+13*0.64, 2.95) -- (1.1+13*0.64, 2.25)
+    -- (1.1+15*0.64, 2.25) -- (1.1+15*0.64, 2.95) -- (1.1+16*0.64, 2.95) -- (1.1+16*0.64, 2.25)
+    -- (1.1+18*0.64, 2.25) -- (1.1+18*0.64, 2.95) -- (1.1+19*0.64, 2.95) -- (1.1+19*0.64, 2.25)
+    -- (1.1+20*0.64, 2.25);
+
+  % LED 2 (T2=5s: 2 ON, 3 OFF) at y = 0.85..1.55
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=east] at (0.95, 1.35) {LED 2};
+  \node[font=\scriptsize\sffamily, text=SismikSlate, anchor=east] at (0.95, 1.02) {($2\text{ s ON},\ 3\text{ s OFF}$)};
+  \draw[line width=0.65pt, color=SismikRule] (1.1, 0.85) -- (13.9, 0.85);
+  \fill[SismikAccent!22] (1.1, 0.85) rectangle (1.1 + 2*0.64, 1.55);
+  \fill[SismikAccent!22] (1.1 + 5*0.64, 0.85) rectangle (1.1 + 7*0.64, 1.55);
+  \fill[SismikAccent!22] (1.1 + 10*0.64, 0.85) rectangle (1.1 + 12*0.64, 1.55);
+  \fill[SismikAccent!22] (1.1 + 15*0.64, 0.85) rectangle (1.1 + 17*0.64, 1.55);
+  \draw[line width=1.15pt, color=SismikAccent]
+    (1.1, 0.85) -- (1.1, 1.55) -- (1.1+2*0.64, 1.55) -- (1.1+2*0.64, 0.85)
+    -- (1.1+5*0.64, 0.85) -- (1.1+5*0.64, 1.55) -- (1.1+7*0.64, 1.55) -- (1.1+7*0.64, 0.85)
+    -- (1.1+10*0.64, 0.85) -- (1.1+10*0.64, 1.55) -- (1.1+12*0.64, 1.55) -- (1.1+12*0.64, 0.85)
+    -- (1.1+15*0.64, 0.85) -- (1.1+15*0.64, 1.55) -- (1.1+17*0.64, 1.55) -- (1.1+17*0.64, 0.85)
+    -- (1.1+20*0.64, 0.85);
+
+  % Label ON serempak di t=[0,1), [6,7), [15,16)
+  \foreach \xpair in {0.5, 6.5, 15.5} {
+    \node[font=\tiny\sffamily\bfseries, text=SismikDarkIndigo] at (1.1 + \xpair*0.64, 3.16) {1\&2};
+  }
+\end{tikzpicture}
+\caption{Diagram pewaktuan dua LED untuk $t = 0\text{--}20\text{ s}$: LED 1 ($T_1 = 3\text{ s}$) dan LED 2 ($T_2 = 5\text{ s}$) membentuk pola gabungan berulang setiap \textit{hyperperiod} $H = 15\text{ s}$ dan menyala bersamaan pada $[0,1)$, $[6,7)$, serta $[15,16)$.}
+\label{fig:dual_led_timing}
+\end{sismikfig}
+
+\subsection{Diagram Alir Tiga Implementasi Dual-LED dan Kode C}
+
+Untuk mewujudkan bentuk gelombang pada Gambar~\ref{fig:dual_led_timing}, masing-masing arsitektur menempuh pendekatan yang sangat berbeda seperti ditunjukkan pada Gambar~\ref{fig:dual_led_flowcharts}:
+\begin{enumerate}
+  \item \textbf{\textit{Superloop} dengan \code{delay()} (Gambar~\ref{fig:dual_led_flowcharts}(a)):} Karena \code{delay(1000)} memblokir CPU secara berurutan, pemrogram tidak dapat menulis loop \code{L1} dan \code{L2} secara terpisah. Solusi \code{delay()} terpaksa menguraikan seluruh \textit{hyperperiod} $H = 15\text{ s}$ ke dalam pencacah detik $k = 0 \dots 14$ dengan langkah \code{delay(1000)} di setiap akhir iterasi (atau menulis $15$ blok urutan pin dan \code{delay(1000)} secara manual). Apabila periode kedua LED diubah menjadi $3\text{ s}$ dan $7\text{ s}$, $H$ membengkak menjadi $21\text{ s}$ sehingga struktur kode \textit{superloop} berubah total.
+  \item \textbf{Interupsi Timer $1\text{ Hz}$ (Gambar~\ref{fig:dual_led_flowcharts}(b)):} Loop utama dibiarkan kosong (atau bebas mengerjakan tugas serial/sensor), sedangkan blok \textbf{ISR Timer $1\text{ s}$} terpisah memajukan dua pencacah modulo secara independen (\code{cnt1 = (cnt1 + 1) \% 3} dan \code{cnt2 = (cnt2 + 1) \% 5}) lalu memperbarui pin \code{L1} dan \code{L2} dan segera keluar lewat \texttt{RETI}. Perubahan periode cukup mengubah konstanta modulo satu lampu tanpa menyentuh lampu lainnya.
+  \item \textbf{RTOS \textit{Multithread} (Gambar~\ref{fig:dual_led_flowcharts}(c)):} Setiap LED memiliki \textit{task} mandiri yang menyalakan LED, tidur deterministik memakai \code{vTaskDelayUntil()}, mematikan LED, lalu tidur lagi sesuai sisa periodenya. Kedua \textit{task} benar-benar terisolasi dan tidak perlu mencari KPK atau FPB periode secara manual.
+\end{enumerate}
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.69, transform shape, node distance=0.42cm and 0.65cm]
+  % (a) Superloop + delay
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (0, 0.72) {(a) \textit{Superloop} (\code{delay})};
+  \node[fc start, minimum width=2.4cm] (sa0) at (0, 0) {\texttt{START}, $k \leftarrow 0$};
+  \node[fc process, minimum width=2.4cm] (sa1) at (0, -1.25) {Init GPIO L1, L2};
+  \node[fc process, minimum width=2.6cm] (sa2) at (0, -2.60) {Set L1: $(k \bmod 3 < 1)$\\Set L2: $(k \bmod 5 < 2)$};
+  \node[fc io, minimum width=2.3cm] (sa3) at (0, -4.00) {\code{delay(1000 ms)}};
+  \node[fc process, minimum width=2.4cm] (sa4) at (0, -5.30) {$k \leftarrow (k+1) \bmod 15$};
+  \draw[fc arrow] (sa0) -- (sa1);
+  \draw[fc arrow] (sa1) -- (sa2);
+  \draw[fc arrow] (sa2) -- (sa3);
+  \draw[fc arrow] (sa3) -- (sa4);
+  \draw[fc arrow] (sa4.west) -- ++(-0.55,0) |- (sa2.west);
+
+  % Separator 1
+  \draw[dashed, color=SismikRule, line width=0.75pt] (2.25, 0.90) -- (2.25, -6.10);
+
+  % (b) Interupsi Timer 1s
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (5.95, 0.72) {(b) Interupsi Timer $1\text{ s}$};
+  \node[fc start, minimum width=2.1cm] (sb0) at (4.0, 0) {\texttt{START}};
+  \node[fc process, minimum width=2.2cm] (sb1) at (4.0, -1.25) {Init GPIO,\\Timer $1\text{ s}$};
+  \node[fc process, minimum width=2.1cm] (sb2) at (4.0, -2.60) {Tugas lain /\\Idle loop};
+  \draw[fc arrow] (sb0) -- (sb1);
+  \draw[fc arrow] (sb1) -- (sb2);
+  \draw[fc arrow] (sb2.south) -- ++(0,-0.45) -- ++(-1.4,0) |- ($(sb2.north)+(0,0.32)$);
+
+  \node[fc isr, minimum width=2.55cm] (sb_i) at (7.65, 0) {\textbf{ISR Timer ($1\text{ s}$)}};
+  \node[fc process, minimum width=2.55cm] (sb_u1) at (7.65, -1.35) {Update state L1\\(\code{cnt1 mod 3})};
+  \node[fc process, minimum width=2.55cm] (sb_u2) at (7.65, -2.75) {Update state L2\\(\code{cnt2 mod 5})};
+  \node[fc start, minimum width=1.9cm] (sb_r) at (7.65, -4.10) {\texttt{RETI}};
+  \draw[fc acc arrow] (sb_i) -- (sb_u1);
+  \draw[fc arrow] (sb_u1) -- (sb_u2);
+  \draw[fc arrow] (sb_u2) -- (sb_r);
+
+  % Separator 2
+  \draw[dashed, color=SismikRule, line width=0.75pt] (9.55, 0.90) -- (9.55, -6.10);
+
+  % (c) RTOS Multithread
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (14.4, 0.72) {(c) RTOS \textit{Multithread}};
+  \node[fc start, minimum width=1.8cm] (sc0) at (10.9, 0) {\texttt{START}};
+  \node[fc process, minimum width=1.8cm] (sc1) at (10.9, -1.25) {Init GPIO,\\Buat 2 Task};
+  \node[fc process, minimum width=1.8cm] (sc2) at (10.9, -2.55) {Scheduler};
+  \draw[fc arrow] (sc0) -- (sc1);
+  \draw[fc arrow] (sc1) -- (sc2);
+
+  \node[fc start, minimum width=2.1cm] (st1a) at (13.9, 0) {Task LED 1};
+  \node[fc process, minimum width=2.1cm] (st1b) at (13.9, -1.25) {\code{L1 = ON}\\DelayUntil $1\text{ s}$};
+  \node[fc process, minimum width=2.1cm] (st1c) at (13.9, -2.65) {\code{L1 = OFF}\\DelayUntil $2\text{ s}$};
+  \draw[fc arrow] (st1a) -- (st1b);
+  \draw[fc arrow] (st1b) -- (st1c);
+  \draw[fc arrow] (st1c.south) -- ++(0,-0.45) -- ++(-1.35,0) |- ($(st1b.north)+(0,0.32)$);
+
+  \node[fc start, minimum width=2.1cm] (st2a) at (16.9, 0) {Task LED 2};
+  \node[fc process, minimum width=2.1cm] (st2b) at (16.9, -1.25) {\code{L2 = ON}\\DelayUntil $2\text{ s}$};
+  \node[fc process, minimum width=2.1cm] (st2c) at (16.9, -2.65) {\code{L2 = OFF}\\DelayUntil $3\text{ s}$};
+  \draw[fc arrow] (st2a) -- (st2b);
+  \draw[fc arrow] (st2b) -- (st2c);
+  \draw[fc arrow] (st2c.south) -- ++(0,-0.45) -- ++(-1.35,0) |- ($(st2b.north)+(0,0.32)$);
+
+  \draw[fc acc arrow, dashed] (sc1.north) -- ++(0,0.32) -| (st1a.north);
+  \draw[fc acc arrow, dashed] (sc1.north) -- ++(0,0.32) -| (st2a.north);
+\end{tikzpicture}
+\caption{Diagram alir tiga solusi pengendalian dua LED berperiode $T_1 = 3\text{ s}$ dan $T_2 = 5\text{ s}$: (a) \textit{superloop} terpaksa menyusun jadwal bersama $H = 15\text{ s}$ dengan \code{delay(1000)}, (b) interupsi timer memisahkan pembaruan kedua status secara periodik di ISR, dan (c) RTOS memisahkan setiap LED ke dalam \textit{task} otonom.}
+\label{fig:dual_led_flowcharts}
+\end{sismikfig}
+
+Implementasi versi interupsi timer ($1\text{ Hz}$) pada ESP32 diperlihatkan pada listing berikut. Karena API Timer pada Arduino-ESP32 mengalami perubahan dari versi 2 (\code{timerBegin(0, 80, true)}) ke versi 3 (\code{timerBegin(1000000)}), contoh di bawah memakai gaya Arduino-ESP32 v2 sesuai slide kuliah sambil mempertahankan atribut wajib \code{IRAM\_ATTR}.
+
+\begin{lstlisting}[style=fsmnvs, caption={Implementasi dua LED ($T_1=3\text{ s}$ dan $T_2=5\text{ s}$) memakai Interupsi Timer ESP32.}]
+#include <Arduino.h>
+
+static const int LED1_PIN = 18;
+static const int LED2_PIN = 19;
+hw_timer_t *timer1Hz = NULL;
+volatile uint8_t cnt1 = 0;
+volatile uint8_t cnt2 = 0;
+
+void IRAM_ATTR onTimer1Hz() {
+  digitalWrite(LED1_PIN, (cnt1 < 1) ? HIGH : LOW); // 1s ON, 2s OFF (T1=3s)
+  digitalWrite(LED2_PIN, (cnt2 < 2) ? HIGH : LOW); // 2s ON, 3s OFF (T2=5s)
+  cnt1 = (cnt1 + 1) % 3;
+  cnt2 = (cnt2 + 1) % 5;
+}
+
+void setup() {
+  pinMode(LED1_PIN, OUTPUT);
+  pinMode(LED2_PIN, OUTPUT);
+  timer1Hz = timerBegin(0, 80, true);      // 80 MHz / 80 = 1 MHz (1 us/tick)
+  timerAttachInterrupt(timer1Hz, &onTimer1Hz, true);
+  timerAlarmWrite(timer1Hz, 1000000, true); // Picu interupsi tepat setiap 1.0 s
+  timerAlarmEnable(timer1Hz);
+}
+
+void loop() {
+  // CPU bebas melakukan tugas serial atau pembacaan tombol tanpa delay()
+}
+\end{lstlisting}
+
+Pada baris 10 dan 11, setiap interupsi berperioda $1\text{ s}$ memperbarui status kedua pin dalam hitungan mikrodetik berdasarkan nilai pencacah saat ini, lalu menaikkan kedua pencacah modulo masing-masing pada baris 12--13. Pada Arduino-ESP32 v3.x terbaru, tiga baris inisialisasi timer (baris 19--21) disederhanakan menjadi \code{timer1Hz = timerBegin(1000000);}, \code{timerAttachInterrupt(timer1Hz, \&onTimer1Hz);}, dan \code{timerAlarm(timer1Hz, 1000000, true, 0);}.
+
+\begin{sismikexample}{4.1}{Analisis Superloop versus Interupsi pada Sistem Dual-LED dengan Tombol Darurat}
+Dua lampu indikator memiliki jadwal \code{L1}: $1\text{ s}$ ON dan $3\text{ s}$ OFF ($T_1 = 4\text{ s}$), serta \code{L2}: $2\text{ s}$ ON dan $4\text{ s}$ OFF ($T_2 = 6\text{ s}$). Sistem juga memiliki tombol darurat yang harus mematikan kedua lampu maksimal $10\text{ ms}$ setelah ditekan. Hitung: (a) \textit{hyperperiod} $H$ dan saat kedua lampu menyala bersama di dalam $[0, H)$, serta (b) apakah \textit{superloop} berbasis \code{delay(1000)} dapat memenuhi tenggat tombol darurat $10\text{ ms}$.
+\sismiksolution
+\textbf{Langkah 1 (\textit{Hyperperiod} dan Waktu Menyala Serempak):}
+Periode masing-masing lampu adalah $T_1 = 1 + 3 = 4\text{ s}$ dan $T_2 = 2 + 4 = 6\text{ s}$. Dengan demikian, \textit{hyperperiod} gabungannya adalah:
+\[
+  H = \operatorname{LCM}(4, 6) = 12\text{ s}.
+\]
+Di dalam interval $t = 0 \dots 11\text{ s}$, \code{L1} menyala pada $t \in \{0, 4, 8\}$ (selang $[0,1), [4,5), [8,9)$), sedangkan \code{L2} menyala pada $t \in \{0, 1, 6, 7\}$ (selang $[0,2), [6,8)$). Kedua lampu menyala bersamaan hanya pada selang $[0, 1)\text{ s}$ di setiap siklus $12\text{ s}$.
+
+\noindent\textbf{Langkah 2 (Uji Respons Tombol Darurat pada \textit{Superloop}):}
+Jika program memakai \code{delay(1000)} di dalam \textit{superloop}, penekanan tombol tepat sesudah \code{delay(1000)} dimulai harus menunggu hingga $1000\text{ ms}$ ($100\times$ melebihi tenggat $10\text{ ms}$). Agar tenggat $10\text{ ms}$ terjamin, sistem wajib memakai interupsi eksternal pada pin tombol (latensi $< 5\ \mu\text{s}$) atau memindahkan kedip LED ke interupsi timer / \textit{task} RTOS.
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 3: PERANCANGAN SISTEMATIS FINITE STATE MACHINE (FSM) & IMPLEMENTASI C
+% ==============================================================================
+\section{Perancangan Sistematis Finite State Machine (FSM) dan Implementasi C}
+
+Ketika logika kendali memiliki banyak kondisi historis (misalnya urutan tekan-tahan-lepas tombol, menu pengaturan, atau pola kedip asimetris), penulisan kode menggunakan tumpukan variabel bendera \code{if-else} sering menghasilkan kesalahan logika pada kombinasi kondisi yang tidak terduga. Metode rekayasa yang sistematis adalah memodelkan perilaku tersebut sebagai \textbf{\textit{Finite State Machine}} (\textbf{FSM}), yakni model matematika dengan sejumlah berhingga keadaan (\textit{state}) yang berpindah secara deterministik berdasarkan kondisi masukan atau detak waktu.
+
+\subsection{FSM Klasik versus Extended FSM (EFSM)}
+
+Dalam perancangan perangkat lunak tertanam, terdapat dua tipe utama keluaran FSM:
+\begin{itemize}
+  \item \textbf{Mesin Moore:} Keluaran hanya bergantung pada \textit{state} saat ini sehingga bebas dari gangguan transien masukan selama periode antar-tick.
+  \item \textbf{Mesin Mealy:} Keluaran bergantung pada \textit{state} saat ini sekaligus nilai masukan saat transisi berlangsung sehingga mampu bereaksi pada tepi transisi yang sama.
+\end{itemize}
+
+Ketika waktu tunda antarperubahan cukup panjang, FSM murni mengalami ledakan jumlah \textit{state}. Sebagai contoh pada Gambar~\ref{fig:efsm_10pct}(a), lampu kedip dengan siklus kerja (\textit{duty cycle}) $10\%$ (menyala $1\text{ tick}$ dan mati $9\text{ tick}$, total periode $10\text{ tick}$) memerlukan sepuluh \textit{state} terpisah (\code{ON}, \code{OFF\_1}, \dots, \code{OFF\_9}).
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.84, transform shape, >=Stealth]
+  % Panel (a): 10-state FSM
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 2.35) {(a) FSM Standar $10\%$ Duty Cycle ($10$ \textit{state})};
+  \tikzset{
+    snode/.style={circle, draw=SismikIndigo, fill=SismikSubtle, line width=0.75pt,
+                  font=\sffamily\bfseries\tiny, text=SismikDarkIndigo, minimum size=0.88cm, inner sep=1pt}
+  }
+  \node[snode, fill=SismikAccent!25, draw=SismikAccent] (s0) at (0.6, 1.35) {\texttt{ON}};
+  \node[snode] (s1) at (2.4, 1.35) {\texttt{OFF\_1}};
+  \node[snode] (s2) at (4.2, 1.35) {\texttt{OFF\_2}};
+  \node[snode] (s3) at (6.0, 1.35) {\texttt{OFF\_3}};
+  \node[snode] (s4) at (7.8, 1.35) {\texttt{OFF\_4}};
+  \node[snode] (s5) at (7.8, -0.05) {\texttt{OFF\_5}};
+  \node[snode] (s6) at (6.0, -0.05) {\texttt{OFF\_6}};
+  \node[snode] (s7) at (4.2, -0.05) {\texttt{OFF\_7}};
+  \node[snode] (s8) at (2.4, -0.05) {\texttt{OFF\_8}};
+  \node[snode] (s9) at (0.6, -0.05) {\texttt{OFF\_9}};
+  \draw[->, line width=0.65pt] (s0) -- (s1);
+  \draw[->, line width=0.65pt] (s1) -- (s2);
+  \draw[->, line width=0.65pt] (s2) -- (s3);
+  \draw[->, line width=0.65pt] (s3) -- (s4);
+  \draw[->, line width=0.65pt] (s4) -- (s5);
+  \draw[->, line width=0.65pt] (s5) -- (s6);
+  \draw[->, line width=0.65pt] (s6) -- (s7);
+  \draw[->, line width=0.65pt] (s7) -- (s8);
+  \draw[->, line width=0.65pt] (s8) -- (s9);
+  \draw[->, line width=0.65pt, color=SismikAccent] (s9) -- node[left=1pt, font=\tiny\sffamily]{$\text{out}=1$} (s0);
+
+  % Separator
+  \draw[dashed, color=SismikRule, line width=0.75pt] (9.15, 2.55) -- (9.15, -0.95);
+
+  % Panel (b): Extended FSM (Moore 2 state + count)
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (9.55, 2.35) {(b) \textit{Extended FSM} (EFSM): $2$ \textit{state} + \code{count}};
+  \node[circle, draw=SismikAccent, fill=SismikAccent!22, line width=0.85pt,
+        font=\sffamily\bfseries\scriptsize, text=SismikInk, minimum size=1.18cm, align=center] (eon) at (11.6, 1.35) {\texttt{ON}\\$\text{out}=1$};
+  \node[circle, draw=SismikIndigo, fill=SismikTint, line width=0.85pt,
+        font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, minimum size=1.18cm, align=center] (eoff) at (11.6, -0.15) {\texttt{OFF}\\$\text{out}=0$};
+  \draw[->, line width=0.7pt] (9.9, 1.35) -- node[above=1pt, font=\tiny\sffamily]{init} (eon.west);
+  \draw[->, line width=0.7pt] (eon.east) to[bend left=45] node[right=2pt, font=\tiny\sffamily, align=left]{setiap tick /\\\code{count = 0}} (eoff.east);
+  \draw[->, line width=0.7pt, color=SismikAccent] (eoff.west) to[bend left=45] node[left=2pt, font=\tiny\sffamily, align=right]{\code{count >= 8}} (eon.west);
+  \draw[->, line width=0.7pt] (eoff.south east) arc (-35:-145:0.42cm);
+  \node[font=\tiny\sffamily, text=SismikSlate, anchor=north] at (11.6, -0.88) {\code{count < 8} / \code{count++}};
+\end{tikzpicture}
+\caption{Penyederhanaan model siklus kerja $10\%$ ($1\text{ tick}$ ON dan $9\text{ tick}$ OFF): (a) FSM klasik memerlukan $10$ \textit{state}; (b) \textit{Extended FSM} Moore meringkasnya menjadi $2$ \textit{state} dan satu variabel pencacah internal \code{count}.}
+\label{fig:efsm_10pct}
+\end{sismikfig}
+
+Dengan memperkenalkan satu variabel penyimpan internal bernama \code{count}, model \textbf{\textit{Extended FSM}} (\textbf{EFSM}) pada Gambar~\ref{fig:efsm_10pct}(b) meringkas sepuluh \textit{state} menjadi hanya dua \textit{state} (\code{ON} dan \code{OFF}). Perhatikan batas pencacah secara saksama agar bebas dari kesalahan geser satu hitungan (\textit{off-by-one}): pada saat \textit{state} berada di \code{ON} (keluaran $= 1$ selama $1\text{ tick}$), ia mereset \code{count = 0} dan berpindah ke \code{OFF}. Selama berada di \code{OFF}, pencacah diuji dengan syarat \code{count < 8} (berjalan saat \code{count} $= 0, 1, \dots, 7$ lalu dinaikkan, dan sekali lagi pada \code{count = 8} bernilai salah sehingga kembali ke \code{ON} pada tick berikutnya), menghasilkan tepat $1\text{ tick ON} + 9\text{ tick OFF} = 10\text{ tick}$ ($10{,}0\%$ tepat; syarat \code{count < 9} dengan \code{count = 0} akan menghasilkan $11\text{ tick}$ atau $9{,}09\%$).
+
+\subsection{FSM Tombol \textit{Toggle} 4-State dan Implementasi Bahasa C dengan Interupsi Timer}
+
+Aplikasi antarmuka tombol yang sangat sering muncul pada sistem kendali adalah \textbf{sakelar \textit{toggle}}: setiap satu kali tombol ditekan dan dilepas, lampu berubah keadaan dari mati ke menyala atau sebaliknya. Kesalahan pemula adalah hanya memeriksa \code{if (digitalRead(BTN) == LOW) led = 1 - led;} yang membuat lampu berkedip sangat cepat puluhan kali per detik selama jari masih menekan tombol.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.88, transform shape, >=Stealth]
+  \tikzset{
+    tstate/.style={circle, draw=SismikIndigo, fill=SismikSubtle, line width=0.85pt,
+                   font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo,
+                   minimum size=1.70cm, align=center},
+    ton/.style={tstate, draw=SismikAccent, fill=SismikAccent!18, text=SismikInk}
+  }
+  \node[tstate] (oa) at (0, 1.55) {\texttt{OFF\_A}\\($\text{out}=0$)};
+  \node[tstate] (ob) at (4.4, 1.55) {\texttt{OFF\_B}\\($\text{out}=0$)};
+  \node[ton]    (na) at (4.4, -1.55) {\texttt{ON\_A}\\($\text{out}=1$)};
+  \node[ton]    (nb) at (0, -1.55) {\texttt{ON\_B}\\($\text{out}=1$)};
+
+  % Init arrow
+  \draw[->, line width=0.75pt, color=SismikAccent] (-1.8, 1.55) -- node[above=1pt, font=\scriptsize\sffamily]{init} (oa.west);
+
+  % Forward cycle transitions
+  \draw[->, line width=0.75pt] (oa.east) -- node[above=2pt, font=\ttfamily\scriptsize, text=SismikDarkIndigo]{IN == 0 (tekan)} (ob.west);
+  \draw[->, line width=0.75pt] (ob.south) -- node[right=2pt, font=\ttfamily\scriptsize, text=SismikAccent, align=left]{IN == 1\\(lepas)} (na.north);
+  \draw[->, line width=0.75pt] (na.west) -- node[below=2pt, font=\ttfamily\scriptsize, text=SismikDarkIndigo]{IN == 0 (tekan)} (nb.east);
+  \draw[->, line width=0.75pt] (nb.north) -- node[left=2pt, font=\ttfamily\scriptsize, text=SismikAccent, align=right]{IN == 1\\(lepas)} (oa.south);
+
+  % Self-loops (waiting)
+  \draw[->, line width=0.60pt, color=SismikSlate] (oa.north) arc (140:40:0.42cm);
+  \node[font=\ttfamily\tiny, text=SismikSlate] at (0.35, 2.72) {IN == 1};
+  \draw[->, line width=0.60pt, color=SismikSlate] (ob.north) arc (140:40:0.42cm);
+  \node[font=\ttfamily\tiny, text=SismikSlate] at (4.75, 2.72) {IN == 0};
+  \draw[->, line width=0.60pt, color=SismikSlate] (na.south) arc (-40:-140:0.42cm);
+  \node[font=\ttfamily\tiny, text=SismikSlate] at (4.05, -2.72) {IN == 1};
+  \draw[->, line width=0.60pt, color=SismikSlate] (nb.south) arc (-40:-140:0.42cm);
+  \node[font=\ttfamily\tiny, text=SismikSlate] at (-0.35, -2.72) {IN == 0};
+\end{tikzpicture}
+\caption{Diagram transisi 4-\textit{state} FSM tombol \textit{toggle} aktif-LOW (\code{IN=0} saat tombol ditekan ke GND lewat \textit{pull-up}, \code{IN=1} saat dilepas): satu siklus penuh tekan-dan-lepas memindahkan lampu satu kali secara deterministik.}
+\label{fig:fsm_toggle}
+\end{sismikfig}
+
+Diagram pada Gambar~\ref{fig:fsm_toggle} (mengacu pada model perkuliahan \code{fsm\_toggle}) memisahkan aksi tekan (\code{IN == 0}) dan aksi lepas (\code{IN == 1}) menjadi empat \textit{state} (\code{OFF\_A}, \code{OFF\_B}, \code{ON\_A}, \code{ON\_B}). Selama tombol ditahan terus (\code{IN == 0}), FSM diam di \code{OFF\_B} atau \code{ON\_B} tanpa mengulang transisi. Apabila fungsi FSM ini dipanggil secara periodik oleh \textbf{interupsi timer setiap $20\text{ ms}$} (lebih lama daripada waktu pantulan mekanis kontak tombol sebesar $5\text{--}15\text{ ms}$), FSM tersebut sekaligus menjalankan fungsi \textbf{\textit{debouncing}} secara otomatis tanpa memerlukan \code{delay()} tambahan. Tabel~\ref{tab:fsm_toggle_trace} menelusuri perubahan keluaran pada sebelas titik \textit{sampling} waktu berturut-turut.
+
+\begin{sismiktable}
+  \caption{Trace langkah demi langkah FSM 4-\textit{state} pada urutan tombol tekan-tahan-lepas (aktif-LOW).}
+  \label{tab:fsm_toggle_trace}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\linewidth}{@{}lccccccccccc@{}}
+    \toprule
+    \textbf{Tick ($20\text{ ms}$)} & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ & $9$ & $10$ \\
+    \midrule
+    Masukan \code{IN} & $1$ & $1$ & $0$ & $0$ & $0$ & $1$ & $1$ & $0$ & $0$ & $1$ & $1$ \\
+    \textit{State} Baru & \code{OFF\_A} & \code{OFF\_A} & \code{OFF\_B} & \code{OFF\_B} & \code{OFF\_B} & \code{ON\_A} & \code{ON\_A} & \code{ON\_B} & \code{ON\_B} & \code{OFF\_A} & \code{OFF\_A} \\
+    Keluaran \code{out} & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $1$ & $1$ & $1$ & $0$ & $0$ \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+Secara sistematis, penerjemahan diagram FSM ke bahasa C memakai pola struktur \code{switch (*state)} yang memisahkan perhitungan \code{next\_state} dari penetapan \code{output}, lalu dipanggil langsung dari ISR Timer seperti pada Listing berikut.
+
+\begin{lstlisting}[style=fsmnvs, caption={Implementasi bahasa C FSM \textit{toggle} 4-\textit{state} berbasis \code{switch-case} di dalam ISR Timer $20\text{ ms}$.}]
+#include <Arduino.h>
+
+typedef enum { STATE_OFF_A, STATE_OFF_B, STATE_ON_A, STATE_ON_B } ToggleState_t;
+
+static const int BTN_PIN = 19; // Sakelar aktif-LOW (INPUT_PULLUP)
+static const int LED_PIN = 22; // LED keluaran
+hw_timer_t *fsmTimer = NULL;
+volatile ToggleState_t gState = STATE_OFF_A;
+
+void IRAM_ATTR fsmToggleStep(volatile ToggleState_t *state, int input, int *out) {
+  ToggleState_t next = *state;
+  switch (*state) {
+    case STATE_OFF_A: if (input == 0) next = STATE_OFF_B; break;
+    case STATE_OFF_B: if (input == 1) next = STATE_ON_A;  break;
+    case STATE_ON_A:  if (input == 0) next = STATE_ON_B;  break;
+    case STATE_ON_B:  if (input == 1) next = STATE_OFF_A; break;
+  }
+  *state = next;
+  *out = (next == STATE_ON_A || next == STATE_ON_B) ? 1 : 0;
+}
+
+void IRAM_ATTR onFsmTick() {
+  int inVal = digitalRead(BTN_PIN);
+  int ledOut = 0;
+  fsmToggleStep(&gState, inVal, &ledOut);
+  digitalWrite(LED_PIN, ledOut ? HIGH : LOW);
+}
+
+void setup() {
+  pinMode(BTN_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+  fsmTimer = timerBegin(0, 80, true);       // Tick 1 us
+  timerAttachInterrupt(fsmTimer, &onFsmTick, true);
+  timerAlarmWrite(fsmTimer, 20000, true);   // Periode deterministik 20 ms
+  timerAlarmEnable(fsmTimer);
+}
+void loop() {}
+\end{lstlisting}
+
+Pada baris 10--20, fungsi \code{fsmToggleStep()} ditulis murni berbasis \textit{pointer} \code{*state} dan \code{*out} sehingga logika FSM dapat diuji terlebih dahulu di komputer desktop (dengan membaca vektor uji CSV) sebelum dijalankan di ESP32. Atribut \code{IRAM\_ATTR} pada baris 10 dan baris 22 wajib diberikan agar baik penangan interupsi maupun fungsi FSM yang dipanggilnya ditempatkan di IRAM.
+
+\needspace{11\baselineskip}
+\begin{sismikexample}{4.2}{Perancangan Extended FSM Sistem Kedip Peringatan $25\%$ Duty Cycle}
+Suatu lampu peringatan industri harus menyala selama $3\text{ tick}$ dan mati selama $9\text{ tick}$ secara berulang dengan periode detak timer $100\text{ ms}$ ($T_{\text{siklus}} = 1{,}2\text{ s}$, siklus kerja $25\%$). Rancang diagram EFSM dua-\textit{state} (\code{ON}, \code{OFF}) beserta variabel \code{count} dan tuliskan fungsi transisinya dalam bahasa C.
+\sismiksolution
+\textbf{Langkah 1 (Penentuan Kondisi Transisi \code{count}):}
+Total periode adalah $3 + 9 = 12\text{ tick}$. Saat memasuki \code{ON} (keluaran $= 1$), pencacah diinisialisasi \code{count = 0}:
+\begin{itemize}
+  \item Di \code{ON}: selama \code{count < 2} (berlangsung pada \code{count = 0, 1}), pencacah naik (\code{count++}) dan tetap di \code{ON}; pada tick ke-3 (\code{count == 2}), nilai direset \code{count = 0} dan berpindah ke \code{OFF} (total tepat $3\text{ tick}$ pada \code{ON}).
+  \item Di \code{OFF}: selama \code{count < 8} (berlangsung pada \code{count = 0--7}), pencacah naik dan tetap di \code{OFF}; pada tick ke-9 (\code{count == 8}), nilai direset \code{count = 0} dan kembali ke \code{ON} (total tepat $9\text{ tick}$ pada \code{OFF}).
+\end{itemize}
+
+\noindent\textbf{Langkah 2 (Potongan Fungsi C EFSM Moore):}
+\begin{lstlisting}[style=fsmnvs]
+void updateWarnEFSM(int *state, uint8_t *cnt, int *out) {
+  if (*state == 1) { // STATE ON
+    *out = 1;
+    if (*cnt < 2) { (*cnt)++; }
+    else          { *cnt = 0; *state = 0; }
+  } else {           // STATE OFF
+    *out = 0;
+    if (*cnt < 8) { (*cnt)++; }
+    else          { *cnt = 0; *state = 1; }
+  }
+}
+\end{lstlisting}
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 4: PENYIMPANAN KONFIGURASI NON-VOLATIL (NVS, EEPROM, WEAR-LEVELING)
+% ==============================================================================
+\section{Konfigurasi Sistem Non-Volatil: NVS ESP32, EEPROM, dan \textit{Wear-Leveling}}
+
+Parameter operasi seperti tetapan kendali PID ($K_p, K_i, K_d$), koefisien filter digital, alamat simpul RS-485, maupun kredensial Wi-Fi tidak layak ditanam permanen (\textit{hardcoded}) di dalam kode sumber karena pengguna harus mengompilasi ulang setiap kali mengubah setelan dan kode sumber berisiko terbongkar. Dalam materi perkuliahan EL3012 (Bab 11 Kisi-kisi), masukan perubahan parameter oleh pengguna dapat diterima melalui sakelar \textit{jumper}/DIP (\code{74HC165}/\code{PCF8574}), tombol plus layar lokal berbasis menu FSM (seperti pengendali suhu industri \textbf{REX-C100}), kartu SD, port serial USB/RS-485 Modbus (seperti HMI \textbf{Weintek MT8071iP}), atau antarmuka web server Wi-Fi (seperti \textbf{Tasmota} dan \textbf{Sonoff}). Agar seluruh setelan baru tersebut tidak hilang ketika listrik padam, mikrokontroler wajib menyimpannya ke memori \textbf{non-volatil} yang dapat ditulis ulang oleh perangkat lunak.
+
+\subsection{Perbedaan EEPROM ATmega328 dan Partisi NVS Flash ESP32}
+
+Dari sisi perangkat keras memori, terdapat perbedaan mendasar antara mikrokontroler klasik AVR dan ESP32:
+\begin{itemize}
+  \item \textbf{ATmega328P:} Menyediakan memori \textbf{EEPROM internal} sebesar $1024\text{ byte}$ yang terpisah dari Flash program. EEPROM dapat dihapus dan ditulis langsung \textbf{per byte} melalui register \code{EEAR/EEDR/EECR} atau pustaka \code{<EEPROM.h>} dengan daya tahan tipikal sekitar \textbf{$100\,000$ siklus tulis/hapus per sel byte}.
+  \item \textbf{ESP32:} Tidak memiliki silikon EEPROM terpisah di dalam chip. Seluruh penyimpanan kode dan konfigurasi berada pada cip \textbf{Flash QSPI eksternal} (misalnya \code{W25Q32FVSS} berkapasitas $4\text{ MB}$ pada Lolin32 Lite). Berbeda dari EEPROM, memori Flash \textbf{hanya dapat dihapus secara massal per sektor berukuran $4096\text{ byte}$ ($4\text{ KB}$)} sebelum bit dapat diprogram ulang dari \code{0} kembali ke \code{1}, dengan batas ketahanan fisik yang juga berkisar \textbf{$100\,000$ siklus hapus per sektor}.
+\end{itemize}
+
+Apabila program ESP32 meniru cara lama dengan menghapus dan menulis ulang satu sektor Flash yang sama setiap kali pengguna mengubah satu variabel float $4\text{ byte}$, sektor $4\text{ KB}$ tersebut akan cepat rusak. Jika suatu sistem secara keliru menyimpan log ke EEPROM atau satu sektor Flash setiap $1\text{ detik}$, batas $100\,000$ siklus terlampaui hanya dalam:
+\begin{equation}
+  t_{\text{habis}} = \frac{100\,000\text{ siklus}}{3600\text{ s/jam}} \approx 27{,}78\text{ jam} \approx 1{,}16\text{ hari}. \label{eq:flash_burnout}
+\end{equation}
+
+\subsection{Struktur Halaman NVS ESP32 dan Mekanisme \textit{Wear-Leveling}}
+
+Untuk mengatasi keterbatasan penghapusan per sektor seperti pada kasus keausan cepat Persamaan~\eqref{eq:flash_burnout} sekaligus menyediakan penyimpanan pasangan kunci-nilai (\textit{key-value}) yang tahan gagal daya, kerangka kerja ESP-IDF dan Arduino-ESP32 menyediakan subsistem \textbf{NVS (\textit{Non-Volatile Storage})} yang diakses melalui pustaka modern \textbf{\code{Preferences.h}} (sedangkan pustaka warisan \code{EEPROM.h} pada Arduino-ESP32 sebaiknya dihindari untuk desain baru atau hanya dipakai untuk kompatibilitas kode lama).
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.82, transform shape, >=Stealth]
+  % Bagian atas: Struktur 1 Halaman NVS = 4096 Byte
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 3.20) {Struktur Satu Halaman (Sektor) NVS = $4096\text{ byte}$};
+  \foreach \xs/\w/\fc/\lbl in {
+    0.0/1.80/SismikIndigo!22/\textbf{\texttt{Header}}\\\tiny($32\text{ B}$),
+    1.80/2.25/SismikAccent!22/\textbf{\texttt{Entry Bitmap}}\\\tiny($32\text{ B}$),
+    4.05/2.40/SismikTint/\textbf{\texttt{Entry 0}}\\\tiny$32\text{ B}$: \code{kp=2.0},
+    6.45/2.40/SismikTint/\textbf{\texttt{Entry 1}}\\\tiny$32\text{ B}$: \code{ki=5.4},
+    8.85/2.40/SismikTint/\textbf{\texttt{Entry 2}}\\\tiny$32\text{ B}$: \code{kp=3.1},
+    11.25/2.35/SismikSubtle/\textbf{\texttt{$\dots$}}\\\tiny s.d. \texttt{Entry 125}
+  } {
+    \fill[\fc] (\xs, 2.10) rectangle ({\xs+\w}, 2.90);
+    \draw[line width=0.7pt, color=SismikDarkIndigo] (\xs, 2.10) rectangle ({\xs+\w}, 2.90);
+    \node[font=\sffamily\scriptsize, text=SismikInk, align=center] at ({\xs+\w/2}, 2.50) {\lbl};
+  }
+  \draw[->, color=SismikAccent, line width=0.8pt] (5.25, 2.05) to[bend right=18] node[below=2pt, font=\scriptsize\sffamily, text=SismikAccent]{\textit{Update} ditambahkan (\textit{append-only}), entri lama ditandai usang} (10.05, 2.05);
+
+  % Bagian bawah: Wear-Leveling Round-Robin antar Halaman
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 0.55) {Partisi NVS $20\text{ KB}$ ($4$ Halaman Aktif + $1$ Halaman Cadangan untuk \textit{Garbage Collection})};
+  \foreach \p/\lbl/\fc in {0/Halaman 0\\(Penuh)/SismikTint, 1/Halaman 1\\(Aktif)/SismikIndigo!18, 2/Halaman 2\\(Kosong)/SismikSubtle, 3/Halaman 3\\(Kosong)/SismikSubtle, 4/Halaman 4\\(Cadangan)/SismikAccent!20} {
+    \fill[\fc] ({\p*2.78}, -0.45) rectangle ({\p*2.78+2.45}, 0.25);
+    \draw[line width=0.7pt, color=SismikDarkIndigo] ({\p*2.78}, -0.45) rectangle ({\p*2.78+2.45}, 0.25);
+    \node[font=\sffamily\scriptsize, text=SismikInk, align=center] at ({\p*2.78+1.225}, -0.10) {\lbl};
+  }
+  \draw[->, color=SismikIndigo, line width=0.75pt] (2.45, -0.10) -- (2.78, -0.10);
+  \draw[->, color=SismikIndigo, line width=0.75pt] (5.23, -0.10) -- (5.56, -0.10);
+  \draw[->, color=SismikIndigo, line width=0.75pt] (8.01, -0.10) -- (8.34, -0.10);
+  \draw[->, color=SismikAccent, dashed, line width=0.75pt] (10.79, -0.10) -- (11.12, -0.10);
+\end{tikzpicture}
+\caption{Arsitektur internal NVS ESP32: setiap sektor $4096\text{ byte}$ berisi $126$ slot entri $32\text{ byte}$ yang ditulis secara beruntun (\textit{log-structured append}) melintasi banyak halaman sehingga usia Flash meningkat ratusan kali lipat.}
+\label{fig:nvs_wear_leveling}
+\end{sismikfig}
+
+Seperti ditunjukkan pada Gambar~\ref{fig:nvs_wear_leveling}, tiap sektor $4096\text{ byte}$ dibagi NVS menjadi satu \textit{header} halaman ($32\text{ byte}$), satu peta bit status entri ($32\text{ byte}$), dan $126$ buah slot entri berukuran tetap $32\text{ byte}$ ($32 + 32 + 126 \times 32 = 4096\text{ byte}$). Ketika aplikasi memperbarui nilai suatu kunci (misalnya \code{kp}), NVS \textbf{tidak menghapus sektor}, melainkan menuliskan entri baru di slot kosong berikutnya dan menandai slot lama sebagai usang pada peta bit. Hanya ketika seluruh halaman terisi, NVS menyalin entri aktif terbaru ke halaman cadangan (\textit{spare page}) dan menghapus halaman lama secara bergilir (\textbf{\textit{wear-leveling}}).
+
+Untuk partisi NVS berukuran $20\text{ KB}$ ($4$ halaman aktif + $1$ halaman cadangan), setiap siklus hapus menyeluruh menampung hingga $N_{\text{slot}} = 4 \times 126 = 504$ pembaruan entri tunggal. Dengan daya tahan dasar Flash $E_{\text{sector}} = 100\,000$ siklus hapus, jumlah total pembaruan efektif satu parameter skalar meningkat menjadi:
+\begin{equation}
+  N_{\text{tulis,eff}} = N_{\text{halaman,aktif}} \times 126 \times E_{\text{sector}} = 4 \times 126 \times 100\,000 = 50\,400\,000\text{ kali}. \label{eq:nvs_endurance}
+\end{equation}
+Mengacu pada Persamaan~\eqref{eq:nvs_endurance}, sekalipun parameter disimpan satu kali setiap menit tanpa henti, memori NVS bertahan selama $50{,}4\times 10^6 / (60 \times 24 \times 365) \approx 95{,}9\text{ tahun}$. Praktik terbaik pemrograman tetap menuntut tiga aturan pengamanan: (1) hanya tulis ke NVS saat pengguna benar-benar mengubah nilai (\textit{write-on-change}), (2) bandingkan nilai baru terhadap salinan di RAM sebelum memanggil \code{putFloat()} (atau gunakan \code{EEPROM.update()} di AVR), dan (3) siapkan nilai bawaan aman (\textit{default fallback}) apabila kunci belum pernah dibuat saat perangkat baru pertama kali dinyalakan.
+
+\begin{lstlisting}[style=fsmnvs, caption={Pemuatan dan penyimpanan konfigurasi PID aman ke NVS ESP32 memakai \texttt{Preferences.h}.}]
+#include <Arduino.h>
+#include <Preferences.h>
+
+Preferences prefs;
+struct PidConfig { float kp, ki, kd; uint32_t magic; };
+static const uint32_t CFG_MAGIC = 0x454C3332UL; // Penanda validitas awal
+PidConfig gCfg = {2.0f, 0.5f, 0.1f, CFG_MAGIC};
+
+void loadConfigFromNvs() {
+  prefs.begin("ctrlcfg", true); // Mode read-only
+  if (prefs.getUInt("magic", 0) == CFG_MAGIC) {
+    gCfg.kp = prefs.getFloat("kp", gCfg.kp);
+    gCfg.ki = prefs.getFloat("ki", gCfg.ki);
+    gCfg.kd = prefs.getFloat("kd", gCfg.kd);
+  }
+  prefs.end();
+}
+
+void saveConfigToNvs(float kp, float ki, float kd) {
+  if (kp == gCfg.kp && ki == gCfg.ki && kd == gCfg.kd) return; // Hemat Flash
+  gCfg.kp = kp; gCfg.ki = ki; gCfg.kd = kd;
+  prefs.begin("ctrlcfg", false); // Mode read-write
+  prefs.putFloat("kp", gCfg.kp);
+  prefs.putFloat("ki", gCfg.ki);
+  prefs.putFloat("kd", gCfg.kd);
+  prefs.putUInt("magic", CFG_MAGIC);
+  prefs.end();
+}
+\end{lstlisting}
+
+Pada baris 10, argumen \code{true} membuka namespace \code{"ctrlcfg"} dalam mode baca saja sehingga aman dipanggil pada setiap \code{setup()} tanpa menimbulkan operasi tulis. Fungsi \code{saveConfigToNvs()} pada baris 19 terlebih dahulu memeriksa apakah ada nilai yang benar-benar berubah (baris 20) sebelum membuka mode tulis (baris 22) dan memperbarui kunci \code{"kp"}, \code{"ki"}, \code{"kd"}, serta penanda \code{"magic"}.
+
+\begin{sismikexample}{4.3}{Perhitungan Umur Memori NVS untuk Tiga Parameter Konfigurasi}
+Sebuah pengendali suhu industri menyimpan tiga buah parameter \code{float} (\code{kp}, \code{ki}, \code{kd}) sekaligus dalam satu komit setiap kali operator menekan tombol simpan. Partisi NVS pada ESP32 dikonfigurasi memiliki $3$ halaman aktif ($3 \times 126 = 378$ slot entri) plus $1$ halaman cadangan dengan ketahanan sektor Flash $100\,000$ siklus hapus. Hitung total komit penyimpanan yang dapat ditangani oleh partisi NVS tersebut.
+\sismiksolution
+\textbf{Langkah 1 (Jumlah Komit per Siklus Hapus Menyeluruh):}
+Setiap penyimpanan ketiga parameter menghabiskan $3$ buah entri NVS ($3 \times 32 = 96\text{ byte}$ per komit) apabila ketiga nilai berubah. Jumlah komit lengkap sebelum ketiga halaman aktif terisi penuh dan memerlukan satu putaran hapus adalah:
+\[
+  N_{\text{komit/siklus}} = \frac{3 \times 126}{3} = 126\text{ komit}.
+\]
+
+\noindent\textbf{Langkah 2 (Total Ketahanan Komit Partisi):}
+Dengan $100\,000$ siklus hapus per sektor fisik, total komit simpan seumur hidup mencapai:
+\[
+  N_{\text{komit,total}} = 126 \times 100\,000 = 12\,600\,000\text{ kali}.
+\]
+Dengan pemeriksaan perubahan di RAM terlebih dahulu, angka $12{,}6\text{ juta}$ komit jauh melampaui usia pakai fisik peralatan lapangan.
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 5: RANGKUMAN DAN LATIHAN MANDIRI
+% ==============================================================================
+\section{Rangkuman Desain dan Latihan Mandiri}
+
+Tabel~\ref{tab:m04_summary} merangkum kaidah penentuan arsitektur perangkat lunak, perancangan FSM, serta penyimpanan konfigurasi non-volatil.
+
+\begin{sismiktable}
+  \caption{Rangkuman kaidah desain arsitektur perangkat lunak, FSM, dan penyimpanan konfigurasi NVS.}
+  \label{tab:m04_summary}
+  \small
+  \renewcommand{\arraystretch}{1.35}
+  \begin{tabularx}{\linewidth}{@{}llX@{}}
+    \toprule
+    \textbf{Topik} & \textbf{Aturan / Rumus Kunci} & \textbf{Implikasi Desain pada ESP32 \& ATmega328} \\
+    \midrule
+    Dual-LED / Multi-Periode & $H = \operatorname{LCM}(T_1, T_2)$ & Superloop \code{delay} butuh uraian sepanjang $H$; Timer ISR / RTOS terpisah per lampu. \\
+    FSM vs Extended FSM & \textit{State} + variabel \code{count} & EFSM memangkas jumlah \textit{state} pada siklus panjang sambil menjaga keluaran deterministik. \\
+    Tombol \textit{Toggle} FSM & 4 \textit{state} + tick $10\text{--}20\text{ ms}$ & Mencegah pengulangan saat tombol ditahan sekaligus berfungsi sebagai \textit{debouncing}. \\
+    EEPROM vs Flash & $1\text{ B}$ tulis vs $4096\text{ B}$ hapus sektor & ATmega328 memakai \code{EEPROM.update()}; ESP32 wajib memakai NVS \code{Preferences.h}. \\
+    Kapasitas Halaman NVS & $32 + 32 + 126\times 32 = 4096\text{ B}$ & \textit{Log-structured append} + halaman cadangan memperpanjang umur hingga puluhan juta kali. \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\subsection*{Latihan Mandiri}
+
+\begin{sismikexercise}{4.1 (Pewaktuan Dua LED dengan Periode $6\text{ s}$ dan $8\text{ s}$)}
+Dua buah lampu dikendalikan oleh mikrokontroler: Lampu A menyala $2\text{ s}$ dan mati $4\text{ s}$, sedangkan Lampu B menyala $3\text{ s}$ dan mati $5\text{ s}$ (keduanya mulai menyala pada $t = 0\text{ s}$). Tentukan: (a) \textit{hyperperiod} $H$, (b) selang detik di dalam $[0, H)$ saat kedua lampu menyala bersama, dan (c) pencacah modulo pada implementasi Interupsi Timer $1\text{ Hz}$.
+\sismikanswer{(a) $T_A = 6\text{ s}$, $T_B = 8\text{ s} \implies H = \operatorname{LCM}(6, 8) = 24\text{ s}$; (b) A ON pada $\{0,1,6,7,12,13,18,19\}$ dan B ON pada $\{0,1,2,8,9,10,16,17,18\}$ sehingga keduanya menyala serempak di selang $[0,2)$ dan $[18,19)$; (c) \code{cntA = (cntA + 1) \% 6} dengan ON saat \code{cntA < 2}, dan \code{cntB = (cntB + 1) \% 8} dengan ON saat \code{cntB < 3}.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{4.2 (Perbandingan Ukuran State FSM Klasik versus Extended FSM)}
+Sebuah bel alarm berbunyi setiap $10\text{ menit}$ ($600\text{ s}$) selama $5\text{ s}$ dengan detak timer $1\text{ s}$. Bandingkan jumlah \textit{state} yang diperlukan bila dimodelkan memakai FSM murni versus \textit{Extended FSM} dua-\textit{state}.
+\sismikanswer{FSM murni membutuhkan tepat $600$ \textit{state} berurutan (\code{ON\_0..4} dan \code{OFF\_0..594}), sedangkan \textit{Extended FSM} hanya membutuhkan $2$ \textit{state} (\code{ON} dan \code{OFF}) ditambah satu pencacah \code{uint16\_t count} yang menghitung sampai $4$ di \code{ON} ($5\text{ s}$) dan sampai $594$ di \code{OFF} ($595\text{ s}$).}
+\end{sismikexercise}
+
+\begin{sismikexercise}{4.3 (Trace FSM Toggle Aktif-LOW dan Risiko Tanpa \textit{Debouncing})}
+Pada Gambar~\ref{fig:fsm_toggle}, apabila tombol tertekan cepat mengalami pantulan kontak (\textit{bouncing}) pada sampel berurutan \code{IN = \{1, 0, 1, 0, 0, 1\}} sementara periode \textit{sampling} timer dipercepat menjadi $1\text{ ms}$, tentukan keluaran akhir FSM mulai dari \code{STATE\_OFF\_A} dan jelaskan mengapa periode $10\text{--}20\text{ ms}$ diperlukan.
+\sismikanswer{Pada sampling terlalu cepat $1\text{ ms}$ mulai dari \code{STATE\_OFF\_A}, sampel ke-1 (\code{IN = 1}) bertahan di \code{OFF\_A} (\textit{self-loop}), tiga sampel berikutnya (\code{0 -> 1 -> 0}) beserta sampel ke-5 (\code{0}, \textit{self-loop} di \code{ON\_B}) dan sampel ke-6 (\code{1}) menempuh urutan \code{OFF\_A -> OFF\_B -> ON\_A -> ON\_B -> ON\_B -> OFF\_A} sehingga lampu menyala lalu langsung mati lagi ($\text{out} = 0$) dalam satu tekanan jari. Periode sampling $10\text{--}20\text{ ms}$ melampaui durasi pantulan mekanis sehingga setiap tekanan hanya terbaca satu transisi \code{0} dan satu transisi \code{1} yang bersih.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{4.4 (Pemilihan Arsitektur dan Penyimpanan Konfigurasi PID)}
+Mengacu pada kebutuhan sistem kendali PID ($f_s = 1\text{ kHz}$, parameter $K_p, K_i, K_d$ diubah via port serial dan harus bertahan saat listrik mati): jelaskan mengapa parameter tidak boleh disimpan langsung pada array RAM maupun ditulis di setiap siklus $1\text{ ms}$ ke NVS ESP32.
+\sismikanswer{RAM bersifat \textit{volatile} sehingga nilainya lenyap saat daya terputus. Menulis ke NVS tiap $1\text{ ms}$ ($1000\text{ kali/detik}$) akan menghabiskan kuota $50{,}4\text{ juta}$ penulisan dalam waktu kurang dari $14\text{ jam}$. Solusi benar adalah bekerja dengan salinan variabel di RAM saat runtime $1\text{ kHz}$, lalu memanggil \code{Preferences.putFloat()} hanya sekali saat paket serial baru datang dari pengguna.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{4.5 (Struktur Halaman NVS ESP32)}
+Buktikan secara numerik mengapa satu halaman Flash $4096\text{ byte}$ pada partisi NVS ESP32 menampung maksimum $126$ entri data, dan hitung total komit jika tiap pembaruan konfigurasi menulis $3$ entri pada $3$ halaman aktif berketahanan $100\,000$ siklus hapus.
+\sismikanswer{Setiap halaman menyisihkan $32\text{ byte}$ \textit{header} dan $32\text{ byte}$ peta bit status, menyisakan $4096 - 64 = 4032\text{ byte}$. Karena satu entri berukuran $32\text{ byte}$, jumlah entri per halaman tepat $4032 / 32 = 126$. Dengan $3$ halaman aktif ($378$ entri) dan $3$ entri per komit, terdapat $126$ komit per siklus hapus sehingga total ketahanan mencapai $126 \times 100\,000 = 12{,}6\text{ juta}$ komit.}
+\end{sismikexercise}
+
+\end{document}

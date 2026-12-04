@@ -1,0 +1,658 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3012-esp32}
+\usepackage{el3012-circuits}
+\sismiksetchapterseq{2}
+
+\begin{document}
+
+\makesismikheader{MOD-02}{Bab 8 \& 12.4 $\cdot$ Komunikasi Nirkabel dan IoT}{Komunikasi Nirkabel dan IoT: Bluetooth, Wi-Fi, HTTP, serta Desain Jarak 1 km}{Referensi Utama: Materi Kuliah EL3012 ITB, Datasheet ESP32 / SX1278 LoRa, Dokumentasi \texttt{ESPAsyncWebServer}, Spesifikasi IEEE 802.11 \& Bluetooth SIG, dan Arsip UAS EL3012 2016--2025}
+
+% ==============================================================================
+% SEKSI 1: PRINSIP KOMUNIKASI NIRKABEL, SPEKTRUM ISM, DAN LINK BUDGET
+% ==============================================================================
+\section{Prinsip Komunikasi Nirkabel, Spektrum ISM, dan Anggaran Tautan}
+
+Ketika simpul sensor dipasang pada bagian mesin yang berputar, bangunan terpisah sungai, atau area pertanian terbuka sejauh ratusan meter hingga beberapa kilometer, penarikan kabel tembaga menjadi mahal atau mustahil secara fisik. ESP32 menyediakan subsistem radio terintegrasi pada pita bebas lisensi \textbf{ISM $2{,}4\text{ GHz}$} untuk \textbf{Bluetooth} dan \textbf{Wi-Fi}, sedangkan tautan lapangan berjarak $1\text{ km}$ atau lebih umumnya memadukan mikrokontroler dengan pemancar \textbf{sub-GHz LoRa} ($433\text{ MHz}$ atau $920\text{--}923\text{ MHz}$ di Indonesia) atau infrastruktur jaringan IP/seluler.
+
+\subsection{Spektrum ISM, Persamaan Friis (\textit{Path Loss}), dan Kriteria Jangkauan}
+
+Gelombang elektromagnetik yang merambat di udara mengalami pelemahan energi seiring jarak dan frekuensi pembawa. Untuk dua antena terpisah sejauh $d$ (meter) pada frekuensi pembawa $f$ (Hz) dengan kecepatan cahaya $c = 2{,}9979 \times 10^8\text{ m/s}$, redaman lintasan ruang bebas atau \textbf{\textit{Free-Space Path Loss} (FSPL)} dalam skala desibel memenuhi persamaan Friis:
+\begin{equation}
+  \text{FSPL(dB)} = 20\log_{10}\!\left(\frac{4\pi d f}{c}\right)
+  = 20\log_{10}(d_{\text{m}}) + 20\log_{10}(f_{\text{Hz}}) - 147{,}55. \label{eq:fspl}
+\end{equation}
+Persamaan~\eqref{eq:fspl} memperlihatkan dua konsekuensi fisis penting: menggandakan jarak $d$ menaikkan redaman sebesar $6\text{ dB}$, dan mengoperasikan radio di pita $2{,}4\text{ GHz}$ (Wi-Fi/Bluetooth) menimbulkan rugi lintasan $20\log_{10}(2400/920) \approx 8{,}33\text{ dB}$ lebih besar daripada pita sub-GHz $920\text{ MHz}$ (atau $14{,}87\text{ dB}$ lebih besar daripada $433\text{ MHz}$).
+
+Daya sinyal yang tiba di masukan penerima ($P_{\text{rx}}$, dalam dBm) serta cadangan margin terhadap pelemahan akibat dinding, pepohonan, maupun pantulan multipath (\textbf{\textit{fade margin}} $M_{\text{fade}}$) dihitung dari daya pancar $P_{\text{tx}}$, penguatan antena pemancar dan penerima ($G_{\text{tx}}, G_{\text{rx}}$ dalam dBi), rugi kabel/konektor $L_{\text{misc}}$, serta batas kepekaan penerima $S_{\text{rx}}$ (dalam dBm):
+\begin{equation}
+  P_{\text{rx}} = P_{\text{tx}} + G_{\text{tx}} + G_{\text{rx}} - \text{FSPL} - L_{\text{misc}}, \qquad
+  M_{\text{fade}} = P_{\text{rx}} - S_{\text{rx}}. \label{eq:link_budget}
+\end{equation}
+Agar tautan lapangan tetap andal dalam kondisi non-\textit{line-of-sight} ringan atau cuaca hujan, rancangan umumnya menuntut cadangan $M_{\text{fade}} \ge 20\text{--}30\text{ dB}$ di atas kurva ruang bebas ideal. Gambar~\ref{fig:rf_fspl_plot} membandingkan daya terima terhadap jarak untuk BLE, Wi-Fi $2{,}4\text{ GHz}$, dan LoRa $920\text{ MHz}$ berdasarkan Persamaan~\eqref{eq:fspl}--\eqref{eq:link_budget}, sedangkan Tabel~\ref{tab:wireless_matrix} merangkum karakteristik teknis keempat teknologi nirkabel.
+
+\begin{sismikfig}
+\begin{tikzpicture}
+\begin{axis}[
+  sismik plot,
+  width=12.0cm,
+  height=5.4cm,
+  xmode=log,
+  xlabel={Jarak $d$ (meter, skala logaritmik)},
+  ylabel={Daya Terima Ideal $P_{\text{rx}}$ (dBm)},
+  xmin=10, xmax=5000,
+  ymin=-145, ymax=-15,
+  xtick={10,30,100,300,1000,3000},
+  xticklabels={10 m, 30 m, 100 m, 300 m, 1 km, 3 km},
+  legend pos=south west
+]
+  % LoRa 920 MHz (+20 dBm TX + 4 dBi ant -> FSPL(920MHz,d) = 20*log10(d) + 31.7235)
+  \addplot[curve primary, domain=10:5000, samples=40] {24 - (20*log10(x) + 31.7235)};
+  \addlegendentry{LoRa $920\text{ MHz}$ ($+20\text{ dBm}$, ant.\ $2\text{ dBi}$)}
+  % Wi-Fi 2.4 GHz (+19.5 dBm TX + 0 dBi PCB -> FSPL(2.4GHz,d) = 20*log10(d) + 40.052)
+  \addplot[curve accent, domain=10:5000, samples=40] {19.5 - (20*log10(x) + 40.052)};
+  \addlegendentry{Wi-Fi $2{,}4\text{ GHz}$ ($+19{,}5\text{ dBm}$, ant.\ PCB)}
+  % BLE 2.4 GHz (+4 dBm TX)
+  \addplot[color=SismikSlate, dashdotted, line width=0.95pt, domain=10:5000, samples=40] {4.0 - (20*log10(x) + 40.052)};
+  \addlegendentry{BLE $2{,}4\text{ GHz}$ ($+4\text{ dBm}$, ant.\ PCB)}
+
+  % Batas sensitivitas penerima
+  \addplot[color=SismikIndigo, dotted, line width=0.8pt, domain=10:5000] {-93};
+  \node[font=\scriptsize, text=SismikIndigo, anchor=south west] at (axis cs:12, -92) {Batas Sensitivitas Wi-Fi ($-93\text{ dBm}$)};
+  \addplot[color=SismikDarkIndigo, densely dotted, line width=0.8pt, domain=10:5000] {-123};
+  \node[font=\scriptsize, text=SismikDarkIndigo, anchor=south east] at (axis cs:4700, -122) {Batas LoRa SF7 ($-123\text{ dBm}$)};
+
+  % Garis vertikal 1 km (UAS 2025 No. 5)
+  \draw[dashed, color=SismikAccent, line width=0.8pt] (axis cs:1000, -145) -- (axis cs:1000, -15);
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=south east] at (axis cs:940, -32) {Target $d = 1\text{ km}$};
+\end{axis}
+\end{tikzpicture}
+\caption{Profil daya terima ruang bebas terhadap jarak pada tiga radio: pada $d = 1\text{ km}$, Wi-Fi $2{,}4\text{ GHz}$ hanya menyisakan margin sempit $12{,}4\text{ dB}$ (mudah putus oleh halangan Fresnel), BLE sudah berada di batas noise, sedangkan LoRa $920\text{ MHz}$ mempertahankan margin $55{,}3\text{ dB}$ (SF7) hingga $69{,}3\text{ dB}$ (SF12).}
+\label{fig:rf_fspl_plot}
+\end{sismikfig}
+
+\begin{sismiktable}
+  \caption{Matriks perbandingan teknologi komunikasi nirkabel untuk sistem berbasis ESP32.}
+  \label{tab:wireless_matrix}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.25cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Parameter} & \textbf{Bluetooth Classic (SPP)} & \textbf{BLE ($4{,}2$ / $5{,}0$)} & \textbf{Wi-Fi ($802{,}11\text{b/g/n}$)} & \textbf{LoRa Sub-GHz (\code{SX1278})} \\
+    \midrule
+    Frekuensi Kerja & $2{,}4\text{ GHz}$ (79 kanal FHSS) & $2{,}4\text{ GHz}$ (40 kanal) & $2{,}4\text{ GHz}$ & $433$ / $868$ / $920\text{ MHz}$ \\
+    Laju Data Khas & $1\text{--}3\text{ Mbps}$ & $125\text{ kbps--}2\text{ Mbps}$ (paket kecil) & $11\text{--}150\text{ Mbps}$ & $0{,}3\text{--}37{,}5\text{ kbps}$ (SF12--SF7) \\
+    Jangkauan Khas & $10\text{--}30\text{ m}$ & $10\text{--}100\text{ m}$ & $30\text{--}150\text{ m}$ (omni PCB) & $2\text{--}10\text{ km}$ (\textit{line-of-sight}) \\
+    Arus TX Tipikal & $\sim 130\text{ mA}$ kontinu & $\sim 100\text{--}130\text{ mA}$ (siklus sangat singkat) & $\mathbf{240\text{ mA}}$ puncak TX & $\sim 85\text{--}120\text{ mA}$ ($+20\text{ dBm}$) \\
+    Antarmuka MCU & Terpadu internal ESP32 & Terpadu internal ESP32 & Terpadu internal ESP32 & Modul eksternal via \textbf{SPI} \\
+    Aplikasi Utama & Streaming serial/audio jarak dekat & Sensor baterai, kontrol ponsel & Web server HTTP, MQTT, kamera & Telemetri lapangan jarak $1\text{--}5\text{ km}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+% ==============================================================================
+% SEKSI 2: BLUETOOTH CLASSIC VS BLUETOOTH LOW ENERGY (BLE)
+% ==============================================================================
+\section{Komunikasi Bluetooth Classic dan \textit{Bluetooth Low Energy} (BLE)}
+
+Dalam banyak sistem mikrokontroler jarak dekat, tautan kabel USB-UART sering kali merepotkan saat pengguna perlu memantau status atau mengirim perintah konfigurasi langsung dari ponsel pintar. Subsistem Bluetooth ESP32 menjawab kebutuhan ini melalui dua mode protokol yang berbeda secara arsitektural meskipun menempati pita $2{,}4\text{ GHz}$ yang sama.
+
+\subsection{Arsitektur \textit{Serial Port Profile} (SPP) versus Profil GATT pada BLE}
+
+\textbf{Bluetooth Classic (BR/EDR)} bekerja dengan mempertahankan koneksi kontinu berorientasi aliran data melalui profil \textbf{SPP (\textit{Serial Port Profile})} di atas protokol RFCOMM. Dari sudut pandang perangkat lunak Arduino-ESP32 (\code{BluetoothSerial.h}), SPP berperilaku layaknya port serial \code{UART} nirkabel sehingga fungsi \code{SerialBT.println()} dapat langsung menggantikan kabel serial pada aplikasi \textit{serial terminal} ponsel. Konsekuensinya, radio terus aktif memelihara tautan sinkron sehingga konsumsi dayanya tinggi dan memori SRAM/Flash yang dibutuhkan pustaka Classic cukup besar.
+
+Sebaliknya, \textbf{Bluetooth Low Energy (BLE)} dirancang khusus untuk pertukaran pesan ringkas secara periodik demi menghemat energi baterai hingga bertahun-tahun. Komunikasi BLE bekerja dalam dua lapisan peran seperti diperlihatkan pada Gambar~\ref{fig:ble_arch}:
+\begin{enumerate}
+  \item \textbf{GAP (\textit{Generic Access Profile}, Fase Penyiaran):} Perangkat sensor (\textbf{\textit{Peripheral}}, misalnya ESP32) menyiarkan paket iklan pendek (\textit{advertising packets}) pada tiga kanal khusus ($37, 38, 39$ agar bebas bentrokan kanal utama Wi-Fi $1, 6, 11$), lalu tidur di antara interval siaran. Perangkat pemindai (\textbf{\textit{Central}}, misalnya ponsel) membaca nama perangkat dan UUID layanan sebelum memulai koneksi atau menerima data siaran satu arah (\textit{beacon}).
+  \item \textbf{GATT (\textit{Generic Attribute Profile}, Fase Koneksi Terstruktur):} Setelah terhubung, ESP32 bertindak sebagai \textbf{\textit{GATT Server}} yang menyimpan hierarki data: satu atau lebih \textbf{\textit{Service}} (diidentifikasi UUID 16-bit atau 128-bit) yang masing-masing menaungi beberapa \textbf{\textit{Characteristic}} (nilai besaran terukur seperti suhu atau perintah sakelar) beserta \textbf{\textit{Descriptor}} (misal CCCD \code{0x2902} untuk mengaktifkan notifikasi otomatis). Ponsel (\textit{GATT Client}) dapat melakukan operasi \code{READ}, \code{WRITE}, maupun berlangganan \code{NOTIFY} sehingga ESP32 mengirim paket seketika saat data baru tersedia tanpa polling terus-menerus.
+\end{enumerate}
+
+\begin{sismikfig}
+\subcaptionbox{Bluetooth Classic (SPP): koneksi kontinu aliran byte mirip kabel UART.\label{fig:bt_spp}}[0.45\linewidth]{%
+\begin{tikzpicture}[scale=0.72, transform shape]
+  \node[ic body, minimum width=2.1cm, minimum height=1.85cm, align=center] (b1) at (0,0) {\sffamily\bfseries\footnotesize ESP32\\\scriptsize BT Classic\\(\code{SerialBT})};
+  \node[ic body, minimum width=2.1cm, minimum height=1.85cm, align=center] (b2) at (5.4,0) {\sffamily\bfseries\footnotesize Ponsel / PC\\\scriptsize Terminal\\SPP Client};
+  \draw[bidi arrow, line width=1.0pt] (b1.east) -- (b2.west) node[midway, above=3pt, sig label, align=center] {Aliran Byte RFCOMM\\($1\text{--}3\text{ Mbps}$, kontinu)};
+  \node[font=\scriptsize\sffamily, text=SismikAccent, anchor=north] at (2.7, -1.15) {Pasangan (\textit{Pairing}) + konsumsi daya tinggi};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{BLE (GAP + GATT): \textit{Peripheral} memaparkan \textit{Service/Characteristic} ke \textit{Central}.\label{fig:bt_ble}}[0.52\linewidth]{%
+\begin{tikzpicture}[scale=0.67, transform shape]
+  \node[draw=SismikDarkIndigo, fill=SismikSubtle, line width=0.85pt, minimum width=4.85cm, minimum height=2.50cm] (srv) at (0,0) {};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at (0, 0.96) {ESP32 (\textit{GATT Server})};
+  \node[draw=SismikIndigo, fill=SismikTint, font=\scriptsize\sffamily, minimum width=4.40cm, text width=4.15cm, minimum height=1.35cm, align=left] at (0, -0.22) {\textbf{Service} (\code{0x181A})\\$\hookrightarrow$ \textbf{Char:} Suhu (\code{READ/NOTIFY})\\$\hookrightarrow$ \textbf{Char:} Relay (\code{WRITE})};
+  \node[ic body, minimum width=2.05cm, minimum height=1.95cm, align=center] (cli) at (7.35,0) {\sffamily\bfseries\footnotesize Ponsel\\\scriptsize\textit{GATT Client}\\(Aplikasi IoT)};
+  \draw[sig arrow] (srv.east |- 0, 0.35) -- (cli.west |- 0, 0.35) node[midway, above=2pt, font=\scriptsize, text=SismikIndigo] {\code{NOTIFY} (saat berubah)};
+  \draw[acc arrow] (cli.west |- 0, -0.35) -- (srv.east |- 0, -0.35) node[midway, below=2pt, font=\scriptsize, text=SismikAccent] {\code{READ} / \code{WRITE}};
+\end{tikzpicture}%
+}
+\caption{Perbandingan arsitektur komunikasi Bluetooth ESP32: (a) Bluetooth Classic SPP meneruskan aliran karakter tanpa struktur objek; (b) BLE memisahkan penyiaran hemat daya (GAP) serta struktur data hierarkis \textit{Service--Characteristic} (GATT).}
+\label{fig:ble_arch}
+\end{sismikfig}
+
+Secara bingkai protokol, nilai bawaan \textbf{ATT MTU (\textit{Maximum Transmission Unit})} pada BLE adalah $23\text{ byte}$, terdiri atas $3\text{ byte}$ \textit{header} ATT (\textit{opcode} 1 byte + \textit{attribute handle} 2 byte) dan maksimal \textbf{$20\text{ byte}$ payload data} per paket (atau dapat dinegosiasikan hingga $247\text{ byte}$ melalui fitur BLE 4.2 \textit{Data Length Extension}). Selang pengiriman antarbingkai mengikuti parameter \textbf{\textit{Connection Interval}} yang dapat diatur antara $7{,}5\text{ ms}$ hingga $4{,}0\text{ s}$. Listing~\ref{lst:esp32_ble} menampilkan contoh program \textit{BLE GATT Server} untuk mengirimkan nilai pembacaan sensor \code{ADC1} via notifikasi tanpa membebani loop utama.
+
+\begin{lstlisting}[style=esp32c, label={lst:esp32_ble}, caption={Implementasi \textit{BLE GATT Server} mengirim telemetri sensor \code{ADC1} melalui mekanisme \code{NOTIFY}.}]
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLEUtils.h>
+#include <BLE2902.h>
+#define SVC_UUID  "4fafc201-1fb5-459e-8fcc-c5c9c331914b"
+#define CHAR_UUID "beb5483e-36e1-4688-b7f5-ea07361b26a8"
+BLECharacteristic *pSensorChar = NULL;
+bool deviceConnected = false;
+class ServerCb : public BLEServerCallbacks {
+  void onConnect(BLEServer *s)    { deviceConnected = true; }
+  void onDisconnect(BLEServer *s) { deviceConnected = false; BLEDevice::startAdvertising(); }
+};
+void setup() {
+  BLEDevice::init("ESP32_SensorNode");
+  BLEServer *srv = BLEDevice::createServer();
+  srv->setCallbacks(new ServerCb());
+  BLEService *svc = srv->createService(SVC_UUID);
+  pSensorChar = svc->createCharacteristic(CHAR_UUID,
+                  BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY);
+  pSensorChar->addDescriptor(new BLE2902());     // Wajib ada agar client bisa aktifkan NOTIFY
+  svc->start();
+  BLEDevice::getAdvertising()->start();          // Mulai siaran GAP agar ditemukan ponsel
+}
+void loop() {
+  if (deviceConnected) {
+    uint16_t raw = analogRead(34);               // Gunakan ADC1 (GPIO34) aman terhadap radio
+    uint8_t payload[2] = {(uint8_t)(raw & 0xFF), (uint8_t)(raw >> 8)};
+    pSensorChar->setValue(payload, 2);
+    pSensorChar->notify();                       // Kirim 2 byte Little-Endian via GATT NOTIFY
+  }
+  delay(500);
+}
+\end{lstlisting}
+
+Pada baris 20 Listing~\ref{lst:esp32_ble}, penambahan deskriptor \code{BLE2902} (\textit{Client Characteristic Configuration Descriptor}) bersifat wajib apabila \textit{GATT Client} ingin berlangganan notifikasi otomatis. Selain itu, karena tumpukan Bluetooth Classic, BLE, dan Wi-Fi berbagi memori SRAM $520\text{ KB}$ serta antena $2{,}4\text{ GHz}$ yang sama lewat mekanisme \textit{time-division multiplexing}, mengaktifkan Wi-Fi dan Bluetooth Classic secara bersamaan sangat menguras RAM; oleh karena itu, papan berbasis BLE+Wi-Fi umumnya melepaskan Bluetooth setelah proses provisi selesai.
+
+\begin{sismikexample}{2.1}{Perhitungan Payload Efektif BLE GATT dan Pemilihan Mode Bluetooth}
+Sebuah sistem pemantau denyut jantung mengirimkan data paket $40\text{ byte}$ setiap $100\text{ ms}$ menggunakan BLE 4.0 tanpa \textit{Data Length Extension} ($\text{MTU} = 23\text{ byte}$, payload maksimal $20\text{ byte}$ per paket, \textit{Connection Interval} $= 50\text{ ms}$). Tentukan berapa kali transaksi \code{NOTIFY} yang dibutuhkan untuk tiap pembacaan $40\text{ byte}$ serta bandingkan kasus pemakaian BLE versus Bluetooth Classic SPP apabila pengirim ditenagai baterai koin kecil.
+\sismiksolution
+\textbf{Langkah 1 (Pemecahan Paket Terhadap Batas ATT MTU):}
+Karena setiap paket notifikasi BLE membawa header ATT $3\text{ byte}$, muatan bersih per paket adalah $23 - 3 = 20\text{ byte}$. Untuk mengirimkan blok data $40\text{ byte}$, perangkat memerlukan $\lceil 40 / 20 \rceil = 2\text{ paket}$ \code{NOTIFY} berturut-turut dalam selang satu hingga dua \textit{Connection Interval} ($\le 100\text{ ms}$).
+
+\noindent\textbf{Langkah 2 (Keputusan Pemilihan Mode dan Baterai):}
+Apabila sistem menggunakan baterai koin berkapasitas kecil dan hanya mengirim data ringkas berkala ($400\text{ byte/detik}$), \textbf{BLE} jauh lebih layak karena radio hanya menyala sesaat tiap interval koneksi lalu tidur. \textbf{Bluetooth Classic SPP} hanya tepat dipakai apabila perangkat memiliki catu daya besar dan membutuhkan aliran data cepat terus-menerus (misalnya logging kecepatan tinggi $> 500\text{ kbps}$ atau audio).
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 3: KOMUNIKASI WI-FI ESP32 (STATION VS SOFTAP)
+% ==============================================================================
+\section{Komunikasi Wi-Fi ESP32: Mode \textit{Station} (\code{WIFI\_STA}) dan \textit{Access Point} (\code{WIFI\_AP})}
+
+Apabila mikrokontroler perlu terhubung langsung ke jaringan lokal Ethernet/TCP-IP, mengakses basis data awan, atau melayani antarmuka peramban web di laptop tanpa memerlukan aplikasi ponsel khusus, Wi-Fi $802{,}11\text{b/g/n}$ pada ESP32 menjadi antarmuka baku yang paling serbaguna.
+
+\subsection{Topologi \textit{Station}, \textit{SoftAP}, serta Alokasi \textit{Dual-Core} dan \code{ADC1}}
+
+Dalam konfigurasi jaringan Wi-Fi, driver ESP32 (\code{WiFi.mode(...)}) mendukung dua peran fundamental maupun gabungan keduanya (\code{WIFI\_AP\_STA}) seperti diilustrasikan pada Gambar~\ref{fig:wifi_modes}:
+\begin{enumerate}
+  \item \textbf{Mode \textit{Station} (\code{WIFI\_STA}):} ESP32 berperan sebagai klien jaringan nirkabel yang mendaftarkan diri ke sebuah \textit{Access Point} atau router eksternal memakai kredensial SSID dan kata sandi. Router memberikan alamat IP dinamis melalui DHCP sehingga ESP32 dapat dijangkau oleh seluruh perangkat dalam LAN maupun mengirimkan data keluar ke Internet (misal ke server HTTP atau broker MQTT).
+  \item \textbf{Mode \textit{Access Point} (\code{WIFI\_AP} atau \textit{SoftAP}):} ESP32 memancarkan SSID sendiri dan mengaktifkan server DHCP mini internal (alamat IP baku umumnya \code{192.168.4.1}) sehingga ponsel atau laptop terhubung langsung secara titik-ke-titik tanpa membutuhkan infrastruktur router. Mode ini sangat penting untuk halaman konfigurasi awal di lapangan (\textit{Wi-Fi provisioning}, seperti yang diterapkan pada modul pintar komersial Tasmota/Sonoff): pengguna terhubung ke SoftAP ESP32, mengisi SSID router lokal lewat formulir web, menyimpannya ke NVS, lalu ESP32 melakukan \textit{restart} ke mode \code{WIFI\_STA}.
+\end{enumerate}
+
+\begin{sismikfig}
+\subcaptionbox{Mode \textit{Station} (\code{WIFI\_STA}): klien router DHCP dalam LAN/Internet.\label{fig:wifi_sta}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[ic body, minimum width=1.65cm, minimum height=1.35cm, align=center] (e1) at (0, 0.95) {\sffamily\bfseries\scriptsize ESP32 \#1\\\tiny\code{192.168.1.21}};
+  \node[ic body, minimum width=1.65cm, minimum height=1.35cm, align=center] (e2) at (0, -0.75) {\sffamily\bfseries\scriptsize ESP32 \#2\\\tiny\code{192.168.1.22}};
+  \node[draw=SismikAccent, fill=SismikTint, line width=0.85pt, minimum width=2.0cm, minimum height=1.8cm, align=center] (ap) at (3.25, 0.10) {\sffamily\bfseries\scriptsize Router / AP\\\tiny Server DHCP\\+\ Gateway};
+  \node[ic body, minimum width=1.65cm, minimum height=1.45cm, align=center] (srv) at (6.05, 0.10) {\sffamily\bfseries\scriptsize PC / Server\\\tiny Web / MQTT\\Broker};
+  \draw[bidi arrow, dashed] (e1.east) -- (ap.north west);
+  \draw[bidi arrow, dashed] (e2.east) -- (ap.south west);
+  \draw[bidi arrow] (ap.east) -- (srv.west);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Mode \textit{Access Point} (\code{WIFI\_AP}): ESP32 menjadi pusat jaringan lokal.\label{fig:wifi_ap}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[draw=SismikDarkIndigo, fill=SismikTint, line width=0.9pt, minimum width=2.25cm, minimum height=2.0cm, align=center] (espap) at (0, 0.10) {\sffamily\bfseries\scriptsize ESP32 (SoftAP)\\\tiny SSID: \code{Node\_Cfg}\\\tiny IP: \code{192.168.4.1}\\\tiny + Web Server};
+  \node[ic body, minimum width=2.0cm, minimum height=1.15cm, align=center] (ph) at (4.35, 0.85) {\sffamily\bfseries\scriptsize Ponsel\\\tiny\code{192.168.4.2}};
+  \node[ic body, minimum width=2.0cm, minimum height=1.15cm, align=center] (pc) at (4.35, -0.65) {\sffamily\bfseries\scriptsize Laptop\\\tiny\code{192.168.4.3}};
+  \draw[bidi arrow, dashed] (espap.north east) -- (ph.west);
+  \draw[bidi arrow, dashed] (espap.south east) -- (pc.west);
+\end{tikzpicture}%
+}
+\caption{Dua topologi Wi-Fi ESP32: (a) \code{WIFI\_STA} menghubungkan banyak simpul melalui router LAN/Internet; (b) \code{WIFI\_AP} membentuk jaringan mandiri agar ponsel atau laptop dapat mengakses server ESP32 langsung tanpa router.}
+\label{fig:wifi_modes}
+\end{sismikfig}
+
+Saat radio Wi-Fi diaktifkan, perancang perangkat keras dan perangkat lunak wajib memperhatikan tiga batasan penting dari datasheet ESP32:
+\begin{itemize}
+  \item \textbf{Wajib Memakai \code{ADC1} (\code{GPIO32}--\code{39}):} Pengendali radio Wi-Fi mengambil kendali internal atas rangkaian \code{ADC2} (\code{GPIO0}, \code{2}, \code{4}, \code{12}--\code{14}, \code{25}--\code{27}) untuk kalibrasi daya RF. Pembacaan analog pada pin \code{ADC2} ketika Wi-Fi aktif akan gagal atau mengembalikan nilai salah; oleh karena itu, sensor analog IoT wajib dihubungkan ke \code{ADC1}.
+  \item \textbf{Kapasitas Catu Daya Arus Puncak ($240\text{ mA}$):} Ketika memancarkan paket $802{,}11\text{b}$ pada daya $+19{,}5\text{ dBm}$, ESP32 menyedot pulsa arus sesaat hingga $240\text{ mA}$. Regulator $3{,}3\text{ V}$ wajib sanggup memasok $\ge 500\text{ mA}$ disertai kapasitor elektrolit atau tantalum $100\text{--}470\ \mu\text{F}$ berdekatan dengan pin \code{3V3} agar tegangan tidak merosot sejenak dan memicu \textit{Brownout Detector Reset}.
+  \item \textbf{Pembagian Tugas pada \textit{Dual-Core}:} Tumpukan Wi-Fi dan LwIP TCP/IP berjalan otomatis pada \textbf{Core 0 (\texttt{PRO\_CPU})}, sedangkan \code{loop()} aplikasi pengguna berjalan pada \textbf{Core 1 (\texttt{APP\_CPU})} sehingga akuisisi sensor berkecepatan tinggi tetap terisolasi dari gangguan paket jaringan.
+\end{itemize}
+
+% ==============================================================================
+% SEKSI 4: HTTP CLIENT-SERVER (GET, POST, HTML FORM, DAN JSON)
+% ==============================================================================
+\section{Protokol HTTP \textit{Client--Server} (\code{GET}, \code{POST}, Form HTML, dan JSON)}
+
+Di atas koneksi IP Wi-Fi yang telah terbentuk, aplikasi IoT memerlukan protokol lapisan aplikasi agar data sensor dapat dikirimkan ke server pengumpul maupun ditampilkan sebagai halaman kendali di peramban. Protokol paling umum pada sistem web ESP32 adalah \textbf{HTTP (\textit{Hypertext Transfer Protocol})} di atas soket TCP port $80$.
+
+\subsection{Mekanisme \code{HTTP GET} vs \code{HTTP POST} dan Struktur Pesan TCP}
+
+Dalam arsitektur \textit{Client--Server}, pihak yang meminta layanan membuka sambungan TCP menuju server, mengirimkan baris permintaan berisi metode (\code{GET} atau \code{POST}), jalur sumber daya (URI, seperti \code{/get} atau \code{/action\_page}), versi protokol, \textit{header}, serta badan pesan (\textit{body}) apabila diperlukan, lalu server membalas dengan kode status (misal \code{200 OK} bila berhasil atau \code{404 Not Found} bila alamat URI tidak terdaftar). Gambar~\ref{fig:http_seq} melukiskan alur pertukaran paket antara klien peramban/sensor dan server ESP32, sementara Tabel~\ref{tab:http_get_post} mengontraskan dua metode utamanya.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.80, transform shape]
+  % Actor columns: Client (x=0), ESP32 Server (x=8.8)
+  \node[fc start, minimum width=2.8cm] (c_box) at (0, 0) {Klien (Peramban / Node)};
+  \node[fc start, minimum width=2.8cm] (s_box) at (8.8, 0) {ESP32 Web Server};
+  \draw[line width=0.9pt, color=SismikRule] (0, -0.35) -- (0, -5.05);
+  \draw[line width=0.9pt, color=SismikRule] (8.8, -0.35) -- (8.8, -5.05);
+
+  % GET transaction
+  \draw[sig arrow] (0, -1.05) -- (8.8, -1.05) node[midway, above=2pt, font=\ttfamily\scriptsize, text=SismikDarkIndigo] {GET /get?message=suhu HTTP/1.1 \ \ (data di URL)};
+  \draw[acc arrow] (8.8, -1.75) -- (0, -1.75) node[midway, above=2pt, font=\sffamily\scriptsize, text=SismikAccent] {\code{200 OK} + balasan teks / JSON / halaman form HTML};
+
+  % Separator phase
+  \draw[dashed, color=SismikSlate] (-1.2, -2.30) -- (10.0, -2.30);
+
+  % POST transaction
+  \draw[sig arrow] (0, -2.95) -- (8.8, -2.95) node[midway, above=2pt, font=\ttfamily\scriptsize, text=SismikDarkIndigo] {POST /post HTTP/1.1 \ + \ \code{Content-Type} + \code{Body} (\code{message=42})};
+  \node[font=\sffamily\scriptsize, text=SismikSlate, align=center] at (4.4, -3.48) {Data berada di \textit{HTTP Body},\\dibaca di ESP32 lewat \code{hasParam(KEY, true)}};
+  \draw[acc arrow] (8.8, -4.35) -- (0, -4.35) node[midway, above=2pt, font=\sffamily\scriptsize, text=SismikAccent] {\code{200 OK} + konfirmasi \code{"Hello, POST: 42"} atau status JSON};
+\end{tikzpicture}
+\caption{Diagram urutan protokol HTTP pada ESP32: metode \code{GET} menyisipkan parameter langsung di baris URL (\textit{query string}), sedangkan metode \code{POST} menyembunyikan muatan data form atau JSON di dalam badan permintaan (\textit{body}).}
+\label{fig:http_seq}
+\end{sismikfig}
+
+\begin{sismiktable}
+  \caption{Perbandingan teknis metode \code{HTTP GET} dan \code{HTTP POST} pada web server ESP32.}
+  \label{tab:http_get_post}
+  \footnotesize
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.10cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Aspek} & \textbf{\code{HTTP GET}} & \textbf{\code{HTTP POST}} \\
+    \midrule
+    Letak Parameter & Menempel pada URL (\code{/get?key=val}), terbuka di riwayat peramban & Di dalam badan permintaan (\textit{HTTP body}), tidak tampak pada URL \\
+    Kapasitas Muatan & Terbatas panjang URL ($\sim 2\text{ KB}$) & Bebas menampung form panjang, JSON multi-sensor, atau unggah berkas \\
+    Fungsi Utama & Mengambil laman web, membaca status sensor, query ringan & Mengirim data sensor/form HTML (\code{method="post"}), ubah konfigurasi \\
+    API \code{ESPAsyncWebServer} & \code{request->hasParam(KEY)}\newline\code{getParam(KEY)->value()} & \code{request->hasParam(KEY, true)}\newline\code{getParam(KEY, true)->value()} \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\subsection{Implementasi Web Server Asinkron (\code{ESPAsyncWebServer}) dan Payload JSON}
+
+Berbeda dari pustaka \code{WebServer} sinkron tradisional yang mewajibkan pemanggilan \code{server.handleClient()} terus-menerus di dalam \code{loop()}, arsitektur baku kuliah EL3012 memakai pustaka \textbf{\code{ESPAsyncWebServer}} karena seluruh pendaftaran rute (\code{server.on(...)}) dieksekusi di \code{setup()} secara non-blocking berbasis event LwIP sehingga \code{loop()} tetap leluasa menjalankan pembacaan sensor atau kendali aktuator.
+
+Pada formulir HTML standar, atribut \code{method} bernilai \code{GET} secara bawaan apabila tidak ditulis eksplisit; untuk memicu permintaan \code{POST} ke jalur tujuan (misalnya \code{/action\_page} atau \code{/post}), tag HTML wajib ditulis \code{<form action="/post" method="post">}. Pada sisi penerima \code{ESPAsyncWebServer}, perbedaan krusial yang sering memicu kegagalan pembacaan di ujian atau praktikum adalah argumen kedua bernilai \code{true} pada pemanggilan \code{request->hasParam(PARAM\_MESSAGE, true)}: tanpa argumen \code{true}, pustaka hanya mencari di \textit{query string} URL dan gagal menemukan data di badan \code{POST}. Listing~\ref{lst:esp32_http_post} mengimplementasikan pola server asinkron lengkap sesuai referensi kuliah beserta titik akses JSON untuk pembacaan \code{ADC1}.
+
+\needspace{12\baselineskip}
+\begin{lstlisting}[style=esp32c, label={lst:esp32_http_post}, caption={Web server asinkron ESP32 melayani \code{HTTP GET}, Form HTML, \code{HTTP POST}, serta telemetri JSON \code{ADC1}.}]
+#include <WiFi.h>
+#include <ESPAsyncWebServer.h>
+
+const char *SSID = "LabMikroprosesor";
+const char *PASS = "rahasia123";
+const char *PARAM_MESSAGE = "message";
+
+AsyncWebServer server(80);
+
+void notFound(AsyncWebServerRequest *request) {
+  request->send(404, "text/plain", "Not found");
+}
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(SSID, PASS);
+  if (WiFi.waitForConnectResult() != WL_CONNECTED) {
+    Serial.println("Koneksi Wi-Fi gagal.");
+    return;
+  }
+  Serial.print("IP Address: ");
+  Serial.println(WiFi.localIP());
+
+  // 1. Handler GET form HTML yang mengirim POST ke /post
+  server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
+    request->send(200, "text/html",
+      "<html><body><h3>Kendali ESP32</h3>"
+      "<form action=\"/post\" method=\"post\">"
+      "Pesan: <input type=\"text\" name=\"message\" value=\"42\">"
+      "<input type=\"submit\" value=\"Kirim POST\"></form></body></html>");
+  });
+
+  // 2. Handler GET: membaca query string <IP>/get?message=<nilai>
+  server.on("/get", HTTP_GET, [](AsyncWebServerRequest *request) {
+    String msg = request->hasParam(PARAM_MESSAGE)
+                 ? request->getParam(PARAM_MESSAGE)->value() : "No message sent";
+    request->send(200, "text/plain", "Hello, GET: " + msg);
+  });
+
+  // 3. Handler POST: WAJIB argumen kedua true untuk membaca HTTP body
+  server.on("/post", HTTP_POST, [](AsyncWebServerRequest *request) {
+    String msg = request->hasParam(PARAM_MESSAGE, true)
+                 ? request->getParam(PARAM_MESSAGE, true)->value() : "No message sent";
+    request->send(200, "text/plain", "Hello, POST: " + msg);
+  });
+
+  // 4. Endpoint JSON membaca ADC1 (GPIO34 aman bersamaan dengan Wi-Fi)
+  server.on("/api/sensor", HTTP_GET, [](AsyncWebServerRequest *request) {
+    uint16_t raw = analogRead(34);
+    String json = "{\"gpio34\":" + String(raw) + "}";
+    request->send(200, "application/json", json);
+  });
+
+  server.onNotFound(notFound);
+  server.begin();                               // Aktif asinkron; loop() bebas untuk tugas lain
+}
+
+void loop() { /* Tugas akuisisi atau kedip indikator berjalan di sini tanpa terblokir */ }
+\end{lstlisting}
+
+Sebaliknya, apabila ESP32 bertindak sebagai \textbf{\textit{HTTP Client}} yang secara aktif mengunggah data pembacaan sensor ke server jauh setiap selang waktu tertentu, program memakai pustaka \code{HTTPClient.h}: membuka sambungan dengan \code{http.begin("http://server/api/data")}, menyetel tipe isi \code{http.addHeader("Content-Type", "application/json")}, mengeksekusi \code{int code = http.POST("\{\textbackslash"adc\textbackslash":2048\}");}, memeriksa \code{code == 200}, lalu menutup soket lewat \code{http.end()} agar tidak terjadi kebocoran memori heap.
+
+\begin{sismikexample}{2.2}{Evaluasi \textit{Overhead} HTTP POST JSON dan Efisiensi Daya Node Wi-Fi}
+Sebuah node sensor IoT berbasis ESP32 mengirimkan pembacaan suhu dan kelembapan dalam format JSON sepanjang $36\text{ byte}$ (\code{\{"temp":27.4,"hum":65.2\}}) ke server cloud lewat \code{HTTP POST} dengan total header HTTP + TCP/IP sebesar $280\text{ byte}$ per transaksi. Hitung porsi efisiensi muatan informasi terhadap total byte lapisan jaringan yang ditransmisikan. Selain itu, apabila satu siklus kirim tiap $60\text{ detik}$ membuat ESP32 aktif terhubung ke router selama $3{,}0\text{ detik}$ dengan arus rata-rata $120\text{ mA}$ lalu tidur \textit{Deep-sleep} selama $57{,}0\text{ detik}$ pada $150\ \mu\text{A}$, hitung umur baterai Li-Ion $2000\text{ mAh}$.
+\sismiksolution
+\textbf{Langkah 1 (Efisiensi Muatan Paket HTTP/JSON):}
+Total data yang dikirimkan melalui tautan adalah $36 + 280 = 316\text{ byte}$. Rasio efisiensi muatan informasi murni terhadap total lalu lintas jaringan bernilai:
+\[
+  \eta_{\text{HTTP}} = \frac{36\text{ byte}}{316\text{ byte}} \times 100\% = 11{,}39\%.
+\]
+Sisanya ($88{,}61\%$) berupa \textit{overhead} teks header HTTP serta pembungkus TCP/IP. Untuk mengurangi \textit{overhead} pada telemetri berfrekuensi tinggi, protokol ringan seperti \textbf{MQTT} (header tetap mulai $2\text{ byte}$ di atas soket TCP persisten) atau paket biner LoRa lebih efisien.
+
+\noindent\textbf{Langkah 2 (Arus Rata-Rata dan Lama Operasi Baterai):}
+Arus rata-rata selama periode $60\text{ detik}$ adalah:
+\[
+  I_{\text{avg}} = \frac{(3{,}0\text{ s}\times 120\text{ mA}) + (57{,}0\text{ s}\times 0{,}15\text{ mA})}{60\text{ s}}
+  = \frac{360 + 8{,}55}{60} = 6{,}1425\text{ mA}.
+\]
+Dengan kapasitas baterai $2000\text{ mAh}$:
+\[
+  t_{\text{baterai}} = \frac{2000\text{ mAh}}{6{,}1425\text{ mA}} = 325{,}6\text{ jam} \approx 13{,}57\text{ hari}\ (13{,}6\text{ hari}).
+\]
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 5: DESAIN KOMUNIKASI NIRKABEL JARAK 1 KM (UAS 2025 NO. 5) & IOT
+% ==============================================================================
+\section{Desain Sistem Nirkabel Jarak \texorpdfstring{$1\text{ km}$}{1 km} dan Integrasi Node IoT}
+
+Salah satu studi kasus rekayasa inti pada ujian EL3012 (UAS 2025 Soal 5) menuntut perancangan sistem akuisisi data nirkabel antara \textbf{MCU \#1} di dekat sensor analog dan \textbf{MCU \#2} di dekat penampil LCD yang terpisah jarak \textbf{$1\text{ km}$}. Soal ini menguji kemampuan mahasiswa menganalisis batas fisis gelombang radio serta merancang arsitektur perangkat keras dan perangkat lunak yang benar-benar bekerja di lapangan.
+
+\subsection{Mengapa Bluetooth dan Wi-Fi Standar Gagal pada \texorpdfstring{$1\text{ km}$}{1 km} serta Opsi Solusi}
+
+Berdasarkan Persamaan~\eqref{eq:fspl}--\eqref{eq:link_budget}, pada jarak $d = 1000\text{ m}$ ($1\text{ km}$) tanpa halangan:
+\begin{itemize}
+  \item \textbf{Bluetooth / BLE ($2{,}4\text{ GHz}$, $P_{\text{tx}} = +4\text{ dBm}$, $S_{\text{rx}} = -97\text{ dBm}$):} Rugi ruang bebas $\text{FSPL}(1\text{ km},\ 2{,}4\text{ GHz}) = 100{,}05\text{ dB}$ menghasilkan $P_{\text{rx}} = 4 - 100{,}05 = -96{,}05\text{ dBm}$ atau \textbf{margin hanya $+0{,}95\text{ dB}$}. Kehilangan sinyal sekecil apa pun oleh pohon, gedung, atau tubuh manusia langsung memutus koneksi sehingga BLE praktis terbatas di $10\text{--}100\text{ m}$.
+  \item \textbf{Wi-Fi PCB Standar ($2{,}4\text{ GHz}$, $P_{\text{tx}} = +19{,}5\text{ dBm}$, $S_{\text{rx}} = -93\text{ dBm}$):} Daya terima ideal $-80{,}55\text{ dBm}$ hanya menyisakan \textbf{margin $12{,}45\text{ dB}$}, tidak mencukupi untuk redaman multipath atau zona Fresnel di permukaan tanah sehingga Wi-Fi biasa juga gagal pada tautan langsung $1\text{ km}$.
+\end{itemize}
+
+Oleh karena itu, terdapat dua solusi arsitektur yang sah secara teknik untuk jarak $1\text{ km}$:
+\begin{enumerate}
+  \item \textbf{Tautan Nirkabel Titik-ke-Titik Langsung (Tanpa Infrastruktur Internet) via LoRa Sub-GHz (\code{SX1278} $433\text{ MHz}$ atau \code{SX1276} $920\text{--}923\text{ MHz}$):} Modul radio LoRa dihubungkan ke ESP32 melalui bus \textbf{SPI}. Pada frekuensi $920\text{ MHz}$, $\text{FSPL}(1\text{ km}) = 91{,}72\text{ dB}$; dengan daya pancar $+20\text{ dBm}$ dan antena $2\text{ dBi}$ di kedua ujung ($P_{\text{rx}} = -67{,}72\text{ dBm}$), kepekaan modulasi \textit{Chirp Spread Spectrum} LoRa ($-123\text{ dBm}$ pada SF7 hingga $-137\text{ dBm}$ pada SF12) menghasilkan \textbf{margin berlebih $55{,}3\text{ dB}$ hingga $69{,}3\text{ dB}$}, menembus jarak $2\text{--}10\text{ km}$ dengan daya sangat hemat.
+  \item \textbf{Alternatif Berbasis Infrastruktur / Antena Pengarah:} Apabila kedua lokasi sudah dijangkau jaringan seluler atau Wi-Fi lokal ke Internet, kedua ESP32 memakai koneksi Wi-Fi \code{WIFI\_STA} menuju broker \textbf{MQTT} / server \textbf{HTTP} di awan (atau modul seluler GSM/LTE/NB-IoT); jika tersedia garis pandang langsung, dapat pula dipasang jembatan Wi-Fi berantena pengarah ber-\textit{gain} tinggi (\textit{directional CPE} $15\text{ dBi}$).
+\end{enumerate}
+
+Untuk mengevaluasi latensi transmisi LoRa di pita sempit $125\text{ kHz}$, lama paket berada di udara (\textbf{\textit{Time-on-Air}}, $T_{\text{packet}}$) ditentukan oleh durasi satu simbol chirp $T_{\text{sym}} = 2^{\text{SF}}/\text{BW}$, jumlah simbol pembuka ($N_{\text{pre}} + 4{,}25$), serta jumlah simbol muatan $N_{\text{pay}}$ (rumus baku Semtech AN1200.13):
+\begin{equation}
+  T_{\text{sym}} = \frac{2^{\text{SF}}}{\text{BW}}, \qquad
+  N_{\text{pay}} = 8 + \max\!\left(\left\lceil\frac{8\,L_{\text{PL}} - 4\,\text{SF} + 28 + 16\,\text{CRC} - 20\,\text{IH}}{4(\text{SF} - 2\,\text{DE})}\right\rceil (\text{CR} + 4),\ 0\right), \label{eq:lora_toa}
+\end{equation}
+dengan $L_{\text{PL}}$ adalah jumlah byte muatan, $\text{CR} \in \{1..4\}$ menyatakan \textit{coding rate} $4/(4+\text{CR})$, $\text{CRC} = 1$ bila validasi CRC aktif, $\text{IH} = 0$ untuk header eksplisit, dan $\text{DE} = 1$ aktif ketika $T_{\text{sym}} > 16\text{ ms}$ (umumnya pada SF11 dan SF12 untuk $\text{BW} = 125\text{ kHz}$).
+
+\subsection{Arsitektur Perangkat Keras, Skematik SPI LoRa, dan \textit{Flowchart} MCU \#1 \& \#2}
+
+Gambar~\ref{fig:lora_1km_sch} menyajikan arsitektur perangkat keras lengkap sistem sensor-ke-LCD jarak $1\text{ km}$ memakai dua node ESP32 Lolin32 Lite dan dua transceiver LoRa \code{SX1278/SX1276} ($3{,}3\text{ V}$). Perhatikan pemetaan pin bebas bentrok: sensor analog dihubungkan ke \code{ADC1} (\code{GPIO34}) lewat LPF anti-aliasing; modul LoRa dihubungkan pada jalur \textbf{VSPI} bawaan (\code{SCK=GPIO18, MISO=GPIO19, MOSI=GPIO23, NSS=GPIO5}), pin \code{RST} (\code{GPIO14}), serta pin interupsi penerimaan paket \code{DIO0} (\code{GPIO4}); sedangkan pada MCU \#2, layar LCD dihubungkan melalui bus I2C yang dipetakan ulang (\code{SDA=GPIO16, SCL=GPIO22}, bebas tabrakan terhadap VSPI dan \code{DIO0}).
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.60, transform shape]
+  % Sensor + LPF -> MCU #1
+  \node[ic body, minimum width=1.65cm, minimum height=1.55cm, align=center] (sens) at (-6.4, 0.15) {\sffamily\scriptsize Sensor\\Analog\\+ LPF};
+  \sismikic{mcu1}{-2.85}{0.0}{3.75}{3.9}{MCU \#1 (ESP32)}{Node Sensor (\code{ADC1})}
+  \icpinL{mcu1}{0.15}{ADC}{GPIO34 (ADC1)}
+  \icpinR{mcu1}{0.85}{VSPI}{VSPI (18,19,23,5)}
+  \icpinR{mcu1}{-0.55}{RST1}{GPIO14 (RST)}
+  \icpinR{mcu1}{-1.25}{DIO1}{GPIO4 (DIO0)}
+  \draw[sig arrow] (sens.east) -- (mcu1-ADC);
+  \draw (mcu1.south) -- ++(0,-0.38) node[ground]{};
+
+  % LoRa #1
+  \sismikic{lora1}{2.35}{0.0}{2.85}{3.9}{LoRa \#1}{SX1278 / 920 MHz}
+  \icpinL{lora1}{0.85}{SPI1}{SCK/MISO/MOSI/NSS}
+  \icpinL{lora1}{-0.55}{R1}{RESET}
+  \icpinL{lora1}{-1.25}{D1}{DIO0 (TxDone)}
+  \draw[bidi arrow] (mcu1-VSPI) -- (lora1-SPI1);
+  \draw[sig arrow] (mcu1-RST1) -- (lora1-R1);
+  \draw[acc arrow] (lora1-D1) -- (mcu1-DIO1);
+  \draw (lora1.north) -- ++(0,0.40) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$};
+  \draw (lora1.south) -- ++(0,-0.38) node[ground]{};
+
+  % Antenna #1
+  \draw[bus wire] (lora1.east) ++(0,0.20) -- ++(0.60,0) -- ++(0,0.75) coordinate (ant1);
+  \draw[bus wire] (ant1) -- ++(-0.22,0.35) -- ++(0.44,0) -- (ant1);
+
+  % Wireless channel 1 km
+  \draw[dashed, color=SismikAccent, line width=1.0pt, <->] (4.80, 0.95) -- (7.60, 0.95)
+    node[midway, above=4pt, font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, align=center] {Tautan Radio LoRa\\Jarak $1\text{ km}$ ($+20\text{ dBm}$)};
+  \node[font=\scriptsize, text=SismikAccent, align=center] at (6.20, 0.45) {SF7--SF12\\Margin $>55\text{ dB}$};
+
+  % Antenna #2
+  \sismikic{lora2}{10.05}{0.0}{2.85}{3.9}{LoRa \#2}{SX1278 / 920 MHz}
+  \draw[bus wire] (lora2.west) ++(0,0.20) -- ++(-0.60,0) -- ++(0,0.75) coordinate (ant2);
+  \draw[bus wire] (ant2) -- ++(-0.22,0.35) -- ++(0.44,0) -- (ant2);
+  \icpinR{lora2}{0.85}{SPI2}{SCK/MISO/MOSI/NSS}
+  \icpinR{lora2}{-0.55}{R2}{RESET}
+  \icpinR{lora2}{-1.25}{D2}{DIO0 (RxDone)}
+  \draw (lora2.north) -- ++(0,0.40) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$};
+  \draw (lora2.south) -- ++(0,-0.38) node[ground]{};
+
+  % MCU #2 -> LCD
+  \sismikic{mcu2}{15.25}{0.0}{3.75}{3.9}{MCU \#2 (ESP32)}{Node Tampilan}
+  \icpinL{mcu2}{0.85}{VSPI2}{VSPI (18,19,23,5)}
+  \icpinL{mcu2}{-0.55}{RST2}{GPIO14 (RST)}
+  \icpinL{mcu2}{-1.25}{DIO2}{GPIO4 (DIO0)}
+  \icpinR{mcu2}{0.15}{LCD}{I2C (GPIO16, 22)}
+  \draw (mcu2.south) -- ++(0,-0.38) node[ground]{};
+  \node[ic body, minimum width=1.45cm, minimum height=1.55cm, align=center] (lcd) at (18.65, 0.15) {\sffamily\scriptsize Display\\LCD};
+  \draw[sig arrow] (mcu2-LCD) -- (lcd.west);
+
+  \draw[bidi arrow] (lora2-SPI2) -- (mcu2-VSPI2);
+  \draw[sig arrow] (mcu2-RST2) -- (lora2-R2);
+  \draw[acc arrow] (lora2-D2) -- (mcu2-DIO2);
+\end{circuitikz}
+\caption{Skematik perangkat keras sistem sensor-ke-LCD nirkabel jarak $1\text{ km}$ memakai ESP32 Lolin32 Lite dan modul LoRa sub-GHz \code{SX1278/SX1276}: komunikasi MCU--radio menggunakan bus VSPI beserta pin interupsi \code{DIO0}, sedangkan sisi sensor membaca \code{ADC1} dan sisi layar memakai bus I2C yang dipetakan bebas bentrok.}
+\label{fig:lora_1km_sch}
+\end{sismikfig}
+
+Alur perangkat lunak pada kedua mikrokontroler ditunjukkan pada Gambar~\ref{fig:lora_1km_flow}. Pada \textbf{MCU \#1}, timer periodik (atau interupsi bangun dari \textit{Deep-sleep}) memicu pembacaan \code{ADC1}, menyusun paket biner ber-\textit{checksum}/CRC, mengirimkannya melalui VSPI ke modul LoRa, lalu kembali tidur. Pada \textbf{MCU \#2}, pin \code{DIO0} (\code{RxDone}) memicu interupsi eksternal \code{IRAM\_ATTR} yang hanya menyetel flag \code{rxReady = true} secara asinkron tanpa membaca SPI di dalam ISR; loop utama kemudian mengambil isi paket melalui SPI, memeriksa validitas CRC, dan memperbarui layar LCD.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.71, transform shape]
+  % Panel Kiri: MCU #1 (Sensor + LoRa TX)
+  \node[font=\sffamily\bfseries\small, text=SismikIndigo] at (1.55, 0.72) {MCU \#1 (Node Sensor + LoRa TX)};
+  \node[fc start] (l1_init) at (0,0) {Inisialisasi \code{ADC1},\\VSPI, LoRa, Timer};
+  \node[fc decision] (l1_chk) at (0,-1.85) {Flag waktu\\kirim aktif?};
+  \node[fc process] (l1_adc) at (0,-4.05) {Baca \code{ADC1},\\susun paket + CRC};
+  \node[fc process] (l1_tx) at (0,-5.95) {Kirim via VSPI ke\\LoRa TX (atau tidur)};
+
+  \node[fc isr, minimum width=2.45cm] (l1_isr) at (3.85, -1.85) {\textbf{ISR Timer Periodik}\\Set \code{txDue = true}};
+  \node[fc start, minimum width=1.65cm] (l1_reti) at (3.85, -3.20) {\texttt{RETI}};
+
+  \draw[fc arrow] (l1_init) -- (l1_chk);
+  \draw[fc arrow] (l1_chk) -- node[fc yes, left=3pt, pos=0.35]{Ya} (l1_adc);
+  \draw[fc arrow] (l1_adc) -- (l1_tx);
+  \draw[fc arrow] (l1_isr) -- (l1_reti);
+  \draw[fc acc arrow, dashed] (l1_isr.west) -- node[above=2pt, font=\scriptsize\sffamily, text=SismikAccent]{flag} (l1_chk.east);
+  \coordinate (chkL1) at ($(l1_chk.west)+(-0.82,0)$);
+  \coordinate (txL1) at ($(l1_chk.west)+(-1.18,0)$);
+  \draw[fc arrow] (l1_chk.west) -- node[fc no, above=1pt, pos=0.45]{Tidak} (chkL1) |- ($(l1_chk.north)+(0,0.34)$);
+  \draw[fc arrow] (l1_tx.west) -- (txL1 |- l1_tx.west) |- ($(l1_chk.north)+(0,0.34)$);
+
+  % Separator vertical
+  \draw[dashed, color=SismikRule, line width=0.8pt] (5.55, 0.9) -- (5.55, -6.95);
+
+  % Panel Kanan: MCU #2 (LoRa RX + LCD)
+  \node[font=\sffamily\bfseries\small, text=SismikIndigo] at (10.75, 0.72) {MCU \#2 (Node LoRa RX + LCD)};
+  \node[fc start] (l2_init) at (8.90,0) {Inisialisasi VSPI,\\LoRa RX, IRQ \code{DIO0}, LCD};
+  \node[fc decision] (l2_chk) at (8.90,-1.85) {Flag \code{rxReady}\\bernilai 1?};
+  \node[fc decision] (l2_crc) at (8.90,-4.05) {Baca FIFO SPI,\\CRC cocok?};
+  \node[fc process] (l2_lcd) at (8.90,-5.95) {Ekstrak data sensor,\\perbarui Display LCD};
+
+  \node[fc isr, minimum width=2.55cm] (l2_isr) at (13.05, -1.85) {\textbf{ISR GPIO \code{DIO0}}\\Set \code{rxReady = true}};
+  \node[fc start, minimum width=1.65cm] (l2_reti) at (13.05, -3.15) {\texttt{RETI}};
+  \node[fc process, minimum width=2.45cm] (l2_drop) at (13.05, -4.85) {Buang paket rusak,\\aktifkan mode RX lagi};
+
+  \draw[fc arrow] (l2_init) -- (l2_chk);
+  \draw[fc arrow] (l2_chk) -- node[fc yes, left=3pt, pos=0.35]{Ya} (l2_crc);
+  \draw[fc arrow] (l2_crc) -- node[fc yes, left=3pt, pos=0.35]{Ya} (l2_lcd);
+  \draw[fc arrow] (l2_isr) -- (l2_reti);
+  \draw[fc acc arrow, dashed] (l2_isr.west) -- node[above=2pt, font=\scriptsize\sffamily, text=SismikAccent]{flag} (l2_chk.east);
+  \draw[fc arrow] (l2_crc.east) -- node[fc no, above=2pt, pos=0.55]{Tidak} (11.15, -4.05) |- (l2_drop.west);
+  \coordinate (chkL2) at ($(l2_chk.west)+(-0.82,0)$);
+  \coordinate (lcdL2) at ($(l2_chk.west)+(-1.18,0)$);
+  \draw[fc arrow] (l2_chk.west) -- node[fc no, above=1pt, pos=0.45]{Tidak} (chkL2) |- ($(l2_chk.north)+(0,0.34)$);
+  \draw[fc arrow] (l2_lcd.west) -- (lcdL2 |- l2_lcd.west) |- ($(l2_chk.north)+(0,0.34)$);
+  \draw[fc arrow] (l2_drop.south) -- (13.05,-6.72) -| (lcdL2 |- l2_lcd.west);
+\end{tikzpicture}
+\caption{Diagram alir perangkat lunak MCU \#1 (pengirim) dan MCU \#2 (penerima) untuk sistem nirkabel jarak $1\text{ km}$: interupsi timer maupun interupsi pin \code{DIO0} berjalan asinkron di luar jalur utama tanpa mengakses SPI di dalam ISR.}
+\label{fig:lora_1km_flow}
+\end{sismikfig}
+
+\begin{sismikexample}{2.3}{Anggaran Tautan $1\text{ km}$, \textit{Time-on-Air} LoRa, dan Masa Pakai Baterai (\textit{UAS 2025 No. 5})}
+Pada rancangan sistem sensor-ke-LCD jarak $d = 1\text{ km}$ memakai modul LoRa $920\text{ MHz}$ ($P_{\text{tx}} = +20\text{ dBm}$, antena $2\text{ dBi}$ di kedua ujung, rugi konektor diabaikan) dengan lebar pita $\text{BW} = 125\text{ kHz}$, kode pengoreksi kesalahan $\text{CR} = 4/5$ ($\text{CR}=1$), panjang pembuka $N_{\text{pre}} = 8\text{ simbol}$, header eksplisit ($\text{IH} = 0$), dan CRC aktif ($\text{CRC} = 1$) mengirimkan paket sensor berpanjang muatan $L_{\text{PL}} = 12\text{ byte}$:
+(a) hitung FSPL dan margin tautan pada SF7 ($S_{\text{rx}} = -123\text{ dBm}$) serta SF12 ($S_{\text{rx}} = -137\text{ dBm}$);
+(b) hitung lama paket di udara (\textit{Time-on-Air}) untuk SF7 dan SF12;
+(c) hitung estimasi masa pakai baterai $2000\text{ mAh}$ pada MCU \#1 apabila node mengirim sekali tiap $60\text{ detik}$ dengan durasi bangun total $0{,}10\text{ s}$ pada arus rata-rata $90\text{ mA}$ lalu tidur \textit{Deep-sleep} selama $59{,}90\text{ s}$ pada arus $20\ \mu\text{A}$.
+\sismiksolution
+\textbf{Langkah 1 (FSPL dan Margin Tautan pada $d = 1000\text{ m}$, $f = 920\text{ MHz}$):}
+Menggunakan Persamaan~\eqref{eq:fspl}--\eqref{eq:link_budget}:
+\[
+  \text{FSPL} = 20\log_{10}(1000) + 20\log_{10}(920\times 10^6) - 147{,}55 = 60{,}00 + 179{,}28 - 147{,}55 = 91{,}72\text{ dB}.
+\]
+Daya terima di antena MCU \#2 sebesar $P_{\text{rx}} = 20 + 2 + 2 - 91{,}72 = -67{,}72\text{ dBm}$ sehingga margin cadangannya bernilai:
+\[
+  M_{\text{SF7}} = -67{,}72 - (-123) = 55{,}3\text{ dB}, \qquad
+  M_{\text{SF12}} = -67{,}72 - (-137) = 69{,}3\text{ dB}.
+\]
+
+\noindent\textbf{Langkah 2 (\textit{Time-on-Air} SF7 vs SF12):}
+Dengan Persamaan~\eqref{eq:lora_toa} untuk $L_{\text{PL}} = 12\text{ byte}$, $\text{BW} = 125\text{ kHz}$:
+\begin{itemize}
+  \item Pada \textbf{SF7}: $T_{\text{sym}} = 128 / 125000 = 1{,}024\text{ ms}$ ($\text{DE}=0$); pembilang $8(12) - 4(7) + 28 + 16 = 112$, $\lceil 112 / 28 \rceil \times 5 = 20$ sehingga $N_{\text{pay}} = 8 + 20 = 28$ simbol. Total $T_{\text{packet,SF7}} = (12{,}25 + 28)\times 1{,}024 = \mathbf{41{,}22\text{ ms}}$.
+  \item Pada \textbf{SF12}: $T_{\text{sym}} = 4096 / 125000 = 32{,}768\text{ ms} > 16\text{ ms}$ sehingga $\text{DE}=1$ aktif. Pembilang $96 - 48 + 44 = 92$, $\lceil 92 / (4\times 10) \rceil \times 5 = 15$, $N_{\text{pay}} = 23$ simbol. Total $T_{\text{packet,SF12}} = (12{,}25 + 23)\times 32{,}768 = \mathbf{1155{,}07\text{ ms} \approx 1{,}16\text{ s}}$.
+\end{itemize}
+
+\noindent\textbf{Langkah 3 (Umur Baterai Node Sensor LoRa SF7):}
+Arus rata-rata selama $60\text{ detik}$ dengan $20\ \mu\text{A} = 0{,}02\text{ mA}$ adalah:
+\[
+  I_{\text{avg}} = \frac{(0{,}10\times 90) + (59{,}90\times 0{,}02)}{60} = \frac{9 + 1{,}198}{60} = 0{,}1700\text{ mA}.
+\]
+Dengan baterai $2000\text{ mAh}$, node bertahan hingga $2000 / 0{,}1700 = 11\,767\text{ jam} \approx \mathbf{490{,}3\text{ hari}}$ ($\approx 1{,}34\text{ tahun}$), lebih dari $36\times$ lebih awet daripada Wi-Fi pada Contoh~2.2.
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 6: RANGKUMAN PERSAMAAN, INTEGRASI IOT + INTERUPSI, & LATIHAN
+% ==============================================================================
+\section{Rangkuman Persamaan Nirkabel, Node IoT Terpadu, serta Latihan Mandiri}
+
+Penerapan node IoT nyata (Kisi-kisi Bab 12.4) memadukan akuisisi sensor (\code{ADC1}), pemicuan berbasis interupsi eksternal atau timer (\code{IRAM\_ATTR} hanya menyetel flag), dan komunikasi nirkabel asinkron di dalam \code{loop()} atau \textit{task} terpisah. Listing~\ref{lst:esp32_iot_irq} menunjukkan pola aman penggabungan interupsi tombol darurat pada \code{GPIO18} bersama telemetri \code{ADC1} menuju server HTTP POST tanpa pernah memanggil fungsi Wi-Fi atau HTTP dari dalam ISR.
+
+\begin{lstlisting}[style=esp32c, label={lst:esp32_iot_irq}, caption={Node IoT terintegrasi: ISR eksternal \code{IRAM\_ATTR} memicu pengiriman \code{HTTP POST JSON} aman di \code{loop()}.}]
+#include <WiFi.h>
+#include <HTTPClient.h>
+
+#define ALARM_PIN   18
+#define SENSOR_ADC1 34
+
+volatile bool alarmTriggered = false;
+volatile uint32_t eventCount = 0;
+
+void IRAM_ATTR onAlarmEdge() {
+  alarmTriggered = true;                        // Dilarang memanggil WiFi/HTTP di dalam ISR
+  eventCount++;
+}
+
+void postTelemetry(uint16_t adcVal, uint32_t cnt) {
+  if (WiFi.status() != WL_CONNECTED) return;
+  HTTPClient http;
+  http.begin("http://192.168.1.10/api/telemetry");
+  http.addHeader("Content-Type", "application/json");
+  String body = "{\"adc\":" + String(adcVal) + ",\"events\":" + String(cnt) + "}";
+  http.POST(body);
+  http.end();                                   // Tutup soket TCP agar tidak bocor heap
+}
+
+void setup() {
+  pinMode(ALARM_PIN, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(ALARM_PIN), onAlarmEdge, FALLING);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin("LabMikroprosesor", "rahasia123");
+}
+
+void loop() {
+  if (alarmTriggered) {
+    noInterrupts();
+    alarmTriggered = false;
+    uint32_t snapshot = eventCount;
+    interrupts();
+    postTelemetry(analogRead(SENSOR_ADC1), snapshot); // Baca ADC1 & kirim HTTP di luar ISR
+  }
+}
+\end{lstlisting}
+
+\begin{sismiktable}
+  \caption{Rangkuman persamaan inti komunikasi nirkabel dan anggaran daya IoT (terverifikasi numerik).}
+  \label{tab:m02_formulas}
+  \small
+  \renewcommand{\arraystretch}{1.65}
+  \begin{tabularx}{\linewidth}{@{}llX@{}}
+    \toprule
+    \textbf{Topik} & \textbf{Persamaan Kunci} & \textbf{Parameter dan Keterangan Teknis} \\
+    \midrule
+    Path Loss Friis & $\text{FSPL} = 20\log_{10}(d_{\text{m}}) + 20\log_{10}(f_{\text{Hz}}) - 147{,}55$ & $1\text{ km}$: Wi-Fi $2{,}4\text{ GHz} = 100{,}05\text{ dB}$; LoRa $920\text{ MHz} = 91{,}72\text{ dB}$. \\
+    Link Budget & $M_{\text{fade}} = P_{\text{tx}} + G_{\text{tx}} + G_{\text{rx}} - \text{FSPL} - S_{\text{rx}}$ & Andalan lapangan menuntut $M_{\text{fade}} \ge 20\text{--}30\text{ dB}$. \\[4pt]
+    Simbol LoRa & $T_{\text{sym}} = \dfrac{2^{\text{SF}}}{\text{BW}}$ & $\text{BW} = 125\text{ kHz}$: SF7 $= 1{,}024\text{ ms}$; SF12 $= 32{,}768\text{ ms}$ ($\text{DE}=1$). \\[6pt]
+    Efisiensi Paket & $\eta = \dfrac{L_{\text{payload}}}{L_{\text{payload}} + L_{\text{header}}}$ & BLE ATT MTU $= 23\text{ B}$ ($20\text{ B}$ data + $3\text{ B}$ header). \\[6pt]
+    Umur Baterai & $I_{\text{avg}} = \dfrac{I_{\text{akt}}\,t_{\text{akt}} + I_{\text{tdr}}\,t_{\text{tdr}}}{t_{\text{siklus}}},\quad T_{\text{bat}} = \dfrac{C_{\text{mAh}}}{I_{\text{avg}}}$ & Wi-Fi TX puncak $240\text{ mA}$; \textit{Deep-sleep} $10\text{--}150\ \mu\text{A}$. \\[4pt]
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\begin{sismikexample}{2.4}{Provisi Jaringan Otomatis (\code{WIFI\_AP} $\to$ \code{WIFI\_STA}) pada Node IoT Lapangan}
+Sebuah perangkat IoT dipasang di pabrik yang belum memiliki konfigurasi SSID maupun kata sandi Wi-Fi tertulis di dalam \textit{firmware}. Rancang mekanisme inisialisasi perangkat lunak agar teknisi lapangan dapat memasukkan kredensial Wi-Fi melalui ponsel tanpa mengompilasi ulang kode, serta tentukan pin ADC yang aman untuk membaca sensor getaran piezoelektrik di node yang sama.
+\sismiksolution
+\textbf{Langkah 1 (Alur Provisi \code{WIFI\_AP} + Portal Form \code{HTTP POST} + NVS):}
+Saat \textit{booting}, program memeriksa partisi NVS (\code{Preferences}) untuk membaca SSID/password tersimpan. Bila belum ada (atau koneksi \code{WIFI\_STA} gagal setelah batas waktu), ESP32 mengaktifkan \code{WiFi.mode(WIFI\_AP)} memancarkan SSID provisi (misal \code{NodeSensor\_Setup}) dan membuka server web asinkron di \code{192.168.4.1}. Teknisi menghubungkan ponsel ke SoftAP tersebut, mengisi form HTML \code{method="post"}, lalu handler \code{HTTP\_POST} membaca masukan via \code{hasParam("ssid", true)} dan menyimpannya ke NVS sebelum melakukan \code{ESP.restart()} menuju mode \code{WIFI\_STA}.
+
+\noindent\textbf{Langkah 2 (Pemilihan Pin Sensor Bebas Konflik Wi-Fi):}
+Karena radio Wi-Fi aktif pada mode AP maupun STA, driver Wi-Fi mengunci blok \code{ADC2}. Sensor getaran wajib dihubungkan ke salah satu kanal \textbf{\code{ADC1}} (\code{GPIO32}--\code{GPIO39}, misalnya \code{GPIO34}), dan tidak diperkenankan memakai \code{GPIO4}, \code{GPIO25}, atau \code{GPIO26}.
+\end{sismikexample}
+
+% ------------------------------------------------------------------------------
+% LATIHAN MANDIRI TERKALIBRASI
+% ------------------------------------------------------------------------------
+\subsection*{Latihan Mandiri}
+
+\begin{sismikexercise}{2.1 (Perbandingan FSPL dan \textit{Fade Margin} Jarak $1\text{ km}$)}
+Sebuah tautan sensor lapangan beroperasi pada jarak $d = 1000\text{ m}$ memakai pemancar LoRa $433\text{ MHz}$ ($P_{\text{tx}} = +20\text{ dBm}$, antena $2\text{ dBi}$ di kedua ujung, sensitivitas penerima SF7 $S_{\text{rx}} = -123\text{ dBm}$). Hitung rugi lintasan ruang bebas $\text{FSPL}$ pada $433\text{ MHz}$ lalu bandingkan \textit{fade margin}-nya terhadap Wi-Fi $2{,}4\text{ GHz}$ ($\text{FSPL} = 100{,}05\text{ dB}$, $P_{\text{tx}} = +19{,}5\text{ dBm}$, antena $0\text{ dBi}$, $S_{\text{rx}} = -93\text{ dBm}$).
+\sismikanswer{Pada $433\text{ MHz}$, $\text{FSPL} = 20\log_{10}(1000) + 20\log_{10}(433\times 10^6) - 147{,}55 = 85{,}18\text{ dB}$, memberi $P_{\text{rx}} = 20 + 2 + 2 - 85{,}18 = -61{,}18\text{ dBm}$ dan \textit{fade margin} $M_{\text{LoRa}} = -61{,}18 - (-123) = 61{,}8\text{ dB}$. Sebaliknya, Wi-Fi $2{,}4\text{ GHz}$ hanya memperoleh $P_{\text{rx}} = 19{,}5 - 100{,}05 = -80{,}55\text{ dBm}$ dengan margin tipis $12{,}45\text{ dB}$ yang mudah terputus oleh halangan.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{2.2 (Kesalahan Handler \code{HTTP POST} pada \code{ESPAsyncWebServer})}
+Seorang mahasiswa membuat formulir HTML \code{<form action="/post" method="post">} dengan kolom bernama \code{message}, lalu pada ESP32 menulis \code{if (request->hasParam("message"))} tanpa argumen kedua. Jelaskan mengapa server selalu mengembalikan balasan \code{"No message sent"} meskipun tombol kirim sudah ditekan, dan bagaimana perbaikannya.
+\sismikanswer{Pada metode \code{HTTP POST}, data formulir diletakkan di dalam \textit{HTTP request body}, bukan di \textit{query string} URL. Pemanggilan \code{hasParam("message")} tanpa argumen kedua hanya memeriksa parameter URL (pola \code{GET}); memperbaikinya cukup menambahkan argumen \code{true}: \code{request->hasParam("message", true)} dan \code{request->getParam("message", true)->value()}.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{2.3 (Konflik \code{ADC2} dan Masalah Catu Daya Saat Wi-Fi Aktif)}
+Sebuah prototipe Lolin32 Lite membaca sensor kelembapan tanah melalui \code{GPIO4} sambil mengirimkan hasil ke server HTTP via \code{WIFI\_STA}. Ketika Wi-Fi tersambung, fungsi \code{analogRead(4)} gagal membaca nilai aktual dan sesekali ESP32 melakukan reset sendiri disertai pesan \textit{Brownout Detector}. Identifikasi kedua akar masalah serta perbaikannya.
+\sismikanswer{Pertama, \code{GPIO4} termasuk ke dalam kanal \code{ADC2:0} yang dipakai langsung oleh driver Wi-Fi sehingga pembacaan analog wajib dipindahkan ke kanal \code{ADC1} (misal \code{GPIO34} atau \code{GPIO35}). Kedua, pulsa transmisi Wi-Fi memuncak hingga $240\text{ mA}$ yang menjatuhkan tegangan regulator lemah atau kabel USB tipis; solusinya memakai catu $3{,}3\text{ V}$ berkapasitas minimal $500\text{ mA}$ dan memasang kapasitor penyangga $100\text{--}470\ \mu\text{F}$ dekat pin catu.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{2.4 (\textit{Time-on-Air} LoRa SF10 vs SF7 pada Pengiriman $12\text{ Byte}$)}
+Hitung waktu di udara (\textit{Time-on-Air}) untuk paket $L_{\text{PL}} = 12\text{ byte}$ pada $\text{BW} = 125\text{ kHz}$, $\text{CR} = 4/5$ ($\text{CR}=1$), $N_{\text{pre}} = 8$, $\text{IH} = 0$, dan $\text{CRC} = 1$ apabila \textit{Spreading Factor} dinaikkan dari SF7 menjadi SF10, serta evaluasi akibatnya bagi konsumsi energi baterai dan kapasitas kanal.
+\sismikanswer{Pada SF10, $T_{\text{sym}} = 1024/125000 = 8{,}192\text{ ms} < 16\text{ ms}$ ($\text{DE}=0$). Pembilang $8(12) - 4(10) + 44 = 100$, $\lceil 100 / 40 \rceil \times 5 = 15$ sehingga $N_{\text{pay}} = 8 + 15 = 23$ simbol dan $T_{\text{packet,SF10}} = (12{,}25 + 23)\times 8{,}192 = 288{,}77\text{ ms}$. Dibandingkan SF7 ($41{,}22\text{ ms}$), durasi pancar SF10 membengkak tepat $7{,}0\times$ lebih lama sehingga konsumsi energi TX naik sekitar tujuh kali lipat dan kanal radio lebih lama sibuk.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{2.5 (Peran ISR \code{IRAM\_ATTR} dan Konflik Akses HTTP pada Node IoT)}
+Mengapa fungsi \code{postTelemetry()} yang memanggil \code{HTTPClient::POST()} tidak boleh diletakkan langsung di dalam fungsi \code{IRAM\_ATTR onAlarmEdge()} yang terikat ke \code{attachInterrupt}, dan pola apa yang seharusnya diterapkan seperti pada Listing~\ref{lst:esp32_iot_irq}.
+\sismikanswer{Fungsi \code{HTTPClient::POST()} membuka soket TCP, memblokir eksekusi hingga puluhan atau ratusan milidetik menunggu balasan jaringan, serta mengakses tumpukan memori Flash/Wi-Fi. Menjalankannya di dalam ISR melumpuhkan seluruh interupsi lain, memicu kekacauan memori, dan menyebabkan \textit{Interrupt Watchdog Timer panic}. Pola yang benar adalah membuat ISR sesingkat mungkin (hanya menaikkan pencacah \code{volatile} dan menyetel flag), lalu menjalankan transaksi HTTP di dalam \code{loop()} atau \textit{task} FreeRTOS terpisah.}
+\end{sismikexercise}
+
+\end{document}
