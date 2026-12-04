@@ -1,0 +1,439 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3017-power}
+\usepackage{el3017-circuits}
+\powersetchapter{5}
+
+\begin{document}
+
+\makepowerheader{MOD-05}{Bab 5 $\cdot$ Otomasi Jaringan dan Energi Terbarukan}{SCADA, \textit{Smart Grid}, dan Integrasi Pembangkit Terbarukan}{Referensi Utama: Slide Kuliah EL3017 ITB Dr.\ Fathin Saifur Rahman, S.T., M.T.\ \& Dr.\ Ir.\ J.\ Furqani (STE-10, STE-12, STE-13 PV, STE-13 Wind), Schneider Electric, KTH, NIST Smart Grid Framework 3.0, IRENA Global Atlas, dan G.\ M.\ Masters (\textit{Renewable and Efficient Electric Power Systems})}
+
+% ==============================================================================
+% SEKSI 5.1: ARSITEKTUR SCADA SISTEM TENAGA DAN ESTIMASI KEADAAN (WLS)
+% ==============================================================================
+\section{Arsitektur SCADA Sistem Tenaga dan Estimasi Keadaan}
+
+Pengoperasian sistem interkoneksi berskala nasional seperti jaringan Jawa--Bali menuntut pemantauan dan pengendalian jarak jauh secara waktu nyata pada ribuan gardu induk dan unit pembangkit. \textbf{SCADA} (\textit{Supervisory Control and Data Acquisition}) merupakan sistem terintegrasi komputer, jaringan telekomunikasi, antarmuka operator, dan perangkat lapangan yang menjalankan lima fungsi inti: (1) \textbf{akuisisi data} otomatis tanpa pencatatan manual; (2) \textbf{informasi visual} melalui \textit{Human-Machine Interface} (HMI); (3) \textbf{kontrol} peralatan jarak jauh (seperti membuka pemutus tenaga di PLTU Paiton dari pusat pengatur beban PLN di Gandul, mengatur \textit{tap} OLTC, serta mengubah \textit{setpoint} generator); (4) \textbf{pemrosesan \textit{event} dan alarm}; serta (5) \textbf{pengarsipan data} (\textit{archive}) untuk analisis pascagangguan dan perawatan. SCADA tidak hanya diterapkan pada ketenagalistrikan, melainkan juga pada pengolahan air, minyak dan gas, serta manufaktur.
+
+\subsection{Komponen Utama, SCADA Industri vs Sistem Tenaga, dan Protokol Komunikasi}
+
+Arsitektur SCADA sistem tenaga tersusun atas tiga lapisan fungsional (Gambar~\ref{fig:m05_scada_rtu}):
+\begin{enumerate}
+  \item \textbf{Pusat Kendali (\textit{Master Terminal Unit}, MTU / \textit{Control Center})}: memuat server SCADA, basis data historis, HMI, serta perangkat lunak aplikasi \textit{Energy Management System} (EMS) pada transmisi (aliran daya optimal/OPF, analisis kontingensi, \textit{State Estimator}) dan \textit{Distribution Management System} (DMS) serta DERMS pada distribusi.
+  \item \textbf{Perangkat Lapangan (\textit{Remote Terminal Unit}, RTU; PLC; dan IED)}: RTU dan \textit{Intelligent Electronic Device} (IED, seperti rele proteksi numerik dan \textit{power meter}) mengumpulkan sinyal dari sensor gardu induk dan meneruskan perintah melalui konsentrator data. Perbedaan utama PLC dan RTU adalah PLC lebih fleksibel diprogram untuk otomasi proses industri, sedangkan RTU lebih ringkas dan tahan lingkungan gardu tenaga.
+  \item \textbf{Kanal Komunikasi WAN dan Tiga Fungsi Tele}: menghubungkan MTU dengan gardu jarak jauh untuk \textbf{telemetri} (pengukuran besaran analog $V, I, P, Q, f$), \textbf{telesinyal/teleindikasi} (status biner CB, posisi \textit{tap}, alarm), dan \textbf{telekontrol} (perintah eksekusi buka/tutup CB atau ubah \textit{setpoint}).
+\end{enumerate}
+
+\begin{powerfig}
+\includegraphics[width=0.68\linewidth]{m05_scada_plc_rtu.png}
+\caption{Arsitektur ruang kendali SCADA (\textit{Control Room Building}: HMI dan \textit{SCADA Server}) yang terhubung ke PLC pabrik industri maupun RTU lapangan melalui jaringan komunikasi. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman / Schneider Electric (STE-10, hlm.\ 9).}
+\label{fig:m05_scada_rtu}
+\end{powerfig}
+
+Terdapat perbedaan operasional mendasar antara SCADA industri dan SCADA sistem tenaga (Tabel~\ref{tab:scada_compare}). Dua aspek paling kritis pada SCADA sistem tenaga adalah \textbf{penandaan waktu presisi tinggi (\textit{time-stamping})} berbasis sinkronisasi GPS hingga milidetik agar urutan kronologis gangguan beruntun (\textit{Sequence of Events Recorder}, SOER) dapat direkonstruksi akurat, serta \textbf{interoperabilitas} agar perangkat dari beragam vendor dapat saling bertukar data melalui protokol baku:
+\begin{itemize}
+  \item \textbf{Modbus}: komunikasi \textit{master--slave} berurutan (polling satu per satu), \textit{slave} tidak dapat menginisiasi laporan kejadian, dan \textbf{tidak memiliki \textit{time-stamp}} bawaan.
+  \item \textbf{DNP3.0}: mendukung \textit{time-stamp}, tiga kelas prioritas data (\textit{Class 1, 2, 3}), inisiasi pengiriman oleh \textit{slave} (\textit{unsolicited response}) saat muncul \textit{event} kritis, dengan paket data berukuran besar tetapi sedikit.
+  \item \textbf{IEC 60870-5-104}: berjalan di atas TCP/IP, mendukung \textit{time-stamp} akurat, menggunakan paket data berukuran kecil tetapi berfrekuensi tinggi (luas dipakai pada sistem transmisi PLN).
+  \item \textbf{IEC 61850 (GOOSE)}: standar otomasi gardu digital berbasis pemodelan objek yang memungkinkan komunikasi \textit{peer-to-peer} berkecepatan milidetik antar-IED dan mempermudah pemeliharaan tanpa pemetaan alamat register manual.
+\end{itemize}
+
+\begin{powertable}
+\caption{Perbandingan karakteristik operasional SCADA industri manufaktur dengan SCADA sistem tenaga listrik.}
+\label{tab:scada_compare}
+\small
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Aspek} & \textbf{SCADA Industri / Proses} & \textbf{SCADA Sistem Tenaga Listrik} \\
+\midrule
+Orientasi waktu & Urutan proses utama; waktu absolut kejadian kurang kritis. & \textit{Time-stamp} presisi tinggi (GPS) sangat krusial untuk korelasi kronologis pascagangguan. \\
+Respons terhadap alarm & Proses produksi lazimnya langsung dihentikan demi keselamatan. & Penyaluran daya tetap dipertahankan berjalan sambil operator melakukan manuver pemulihan. \\
+Peran operator & Interupsi operator relatif minimal (sangat otomatis). & Memerlukan banyak interupsi dan keputusan strategis operator pusat kendali. \\
+Perangkat \& jaringan & Dominan berbasis PLC dengan jaringan lokal (LAN). & Dominan berbasis RTU/IED tersebar luas menggunakan jaringan area luas (WAN). \\
+\bottomrule
+\end{tabularx}
+\end{powertable}
+
+\subsection{Konsep Dasar \textit{Weighted Least Squares (WLS) State Estimation}}
+
+Data telemetri SCADA mentah mengandung \textit{noise} pengukuran CT/VT/transduser dan sesekali kesalahan besar (\textit{bad data}) akibat kegagalan sensor atau komunikasi. Oleh karena itu, sebelum menjalankan analisis aliran daya waktu nyata atau kontingensi, pusat kendali EMS menjalankan \textbf{State Estimator} untuk menaksir vektor keadaan jaringan paling mungkin $\hat{\bm{x}}$ (magnituda $|V_i|$ dan sudut $\delta_i$ seluruh bus) dari $m$ pengukuran redundan ($m > n$) dengan model:
+\begin{equation}
+  \bm{z} = \bm{h}(\bm{x}) + \bm{e}, \qquad
+  \bm{W} = \bm{R}^{-1} = \operatorname{diag}\!\left(\frac{1}{\sigma_1^2}, \frac{1}{\sigma_2^2}, \dots, \frac{1}{\sigma_m^2}\right),
+  \label{eq:wls_model}
+\end{equation}
+dengan $\bm{z} \in \mathbb{R}^m$ adalah vektor pengukuran, $\bm{e}$ adalah vektor kesalahan acak bervariansi $\sigma_i^2$, dan $\bm{W}$ adalah matriks bobot (pengukuran yang lebih presisi memiliki $\sigma_i$ lebih kecil sehingga bobotnya lebih besar). Metode \textbf{Weighted Least Squares} (WLS) meminimalkan fungsi objektif jumlah kuadrat residu terbobot $J(\bm{x}) = [\bm{z} - \bm{h}(\bm{x})]^T \bm{W} [\bm{z} - \bm{h}(\bm{x})]$. Untuk model linear (atau pada setiap iterasi Gauss--Newton untuk model AC dengan Jacobian $\bm{H} = \partial\bm{h}/\partial\bm{x}$), syarat gradien nol $\partial J / \partial \bm{x} = \bm{0}$ menghasilkan persamaan normal:
+\begin{equation}
+  \hat{\bm{x}} = \left(\bm{H}^T \bm{W} \bm{H}\right)^{-1} \bm{H}^T \bm{W} \bm{z}, \qquad
+  \bm{r} = \bm{z} - \bm{H}\hat{\bm{x}}, \qquad
+  J(\hat{\bm{x}}) = \sum_{i=1}^{m} \left(\frac{r_i}{\sigma_i}\right)^2.
+  \label{eq:wls_sol}
+\end{equation}
+Keberadaan data rusak (\textit{bad data}) dideteksi memakai uji statistik chi-kuadrat ($\chi^2$) dengan derajat kebebasan $k = m - n$: jika $J(\hat{\bm{x}}) < \chi^2_{k;\,1-\alpha}$, kumpulan pengukuran dinyatakan konsisten dan bebas \textit{bad data}.
+
+\begin{powerexample}{5.1}{Estimasi Keadaan WLS DC dan Uji Deteksi \textit{Bad Data} Sistem 2-Bus}
+Suatu saluran transmisi 2-bus ($x_{12} = 0{,}10\pu$, Bus 1 referensi $\delta_1 = 0$) dipantau oleh tiga sensor SCADA redundan ($m = 3$, variabel keadaan tunggal $x = \delta_2$ sehingga $n = 1$): aliran daya $z_1 = P_{12} = +0{,}98\pu$ ($\sigma_1 = 0{,}01$), aliran balik $z_2 = P_{21} = -1{,}02\pu$ ($\sigma_2 = 0{,}02$), dan injeksi daya Bus 2 $z_3 = P_2 = -0{,}99\pu$ ($\sigma_3 = 0{,}015$). Memakai model aliran daya DC ($P_{12} = (\delta_1 - \delta_2)/x_{12} = -10\delta_2$, $P_{21} = P_2 = +10\delta_2$), tentukan: (a) taksiran sudut optimal $\hat{\delta}_2$ dan aliran daya terestimasi $\hat{P}_{12}$; (b) residu pengukuran dan nilai objektif $J(\hat{x})$; serta (c) uji $\chi^2$ pada taraf kepercayaan $95\%$ ($\chi^2_{2;\,0{,}95} = 5{,}991$).
+
+\powersolution
+\textbf{(a) Matriks Jacobian $\bm{H}$, matriks bobot $\bm{W}$, dan taksiran keadaan $\hat{\delta}_2$.}
+Vektor pengukuran, matriks pengukuran $\bm{H}$, dan bobot diagonal $w_i = 1/\sigma_i^2$ adalah:
+\[
+  \bm{z} = \begin{bmatrix} 0{,}98 \\ -1{,}02 \\ -0{,}99 \end{bmatrix}, \qquad
+  \bm{H} = \begin{bmatrix} -10 \\ +10 \\ +10 \end{bmatrix}, \qquad
+  \bm{W} = \operatorname{diag}\!\left(10\,000{,}0;\; 2500{,}0;\; 4444{,}44\right).
+\]
+Hitung matriks \textit{gain} skalar $G = \bm{H}^T \bm{W} \bm{H}$ dan ruas kanan $\bm{H}^T \bm{W} \bm{z}$:
+\begin{align*}
+  G &= (-10)^2(10\,000) + 10^2(2500) + 10^2(4444{,}44) \\*
+    &= 1\,000\,000 + 250\,000 + 444\,444{,}44 = 1\,694\,444{,}44, \\
+  \bm{H}^T \bm{W} \bm{z} &= (-10)(10\,000)(0{,}98) + (10)(2500)(-1{,}02) + (10)(4444{,}44)(-0{,}99) \\*
+                         &= -98\,000 - 25\,500 - 44\,000 = -167\,500{,}00.
+\end{align*}
+Taksiran sudut optimal dan aliran daya bersih dari Persamaan~\eqref{eq:wls_sol}:
+\[
+  \hat{\delta}_2 = \frac{-167\,500{,}00}{1\,694\,444{,}44} = -0{,}098852\text{ rad}\;(-5{,}6638^\circ), \qquad
+  \hat{P}_{12} = -10(-0{,}098852) = +0{,}98852\pu.
+\]
+Perhatikan bahwa $\hat{P}_{12} = 0{,}98852\pu$ paling dekat ke sensor $z_1 = 0{,}98$ karena sensor tersebut paling akurat ($\sigma_1 = 0{,}01$).
+
+\textbf{(b) Residu dan fungsi objektif $J(\hat{x})$.}
+Nilai terestimasi $\hat{\bm{z}} = [0{,}98852,\; -0{,}98852,\; -0{,}98852]^T$ menghasilkan residu $r_1 = -0{,}00852$, $r_2 = -0{,}03148$, dan $r_3 = -0{,}00148\pu$:
+\begin{align*}
+  J(\hat{x}) &= \left(\frac{-0{,}00852}{0{,}01}\right)^2 + \left(\frac{-0{,}03148}{0{,}02}\right)^2 + \left(\frac{-0{,}00148}{0{,}015}\right)^2 \\*
+             &= 0{,}7267 + 2{,}4768 + 0{,}0097 = 3{,}2131.
+\end{align*}
+
+\textbf{(c) Uji deteksi \textit{bad data} $\chi^2$.}
+Dengan derajat kebebasan $k = m - n = 3 - 1 = 2$, diperoleh $J(\hat{x}) = 3{,}2131 < \chi^2_{2;\,0{,}95} = 5{,}991$. Seluruh data SCADA dinyatakan valid dan tidak mengandung kesalahan kasar.
+\end{powerexample}
+
+% ==============================================================================
+% SEKSI 5.2: SMART GRID, MICROGRID, DAN PENYIMPANAN ENERGI (BESS)
+% ==============================================================================
+\section{\textit{Smart Grid}, \textit{Microgrid}, dan Sistem Penyimpanan Energi (BESS)}
+
+Jaringan tenaga listrik konvensional dibangun di atas paradigma pembangkitan terpusat, aliran daya satu arah dari transmisi ke konsumen pasif, serta keterbatasan pemantauan di sisi distribusi. Transformasi menuju \textbf{\textit{Smart Grid}} melapiskan jaringan teknologi informasi dan komunikasi (ICT) dua arah di atas infrastruktur kelistrikan eksisting (Gambar~\ref{fig:m05_smartgrid}) guna mewujudkan jaringan yang fleksibel, mampu pulih mandiri (\textit{self-healing}), aman siber, dan mampu mengintegrasikan sumber energi terdistribusi (\textit{Distributed Energy Resources}, DER) secara masif. Evolusi ini berkembang dari \textit{Smart Grid 1.0} (meter pintar), \textit{Smart Grid 2.0} (kendali otonom, pembangkit terdistribusi, dan penyimpanan energi sebagai ``\textit{Power-Net}''), hingga \textit{Smart Grid 3.0} berbasis sembilan area prioritas NIST (\textit{Demand Response}, kesadaran situasional area luas berbasis PMU, DER, penyimpanan energi, transportasi listrik, AMI, manajemen distribusi, komunikasi jaringan, dan keamanan siber).
+
+\begin{powerfig}
+\includegraphics[width=0.92\linewidth]{m05_smartgrid_arch.png}
+\caption{Arsitektur konseptual \textit{Smart Grid} yang memadukan lapisan aliran daya dua arah (pembangkit terpusat, transmisi, distribusi, pembangkit terdistribusi) dengan lapisan komunikasi ICT menuju pasar energi, operator sistem, dan konsumen akhir. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman / R.\ Baldick 2019 (STE-12, hlm.\ 12).}
+\label{fig:m05_smartgrid}
+\end{powerfig}
+
+\subsection{AMI, \textit{Demand Side Management}, \textit{Microgrid}, dan BESS}
+
+Empat pilar teknis utama operasi \textit{Smart Grid} meliputi:
+\begin{enumerate}
+  \item \textbf{Advanced Metering Infrastructure (AMI) dan PMU}: AMI menyediakan komunikasi dua arah antara utilitas dan pelanggan untuk penetapan tarif dinamis waktu nyata, deteksi padam otomatis, dan \textit{net metering}. Pada lapisan transmisi, \textit{Phasor Measurement Unit} (PMU) mengukur fasor tegangan dan arus tersinkronisasi GPS pada laju puluhan sampel per detik guna mendeteksi osilasi sistem lebih dini.
+  \item \textbf{Demand Side Management (DSM) dan Integrasi Kendaraan Listrik (EV)}: alih-alih selalu menambah pembangkit puncak, DSM mengelola profil konsumsi melalui \textit{peak shaving} (pemangkasan beban puncak), \textit{valley filling}, dan \textit{load shifting} (pergeseran beban ke jam luar puncak). Pengisian kendaraan listrik tak terkendali berpotensi membebani lebih transformator distribusi, tetapi melalui kendali cerdas \textit{Grid-to-Vehicle} (G2V, pengisian saat tarif rendah) dan \textit{Vehicle-to-Grid} (V2G, EV bertindak sebagai penyimpanan daya yang menyuntik balik ke jaringan saat beban puncak), EV menjadi aset penyeimbang sistem.
+  \item \textbf{Microgrid (\textit{Grid-Connected} vs \textit{Islanded})}: gugus beban lokal dan pembangkit mikro (PV, turbin angin, diesel/CHP, baterai) yang beroperasi sebagai satu entitas terkendali tunggal (Gambar~\ref{fig:m05_microgrid}). Dalam mode \textbf{\textit{grid-connected}}, \textit{microgrid} bertukar daya dua arah dengan jaringan utama mengikuti standar interkoneksi \textbf{IEEE 1547} (tegangan dan frekuensi diatur oleh jaringan utama). Ketika jaringan hulu mengalami gangguan, sakelar pemisah utama membuka dan \textit{microgrid} beralih ke mode \textbf{\textit{islanded}} (terisolasi) dengan menyuplai beban kritisnya secara mandiri. Tantangan utamanya mencakup bahaya \textit{unintentional islanding} (mengancam keselamatan petugas utilitas) serta arus gangguan dua arah yang mengharuskan penggunaan rele arus lebih terarah (\textit{directional relay}, 67).
+  \item \textbf{Battery Energy Storage System (BESS)}: berfungsi menyerap kelebihan energi saat produksi EBT variabel melebihi permintaan dan melepaskannya kembali saat permintaan melampaui suplai. Kapasitas nominal energi baterai yang dibutuhkan untuk menyuplai energi berguna $E_{\text{usable}}$ selama durasi pelepasan bergantung pada efisiensi pelepasan $\eta_{\text{dis}}$ dan batas kedalaman pengosongan (\textit{Depth of Discharge}, DoD, agar umur siklus terjaga):
+  \begin{equation}
+    E_{\text{BESS,nom}} = \frac{E_{\text{usable}}}{\eta_{\text{dis}} \cdot \text{DoD}}, \qquad
+    \text{SoC}(t + \Delta t) = \text{SoC}(t) + \frac{\eta_{\text{ch}} P_{\text{ch}} - P_{\text{dis}}/\eta_{\text{dis}}}{E_{\text{BESS,nom}}}\,\Delta t.
+    \label{eq:bess_sizing}
+  \end{equation}
+\end{enumerate}
+
+\begin{powerfig}
+\includegraphics[width=0.62\linewidth]{m05_microgrid_arch.png}
+\caption{Arsitektur \textit{Microgrid} dengan \textit{Main Separation Device} pada titik sambung jaringan, \textit{Energy Manager}, \textit{Power Flow Controller}, koordinator proteksi, dan pasokan listrik-panas terdistribusi. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman / R.\ H.\ Lasseter 2002 (STE-12, hlm.\ 3).}
+\label{fig:m05_microgrid}
+\end{powerfig}
+
+\begin{powerexercise}{5.1}
+Sebuah \textit{microgrid} kampus mengalami beban puncak $250\text{ kW}$ selama $4\text{ jam}$ setiap malam, sedangkan batas daya langganan jaringan utama dibatasi $170\text{ kW}$. Sebuah BESS dirancang untuk melakukan \textit{peak shaving} sebesar $80\text{ kW}$ penuh selama $4\text{ jam}$ dengan efisiensi pelepasan $\eta_{\text{dis}} = 92\%$ dan batas $\text{DoD} = 80\%$. Hitung energi berguna $E_{\text{usable}}$, kapasitas nominal BESS minimum, dan jumlah modul baterai $48\text{ V}/200\text{ Ah}$ yang diperlukan.
+\poweranswer{$E_{\text{usable}} = 80 \times 4 = 320{,}0\text{ kWh}$; kapasitas nominal minimum $E_{\text{nom}} = 320{,}0 / (0{,}92 \times 0{,}80) = 434{,}78\text{ kWh}$. Karena tiap modul menyimpan $48 \times 200 / 1000 = 9{,}6\text{ kWh}$, dibutuhkan $\lceil 434{,}78 / 9{,}6 \rceil = \lceil 45{,}29 \rceil = 46\text{ unit}$ baterai (total kapasitas terpasang $441{,}6\text{ kWh}$).}
+\end{powerexercise}
+
+% ==============================================================================
+% SEKSI 5.3: PEMBANGKIT LISTRIK TENAGA SURYA (PLTS) DAN PERENCANAAN SPASIAL PV
+% ==============================================================================
+\section{Pembangkit Listrik Tenaga Surya (PLTS) dan Perencanaan Spasial PV}
+
+Modul fotovoltaik (PV) mengonversi radiasi matahari langsung menjadi daya DC melalui efek fotovoltaik pada sambungan semikonduktor (lebih dari $80\%$ pasar global menggunakan silikon monokristalin atau polikristalin). Perilaku elektrik sel surya dimodelkan secara akurat oleh \textbf{rangkaian ekivalen satu-dioda} (Gambar~\ref{fig:m05_pv_cell}) yang terdiri atas sumber arus foton $I_{\text{ph}}$ (sebanding lurus dengan iradiasi $G$), dioda sambungan $p\text{--}n$, resistansi seri $R_s$, dan resistansi paralel bocor $R_{\text{sh}}$:
+\begin{equation}
+  I = I_{\text{ph}} - I_0\left[\exp\!\left(\frac{V + I R_s}{n V_T}\right) - 1\right] - \frac{V + I R_s}{R_{\text{sh}}},
+  \qquad
+  \text{FF} = \frac{V_{\text{mp}}\,I_{\text{mp}}}{V_{\text{oc}}\,I_{\text{sc}}},
+  \label{eq:pv_diode}
+\end{equation}
+dengan $I_0$ adalah arus saturasi balik dioda, $n$ adalah faktor idealitas, $V_T = k_B T / q$ adalah tegangan termal, dan $\text{FF}$ adalah \textit{Fill Factor} (ukuran ``kekotakan'' kurva $I\text{--}V$, tipikal $0{,}72\text{--}0{,}82$).
+
+\subsection{Pengaruh Iradiasi, Suhu Sel, MPPT, dan Komponen Sistem PV}
+
+Spesifikasi katalog modul PV diukur pada \textbf{Standard Test Conditions (STC)}: iradiasi $G_{\text{STC}} = 1000\text{ W/m}^2$, suhu sel $T_{\text{STC}} = 25^\circ\text{C}$, dan massa udara $\text{AM } 1{,}5$. Pada kondisi lapangan, dua perubahan lingkungan utama memengaruhi kurva $I\text{--}V$ dan $P\text{--}V$ (Gambar~\ref{fig:m05_pv_curves}):
+\begin{itemize}
+  \item \textbf{Variasi iradiasi ($G$)}: arus hubung singkat $I_{\text{sc}}$ berubah hampir linear terhadap $G$, sedangkan tegangan rangkaian terbuka $V_{\text{oc}}$ hanya berubah sangat sedikit (logaritmik).
+  \item \textbf{Kenaikan suhu sel ($T_c > 25^\circ\text{C}$)}: mempersempit celah pita silikon sehingga \textbf{menurunkan $V_{\text{oc}}$ dan daya puncak $P_{\text{mp}}$} sesuai koefisien suhu daya $\gamma_P$ (tipikal $-0{,}35\%$ hingga $-0{,}45\%/^\circ\text{C}$):
+  \begin{equation}
+    P_{\text{mp}}(G, T_c) = P_{\text{STC}}\,\frac{G}{G_{\text{STC}}}\bigl[1 + \gamma_P(T_c - 25^\circ\text{C})\bigr].
+    \label{eq:pv_temp}
+  \end{equation}
+\end{itemize}
+Karena titik daya maksimum (\textit{Maximum Power Point}, MPP) terus bergeser mengikuti awan dan suhu, konverter DC--DC/inverter dilengkapi algoritma \textbf{MPPT} (\textit{Maximum Power Point Tracking}, seperti \textit{Perturb and Observe} dan \textit{Incremental Conductance}) yang mengatur impedansi masuk agar syarat $dP/dV = 0$ selalu terjaga. Pada sistem \textit{off-grid} atau \textit{hybrid} berbaterai, \textbf{Solar Charge Controller (SCC)} bertugas mengatur pengisian dan \textbf{mencegah \textit{overcharge} maupun \textit{overdischarge}} pada baterai, sedangkan \textbf{inverter} mengonversi DC menjadi AC tersinkronisasi jaringan sekaligus mampu membantu pengendalian daya aktif--reaktif dan kualitas daya.
+
+\begin{powerfig}
+\subcaptionbox{Rangkaian ekivalen satu-dioda sel PV.\label{fig:m05_pv_cell}}[0.41\linewidth]{%
+\begin{circuitikz}[scale=0.68, transform shape]
+  \draw (0,0) to[I, l=$I_{\text{ph}}$] (0,2.5) -- (1.7,2.5) node[bus dot]{} coordinate (d1)
+        -- (3.1,2.5) node[bus dot]{} coordinate (sh1)
+        to[R, l=$R_s$] (5.0,2.5) node[term dot]{} node[right, bus label]{$+$};
+  \draw (d1) to[D, l_=$I_D$] (1.7,0) node[bus dot]{};
+  \draw (sh1) to[R, l=$R_{\text{sh}}$] (3.1,0) node[bus dot]{};
+  \draw (0,0) -- (5.0,0) node[term dot]{} node[right, bus label]{$-$};
+  \node[bus label] at (5.0,1.25) {$V$};
+  \draw[flow arrow] (4.3,2.85) -- (5.0,2.85) node[midway, above, line param]{$I$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Kurva $I\text{--}V$ dan $P\text{--}V$ modul PV pada variasi iradiasi $G$.\label{fig:m05_pv_curves}}[0.56\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  power plot,
+  width=\linewidth,
+  height=4.7cm,
+  xlabel={Tegangan Modul $V$ (V)},
+  ylabel={Arus $I$ (A) / Daya ($P/25$ W)},
+  xmin=0, xmax=42,
+  ymin=0, ymax=13,
+  legend style={at={(0.5,1.05)}, anchor=south, legend columns=2,
+                /tikz/every even column/.append style={column sep=6pt}}
+]
+  % I-V at 1000 W/m2 (Isc=9 A, Voc=39 V)
+  \addplot[curve primary, domain=0:39, samples=80] {max(0, 9.0*(1 - exp((x-39)/3.2)))};
+  \addlegendentry{$I\text{--}V$ ($1000\text{ W/m}^2$)}
+  % I-V at 600 W/m2
+  \addplot[curve accent, domain=0:37.5, samples=80] {max(0, 5.4*(1 - exp((x-37.5)/3.2)))};
+  \addlegendentry{$I\text{--}V$ ($600\text{ W/m}^2$)}
+  % P-V / 25 at 1000 W/m2
+  \addplot[curve dark, domain=0:39, samples=80] {max(0, x*9.0*(1 - exp((x-39)/3.2))/25)};
+  \addlegendentry{$P\text{--}V$ ($1000\text{ W/m}^2$, skala $/25$)}
+  % MPP marker at x=31.5
+  \addplot[only marks, mark=*, mark size=2.2pt, color=PowerAccent] coordinates {(31.6,10.25)};
+  \node[acc label, anchor=south east] at (axis cs:31.2,10.4) {MPP};
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Pemodelan sel fotovoltaik: (a) rangkaian ekivalen satu-dioda; (b) kurva karakteristik $I\text{--}V$ dan $P\text{--}V$ yang menunjukkan pergeseran arus dan titik daya maksimum (MPP) terhadap iradiasi.}
+\label{fig:m05_pv_model}
+\end{powerfig}
+
+\subsection{Perencanaan Spasial PLTS: PSH, \textit{Performance Ratio}, dan \textit{Capacity Factor}}
+
+Alur perencanaan spasial PLTS diawali dari pemetaan potensi iradiasi lokasi (Gambar~\ref{fig:m05_pv_map} menunjukkan peta \textit{Photovoltaic Power Potential} Indonesia dari Solargis dengan rentang $3{,}0\text{--}4{,}8\text{ kWh/kWp/hari}$ atau $1095\text{--}1750\text{ kWh/kWp/tahun}$, tertinggi di Jawa Timur, Bali, dan Nusa Tenggara), penentuan \textbf{Peak Sun Hour} (PSH, yakni jumlah jam ekivalen per hari seandainya iradiasi konstan $1000\text{ W/m}^2$), estimasi \textbf{Performance Ratio} (PR, faktor mutu sistem yang mencerminkan seluruh rugi-rugi suhu, kabel, kotoran, dan inverter; umumnya $70\%\text{--}82\%$), hingga \textit{sizing} panel, inverter, dan baterai:
+\begin{equation}
+  \eta_{\text{PV}} = \frac{P_{\max}}{A_{\text{panel}} \cdot 1000}, \qquad
+  E_{\text{hari}} = \text{PR} \cdot P_{\text{STC}} \cdot \text{PSH}, \qquad
+  Y_f = \frac{E_{\text{tahun}}}{P_{\text{STC}}}, \qquad
+  \text{CF} = \frac{E_{\text{tahun}}}{P_{\text{STC}} \cdot 8760}.
+  \label{eq:pv_metrics}
+\end{equation}
+
+\begin{powerfig}
+\includegraphics[width=0.92\linewidth]{m05_pv_indonesia_map.png}
+\caption{Peta potensi pembangkitan fotovoltaik (\textit{PVOUT} harian dan tahunan dalam $\text{kWh/kWp}$) di seluruh wilayah Indonesia. Sumber: Slide Kuliah EL3017 Dr.\ J.\ Furqani \& Dr.\ Fathin S.\ Rahman / Solargis (STE-13 PV, hlm.\ 18).}
+\label{fig:m05_pv_map}
+\end{powerfig}
+
+\begin{powerexample}{5.2}{Perencanaan Spasial dan \textit{Sizing} PLTS Kanopi Parkir (\textit{On-Grid}, \textit{Off-Grid}, dan Derating Suhu)}
+Suatu area parkir bandara berukuran $120\text{ m} \times 10\text{ m} = 1200\text{ m}^2$ dirancang memakai PLTS tipe kanopi \textit{on-grid} dengan spesifikasi modul surya $150\text{ Wp}$ (luas $1{,}0\text{ m}^2$ per panel), $\text{PR} = 75\%$, durasi efektif matahari $\text{PSH} = 6{,}0\text{ jam/hari}$, dan unit inverter $5\text{ kW}$ ($\eta_{\text{inv}} = 95\%$). Tentukan: (a) efisiensi panel, jumlah panel, kapasitas total $P_{\text{STC}}$, dan jumlah inverter; (b) estimasi energi harian, energi tahunan, \textit{Specific Yield} ($Y_f$), dan \textit{Capacity Factor} (CF); (c) keluaran daya puncak aktual saat suhu sel siang hari mencapai $T_c = 55^\circ\text{C}$ ($\gamma_P = -0{,}40\%/^\circ\text{C}$, $G = 1000\text{ W/m}^2$); dan (d) untuk skenario \textit{off-grid} beban $30\text{ kW}$ selama $6\text{ jam/hari}$ ($180\text{ kWh}$), tentukan jumlah panel (memperhitungkan $\text{PR}=75\%$), jumlah inverter $5\text{ kW}$, dan jumlah baterai $12\text{ V}/150\text{ Ah}$ ($\eta_{\text{bat}} = 80\%$, $\text{DoD} = 80\%$).
+
+\powersolution
+\textbf{(a) Efisiensi modul, kapasitas terpasang, dan jumlah inverter (\textit{on-grid}).}
+\begin{align*}
+  \eta_{\text{PV}} &= \frac{150\text{ W}}{1{,}0\text{ m}^2 \times 1000\text{ W/m}^2} \times 100\% = 15{,}0\%, \\
+  N_{\text{panel}} &= \frac{1200\text{ m}^2}{1{,}0\text{ m}^2} = 1200\text{ panel} \implies P_{\text{STC}} = 1200 \times 150\text{ Wp} = 180{,}0\text{ kWp}, \\
+  N_{\text{inv}} &= \left\lceil \frac{180{,}0\text{ kW}}{0{,}95 \times 5\text{ kW}} \right\rceil = \lceil 37{,}89 \rceil = 38\text{ unit}\;(P_{\text{inv,total}} = 190\text{ kW}).
+\end{align*}
+
+\textbf{(b) Produksi energi, \textit{Specific Yield}, dan \textit{Capacity Factor}.}
+Dari Persamaan~\eqref{eq:pv_metrics}:
+\begin{align*}
+  E_{\text{hari}} &= 0{,}75 \times 180{,}0 \times 6{,}0 = 810{,}0\text{ kWh/hari}, \\
+  E_{\text{tahun}} &= 810{,}0 \times 365 = 295\,650\text{ kWh} = 295{,}65\text{ MWh/tahun}, \\
+  Y_f &= \frac{295\,650}{180{,}0} = 1642{,}5\text{ kWh/kWp/tahun}, \qquad
+  \text{CF} = \frac{295\,650}{180{,}0 \times 8760} \times 100\% = 18{,}75\%.
+\end{align*}
+
+\textbf{(c) Koreksi daya akibat kenaikan suhu sel $T_c = 55^\circ\text{C}$.}
+Memakai Persamaan~\eqref{eq:pv_temp} dengan $\Delta T = 55 - 25 = +30^\circ\text{C}$:
+\[
+  P_{\text{mp}}(55^\circ\text{C}) = 180{,}0 \times \bigl[1 - 0{,}0040(30)\bigr] = 180{,}0 \times 0{,}88 = 158{,}40\text{ kW}.
+\]
+Kenaikan suhu sel sebesar $30^\circ\text{C}$ memangkas daya puncak modul sebesar $12\%$ ($21{,}60\text{ kW}$).
+
+\textbf{(d) \textit{Sizing} sistem \textit{off-grid} ($30\text{ kW} \times 6\text{ jam} = 180\text{ kWh}$).}
+Tiap baterai $12\text{ V}/150\text{ Ah}$ menyimpan $12 \times 150 / 1000 = 1{,}80\text{ kWh}$ nominal:
+\begin{align*}
+  N_{\text{panel,off}} &= \left\lceil \frac{30\,000}{0{,}75 \times 150} \right\rceil = \lceil 266{,}67 \rceil = 267\text{ panel}, \\
+  N_{\text{inv,off}} &= \left\lceil \frac{30}{0{,}95 \times 5} \right\rceil = \lceil 6{,}32 \rceil = 7\text{ unit inverter}, \\
+  N_{\text{bat,off}} &= \left\lceil \frac{180}{0{,}80 \times 0{,}80 \times 1{,}80} \right\rceil = \lceil 156{,}25 \rceil = 157\text{ unit baterai}.
+\end{align*}
+\end{powerexample}
+
+% ==============================================================================
+% SEKSI 5.4: PEMBANGKIT LISTRIK TENAGA BAYU (PLTB) DAN ASESMEN ENERGI ANGIN
+% ==============================================================================
+\section{Pembangkit Listrik Tenaga Bayu (PLTB) dan Asesmen Energi Angin}
+
+Selain tenaga surya dan pembangkit air skala kecil (klasifikasi: \textit{picohydro} $< 5\text{ kW}$, \textit{microhydro} $5\text{--}100\text{ kW}$, \textit{minihydro} $100\text{ kW--}1\text{ MW}$, dan \textit{small hydro} $1\text{--}10\text{ MW}$; sementara pembangkit termal gas modern meningkatkan efisiensi dengan siklus gabungan/\textit{combined cycle} PLTGU yang memanfaatkan panas gas buang untuk memutar turbin uap tambahan), energi angin merupakan pilar utama transisi energi global. Tahapan asesmen potensi angin dimulai dari pemetaan lokasi menggunakan \textit{Wind Atlas} dan \textit{wind frequency rose} (Gambar~\ref{fig:m05_wind_atlas}) untuk mengidentifikasi arah angin dominan serta mencegah rugi-rugi \textit{wake} antarbaris turbin (jarak antarbaris tipikal $7D$ searah angin dominan dan $5D$ melintang, dengan $D$ diameter rotor).
+
+\begin{powerfig}
+\includegraphics[width=0.92\linewidth]{m05_wind_atlas_id.png}
+\caption{Peta potensi kecepatan angin Indonesia (\textit{Wind Atlas of Indonesia}) dan diagram mawar frekuensi arah angin (\textit{wind frequency rose}). Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman / \textit{Global Wind Atlas} (STE-13 Wind, hlm.\ 5).}
+\label{fig:m05_wind_atlas}
+\end{powerfig}
+
+\subsection{Aerodinamika Daya Angin, Batas Betz, dan Ekstrapolasi Tinggi Menara}
+
+Laju aliran energi kinetik fluida udara berkerapatan $\rho$ ($\approx 1{,}225\text{ kg/m}^3$ pada permukaan laut $15^\circ\text{C}$) yang melintasi luas sapuan rotor $A = \pi R^2 = \frac{\pi}{4}D^2$ pada kecepatan $v$ ($\text{m/s}$) menghasilkan \textbf{daya angin tersedia} $P_w$ yang sebanding dengan \textbf{pangkat tiga kecepatan angin}:
+\begin{equation}
+  P_w = \frac{1}{2}\,\rho A v^3, \qquad
+  P_e = \frac{1}{2}\,\rho A v^3 C_p\,\eta_m\,\eta_g,
+  \label{eq:wind_power}
+\end{equation}
+dengan $C_p$ adalah koefisien daya aerodinamik rotor, $\eta_m$ adalah efisiensi mekanis transmisi/\textit{gearbox}, dan $\eta_g$ adalah efisiensi generator serta elektronika daya.
+
+Menurut teori momentum cakram aktuator Albert Betz, apabila kecepatan angin di belakang rotor berkurang menjadi $v_2 = (1 - 2a)v_1$ dengan faktor induksi aksial $a = (v_1 - v_{\text{rotor}})/v_1$, fraksi daya yang dapat diekstraksi rotor adalah $C_p(a) = 4a(1 - a)^2$. Syarat ekstremum $\frac{dC_p}{da} = 4(1 - a)(1 - 3a) = 0$ menetapkan titik optimum pada $a = 1/3$ yang memberikan \textbf{Batas Betz}:
+\begin{equation}
+  C_{p,\max} = 4\left(\frac{1}{3}\right)\left(\frac{2}{3}\right)^2 = \frac{16}{27} \approx 0{,}5926\;(59{,}26\%).
+  \label{eq:betz}
+\end{equation}
+Artinya, tidak ada turbin angin di alam yang dapat mengekstraksi lebih dari $59{,}26\%$ energi kinetik angin (karena udara harus tetap mengalir keluar di belakang rotor); turbin tiga bilah modern mencapai $C_p \approx 0{,}42\text{--}0{,}48$.
+
+Karena pengukuran anemometer umumnya dilakukan pada ketinggian $h_1 = 10\text{ m}$ sedangkan tinggi poros turbin (\textit{hub height}) modern mencapai $h_2 = 80\text{--}120\text{ m}$, kecepatan angin diekstrapolasi akibat gesekan permukaan bumi (\textbf{\textit{wind shear}}) memakai dua model baku (Gambar~\ref{fig:m05_betz_shear}):
+\begin{equation}
+  \text{Hukum pangkat:}\quad v_2 = v_1\left(\frac{h_2}{h_1}\right)^\alpha, \qquad
+  \text{Hukum logaritmik:}\quad v_2 = v_1\,\frac{\ln(h_2 / z_0)}{\ln(h_1 / z_0)},
+  \label{eq:wind_shear}
+\end{equation}
+dengan $\alpha$ adalah eksponen geser angin (tipikal $0{,}10$ di perairan terbuka, $0{,}14\text{--}0{,}20$ di lahan pertanian, hingga $0{,}30$ di kawasan berhutan/perkotaan) dan $z_0$ adalah panjang kekasaran permukaan (\textit{roughness length}, misalnya $0{,}0002\text{ m}$ untuk permukaan air, $0{,}03\text{ m}$ untuk lahan terbuka, $0{,}10\text{ m}$ untuk lahan pertanian berpohon jarang, dan $0{,}4\text{--}1{,}6\text{ m}$ untuk hutan/kota besar).
+
+\begin{powerfig}
+\subcaptionbox{Kurva koefisien daya Betz $C_p(a) = 4a(1-a)^2$.\label{fig:m05_betz_plot}}[0.47\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  power plot,
+  width=\linewidth,
+  height=4.5cm,
+  xlabel={Faktor Induksi Aksial $a$},
+  ylabel={Koefisien Daya $C_p$},
+  xmin=0, xmax=0.5,
+  ymin=0, ymax=0.70,
+  legend style={at={(0.5,1.05)}, anchor=south, legend columns=2}
+]
+  \addplot[curve primary, domain=0:0.5, samples=80] {4*x*(1-x)^2};
+  \addlegendentry{Teori Betz $C_p(a)$}
+  \addplot[curve accent, domain=0:0.5] {16/27};
+  \addlegendentry{Batas Betz $16/27$}
+  \addplot[only marks, mark=*, mark size=2.2pt, color=PowerAccent] coordinates {(0.3333,0.5926)};
+  \node[acc label, anchor=south west] at (axis cs:0.34,0.60) {$59{,}26\%$};
+\end{axis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Profil vertikal \textit{wind shear} $v(h)$ ($v_1 = 4{,}02\text{ m/s}$ di $10\text{ m}$).\label{fig:m05_shear_plot}}[0.50\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  power plot,
+  width=\linewidth,
+  height=4.5cm,
+  xlabel={Kecepatan Angin $v$ (m/s)},
+  ylabel={Ketinggian $h$ (m)},
+  xmin=2.5, xmax=7.0,
+  ymin=0, ymax=125,
+  legend style={at={(0.5,1.05)}, anchor=south, legend columns=2, font=\scriptsize}
+]
+  % Log-law z0=0.1
+  \addplot[curve primary, domain=2:120, samples=70] ({4.02*ln(x/0.1)/ln(10/0.1)}, {x});
+  \addlegendentry{Log ($z_0=0{,}1\text{ m}$)}
+  % Power-law alpha=0.18
+  \addplot[curve accent, domain=2:120, samples=70] ({4.02*(x/10)^0.18}, {x});
+  \addlegendentry{Pangkat ($\alpha=0{,}18$)}
+  \addplot[only marks, mark=*, mark size=2.1pt, color=PowerNavy] coordinates {(4.02,10) (5.938,90)};
+  \node[slate label, anchor=west] at (axis cs:6.02,90) {$h_2=90\text{ m}$};
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Dasar fisika asesmen energi angin: (a) batas efisiensi aerodinamik teoretis Betz pada $a = 1/3$; (b) perbandingan ekstrapolasi kecepatan angin vertikal pada Contoh~5.3.}
+\label{fig:m05_betz_shear}
+\end{powerfig}
+
+\subsection{Kurva Daya Turbin dan Distribusi Kecepatan Angin Weibull / Rayleigh}
+
+Keluaran elektrik aktual sebuah turbin angin sebagai fungsi kecepatan angin dinyatakan oleh \textbf{kurva daya turbin} (Gambar~\ref{fig:m05_weibull_pwr}, kanan) yang ditandai oleh tiga kecepatan kritis:
+\begin{enumerate}
+  \item \textbf{\textit{Cut-in wind speed} ($v_{\text{ci}} \approx 2{,}5\text{--}3{,}5\text{ m/s}$)}: kecepatan angin minimum saat turbin mulai berputar dan membangkitkan daya listrik neto ke jaringan.
+  \item \textbf{\textit{Rated wind speed} ($v_r \approx 11\text{--}14\text{ m/s}$)}: kecepatan saat turbin mencapai daya pengenalnya ($P_{\text{rated}}$); di atas $v_r$, sudut \textit{pitch} bilah diatur agar daya tetap konstan pada $P_{\text{rated}}$.
+  \item \textbf{\textit{Cut-out wind speed} ($v_{\text{co}} \approx 25\text{ m/s}$)}: kecepatan batas keselamatan badai; jika $v > v_{\text{co}}$, sistem proteksi menghentikan turbin (\textit{shut down / feathering}) agar struktur menara dan rotor tidak rusak.
+\end{enumerate}
+
+Distribusi probabilitas kecepatan angin sepanjang tahun di suatu lokasi dimodelkan dengan \textbf{fungsi kerapatan probabilitas Weibull} (Gambar~\ref{fig:m05_weibull_pwr}, kiri) dan kasus khususnya \textbf{distribusi Rayleigh} (ketika faktor bentuk $k = 2$):
+\begin{equation}
+  f(v) = \frac{k}{c}\left(\frac{v}{c}\right)^{k-1}\exp\!\left[-\left(\frac{v}{c}\right)^k\right],
+  \qquad
+  P(v \ge v_0) = \exp\!\left[-\left(\frac{v_0}{c}\right)^k\right],
+  \label{eq:weibull_pdf}
+\end{equation}
+dengan $k$ adalah faktor bentuk (\textit{shape factor}: $1{,}2\text{--}1{,}7$ angin pegunungan sangat bervariasi; $2{,}0$ distribusi Rayleigh dengan $c = \frac{2}{\sqrt{\pi}}\bar{v}$; $2{,}5\text{--}4{,}0$ angin monsun/pantai yang mantap) dan $c$ (atau $A$) adalah faktor skala ($\text{m/s}$, mendekati $\bar{v} \approx 0{,}89\,c$). Produksi energi tahunan (\textbf{Annual Energy Production}, AEP) diperoleh dengan menjumlahkan hasil kali durasi jam tahunan $t_i = 8760\,f(v_i)\,\Delta v$ terhadap daya turbin $P(v_i)$ di setiap kelas kecepatan angin:
+\begin{equation}
+  \text{AEP} = \sum_{i=1}^{n} P(v_i)\,t_i = 8760 \sum_{i=1}^{n} P(v_i)\,f(v_i)\,\Delta v, \qquad
+  \text{CF} = \frac{\text{AEP}}{P_{\text{rated}} \cdot 8760}.
+  \label{eq:aep_wind}
+\end{equation}
+
+\begin{powerfig}
+\includegraphics[width=0.92\linewidth]{m05_wind_weibull_power.png}
+\caption{Perbandingan distribusi kecepatan angin Weibull untuk $k = 1{,}25$ dan $k = 3$ ($A = 8\text{ m/s}$) berdampingan dengan kurva daya turbin angin Enercon E82-2000 dan E82-3000 yang menandai kecepatan \textit{cut-in}, daya \textit{rated}, dan kecepatan \textit{cut-out}. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman / IRENA \& Enercon 2014 (STE-13 Wind, hlm.\ 13).}
+\label{fig:m05_weibull_pwr}
+\end{powerfig}
+
+\begin{powerexample}{5.3}{Asesmen Energi Angin di Jeneponto (Sulawesi Selatan) dengan Turbin Enercon E82-2000}
+Pengukuran angin di Kabupaten Jeneponto mencatat kecepatan rata-rata $v_1 = 4{,}02\text{ m/s}$ pada tinggi anemometer $h_1 = 10\text{ m}$ di lahan pertanian kelas kekasaran $2$ ($z_0 = 0{,}1\text{ m}$, eksponen hukum pangkat pembanding $\alpha = 0{,}18$). Direncanakan pemasangan turbin Enercon E82-2000 berdiameter rotor $D = 82\text{ m}$, daya pengenal $P_{\text{rated}} = 2000\text{ kW}$, dan tinggi hub $h_2 = 90\text{ m}$ ($\rho = 1{,}225\text{ kg/m}^3$). Tentukan: (a) kecepatan angin rata-rata pada tinggi hub $90\text{ m}$ memakai hukum logaritmik dan hukum pangkat; (b) daya angin tersedia $P_w$, batas maksimum Betz, serta daya listrik keluaran pada $v = 8\text{ m/s}$ jika $C_p = 0{,}45$ dan $\eta_m\eta_g = 0{,}92$; (c) nilai kerapatan Weibull ($k = 3$, $c = \bar{v}/0{,}9 = 6{,}6\text{ m/s}$), jumlah jam per tahun, dan kontribusi energi pada kelas kecepatan $v = 4, 6, 8, 10\text{ m/s}$ (daya kurva turbin berturut-turut $82, 321, 815, 1612\text{ kW}$); serta (d) \textit{Capacity Factor} turbin apabila integrasi penuh kelas $v = 1\text{--}20\text{ m/s}$ menghasilkan $\text{AEP} = 3831{,}10\text{ MWh/tahun}$.
+
+\powersolution
+\textbf{(a) Ekstrapolasi kecepatan angin ke tinggi hub $h_2 = 90\text{ m}$.}
+Menggunakan Persamaan~\eqref{eq:wind_shear}:
+\begin{align*}
+  v_{2,\text{log}} &= 4{,}02 \times \frac{\ln(90 / 0{,}1)}{\ln(10 / 0{,}1)}
+                    = 4{,}02 \times \frac{\ln 900}{\ln 100}
+                    = 4{,}02 \times \frac{6{,}8024}{4{,}6052} = 5{,}9380\text{ m/s}\;(\approx 5{,}94\text{ m/s}), \\
+  v_{2,\text{pow}} &= 4{,}02 \times \left(\frac{90}{10}\right)^{0{,}18}
+                    = 4{,}02 \times 1{,}4851 = 5{,}9702\text{ m/s}.
+\end{align*}
+Kedua model menghasilkan konsistensi sangat erat di sekitar $5{,}94\text{--}5{,}97\text{ m/s}$ (kenaikan $+48\%$ dibanding ketinggian $10\text{ m}$).
+
+\textbf{(b) Daya angin tersedia, batas Betz, dan daya elektrik pada $v = 8\text{ m/s}$.}
+Luas sapuan rotor adalah $A = \frac{\pi}{4}(82)^2 = 5281{,}02\text{ m}^2$. Dari Persamaan~\eqref{eq:wind_power}--\eqref{eq:betz}:
+\begin{align*}
+  P_w &= \frac{1}{2}(1{,}225)(5281{,}02)(8^3) = 1\,656\,130\text{ W} = 1656{,}13\text{ kW}, \\
+  P_{\text{Betz}} &= \frac{16}{27} \times 1656{,}13 = 981{,}41\text{ kW}, \\
+  P_e &= 1656{,}13 \times 0{,}45 \times 0{,}92 = 685{,}64\text{ kW}.
+\end{align*}
+
+\textbf{(c) Distribusi Weibull ($k = 3, c = 6{,}6\text{ m/s}$) dan kontribusi energi kelas angin.}
+Substitusi ke Persamaan~\eqref{eq:weibull_pdf} ($f(v) = \frac{3}{6{,}6}\left(\frac{v}{6{,}6}\right)^2 e^{-(v/6{,}6)^3}$, $\Delta v = 1\text{ m/s}$, $t_i = 8760\,f(v_i)$):
+\begin{itemize}
+  \item $v = 4\text{ m/s}$: $f(4) = 0{,}133638 \implies t_4 = 1170{,}7\text{ jam/thn}$, $E_4 = 1170{,}7 \times 82 = 95{,}99\text{ MWh/thn}$.
+  \item $v = 6\text{ m/s}$: $f(6) = 0{,}177215 \implies t_6 = 1552{,}4\text{ jam/thn}$, $E_6 = 1552{,}4 \times 321 = 498{,}32\text{ MWh/thn}$.
+  \item $v = 8\text{ m/s}$: $f(8) = 0{,}112522 \implies t_8 = 985{,}7\text{ jam/thn}$, $E_8 = 985{,}7 \times 815 = 803{,}34\text{ MWh/thn}$.
+  \item $v = 10\text{ m/s}$: $f(10) = 0{,}032202 \implies t_{10} = 282{,}1\text{ jam/thn}$, $E_{10} = 282{,}1 \times 1612 = 454{,}72\text{ MWh/thn}$.
+\end{itemize}
+Perhatikan bahwa kelas angin $8\text{ m/s}$ menyumbang energi lebih besar ($803{,}34\text{ MWh}$) daripada kelas angin tersering $6\text{ m/s}$ ($498{,}32\text{ MWh}$) akibat ketergantungan kubik $P \propto v^3$.
+
+\textbf{(d) \textit{Capacity Factor} tahunan.}
+Dari $\text{AEP} = 3831{,}10\text{ MWh/tahun}$ dan daya pengenal $P_{\text{rated}} = 2{,}0\text{ MW}$:
+\[
+  \text{CF} = \frac{3831{,}10}{2{,}0 \times 8760} \times 100\% = \frac{3831{,}10}{17\,520} \times 100\% = 21{,}87\%.
+\]
+\end{powerexample}
+
+\begin{powerexercise}{5.2}
+Berdasarkan hukum kubik daya angin, berapa persen peningkatan daya angin tersedia ($P_w$) apabila kecepatan angin rata-rata suatu lokasi meningkat sebesar $15\%$?
+\poweranswer{Faktor kenaikan daya adalah $(1{,}15)^3 = 1{,}5209$ sehingga daya angin tersedia meningkat sebesar $52{,}09\%$ hanya dari kenaikan kecepatan angin $15\%$.}
+\end{powerexercise}
+
+\begin{powerexercise}{5.3}
+Suatu tapak PLTB memiliki kecepatan angin rata-rata tahunan $\bar{v} = 6{,}5\text{ m/s}$ yang mengikuti distribusi Rayleigh ($k = 2$). Jika turbin beroperasi antara kecepatan \textit{cut-in} $v_{\text{ci}} = 3{,}0\text{ m/s}$ dan \textit{cut-out} $v_{\text{co}} = 25{,}0\text{ m/s}$, hitung faktor skala $c$, persentase waktu turbin beroperasi dalam setahun, serta jumlah jam operasi tahunannya.
+\poweranswer{$c = 2\bar{v}/\sqrt{\pi} = 7{,}3345\text{ m/s}$; $P(v \ge 3) = e^{-(3/7{,}3345)^2} = 0{,}8459$; $P(v \ge 25) = e^{-(25/7{,}3345)^2} = 9{,}0 \times 10^{-6}$; sehingga peluang operasi adalah $P(3 \le v \le 25) = 84{,}59\%$ atau $7410{,}4\text{ jam/tahun}$.}
+\end{powerexercise}
+
+\end{document}

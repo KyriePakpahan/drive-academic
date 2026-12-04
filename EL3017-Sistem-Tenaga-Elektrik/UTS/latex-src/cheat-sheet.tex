@@ -1,0 +1,420 @@
+\documentclass[8.3pt,a4paper]{article}
+\usepackage{el3017-summary}
+\usepackage{el3017-circuits}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\setlength{\headheight}{20pt}
+\addtolength{\topmargin}{-5pt}
+
+\renewcommand{\sumdoccode}{SUM-UTS}
+\renewcommand{\sumshorttitle}{Ringkasan Lengkap \& Strategi UTS EL3017}
+\addto\captionsindonesian{\renewcommand{\figurename}{Gambar}\renewcommand{\tablename}{Tabel}}
+\captionsetup{font={scriptsize}, labelfont={sf,bf,color=PowerNavy}, textfont={color=PowerInk}, labelsep=space, justification=justified, singlelinecheck=true, skip=3pt}
+
+% Non-breakable summary card so multicols* fills both columns evenly with zero blank columns
+\newtcolorbox{utscard}[1]{
+  enhanced,
+  colback=white,
+  colframe=PowerNavy,
+  boxrule=0.45pt,
+  left=2.2mm,
+  right=2.2mm,
+  top=1.5mm,
+  bottom=1.5mm,
+  toptitle=1.0mm,
+  bottomtitle=1.0mm,
+  arc=0mm,
+  colbacktitle=PowerNavy,
+  coltitle=white,
+  fonttitle=\sffamily\bfseries\fontsize{8.3}{10.2}\selectfont,
+  title={#1},
+  before skip=3.5pt,
+  after skip=3.5pt
+}
+
+% Local anchored figure environment compatible with multicols* and provenance linter
+\newenvironment{powerfig}{%
+  \par\vspace{3pt}\noindent\begin{minipage}{\linewidth}\centering
+  \captionsetup{type=figure, hypcap=false}%
+}{%
+  \end{minipage}\par\vspace{3pt}%
+}
+
+\begin{document}
+
+% Compact Header Banner
+\noindent{\color{PowerDarkNavy}\rule{\textwidth}{1.6pt}}\par\vspace{3pt}
+\noindent{\sffamily\bfseries\fontsize{13.5}{16}\selectfont\color{PowerInk}Ringkasan Lengkap dan \textit{Cheat Sheet} Strategi UTS EL3017 Sistem Tenaga Elektrik}\par\vspace{2pt}
+\noindent{\sffamily\scriptsize\color{PowerSlate}Kompendium Lengkap Tanpa Pemotongan: Sistem 3-Fasa, Per-Unit, Transformator, Saluran Transmisi, Mesin DC, Mesin Induksi, Mesin Sinkron, Pohon Aliran Daya, dan 10 Jebakan Klasik UTS ITB}\par\vspace{3pt}
+\noindent{\color{PowerNavy}\rule{\textwidth}{0.7pt}}\par\vspace{4pt}
+
+\begin{multicols*}{2}
+
+% ==============================================================================
+% KARTU 1: SISTEM 3-FASA & DAYA KOMPLEKS
+% ==============================================================================
+\begin{utscard}{1. Sistem Tiga Fasa Seimbang, Daya Kompleks, dan Koreksi Faktor Daya}
+\textbf{Relasi Tegangan--Arus 3-Fasa (Urutan Positif $a\text{--}b\text{--}c$):}
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Besaran} & \textbf{Hubungan Wye (Y)} & \textbf{Hubungan Delta ($\Delta$)} \\
+\midrule
+Tegangan & $V_L = \sqrt{3}\,V_\phi$ ($V_{ab}$ mendahului $V_{an}$ $+30^\circ$) & $V_L = V_\phi$ \\
+Arus & $I_L = I_\phi$ & $I_L = \sqrt{3}\,I_\phi$ ($I_a$ tertinggal $I_{ab}$ $-30^\circ$) \\
+Impedansi & $Z_Y = Z_\Delta / 3$ & $Z_\Delta = 3 Z_Y$ \\
+Daya 3-fasa & $S_{3\phi} = 3 V_\phi I_\phi^* = \sqrt{3}\,V_L I_L\ang{\theta}$ & Sama: $P = \sqrt{3}\,V_L I_L \cos\theta$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Daya Kompleks \& Konvensi Tanda Beban:}
+\begin{itemize}
+  \item $S = P + jQ = V I^* = |S|\ang{\theta}$, dengan $\theta = \angle V - \angle I = \arccos(\text{PF})$.
+  \item Beban induktif (\textit{lagging}): arus tertinggal tegangan ($\angle I < \angle V$), menyerap $Q > 0$.
+  \item Beban kapasitif (\textit{leading}): arus mendahului tegangan ($\angle I > \angle V$), menyuplai $Q$ (tanda $Q < 0$).
+  \item Menghitung arus dari daya: \textbf{wajib konjugat} $I = (S / V)^*$ (1-fasa) atau $I_L = (S_{3\phi} / (\sqrt{3}\,V_L))^*$ jika $V_L$ referensi $0^\circ$.
+  \item Nilai puncak vs efektif (rms): $V_{\text{peak}} = \sqrt{2}\,V_{\text{rms}}$; jangan pernah menukar faktor $\sqrt{2}$ (gelombang) dengan $\sqrt{3}$ (3-fasa).
+\end{itemize}
+\textbf{Resep Koreksi Faktor Daya ($\text{PF}_1 \to \text{PF}_2$ pada $P$ Konstan):}
+\[
+  Q_C = P(\tan\theta_1 - \tan\theta_2), \quad
+  C_Y = \frac{Q_C}{\omega V_L^2}, \quad
+  C_\Delta = \frac{Q_C}{3\omega V_L^2} = \frac{C_Y}{3}.
+\]
+Koneksi $\Delta$ hanya memerlukan kapasitansi per fasa $1/3$ dari koneksi Y (tetapi tegangan kerja kapasitor $\sqrt{3}\times$ lebih tinggi).
+\end{utscard}
+
+% ==============================================================================
+% KARTU 2: SISTEM PER-UNIT
+% ==============================================================================
+\begin{utscard}{2. Sistem Per-Unit dan Propagasi Basis Multizona}
+\textbf{Definisi Basis 3-Fasa ($S_{\text{base}}$ total 3-fasa, $V_{\text{base}}$ antarfasa):}
+\[
+  Z_{\text{base}} = \frac{V_{\text{base,LL}}^2}{S_{\text{base},3\phi}}, \qquad
+  I_{\text{base}} = \frac{S_{\text{base},3\phi}}{\sqrt{3}\,V_{\text{base,LL}}}, \qquad
+  Z_{\text{pu}} = \frac{Z_{\text{aktual}}\ (\Omega)}{Z_{\text{base}}\ (\Omega)}.
+\]
+\textbf{Rumus Perubahan Basis (dari \textit{nameplate} ke basis sistem):}
+\[
+  Z_{\text{pu,baru}} = Z_{\text{pu,lama}} \left(\frac{V_{\text{base,lama}}}{V_{\text{base,baru}}}\right)^2 \left(\frac{S_{\text{base,baru}}}{S_{\text{base,lama}}}\right).
+\]
+\textbf{Algoritma 5 Langkah Anti-Keliru untuk SLD Multizona:}
+\begin{enumerate}
+  \item Pilih satu $S_{\text{base}}$ global (berlaku seragam di seluruh zona).
+  \item Pilih $V_{\text{base}}$ di satu zona acuan (umumnya zona saluran transmisi).
+  \item \textbf{Rambatkan $V_{\text{base}}$ melintasi setiap transformator} memakai rasio tegangan nominal antarfasa transformator: $V_{b,\text{sisi2}} = V_{b,\text{sisi1}} \times (V_{\text{rat},2}/V_{\text{rat},1})$. Jangan menetapkan basis zona sembarangan dari rating generator/motor bila berbeda dengan rasio transformator.
+  \item Konversikan seluruh peralatan ($G, T, \text{saluran}, M$) ke basis masing-masing zona dan gambarkan diagram impedansi per-unit.
+  \item Selesaikan rangkaian dalam per-unit, lalu kembalikan ke nilai fisik ($\text{kV}, \text{A}$) menggunakan \textbf{basis zona tempat besaran itu berada}.
+\end{enumerate}
+\begin{powerfig}
+  \includegraphics[width=0.96\linewidth]{uts_ex_sld_symbols.png}
+  \caption{Simbol baku \textit{single-line diagram} (SLD) sistem tenaga. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-07, hlm.\ 6).}
+\end{powerfig}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 3A: TRANSFORMATOR 1-FASA & UJI OC/SC
+% ==============================================================================
+\begin{utscard}{3A. Transformator Satu Fasa: Perujukan dan Uji OC/SC}
+\textbf{Rasio Lilitan dan Perujukan Impedansi ($a = N_1/N_2 = V_{1,\text{rat}}/V_{2,\text{rat}}$):}
+\[
+  V'_2 = a V_2, \quad I'_2 = \frac{I_2}{a}, \quad Z'_2 = a^2 Z_2 \ (\text{sekunder}\to\text{primer}), \quad Z'_1 = \frac{Z_1}{a^2}.
+\]
+\textbf{Ekstraksi Parameter dari Uji Laboratorium:}
+\begin{itemize}
+  \item \textbf{Uji OC} (umumnya pada sisi LV, tegangan nominal, sisi HV terbuka):
+  \begin{align*}
+    |Y_e| &= \frac{I_{oc}}{V_{oc}}, \quad G_c = \frac{P_{oc}}{V_{oc}^2}, \quad B_m = \sqrt{|Y_e|^2 - G_c^2}, \\*
+    R_c &= \frac{1}{G_c}, \quad X_m = \frac{1}{B_m}.
+  \end{align*}
+  \item \textbf{Uji SC} (umumnya pada sisi HV, arus nominal, sisi LV hubung singkat):
+  \[
+    |Z_{\text{eq}}| = \frac{V_{sc}}{I_{sc}}, \quad R_{\text{eq}} = \frac{P_{sc}}{I_{sc}^2}, \quad X_{\text{eq}} = \sqrt{|Z_{\text{eq}}|^2 - R_{\text{eq}}^2}.
+  \]
+  \textbf{Wajib menyamakan sisi rujukan} sebelum menggabungkan hasil OC (LV) dan SC (HV) dengan faktor $a^2$ atau $1/a^2$.
+\end{itemize}
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.66, transform shape]
+    \draw (0,0) to[short, o-] (1.0,0) (0,2.0) to[short, o-] (1.0,2.0)
+          (0,2.0) to[open, v=$V_1$] (0,0);
+    \draw (1.0,2.0) to[short, *-] (2.4,2.0);
+    \draw (1.0,2.0) to[R, l_=$R_c$] (1.0,0);
+    \draw (2.4,2.0) to[L, l=$jX_m$] (2.4,0);
+    \draw (1.0,0) to[short, *-*] (2.4,0) -- (7.6,0);
+    \draw (2.4,2.0) to[short, *-] (3.2,2.0)
+          to[R, l=$R_{\text{eq}}$] (5.1,2.0)
+          to[L, l=$jX_{\text{eq}}$, i=$I'_2$] (7.2,2.0) to[short, -o] (7.6,2.0);
+    \draw (7.6,0) to[short, -o] (7.6,0) (7.6,2.0) to[open, v^=$V'_2$] (7.6,0);
+  \end{tikzpicture}
+  \caption{Rangkaian ekivalen kantilever transformator dirujuk ke sisi primer.}
+\end{powerfig}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 3B: REGULASI, EFISIENSI, & BANK 3-FASA
+% ==============================================================================
+\begin{utscard}{3B. Regulasi, Efisiensi, dan Bank Transformator 3-Fasa}
+\textbf{Regulasi Tegangan, Efisiensi, dan Beban Efisiensi Maksimum:}
+\begin{align*}
+  V_1 &= V'_2 + I'_2(R_{\text{eq}} + jX_{\text{eq}}), \qquad
+  \text{VR}\% = \frac{|V_1| - |V'_2|}{|V'_2|}\times 100\%, \\*
+  \eta &= \frac{x S_{\text{rat}}\cos\theta}{x S_{\text{rat}}\cos\theta + P_{\text{core}} + x^2 P_{\text{Cu,FL}}}, \qquad
+  x_{\text{opt}} = \sqrt{\frac{P_{\text{core}}}{P_{\text{Cu,FL}}}}.
+\end{align*}
+\textbf{Matriks Koneksi Bank Transformator 3-Fasa (rasio per unit $a = V_{\phi 1}/V_{\phi 2}$):}
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}lclX@{}}
+\toprule
+\textbf{Koneksi} & \textbf{Rasio $V_{L1}/V_{L2}$} & \textbf{Geser Fasa} & \textbf{Catatan Operasi} \\
+\midrule
+$\text{Y-Y}$ & $a$ & $0^\circ$ & Rawan harmonisa ke-3 tanpa netral/tertier $\Delta$. \\
+$\text{Y-}\Delta$ & $\sqrt{3}\,a$ & $\pm 30^\circ$ & Standar \textit{step-down} gardu induk; netral HV ditanahkan. \\
+$\Delta\text{-Y}$ & $a/\sqrt{3}$ & $\pm 30^\circ$ & Standar \textit{step-up} pembangkit \& distribusi 4-kawat. \\
+$\Delta\text{-}\Delta$ & $a$ & $0^\circ$ & Dapat tetap operasi \textit{open-$\Delta$} ($57{,}7\%$ rating). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Syarat Operasi Paralel Transformator 3-Fasa:} (1) urutan fasa sama, (2) rasio tegangan sama, (3) polaritas dan kelompok vektor sama, (4) frekuensi sama. Rating $\text{kVA}$ \textbf{tidak wajib sama}; agar pembagian beban proporsional, impedansi per-unit harus berdekatan.
+\end{utscard}
+
+% ==============================================================================
+% KARTU 4: SALURAN TRANSMISI
+% ==============================================================================
+\begin{utscard}{4. Parameter dan Model Saluran Transmisi (GMD/GMR \& ABCD)}
+\textbf{Induktansi \& Kapasitansi 3-Fasa Tertransposisi ($\varepsilon_0 = 8{,}8542\times 10^{-12}\text{ F/m}$):}
+\[
+  L = 2\times 10^{-4}\ln\!\left(\frac{D_{\text{eq}}}{D_{sL}}\right)\ \text{H/km}, \qquad
+  C = \frac{2\pi\varepsilon_0\times 10^3}{\ln(D_{\text{eq}} / D_{sC})}\ \text{F/km}.
+\]
+\begin{itemize}
+  \item $\text{GMD}$ antarfasa: $D_{\text{eq}} = \sqrt[3]{D_{ab} D_{bc} D_{ca}}$.
+  \item Konduktor tunggal berjari-jari $r$: $D_{sL} = \text{GMR} \approx 0{,}7788\,r$ (pejal), $D_{sC} = r$.
+  \item Berkas $N$ subkonduktor jarak $d$:
+  \begin{itemize}
+    \item $N=2$: $D_{sL} = \sqrt{\text{GMR}\cdot d}$, \quad $D_{sC} = \sqrt{r\cdot d}$, \quad $R = R_{\text{sub}}/2$.
+    \item $N=3$ (segitiga): $D_{sL} = \sqrt[3]{\text{GMR}\cdot d^2}$, \quad $D_{sC} = \sqrt[3]{r\cdot d^2}$.
+    \item $N=4$ (persegi): $D_{sL} = 1{,}091\sqrt[4]{\text{GMR}\cdot d^3}$, \quad $D_{sC} = 1{,}091\sqrt[4]{r\cdot d^3}$.
+  \end{itemize}
+  \textit{Bundling} memperbesar $D_{sL}, D_{sC}$ sehingga menurunkan $L$, menaikkan $C$, mengurangi medan listrik permukaan (korona), dan menaikkan kapasitas daya kirim.
+\end{itemize}
+\textbf{Model Saluran dan Matriks Transmisi $ABCD$ ($AD - BC = 1$, $V_{S\phi}, V_{R\phi}$ fasa-netral):}
+\[
+  \begin{bmatrix} V_{S\phi} \\ I_S \end{bmatrix}
+  = \begin{bmatrix} A & B \\ C & D \end{bmatrix}
+  \begin{bmatrix} V_{R\phi} \\ I_R \end{bmatrix}, \qquad
+  \text{VR}\% = \frac{|V_{S\phi}|/|A| - |V_{R\phi}|}{|V_{R\phi}|}\times 100\%.
+\]
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}lccc@{}}
+\toprule
+\textbf{Model (Panjang)} & $A = D$ & $B$ & $C$ \\
+\midrule
+Pendek ($<80\text{ km}$) & $1$ & $Z$ & $0$ \\
+Menengah $\pi$ ($80\text{--}250\text{ km}$) & $1 + \frac{YZ}{2}$ & $Z$ & $Y\!\left(1 + \frac{YZ}{4}\right)$ \\
+Panjang ($>250\text{ km}$) & $\cosh(\gamma\ell)$ & $Z_c\sinh(\gamma\ell)$ & $\frac{1}{Z_c}\sinh(\gamma\ell)$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Dengan $\gamma = \sqrt{zy}$, $Z_c = \sqrt{z/y}$, dan \textit{Surge Impedance Loading} $\text{SIL} = V_{L,\text{nom}}^2 / Z_c$.
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.66, transform shape]
+    \draw (0,0) to[short, o-] (7.4,0) to[short, -o] (7.4,0);
+    \draw (0,1.8) to[short, o-, i=$I_S$] (1.5,1.8)
+          to[R, l=$R$] (3.6,1.8) to[L, l=$jX_L$] (5.9,1.8)
+          to[short, -o, i=$I_R$] (7.4,1.8);
+    \draw (1.5,1.8) to[C, l_=$Y/2$, *-*] (1.5,0);
+    \draw (5.9,1.8) to[C, l=$Y/2$, *-*] (5.9,0);
+    \draw (0,1.8) to[open, v=$V_{S\phi}$] (0,0);
+    \draw (7.4,1.8) to[open, v^=$V_{R\phi}$] (7.4,0);
+  \end{tikzpicture}
+  \caption{Model saluran menengah Nominal-$\pi$. Pada tanpa beban ($I_R=0$), $|V_{R,\text{NL}}| = |V_S|/|A| > |V_S|$ karena $|A|<1$ (\textbf{Efek Ferranti}).}
+\end{powerfig}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 5A: MESIN DC PERSAMAAN & PENGUATAN
+% ==============================================================================
+\begin{utscard}{5A. Mesin Arus Searah (DC): Persamaan dan Topologi Penguatan}
+\textbf{Persamaan Elektromekanik Fundamental:}
+\begin{align*}
+  E_a &= K\Phi\omega_m, \qquad \tau_{\text{ind}} = K\Phi I_a, \\*
+  P_{\text{conv}} &= E_a I_a = \tau_{\text{ind}}\omega_m, \qquad \omega_m = \frac{2\pi n}{60}.
+\end{align*}
+\textbf{KVL Jangkar:} Motor $V_T = E_a + I_a R_a (+ V_{\text{brush}})$; Generator $V_T = E_a - I_a R_a (- V_{\text{brush}})$.
+\begin{center}
+\renewcommand{\arraystretch}{1.14}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Penguatan Motor} & \textbf{Relasi Arus \& Medan} & \textbf{Karakteristik $\omega_m(\tau)$} \\
+\midrule
+Terpisah / \textit{Shunt} & $I_f = V_f/R_f$, $I_a = I_L - I_f$ (\textit{shunt}) & Turun tipis linear; regulasi kecepatan baik ($\text{SR}\%$ kecil). \\
+Seri & $I_a = I_f = I_L$, $\Phi \propto I_a$ & $\tau_{\text{start}}$ sangat besar ($\propto I_a^2$); \textbf{bahaya \textit{overspeed} tanpa beban}. \\
+Kompon Kumulatif & $\Phi_{\text{tot}} = \Phi_{\text{shunt}} + \Phi_{\text{seri}}$ & Torka awal tinggi, tanpa bahaya \textit{overspeed} saat tanpa beban. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Pohon Aliran Daya Motor DC:}
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.68, transform shape]
+    \node[fc process, minimum width=2.0cm] (pin) at (0,0) {$P_{\text{in}}=V_T I_L$};
+    \node[fc process, minimum width=2.1cm] (pc) at (3.4,0) {$P_{\text{conv}}=E_a I_a$};
+    \node[fc process, minimum width=2.1cm] (po) at (6.9,0) {$P_{\text{out}}=\tau_{\text{load}}\omega_m$};
+    \draw[fc arrow] (pin) -- (pc);
+    \draw[fc arrow] (pc) -- (po);
+    \draw[load arrow] (1.7,0) -- (1.7,-1.05) node[below, acc label, align=center] {$P_{\text{Cu}} = I_a^2 R_a + I_f^2 R_f$\\$+ P_{\text{brush}}$};
+    \draw[load arrow] (5.15,0) -- (5.15,-1.05) node[below, acc label, align=center] {$P_{\text{rot}} = P_{\text{core}} + P_{f+w}$\\$+ P_{\text{stray}}$};
+  \end{tikzpicture}
+  \caption{Diagram aliran daya motor DC (untuk generator, arah panah dibalik dari $P_{\text{in,mek}}$ ke $P_{\text{out,listrik}}$).}
+\end{powerfig}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 5B: STARTER MOTOR DC
+% ==============================================================================
+\begin{utscard}{5B. Regulasi Kecepatan dan Starter Resistor Bertingkat Motor DC}
+\textbf{Regulasi Kecepatan \& Desain Starter Bertingkat ($N$ tahap):}
+\begin{align*}
+  \text{SR}\% &= \frac{n_{\text{NL}} - n_{\text{FL}}}{n_{\text{FL}}}\times 100\%, \\*
+  R_{\text{tot},1} &= \frac{V_T}{I_{a,\max}}, \qquad
+  R_{\text{tot},k+1} = \frac{I_{a,\min}}{I_{a,\max}} R_{\text{tot},k}.
+\end{align*}
+Saat $n = 0$, $E_a = 0$ sehingga arus start langsung $V_T/R_a$ dapat mencapai $10\text{--}20\times I_{a,\text{nom}}$. Segmen resistor ke-$k$ bernilai $R_k = R_{\text{tot},k} - R_{\text{tot},k+1}$ dan dilepas bertahap seiring naiknya $E_a$.
+\begin{powerfig}
+  \includegraphics[width=0.72\linewidth]{uts_ex_dc_starter.png}
+  \caption{Rangkaian starter resistor bertingkat manual pada motor DC \textit{shunt}. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (4a Mesin DC, hlm.\ 67).}
+\end{powerfig}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 6A: MESIN INDUKSI SLIP & ALIRAN DAYA
+% ==============================================================================
+\begin{utscard}{6A. Mesin Induksi Tiga Fasa: Slip dan Pohon Aliran Daya}
+\textbf{Kecepatan Sinkron, Slip, dan Frekuensi Rotor:}
+\[
+  n_s = \frac{120 f_s}{P}, \qquad
+  s = \frac{n_s - n_m}{n_s}, \qquad
+  n_m = (1 - s)n_s, \qquad
+  f_r = s f_s.
+\]
+\textbf{Pohon Aliran Daya Motor Induksi 3-Fasa (Kunci Wajib Hafal):}
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.63, transform shape]
+    \node[fc process, minimum width=1.6cm] (pin) at (0,0) {$P_{\text{in}}$\\$3V_\phi I_1\cos\theta$};
+    \node[fc process, minimum width=1.7cm] (pag) at (2.8,0) {$P_{\text{AG}}$\\$3{I'_2}^2\frac{R'_2}{s}$};
+    \node[fc process, minimum width=1.7cm] (pc) at (5.6,0) {$P_{\text{conv}}$\\$(1-s)P_{\text{AG}}$};
+    \node[fc process, minimum width=1.6cm] (po) at (8.4,0) {$P_{\text{out}}$\\$\tau_{\text{load}}\omega_m$};
+    \draw[fc arrow] (pin) -- (pag);
+    \draw[fc arrow] (pag) -- (pc);
+    \draw[fc arrow] (pc) -- (po);
+    \draw[load arrow] (1.4,0) -- (1.4,-1.0) node[below, acc label, align=center] {$P_{\text{SCL}}$\\($+P_{\text{core}}$)};
+    \draw[load arrow] (4.2,0) -- (4.2,-1.0) node[below, acc label, align=center] {$P_{\text{RCL}}$\\$= s P_{\text{AG}}$};
+    \draw[load arrow] (7.0,0) -- (7.0,-1.0) node[below, acc label, align=center] {$P_{f+w}$\\$+P_{\text{stray}}$};
+  \end{tikzpicture}
+  \caption{Rasio emas rotor induksi: $P_{\text{AG}} : P_{\text{RCL}} : P_{\text{conv}} = 1 : s : (1 - s)$ dan $\tau_{\text{ind}} = P_{\text{AG}}/\omega_s = P_{\text{conv}}/\omega_m$.}
+\end{powerfig}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 6B: EKIVALEN THEVENIN IEEE & TORKA MAKSIMUM
+% ==============================================================================
+\begin{utscard}{6B. Mesin Induksi: Ekivalen Thevenin IEEE dan Torka Maksimum}
+\textbf{Rangkaian Ekivalen Thevenin IEEE ($R_c$ diabaikan / masuk $P_{\text{rot}}$):}
+\begin{align*}
+  V_{\text{TH}} &= V_\phi\frac{jX_m}{R_1 + j(X_1 + X_m)}, \\*
+  Z_{\text{TH}} &= R_{\text{TH}} + jX_{\text{TH}} = \frac{(R_1 + jX_1)(jX_m)}{R_1 + j(X_1 + X_m)}, \\*
+  \tau_{\text{ind}}(s) &= \frac{3 |V_{\text{TH}}|^2 (R'_2/s)}{\omega_s\big[(R_{\text{TH}} + R'_2/s)^2 + (X_{\text{TH}} + X'_2)^2\big]}, \\*
+  s_{\max} &= \frac{R'_2}{\sqrt{R_{\text{TH}}^2 + (X_{\text{TH}} + X'_2)^2}}, \\*
+  \tau_{\max} &= \frac{3 |V_{\text{TH}}|^2}{2\omega_s\big[R_{\text{TH}} + \sqrt{R_{\text{TH}}^2 + (X_{\text{TH}} + X'_2)^2}\big]}.
+\end{align*}
+\textbf{Wawasan Kunci Desain \& Pengujian:}
+\begin{itemize}
+  \item $\tau_{\max}$ \textbf{tidak bergantung pada $R'_2$}, tetapi $s_{\max} \propto R'_2$. Menambah tahanan rotor pada rotor belitan menggeser puncak torka ke arah $s=1$ (menaikkan $\tau_{\text{start}}$) tanpa mengubah $\tau_{\max}$.
+  \item Torka sebanding kuadrat tegangan: $\tau \propto V_\phi^2$ (penurunan tegangan $10\%$ menurunkan torka hampir $19\%$).
+  \item \textbf{Uji \textit{No-Load}} ($s \approx 0$): menentukan $R_c, X_m, P_{\text{rot}}$. \textbf{Uji \textit{Blocked-Rotor}} ($s=1$, frekuensi rendah $25\% f_{\text{rat}}$): menentukan $R_1 + R'_2$ dan $X_1 + X'_2$.
+\end{itemize}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 7A: MESIN SINKRON FASOR & EKSITASI
+% ==============================================================================
+\begin{utscard}{7A. Mesin Sinkron AC: Fasor, Daya-Sudut, dan Pengaruh Eksitasi}
+\textbf{Persamaan Fasor Rotor Silinder (per Fasa):}
+\begin{itemize}
+  \item \textbf{Generator Sinkron:} $E_A = V_\phi + I_a R_a + j I_a X_s$ ($E_A$ mendahului $V_\phi$ sebesar $+\delta$).
+  \item \textbf{Motor Sinkron:} $V_\phi = E_A + I_a R_a + j I_a X_s$ ($E_A$ tertinggal $V_\phi$ sebesar $-\delta$).
+  \item \textbf{Daya Aktif \& Reaktif ($R_a \approx 0$):}
+  \begin{align*}
+    P &= \frac{3 V_\phi |E_A|}{X_s}\sin\delta, \qquad P_{\max} = \frac{3 V_\phi |E_A|}{X_s}\ (\delta = 90^\circ), \\*
+    Q &= \frac{3 V_\phi (|E_A|\cos\delta - V_\phi)}{X_s}.
+  \end{align*}
+\end{itemize}
+\begin{center}
+\renewcommand{\arraystretch}{1.12}
+\scriptsize
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Aspek} & \textbf{Mesin Sinkron} & \textbf{Mesin Induksi} \\
+\midrule
+Kecepatan & Tepat $n_m = n_s$ ($s = 0$) & $n_m < n_s$ (butuh slip $s > 0$) \\
+Eksitasi & Sumber DC rotor eksternal & Induksi elektromagnetik stator \\
+Faktor daya & Dapat diatur (\textit{lag}/\textit{unity}/\textit{lead}) & Selalu \textit{lagging} (menyerap $Q$) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Pengaruh Eksitasi ($I_f \propto |E_A|$) pada \textit{Infinite Bus} ($V_\phi, f$ konstan):}
+\begin{itemize}
+  \item \textbf{Generator \textit{Overexcited}} ($|E_A|\cos\delta > V_\phi$): menyuplai $+Q$ (PF \textit{lagging}). \textbf{\textit{Underexcited}}: menyerap $Q$ (PF \textit{leading}).
+  \item \textbf{Motor \textit{Overexcited}}: beroperasi pada PF \textit{leading} (bertindak sebagai \textit{synchronous condenser} penyuplai daya reaktif).
+  \item Mengubah arus medan $I_f$ (\textbf{AVR}) mengatur $Q$ dan tegangan; mengubah bukaan katup turbin (\textbf{Governor}) mengatur $P$ dan frekuensi.
+\end{itemize}
+\end{utscard}
+
+% ==============================================================================
+% KARTU 7B: KURVA KAPABILITAS & PARALEL DROOP
+% ==============================================================================
+\begin{utscard}{7B. Kurva Kapabilitas Generator dan Operasi Paralel \textit{Droop}}
+\textbf{Batas Kurva Kapabilitas Generator ($P\text{--}Q$, $R_a \approx 0$):}
+\begin{itemize}
+  \item \textbf{Batas Arus Jangkar (Stator):} lingkaran berpusat di $(0,0)$, jari-jari $S_{\text{rat}} = \sqrt{P^2 + Q^2}$.
+  \item \textbf{Batas Arus Medan (Rotor):} lingkaran berpusat di $(0,\,-3V_\phi^2/X_s)$, jari-jari $R_E = 3V_\phi |E_{A,\max}|/X_s$.
+  \item \textbf{Batas Pemanasan Ujung Inti:} membatasi operasi \textit{underexcited} ($Q < 0$).
+\end{itemize}
+\begin{powerfig}
+  \includegraphics[width=0.72\linewidth]{uts_ex_capability_curve.png}
+  \caption{Kurva kapabilitas generator sinkron tiga batas termal. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-07, hlm.\ 11).}
+\end{powerfig}
+\textbf{Operasi Paralel dengan \textit{Governor Speed Droop}:}
+\[
+  P_i = s_{Pi}(f_{\text{nl},i} - f_{\text{sys}}), \qquad
+  f_{\text{sys}} = \frac{\sum s_{Pi} f_{\text{nl},i} - P_{\text{load}}}{\sum s_{Pi}}.
+\]
+Syarat wajib sinkronisasi: (1) $|V_{\text{gen}}| = |V_{\text{bus}}|$, (2) $f_{\text{gen}} \approx f_{\text{bus}}$ (sedikit lebih tinggi agar langsung memikul beban), (3) urutan fasa sama, (4) sudut fasa sama ($\Delta\theta = 0^\circ$).
+\end{utscard}
+
+% ==============================================================================
+% KARTU 8: 10 JEBAKAN KLASIK UTS EL3017
+% ==============================================================================
+\begin{utscard}{8. Sepuluh Jebakan Klasik UTS EL3017 dan Cara Menghindarinya}
+\begin{enumerate}
+  \item \textbf{Salah mengonjugatkan arus dari daya kompleks:} menulis $I = S/V$ alih-alih $I = (S/V)^*$, menyebabkan tanda imajiner arus \textit{lagging} terbalik menjadi positif dan jatuh tegangan salah arah. \textit{Cek cepat:} arus beban \textit{lagging} selalu bersudut negatif ($-\theta$) relatif terhadap tegangan.
+  \item \textbf{Menukar faktor $\sqrt{2}$ dan $\sqrt{3}$:} memakai $\sqrt{3}$ untuk nilai puncak gelombang atau lupa membagi $V_{\text{LL}}$ dengan $\sqrt{3}$ saat memasukkan $V_\phi$ ke rangkaian per fasa (saluran transmisi, motor induksi, generator sinkron).
+  \item \textbf{Salah memakai $V_{\text{base}}$ saat kembali dari per-unit ke $\text{kV}$:} seperti kasus audit K02 ($30\text{ kV}$ vs $33\text{ kV}$), wajib mengalikan $|V_{\text{pu}}|$ dengan basis zona hasil propagasi transformator, bukan rating pelat nama generator.
+  \item \textbf{Mengalikan impedansi transformator dengan $a$ (bukan $a^2$):} lupa menguadratkan rasio lilitan atau lupa merujuk hasil uji OC (LV) ke sisi HV sebelum digabung dengan uji SC (HV).
+  \item \textbf{Memakai $\text{GMR}$ untuk kapasitansi saluran:} $L$ memakai $D_{sL}$ (berbasis $\text{GMR}$), sedangkan $C$ wajib memakai $D_{sC}$ (berbasis jari-jari luar $r$); dan pada berkas $N$-subkonduktor, $R = R_{\text{sub}}/N$.
+  \item \textbf{Salah rumus $\text{VR}\%$ pada saluran menengah/panjang:} menulis $(|V_S| - |V_R|)/|V_R|$ alih-alih $(|V_S|/|A| - |V_R|)/|V_R|$. Pada saluran berkapasitansi shunt, $|A| < 1$ sehingga $|V_{R,\text{NL}}| = |V_S|/|A| > |V_S|$ (Efek Ferranti).
+  \item \textbf{Lupa mengurangkan $I_f$ dari $I_L$ pada motor DC \textit{shunt}:} memasukkan $I_L$ langsung sebagai $I_a$ ke $E_a = V_T - I_a R_a$, padahal untuk motor $I_a = I_L - I_f$ (dan untuk generator $I_a = I_L + I_f$).
+  \item \textbf{Memakai $\omega_m$ alih-alih $\omega_s$ pada $\tau_{\text{ind}} = P_{\text{AG}}/\omega_s$:} torka induksi motor induksi adalah $P_{\text{AG}}/\omega_s$ atau $P_{\text{conv}}/\omega_m$; membagi $P_{\text{AG}}$ dengan $\omega_m$ memberi nilai berlebih faktor $1/(1-s)$.
+  \item \textbf{Menyamakan $|V_{\text{TH}}|$ motor induksi dengan $V_\phi$:} pada perhitungan $\tau_{\max}$ dan $\tau_{\text{start}}$, nilai $V_{\text{TH}}$ selalu lebih kecil dari $V_\phi$ sebesar faktor pembagi $X_m / \sqrt{R_1^2 + (X_1+X_m)^2}$ (sering $3\text{--}6\%$ lebih rendah, berdampak $6\text{--}12\%$ pada torka karena kuadratik).
+  \item \textbf{Salah tanda $\pm$ pada KVL generator vs motor sinkron serta notasi magnituda fasor:} generator memenuhi $E_A = V_\phi + I_a Z_s$, sedangkan motor memenuhi $E_A = V_\phi - I_a Z_s$. Selain itu, selalu tulis fasor sebagai $E_A = |E_A|\ang{\delta}$ tanpa menaruh tanda nilai mutlak di kiri bentuk polar bersudut.
+\end{enumerate}
+\end{utscard}
+
+\end{multicols*}
+\end{document}

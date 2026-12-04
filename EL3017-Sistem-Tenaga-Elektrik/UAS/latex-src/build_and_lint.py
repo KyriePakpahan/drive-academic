@@ -40,15 +40,16 @@ FIGURES_DIR = SRC_DIR / "figures"
 TARGETS = {
     "modul-01": ("modul-01.tex", UAS_DIR / "01-materi-uas/Modul-01_Matriks-Jaringan-dan-Analisis-Aliran-Daya.pdf"),
     "modul-02": ("modul-02.tex", UAS_DIR / "01-materi-uas/Modul-02_Analisis-Hubung-Singkat-dan-Komponen-Simetris.pdf"),
-    "modul-03": ("modul-03.tex", UAS_DIR / "01-materi-uas/Modul-03_Sistem-Proteksi-dan-Koordinasi-Rele.pdf"),
-    "modul-04": ("modul-04.tex", UAS_DIR / "01-materi-uas/Modul-04_SCADA-Otomasi-dan-Smart-Grid.pdf"),
-    "modul-05": ("modul-05.tex", UAS_DIR / "01-materi-uas/Modul-05_Perencanaan-Spasial-PLTS-dan-Energi-Angin.pdf"),
-    "bank-soal-01": ("bank-soal-01.tex", UAS_DIR / "02-bank-soal-dan-pembahasan/Bank-Soal-01_UAS-EL3017.pdf"),
+    "modul-03": ("modul-03.tex", UAS_DIR / "01-materi-uas/Modul-03_Kendali-Tegangan-Frekuensi-Harmonisa-dan-Kualitas-Daya.pdf"),
+    "modul-04": ("modul-04.tex", UAS_DIR / "01-materi-uas/Modul-04_Sistem-Proteksi-Arus-Lebih-dan-Tegangan-Lebih.pdf"),
+    "modul-05": ("modul-05.tex", UAS_DIR / "01-materi-uas/Modul-05_SCADA_Smart-Grid_dan-Integrasi-Pembangkit-Terbarukan.pdf"),
+    "bank-soal-01": ("bank-soal-01.tex", UAS_DIR / "02-bank-soal-dan-pembahasan/Bank-Soal-01_Rekonstruksi-UAS-EL3017-2025.pdf"),
+    "bank-soal-02": ("bank-soal-02.tex", UAS_DIR / "02-bank-soal-dan-pembahasan/Bank-Soal-02_Soal-Analitis-Esai-UAS_Aliran-Daya_Hubung-Singkat_dan_Proteksi.pdf"),
     "cheat-sheet": ("cheat-sheet.tex", UAS_DIR / "03-latihan-dan-ringkasan/Ringkasan-Lengkap_dan_Cheat-Sheet-Strategi-UAS_EL3017.pdf"),
-    "simulasi-uas": ("simulasi-uas.tex", UAS_DIR / "03-latihan-dan-ringkasan/Simulasi-Prediksi-UAS_EL3017.pdf"),
+    "simulasi-uas": ("simulasi-uas.tex", UAS_DIR / "03-latihan-dan-ringkasan/Simulasi-Prediksi-UAS_EL3017_2026-2027.pdf"),
 }
 
-INDEPENDENT_TARGETS = {"bank-soal-01", "simulasi-uas"}
+INDEPENDENT_TARGETS = {"bank-soal-01", "bank-soal-02", "simulasi-uas"}
 
 # Patterns checked in ALL lines (including code blocks)
 UNIVERSAL_FORBIDDEN_REGEX = [

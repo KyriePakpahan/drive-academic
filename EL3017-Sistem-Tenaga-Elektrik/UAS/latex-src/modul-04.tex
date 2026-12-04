@@ -1,0 +1,534 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3017-power}
+\usepackage{el3017-circuits}
+\powersetchapter{4}
+
+\begin{document}
+
+\makepowerheader{MOD-04}{Bab 4 $\cdot$ Sistem Proteksi Tenaga Listrik}{Sistem Proteksi Arus Lebih dan Tegangan Lebih}{Referensi Utama: Slide Kuliah EL3017 ITB Dr.\ Fathin Saifur Rahman, S.T., M.T.\ (STE-09), J.\ D.\ Glover, T.\ J.\ Overbye, \& M.\ S.\ Sarma (\textit{Power System Analysis and Design}, Bab 10), Schweitzer Engineering Laboratories (\textit{Protection Basics}, 2013), dan Standar IEC 60255 / IEEE C37.2}
+
+% ==============================================================================
+% SEKSI 4.1: FILOSOFI SISTEM PROTEKSI, ZONA, DAN TRAFO INSTRUMEN (CT/VT)
+% ==============================================================================
+\section{Filosofi Sistem Proteksi, Zona Proteksi, dan Trafo Instrumen}
+
+Sistem proteksi tenaga listrik \textbf{tidak dirancang untuk mencegah terjadinya gangguan} secara fisik, sebab sambaran petir, kegagalan isolasi, maupun gangguan eksternal tidak dapat dihilangkan sepenuhnya. Sebaliknya, misi utama sistem proteksi adalah memantau kondisi jaringan secara kontinu, mendeteksi gangguan secepat mungkin, lalu memerintahkan pemutus tenaga (\textit{circuit breaker}, CB) untuk mengisolasi bagian sistem yang terganggu seminimal mungkin guna melindungi keselamatan manusia, menekan kerusakan termal-mekanis peralatan, dan mencegah padam meluas (\textit{blackout}).
+
+\subsection{Kriteria Desain, Zona Proteksi Tumpang-Tindih, dan Kode IEEE C37.2}
+
+Perancangan skema proteksi selalu merupakan kompromi rekayasa atas lima kriteria dasar:
+\begin{enumerate}
+  \item \textbf{Keandalan (\textit{Reliability})}: mencakup \textbf{dependabilitas} (jaminan rele pasti bekerja saat gangguan terjadi di dalam zonanya) dan \textbf{sekuritas} (jaminan rele tidak salah kerja/\textit{maloperation} pada kondisi beban normal atau gangguan eksternal).
+  \item \textbf{Selektivitas (\textit{Selectivity})}: kemampuan mengisolasi hanya elemen yang terganggu agar kontinuitas pelayanan bagi bagian jaringan sehat tetap maksimal.
+  \item \textbf{Kecepatan (\textit{Speed})}: pemutusan cepat (umumnya $\le 3$ siklus atau $60\text{ ms}$ untuk proteksi utama transmisi tegangan tinggi) guna menjaga stabilitas transien generator dan membatasi energi busur api $I^2t$.
+  \item \textbf{Sensitivitas (\textit{Sensitivity})}: cukup peka untuk mendeteksi arus gangguan minimum (misalnya gangguan ke tanah berimpedansi tinggi), tetapi kebal terhadap arus beban maksimum dan arus \textit{inrush} sementara.
+  \item \textbf{Kesederhanaan dan Ekonomis (\textit{Simplicity \& Economy})}: biaya investasi dan pemeliharaan proteksi sepadan dengan nilai aset yang dilindungi.
+\end{enumerate}
+
+Untuk menjamin selektivitas sekaligus menyediakan cadangan (\textit{backup protection}, baik cadangan lokal maupun cadangan jarak jauh apabila rele utama atau CB utama gagal bekerja), seluruh jaringan dibagi menjadi \textbf{zona proteksi yang saling tumpang-tindih} (\textit{overlapping protection zones}) di sekitar setiap pemutus tenaga sebagaimana tampak pada Gambar~\ref{fig:m04_zones}. Tumpang-tindih ini dicapai dengan memasang trafo arus (CT) pada kedua sisi CB agar tidak tersisa ``zona buta'' (\textit{blind spot}) di antara zona bersebelahan; gangguan di daerah tumpang-tindih memang akan membuka dua zona sekaligus, tetapi mencegah kegagalan isolasi total. Fungsi tiap perangkat proteksi pada diagram satu garis distandardisasi melalui nomor kode \textbf{IEEE C37.2} (Gambar~\ref{fig:m04_c372}), seperti kode \textbf{50} (\textit{instantaneous overcurrent}), \textbf{51} (\textit{AC time overcurrent}), \textbf{21} (\textit{distance}), \textbf{67} (\textit{directional overcurrent}), \textbf{81} (\textit{frequency}), dan \textbf{87} (\textit{differential}).
+
+\begin{powerfig}
+\includegraphics[width=0.96\linewidth]{m04_protection_zones.png}
+\caption{Arsitektur zona proteksi tumpang-tindih pada sistem tenaga (unit generator-trafo, transformator, bus, saluran transmisi, dan motor) yang menumpuk tepat di lokasi pemutus tenaga untuk meniadakan zona buta. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman / GE Multilin (STE-09, hlm.\ 9).}
+\label{fig:m04_zones}
+\end{powerfig}
+
+\begin{powerfig}
+\includegraphics[width=0.50\linewidth]{m04_ieee_c37_2_table.png}
+\caption{Daftar kode fungsi perangkat proteksi baku menurut standar IEEE C37.2 yang digunakan pada diagram satu garis dan skema kendali gardu induk. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-09, hlm.\ 11).}
+\label{fig:m04_c372}
+\end{powerfig}
+
+\subsection{Transformator Arus (CT), Kejenuhan Inti, dan Transformator Tegangan (VT)}
+
+Rele proteksi dan alat ukur tidak dihubungkan langsung ke tegangan tinggi atau arus ribuan ampere, melainkan melalui \textbf{transformator arus} (\textit{Current Transformer}, CT, arus sekunder nominal $5\text{ A}$ atau $1\text{ A}$) dan \textbf{transformator tegangan} (\textit{Voltage/Potential Transformer}, VT/PT, tegangan sekunder nominal $110\text{ V}$ atau $120\text{ V}$ antarfasa). Rasio nominal CT dinyatakan sebagai $\text{CTR} = I_{\text{prim,nom}} / I_{\text{sec,nom}}$ (contoh: CT $1200:5$ memiliki $\text{CTR} = 240$).
+
+Berdasarkan rangkaian ekivalen CT (Gambar~\ref{fig:m04_ct_eq}), arus sekunder ideal $I' = I_p / \text{CTR}$ terbagi menjadi arus yang masuk ke beban rele $I_s$ dan arus eksitasi inti magnetik $I_e$:
+\begin{equation}
+  I_s = \frac{I_p}{\text{CTR}} - I_e, \qquad
+  V_e = I_s\,(R_{\text{ct}} + Z_{\text{lead}} + Z_{\text{relay}}), \qquad
+  \varepsilon_{\text{CT}} = \frac{|I_p - \text{CTR}\cdot I_s|}{I_p} \times 100\%.
+  \label{eq:ct_model}
+\end{equation}
+Apabila tegangan eksitasi $V_e$ melampaui \textbf{tegangan lutut} (\textit{knee-point voltage}) inti besi, inti CT mengalami \textbf{kejenuhan magnetik} (\textit{CT saturation}): arus eksitasi $I_e$ melonjak drastis sehingga arus sekunder $I_s$ terdistorsi dan jauh lebih kecil dari $I_p/\text{CTR}$, yang dapat menyebabkan rele proteksi lambat bekerja atau gagal mendeteksi gangguan. Selain itu, \textbf{rangkaian sekunder CT tidak boleh pernah dibuka saat arus primer mengalir} karena seluruh arus primer menjadi arus eksitasi yang memicu tegangan puncak sangat tinggi dan merusak isolasi serta membahayakan personel.
+
+Akurasi CT proteksi distandardisasi lewat dua konvensi utama:
+\begin{itemize}
+  \item \textbf{Standar IEC 61869} (contoh: \texttt{5P20, 25 VA}): \texttt{P} menandakan kelas proteksi, angka \texttt{5} menandakan batas kesalahan komposit maksimum $5\%$, angka \texttt{20} adalah \textit{Accuracy Limit Factor} ($\text{ALF} = 20$, yakni CT tetap akurat hingga $20\times I_{\text{nom}}$), dan $25\text{ VA}$ adalah beban (\textit{burden}) nominal ($Z_{B,\text{nom}} = S_B / I_{\text{sec,nom}}^2 = 25/5^2 = 1{,}0\,\Omega$). Tegangan batas akurasi internalnya adalah $V_{\text{ALF}} = \text{ALF}\cdot I_{\text{sec,nom}}(R_{\text{ct}} + Z_{B,\text{nom}})$.
+  \item \textbf{Standar IEEE C57.13} (contoh: \texttt{C100, C200, C400, C800}): menyatakan tegangan terminal sekunder maksimum (misalnya $100\text{ V}$ pada $20\times 5\text{ A} = 100\text{ A}$ dengan \textit{burden} $1\,\Omega$) tanpa melampaui kesalahan rasio $10\%$.
+\end{itemize}
+
+\begin{powerfig}
+\begin{circuitikz}[scale=0.84, transform shape]
+  \draw (0,0) to[I, l={$I' = I_p/\text{CTR}$}] (0,2.2) -- (1.8,2.2) node[bus dot]{} coordinate (ex)
+        -- (2.5,2.2) to[R, l_=$R_{\text{ct}}$] (4.4,2.2) to[R, l_=$Z_{\text{lead}}$] (6.4,2.2)
+        to[generic, l=$Z_{\text{relay}}$] (6.4,0) -- (0,0);
+  \draw (ex) to[L, l_=$X_m$, i>^=$I_e$] (1.8,0) node[bus dot]{};
+  \draw[flow arrow] (2.0,2.58) -- (2.9,2.58) node[midway, above, line param]{$I_s$};
+  \node[slate label] at (0.78,1.1) {$V_e$};
+\end{circuitikz}
+\caption{Rangkaian ekivalen satu fasa transformator arus (CT) yang dirujuk ke sisi sekunder, memperlihatkan cabang eksitasi magnetik $X_m$, resistansi belitan sekunder $R_{\text{ct}}$, impedansi kabel pilot $Z_{\text{lead}}$, dan impedansi beban rele $Z_{\text{relay}}$.}
+\label{fig:m04_ct_eq}
+\end{powerfig}
+
+\begin{powerexample}{4.1}{Evaluasi Kejenuhan Inti dan Faktor Batas Akurasi Efektif CT}
+Sebuah CT proteksi berasio $1200:5$ memiliki spesifikasi IEC \texttt{5P20, 25 VA} dengan resistansi belitan sekunder $R_{\text{ct}} = 0{,}25\,\Omega$. CT ini dihubungkan melalui kabel pilot berimpedansi $R_{\text{lead}} = 0{,}35\,\Omega$ ke rele numerik berimpedansi $R_{\text{relay}} = 0{,}20\,\Omega$ (seluruh beban resistif murni). Ketika terjadi gangguan hubung singkat primer sebesar $I_p = 18\text{ kA}$, tentukan: (a) arus sekunder ideal dan tegangan eksitasi $V_e$; (b) perbandingan terhadap tegangan batas akurasi $V_{\text{ALF}}$; serta (c) \textit{Accuracy Limit Factor} efektif ($\text{ALF}_{\text{eff}}$) dan arus primer maksimum sebelum CT jenuh.
+
+\powersolution
+\textbf{(a) Rasio, arus sekunder, dan tegangan eksitasi $V_e$.}
+Rasio CT adalah $\text{CTR} = 1200 / 5 = 240$. Arus sekunder saat gangguan $18\text{ kA}$ dan total impedansi loop sekunder adalah:
+\begin{align*}
+  I_{f,\text{sec}} &= \frac{18\,000}{240} = 75{,}00\text{ A}, \qquad
+  R_{\text{tot}} = R_{\text{ct}} + R_{\text{lead}} + R_{\text{relay}} = 0{,}25 + 0{,}35 + 0{,}20 = 0{,}80\,\Omega, \\*
+  V_e &= I_{f,\text{sec}}\,R_{\text{tot}} = 75{,}00 \times 0{,}80 = 60{,}00\text{ V}.
+\end{align*}
+Tegangan pada terminal eksternal CT adalah $V_{\text{ext}} = 75{,}00 \times (0{,}35 + 0{,}20) = 41{,}25\text{ V}$.
+
+\textbf{(b) Perbandingan terhadap batas akurasi nominal.}
+Beban nominal CT pada $25\text{ VA}$ dan $I_{\text{sec,nom}} = 5\text{ A}$ adalah $Z_{B,\text{nom}} = 25 / 5^2 = 1{,}00\,\Omega$ (tegangan eksternal nominal setara kelas C100: $20 \times 5 \times 1{,}00 = 100\text{ V}$). Tegangan batas akurasi internalnya adalah:
+\[
+  V_{\text{ALF}} = \text{ALF}\cdot I_{\text{sec,nom}}(R_{\text{ct}} + Z_{B,\text{nom}}) = 20 \times 5 \times (0{,}25 + 1{,}00) = 125{,}00\text{ V}.
+\]
+Karena $V_e = 60{,}00\text{ V} < V_{\text{ALF}} = 125{,}00\text{ V}$ (dan $V_{\text{ext}} = 41{,}25\text{ V} < 100\text{ V}$), inti CT \textbf{tidak jenuh} dan bekerja dalam batas kesalahan $\le 5\%$.
+
+\textbf{(c) $\text{ALF}_{\text{eff}}$ dan batas arus primer bebas jenuh.}
+Karena beban aktual ($0{,}55\,\Omega$) lebih rendah dari beban nominal ($1{,}00\,\Omega$), faktor batas akurasi efektif meningkat menjadi:
+\[
+  \text{ALF}_{\text{eff}} = \text{ALF} \cdot \frac{R_{\text{ct}} + Z_{B,\text{nom}}}{R_{\text{ct}} + R_{\text{lead}} + R_{\text{relay}}}
+                        = 20 \times \frac{1{,}25}{0{,}80} = 31{,}25,
+\]
+sehingga CT mampu mengukur akurat tanpa jenuh hingga arus primer $31{,}25 \times 1200\text{ A} = 37{,}50\text{ kA}$.
+\end{powerexample}
+
+% ==============================================================================
+% SEKSI 4.2: PROTEKSI ARUS LEBIH (OCR 50/51) DAN KOORDINASI PENYULANG RADIAL
+% ==============================================================================
+\section{Proteksi Arus Lebih (OCR 50/51) dan Koordinasi Penyulang Radial}
+
+Proteksi arus lebih (\textit{Overcurrent Relay}, OCR) merupakan tulang punggung sistem distribusi radial $20\text{ kV}$ dan proteksi cadangan sistem transmisi. Dua elemen utamanya adalah:
+\begin{itemize}
+  \item \textbf{Rele Arus Lebih Sesaat (\textit{Instantaneous Overcurrent}, IOC / kode 50)}: memberi perintah \textit{trip} tanpa tunda waktu disengaja begitu arus melampaui ambang tinggi tertentu (digunakan untuk gangguan sangat besar dekat gardu induk).
+  \item \textbf{Rele Arus Lebih Waktu Terbalik (\textit{Inverse Time Overcurrent}, TOC / kode 51)}: waktu operasi berbanding terbalik terhadap besar arus gangguan (\textbf{semakin besar arus gangguan, semakin cepat rele bekerja}).
+\end{itemize}
+
+\subsection{Kurva Waktu-Arus Standar IEC 60255 dan IEEE C37.112}
+
+Menurut standar \textbf{IEC 60255}, waktu kerja rele TOC ($t$, dalam detik) sebagai fungsi dari \textbf{Time Multiplier Setting} ($\text{TMS}$) dan \textbf{Plug Setting Multiplier} ($\text{PSM} = I_f / I_{\text{pickup}}$, kelipatan arus terhadap arus \textit{pickup}) dinyatakan oleh:
+\begin{equation}
+  t = \text{TMS} \cdot \frac{k}{(\text{PSM})^\alpha - 1}, \qquad
+  \text{PSM} = \frac{I_f}{I_{\text{pickup}}}, \qquad
+  I_{\text{pickup,prim}} = \text{PS} \cdot I_{\text{CT,prim}},
+  \label{eq:iec_ocr}
+\end{equation}
+dengan konstanta $(k, \alpha)$ ditetapkan pada Tabel~\ref{tab:iec_curves}. Sebagai pembanding, standar Amerika \textbf{IEEE C37.112} menambahkan suku asimtot konstan $B$: $t = \text{TD}\cdot\!\left(\frac{A}{M^p - 1} + B\right)$, yang kurva karakteristiknya untuk $\text{TDS} = 1$ diperlihatkan pada Gambar~\ref{fig:m04_tcc_sel}.
+
+\begin{powertable}
+\caption{Konstanta kurva waktu-arus standar IEC 60255 untuk rele arus lebih waktu terbalik (51).}
+\label{tab:iec_curves}
+\small
+\begin{tabularx}{\linewidth}{@{}l c c X@{}}
+\toprule
+\textbf{Karakteristik Kurva IEC 60255} & \textbf{Konstanta $k$} & \textbf{Eksponen $\alpha$} & \textbf{Penerapan Tipikal} \\
+\midrule
+\textit{Standard Inverse} (SI / Normal Inverse) & $0{,}14$ & $0{,}02$ & Penyulang distribusi radial umum (standar PLN $20\text{ kV}$). \\
+\textit{Very Inverse} (VI) & $13{,}5$ & $1{,}00$ & Penyulang dengan penurunan arus gangguan tajam seiring jarak. \\
+\textit{Extremely Inverse} (EI) & $80{,}0$ & $2{,}00$ & Koordinasi dengan sekering (\textit{fuse}) dan pemanasan kabel ($I^2t$). \\
+\textit{Long-Time Inverse} (LTI) & $120{,}0$ & $1{,}00$ & Proteksi beban lebih termal motor dan gangguan tanah resistif. \\
+\bottomrule
+\end{tabularx}
+\end{powertable}
+
+\begin{powerfig}
+\includegraphics[width=0.52\linewidth]{m04_tcc_sel_curves.png}
+\caption{Perbandingan bentuk kurva karakteristik waktu-arus standar (\textit{Moderately Inverse, Inverse, Very Inverse, Extremely Inverse}) pada $\text{TDS} = 1$ dalam skala log-log. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman / SEL \textit{Protection Basics} 2013 (STE-09, hlm.\ 34).}
+\label{fig:m04_tcc_sel}
+\end{powerfig}
+
+\subsection{Prosedur Koordinasi Selektif dan \textit{Coordination Time Interval} (CTI)}
+
+Pada penyulang radial berjenjang (Gardu A $\to$ Gardu B $\to$ Gardu C), rele paling dekat ke lokasi gangguan (paling hilir) harus bekerja lebih dahulu, sedangkan rele di hulunya hanya bekerja sebagai cadangan apabila rele hilir gagal memutus gangguan. Selisih waktu minimum antara rele cadangan (hulu) dan rele utama (hilir) pada arus gangguan yang sama disebut \textbf{Coordination Time Interval} (\textbf{CTI}):
+\begin{equation}
+  t_{\text{hulu}}(I_{f,\text{hilir}}) \ge t_{\text{hilir}}(I_{f,\text{hilir}}) + \text{CTI}.
+  \label{eq:cti_rule}
+\end{equation}
+Komponen pembentuk CTI meliputi waktu buka pemutus tenaga ($\approx 0{,}08\text{ s}$ untuk CB 5 siklus), waktu \textit{overtravel} cakram induksi ($\approx 0{,}10\text{ s}$ pada rele elektromekanik; $0\text{ s}$ pada rele numerik modern), serta margin kesalahan CT dan toleransi rele ($0{,}12\text{--}0{,}22\text{ s}$). Oleh karena itu, nilai tipikal $\text{CTI} = 0{,}30\text{--}0{,}40\text{ s}$ untuk rele elektromekanik dan $\text{CTI} = 0{,}20\text{--}0{,}30\text{ s}$ untuk rele numerik. Pemilihan arus \textit{pickup} ($I_{\text{pickup}}$) ditetapkan pada $1{,}2\text{--}1{,}5$ kali arus beban maksimum seksi tersebut (dan selalu lebih kecil dari arus hubung singkat minimum di ujung zona), sedangkan penyetelan TMS selalu dilakukan \textbf{berurutan dari rele paling hilir menuju hulu}.
+
+\begin{powerexample}{4.2}{Koordinasi Penuh Penyulang Radial 3-Seksi $20\text{ kV}$ dengan Rele IEC \textit{Standard Inverse}}
+Tinjau penyulang distribusi radial $20\text{ kV}$ pada Gambar~\ref{fig:m04_ex42_sld} yang terdiri atas tiga seksi berurutan (Bus A $\to$ Bus B $\to$ Bus C) diproteksi oleh rele numerik IEC \textit{Standard Inverse} ($k = 0{,}14$, $\alpha = 0{,}02$) dengan $\text{CTI} = 0{,}30\text{ s}$ dan resolusi setelan TMS sebesar $0{,}01$:
+\begin{itemize}
+  \item Rele $R_C$ (Bus C): beban maks $140\text{ A}$, CT $200/5$, gangguan 3-fasa maks $I_{fC} = 2400\text{ A}$, ditetapkan $\text{TMS}_C = 0{,}10$.
+  \item Rele $R_B$ (Bus B): beban maks $280\text{ A}$, CT $400/5$, gangguan 3-fasa maks $I_{fB} = 4000\text{ A}$.
+  \item Rele $R_A$ (Bus A): beban maks $450\text{ A}$, CT $600/5$, gangguan 3-fasa maks $I_{fA} = 6000\text{ A}$.
+\end{itemize}
+Tetapkan arus \textit{pickup} (\textit{Plug Setting} $100\%$), hitung $\text{TMS}_B$ dan $\text{TMS}_A$, lalu susun tabel waktu kerja primer dan cadangan ketiga rele serta gambarkan kurva TCC koordinasinya.
+
+\begin{powerfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  \syncgen{src}{0.0}{0.0}{below=12pt}{Sumber $20\text{ kV}$}
+  \vbusbar{ba}{1.8}{0.0}{1.5}{above=3pt}{Bus A}
+  \vbusbar{bb}{5.8}{0.0}{1.5}{above=3pt}{Bus B}
+  \vbusbar{bc}{9.8}{0.0}{1.5}{above=3pt}{Bus C}
+
+  \draw[tx line] (src.east) -- (1.8,0.0);
+  \draw[tx line] (1.8,0.0) -- (5.8,0.0) node[midway, below=12pt, slate label]{Seksi A--B};
+  \draw[tx line] (5.8,0.0) -- (9.8,0.0) node[midway, below=12pt, slate label]{Seksi B--C};
+  \draw[tx line] (9.8,0.0) -- (12.2,0.0);
+  \pqload{12.2}{0.0}{0.85}{0.0}{right=2pt}{Beban C\\$140\text{ A}$}
+  \pqload{5.8}{-0.55}{0.0}{-0.85}{below=2pt}{Beban B}
+
+  % Breakers + Relays
+  \foreach \x/\lbl/\ct in {2.5/{$R_A$}/{$600{:}5$}, 6.5/{$R_B$}/{$400{:}5$}, 10.5/{$R_C$}/{$200{:}5$}} {
+    \draw[draw=PowerDarkNavy, fill=PowerTint, line width=0.85pt] (\x-0.2,-0.2) rectangle (\x+0.2,0.2);
+    \node[bus label, above=5pt] at (\x,0.2) {\lbl};
+    \node[slate label, below=5pt] at (\x,-0.2) {\ct};
+  }
+  % Fault markers
+  \node[acc label, below=16pt] at (1.8,-0.55) {$I_{fA}=6\text{ kA}$};
+  \node[acc label, below=26pt] at (5.8,-0.95) {$I_{fB}=4\text{ kA}$};
+  \node[acc label, below=16pt] at (9.8,-0.55) {$I_{fC}=2{,}4\text{ kA}$};
+\end{tikzpicture}
+\caption{Diagram satu garis penyulang distribusi radial 3-seksi $20\text{ kV}$ untuk Contoh~4.2.}
+\label{fig:m04_ex42_sld}
+\end{powerfig}
+
+\powersolution
+\textbf{Langkah 1: Verifikasi arus \textit{pickup} (\textit{Plug Setting} $100\%$).}
+Dengan $\text{PS} = 100\%$ pada masing-masing CT, arus \textit{pickup} primer adalah:
+\[
+  I_{\text{pu},C} = 200\text{ A}\;(1{,}43\times 140\text{ A}), \qquad
+  I_{\text{pu},B} = 400\text{ A}\;(1{,}43\times 280\text{ A}), \qquad
+  I_{\text{pu},A} = 600\text{ A}\;(1{,}33\times 450\text{ A}).
+\]
+Ketiganya berada di dalam rentang aman $1{,}2\text{--}1{,}5 \times I_{\text{load,max}}$.
+
+\textbf{Langkah 2: Hitung waktu kerja primer $R_C$ dan koordinasi $R_B$ pada gangguan Bus C ($I_{fC} = 2400\text{ A}$).}
+Pada $I_{fC} = 2400\text{ A}$, $\text{PSM}_{C}(C) = 2400/200 = 12{,}00$:
+\[
+  t_C(C) = 0{,}10 \cdot \frac{0{,}14}{12{,}00^{0{,}02} - 1} = 0{,}10 \cdot \frac{0{,}14}{0{,}05095} = 0{,}2748\text{ s}.
+\]
+Rele $R_B$ harus memiliki waktu kerja minimal $t_{B,\text{req}}(C) = 0{,}2748 + 0{,}30 = 0{,}5748\text{ s}$ pada $I_{fC} = 2400\text{ A}$ ($\text{PSM}_B(C) = 2400/400 = 6{,}00$):
+\[
+  \text{TMS}_B = \frac{0{,}5748 \times (6{,}00^{0{,}02} - 1)}{0{,}14} = \frac{0{,}5748 \times 0{,}03648}{0{,}14} = 0{,}1498 \longrightarrow \text{pilih } \text{TMS}_B = 0{,}15.
+\]
+Waktu aktual $R_B$ pada Bus C adalah $t_B(C) = 0{,}15 \cdot \frac{0{,}14}{6^{0{,}02}-1} = 0{,}5756\text{ s}$ (margin aktual $0{,}3008\text{ s} \ge 0{,}30\text{ s}$).
+
+\textbf{Langkah 3: Hitung waktu kerja primer $R_B$ dan koordinasi $R_A$ pada gangguan Bus B ($I_{fB} = 4000\text{ A}$).}
+Untuk gangguan di Bus B ($I_{fB} = 4000\text{ A}$), $\text{PSM}_B(B) = 4000/400 = 10{,}00$:
+\[
+  t_B(B) = 0{,}15 \cdot \frac{0{,}14}{10{,}00^{0{,}02} - 1} = 0{,}15 \cdot \frac{0{,}14}{0{,}04713} = 0{,}4456\text{ s}.
+\]
+Rele $R_A$ membutuhkan waktu minimal $t_{A,\text{req}}(B) = 0{,}4456 + 0{,}30 = 0{,}7456\text{ s}$ pada $I_{fB} = 4000\text{ A}$ ($\text{PSM}_A(B) = 4000/600 = 6{,}6667$):
+\[
+  \text{TMS}_A = \frac{0{,}7456 \times (6{,}6667^{0{,}02} - 1)}{0{,}14} = \frac{0{,}7456 \times 0{,}03867}{0{,}14} = 0{,}2060 \longrightarrow \text{pilih } \text{TMS}_A = 0{,}21.
+\]
+Waktu aktual $R_A$ pada Bus B adalah $t_A(B) = 0{,}7603\text{ s}$ (margin aktual $0{,}3147\text{ s} \ge 0{,}30\text{ s}$), waktu kerja primer $R_A$ pada Bus A ($I_{fA} = 6000\text{ A}$, $\text{PSM} = 10{,}00$) adalah $t_A(A) = 0{,}6238\text{ s}$, dan waktu cadangan lapis kedua $R_A$ pada Bus C ($I_{fC} = 2400\text{ A}$, $\text{PSM} = 4{,}00$) adalah $t_A(C) = 1{,}0457\text{ s}$. Seluruh hasil dan kurva koordinasi TCC ditampilkan pada Gambar~\ref{fig:m04_tcc_coord}.
+\end{powerexample}
+
+\begin{powerfig}
+\begin{tikzpicture}
+\begin{loglogaxis}[
+  power plot,
+  width=0.88\linewidth,
+  height=5.8cm,
+  xlabel={Arus Gangguan Primer $I_f$ (A)},
+  ylabel={Waktu Operasi Rele $t$ (s)},
+  xmin=250, xmax=10000,
+  ymin=0.1, ymax=15,
+  xtick={300,600,1000,2400,4000,6000,10000},
+  xticklabels={$300$,$600$,$1000$,$2400$,$4000$,$6000$,$10^4$},
+  ytick={0.1,0.2,0.5,1,2,5,10},
+  yticklabels={$0{,}1$,$0{,}2$,$0{,}5$,$1$,$2$,$5$,$10$},
+  legend style={at={(0.5,1.04)}, anchor=south, legend columns=3,
+                /tikz/every even column/.append style={column sep=8pt}},
+  legend cell align=left
+]
+  % R_C: I_pu = 200, TMS = 0.10
+  \addplot[curve primary, domain=260:3000, samples=90] {0.10 * 0.14 / ((x/200)^0.02 - 1)};
+  \addlegendentry{$R_C$ ($I_{\text{pu}}=200\text{ A},\;\text{TMS}=0{,}10$)}
+
+  % R_B: I_pu = 400, TMS = 0.15
+  \addplot[curve accent, domain=500:5000, samples=90] {0.15 * 0.14 / ((x/400)^0.02 - 1)};
+  \addlegendentry{$R_B$ ($I_{\text{pu}}=400\text{ A},\;\text{TMS}=0{,}15$)}
+
+  % R_A: I_pu = 600, TMS = 0.21
+  \addplot[curve dark, domain=750:8000, samples=90] {0.21 * 0.14 / ((x/600)^0.02 - 1)};
+  \addlegendentry{$R_A$ ($I_{\text{pu}}=600\text{ A},\;\text{TMS}=0{,}21$)}
+
+  % Vertical fault level lines and CTI arrows
+  \addplot[curve ref] coordinates {(2400,0.1) (2400,15)};
+  \addplot[curve ref] coordinates {(4000,0.1) (4000,15)};
+  \addplot[curve ref] coordinates {(6000,0.1) (6000,15)};
+
+  \addplot[only marks, mark=*, mark size=2.1pt, color=PowerNavy] coordinates {(2400,0.2748)};
+  \addplot[only marks, mark=square*, mark size=2.1pt, color=PowerAccent] coordinates {(2400,0.5756) (4000,0.4456)};
+  \addplot[only marks, mark=triangle*, mark size=2.3pt, color=PowerDarkNavy] coordinates {(4000,0.7603) (6000,0.6238)};
+
+  \draw[<->, color=PowerAccent, line width=0.85pt] (axis cs:2400,0.285) -- (axis cs:2400,0.555)
+    node[midway, left=3pt, font=\scriptsize, text=PowerAccent, fill=white, inner sep=1pt] {$\text{CTI}=0{,}30\text{ s}$};
+  \draw[<->, color=PowerDarkNavy, line width=0.85pt] (axis cs:4000,0.46) -- (axis cs:4000,0.735)
+    node[midway, left=3pt, font=\scriptsize, text=PowerDarkNavy, fill=white, inner sep=1pt] {$\text{CTI}=0{,}31\text{ s}$};
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Kurva koordinasi waktu-arus (TCC) skala log-log untuk ketiga rele IEC \textit{Standard Inverse} pada Contoh~4.2, menunjukkan pemisahan selektif tanpa perpotongan dengan margin $\text{CTI} \ge 0{,}30\text{ s}$ pada $I_{fC}=2400\text{ A}$ dan $I_{fB}=4000\text{ A}$.}
+\label{fig:m04_tcc_coord}
+\end{powerfig}
+
+\begin{powerexercise}{4.1}
+Ulangi koordinasi antara rele $R_C$ ($I_{\text{pu}} = 200\text{ A}$, $\text{TMS}_C = 0{,}10$) dan $R_B$ ($I_{\text{pu}} = 400\text{ A}$) pada Contoh~4.2 menggunakan kurva IEC \textbf{\textit{Very Inverse}} ($k = 13{,}5$, $\alpha = 1{,}00$) dengan $\text{CTI} = 0{,}30\text{ s}$. Tentukan $t_C(C)$, $\text{TMS}_B$ (bulatkan ke atas ke kelipatan $0{,}01$), serta waktu kerja primer $t_B(B)$ pada $I_{fB} = 4000\text{ A}$.
+\poweranswer{$t_C(C) = 0{,}10 \times 13{,}5 / (12 - 1) = 0{,}1227\text{ s}$; $t_{B,\text{req}}(C) = 0{,}4227\text{ s}$; $\text{TMS}_B = 0{,}4227(6 - 1)/13{,}5 = 0{,}1566 \to 0{,}16$; dan $t_B(B) = 0{,}16 \times 13{,}5/(10 - 1) = 0{,}2400\text{ s}$ (jauh lebih cepat dibandingkan \textit{Standard Inverse} $0{,}4456\text{ s}$).}
+\end{powerexercise}
+
+% ==============================================================================
+% SEKSI 4.3: PROTEKSI DIFERENSIAL (87) DAN RELE JARAK (21)
+% ==============================================================================
+\section{Proteksi Diferensial (87) dan Pengantar Rele Jarak (21)}
+
+Pada peralatan bernilai tinggi seperti generator, busbar, dan transformator daya, waktu tunda berjenjang rele arus lebih tidak dapat diterima karena terlalu lambat. Sebagai gantinya, digunakan proteksi unit berkecepatan tinggi berbasis perbandingan arus atau impedansi.
+
+\subsection{Proteksi Diferensial Persentase (\textit{Percentage Differential}, 87)}
+
+Prinsip proteksi diferensial menerapkan Hukum Arus Kirchhoff secara langsung pada kedua ujung zona yang dilindungi: dalam kondisi normal maupun gangguan eksternal (\textit{through-fault}), arus masuk sama dengan arus keluar sehingga selisih arus sekunder kedua CT bernilai nol ($I_{\text{op}} = |I_1 - I_2| \approx 0$). Ketika terjadi gangguan internal di dalam zona, arus mengalir masuk dari kedua sisi (atau hanya satu sisi tanpa keluaran) sehingga arus diferensial $I_{\text{op}}$ melonjak drastis dan memicu \textit{trip} seketika.
+
+Dalam praktik, ketidakcocokan rasio CT standar, perubahan posisi \textit{tap} OLTC ($\pm 10\%$), arus magnetisasi \textit{inrush} (kaya harmonisa kedua yang diblokir lewat \textit{harmonic restraint}), dan kejenuhan CT saat \textit{through-fault} besar dapat menimbulkan arus kesalahan palsu. Solusinya adalah \textbf{rele diferensial persentase} yang menambahkan kumparan penahan (\textit{restraining coil}) $I_{\text{res}} = \frac{1}{2}(|I_1| + |I_2|)$ sehingga syarat kerja menjadi (Gambar~\ref{fig:m04_diff}):
+\begin{equation}
+  I_{\text{op}} = |I_1 - I_2| > k_{\text{slope}}\,I_{\text{res}} + I_{\min}, \qquad
+  I_{\text{res}} = \frac{|I_1| + |I_2|}{2},
+  \label{eq:diff_slope}
+\end{equation}
+dengan $k_{\text{slope}}$ adalah kemiringan persentase (tipikal $20\%\text{--}40\%$) dan $I_{\min}$ adalah ambang sensitivitas minimum. Untuk transformator hubungan $\text{Y}_g\text{-}\Delta$ yang menggeser fasa arus sebesar $30^\circ$ sekaligus melewatkan arus urutan nol di sisi $\text{Y}_g$, CT pada sisi belitan \textbf{Y} wajib dihubungkan secara \textbf{$\Delta$} (dan CT pada sisi $\Delta$ dihubungkan secara \textbf{Y}) untuk mengompensasi pergeseran fasa $30^\circ$ dan memerangkap arus urutan nol gangguan tanah eksternal agar tidak salah memicu \textit{trip}.
+
+\begin{powerfig}
+\subcaptionbox{Skema diferensial persentase (87T) dengan kumparan penahan.\label{fig:m04_diff_ckt}}[0.52\linewidth]{%
+\begin{circuitikz}[scale=0.72, transform shape]
+  \draw[tx line] (0,2.2) -- (1.4,2.2) node[bus dot]{} (1.4,2.2) -- (2.7,2.2);
+  \powerxfmr{tx}{3.6}{2.2}{0.36}{Trafo $\text{Y}_g\text{-}\Delta$}{}
+  \draw[tx line] (tx-left) -- (2.7,2.2);
+  \draw[tx line] (tx-right) -- (5.8,2.2) -- (7.2,2.2);
+  % CTs
+  \draw[draw=PowerNavy, line width=0.9pt] (1.4,2.2) circle (0.22);
+  \draw[draw=PowerNavy, line width=0.9pt] (5.8,2.2) circle (0.22);
+  \node[slate label, above=5pt] at (1.4,2.4) {$\text{CT}_1$ ($\Delta$)};
+  \node[slate label, above=5pt] at (5.8,2.4) {$\text{CT}_2$ (Y)};
+  % Restraining & operating coils
+  \draw (1.4,1.98) -- (1.4,0.6) to[L, l_=$R_{\text{res}}/2$] (3.6,0.6) node[bus dot]{} coordinate (mid)
+        to[L, l_=$R_{\text{res}}/2$] (5.8,0.6) -- (5.8,1.98);
+  \draw (mid) to[L, l=$I_{\text{op}}$ (87)] (3.6,-0.95) -- (0.8,-0.95) -- (0.8,0.6) -- (1.4,0.6);
+  \draw[flow arrow] (1.6,1.25) -- (2.5,1.25) node[midway, above, line param]{$I_1$};
+  \draw[flow arrow] (5.6,1.25) -- (4.7,1.25) node[midway, above, line param]{$I_2$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Bidang karakteristik \textit{operate/restrain} Contoh~4.3.\label{fig:m04_diff_plane}}[0.45\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  power plot,
+  width=\linewidth,
+  height=4.5cm,
+  xlabel={Arus Penahan $I_{\text{res}}$ (A)},
+  ylabel={Arus Diferensial $I_{\text{op}}$ (A)},
+  xmin=0, xmax=20,
+  ymin=0, ymax=10,
+  legend style={at={(0.5,1.05)}, anchor=south, legend columns=2,
+                /tikz/every even column/.append style={column sep=6pt}}
+]
+  \addplot[curve primary, domain=0:20] {0.25*x + 0.2};
+  \addlegendentry{Batas trip ($k=25\%$)}
+  \addplot[only marks, mark=*, mark size=2.3pt, color=PowerAccent] coordinates {(4.665,0.670)};
+  \addlegendentry{Beban normal (aman)}
+  \node[bus label] at (axis cs:6.0,7.2) {DAERAH TRIP};
+  \node[slate label] at (axis cs:13.5,1.6) {DAERAH TAHAN};
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Proteksi diferensial persentase (87): (a) skema CT dan kumparan penahan-operasi; (b) karakteristik linear batas \textit{trip} terhadap arus penahan pada Contoh~4.3.}
+\label{fig:m04_diff}
+\end{powerfig}
+
+\begin{powerexample}{4.3}{Perancangan Proteksi Diferensial Persentase Transformator $30\text{ MVA}$, $150/20\text{ kV}$}
+Sebuah transformator daya tiga fasa $30\text{ MVA}$, $150/20\text{ kV}$, hubungan $\text{Y}_g\text{-}\Delta$ diproteksi rele diferensial persentase (87T) dengan setelan $k_{\text{slope}} = 25\%$ dan $I_{\min} = 0{,}20\text{ A}$. Tentukan: (a) arus beban nominal pada sisi $150\text{ kV}$ dan $20\text{ kV}$; (b) konfigurasi koneksi CT kedua sisi dan arus kawat pilot jika dipilih CT standar $200/5$ di sisi HV dan $1000/5$ di sisi LV; (c) persentase \textit{mismatch} pada beban penuh serta verifikasi keamanan terhadap salah trip; dan (d) respons rele saat gangguan internal disuplai $5\times I_{\text{nom}}$ dari sisi HV dan $2\times I_{\text{nom}}$ dari sisi LV.
+
+\powersolution
+\textbf{(a) Arus nominal sisi primer dan sekunder.}
+\[
+  I_{\text{HV}} = \frac{30 \times 10^6}{\sqrt{3} \times 150 \times 10^3} = 115{,}47\text{ A}, \qquad
+  I_{\text{LV}} = \frac{30 \times 10^6}{\sqrt{3} \times 20 \times 10^3} = 866{,}03\text{ A}.
+\]
+
+\textbf{(b) Koneksi CT dan arus kawat pilot pada beban penuh.}
+Sisi HV terhubung $\text{Y}_g$ sehingga CT sisi HV ($\text{CTR}_{\text{HV}} = 200/5 = 40$) dihubungkan \textbf{delta ($\Delta$)}, yang mengalikan arus pilot dengan $\sqrt{3}$. Sisi LV terhubung $\Delta$ sehingga CT sisi LV ($\text{CTR}_{\text{LV}} = 1000/5 = 200$) dihubungkan \textbf{bintang (Y)}:
+\begin{align*}
+  I_{\text{sec,HV}} &= \frac{115{,}47}{40} = 2{,}8868\text{ A} \implies I_{\text{pilot,HV}} = \sqrt{3} \times 2{,}8868 = 5{,}0000\text{ A}, \\
+  I_{\text{pilot,LV}} &= \frac{866{,}03}{200} = 4{,}3301\text{ A}.
+\end{align*}
+
+\textbf{(c) Evaluasi keamanan beban normal.}
+Pada beban penuh normal, arus diferensial, arus penahan, dan batas kerja menurut Persamaan~\eqref{eq:diff_slope} adalah:
+\begin{align*}
+  I_{\text{op}} &= |5{,}0000 - 4{,}3301| = 0{,}6699\text{ A}, \qquad
+  I_{\text{res}} = \frac{5{,}0000 + 4{,}3301}{2} = 4{,}6651\text{ A}, \\*
+  \text{Mismatch} &= \frac{0{,}6699}{4{,}6651} \times 100\% = 14{,}36\%, \qquad
+  I_{\text{trip,batas}} = 0{,}25(4{,}6651) + 0{,}20 = 1{,}3663\text{ A}.
+\end{align*}
+Karena $I_{\text{op}} = 0{,}6699\text{ A} < 1{,}3663\text{ A}$, rele berada di daerah tahan dan \textbf{aman dari salah trip}.
+
+\textbf{(d) Respons saat gangguan internal.}
+Ketika arus masuk dari kedua sisi ($I_1 = 5 \times 5{,}0000 = 25{,}00\text{ A}$ dan $I_2 = -2 \times 4{,}3301 = -8{,}66\text{ A}$ terhadap arah tembus), diperoleh $I_{\text{op}} = 25{,}00 + 8{,}66 = 33{,}66\text{ A}$ dan $I_{\text{res}} = \frac{1}{2}(25{,}00 + 8{,}66) = 16{,}83\text{ A}$. Ambang trip pada titik ini hanya $0{,}25(16{,}83) + 0{,}20 = 4{,}41\text{ A} \ll 33{,}66\text{ A}$ sehingga rele memerintahkan \textbf{trip seketika}.
+\end{powerexample}
+
+\subsection{Pengantar Rele Jarak (\textit{Distance Relay}, 21) pada Bidang \texorpdfstring{$R\text{--}X$}{R-X}}
+
+Pada saluran transmisi tegangan tinggi yang berjaringan melingkar (\textit{meshed}), arus hubung singkat sangat dipengaruhi oleh jumlah pembangkit yang beroperasi sehingga koordinasi OCR tidak lagi andal. \textbf{Rele jarak} (kode 21) mengukur rasio fasor tegangan terhadap arus di lokasi rele, yakni impedansi terukur $Z_r = V_r / I_r$ yang sebanding langsung dengan jarak fisik ke titik gangguan dan dikonversi ke nilai sekunder rele melalui faktor rasio trafo instrumen:
+\begin{equation}
+  Z_{\text{sec}} = Z_{\text{prim}} \cdot \frac{\text{CTR}}{\text{VTR}}.
+  \label{eq:dist_sec}
+\end{equation}
+Pada bidang impedansi $R\text{--}X$, rele jarak modern umumnya memakai karakteristik \textbf{Mho} (lingkaran yang melewati titik asal sehingga bersifat terarah otomatis) yang disusun dalam tiga zona waktu bertingkat (Gambar~\ref{fig:m04_dist}):
+\begin{itemize}
+  \item \textbf{Zona 1} (proteksi utama instan, $t_1 = 0\text{ s}$): jangkauan $80\text{--}85\%$ impedansi saluran $Z_{L1}$ (sengaja tidak $100\%$ guna mencegah salah jangkau/\textit{overreach} ke bus tetangga akibat kesalahan CT/VT).
+  \item \textbf{Zona 2} (proteksi utama sisa ujung saluran + cadangan lokal, $t_2 = 0{,}3\text{--}0{,}5\text{ s}$): jangkauan $120\%$ dari $Z_{L1}$.
+  \item \textbf{Zona 3} (cadangan jarak jauh saluran berikutnya, $t_3 = 1{,}0\text{--}2{,}0\text{ s}$): menjangkau $Z_{L1} + 1{,}2\,Z_{L2}$.
+\end{itemize}
+
+\begin{powerfig}
+\subcaptionbox{Koordinasi waktu bertingkat Zona 1, 2, dan 3.\label{fig:m04_dist_step}}[0.54\linewidth]{%
+\includegraphics[width=\linewidth]{m04_distance_zones.png}%
+}\hfill
+\subcaptionbox{Karakteristik lingkaran Mho Zona 1--3 pada bidang $R\text{--}X$.\label{fig:m04_mho_rx}}[0.43\linewidth]{%
+\begin{tikzpicture}[scale=0.72, transform shape]
+  \draw[->, line width=0.7pt] (-1.0,0) -- (4.2,0) node[right, bus label]{$R$};
+  \draw[->, line width=0.7pt] (0,-0.8) -- (0,5.2) node[above, bus label]{$X$};
+  % Line angle ~ 75 deg
+  \coordinate (z1) at (0.65,2.25);
+  \coordinate (z2) at (0.98,3.38);
+  \coordinate (z3) at (1.30,4.50);
+  % Mho circles centered at (z/2) passing through (0,0)
+  \draw[color=PowerDarkNavy, dashdotted, line width=0.95pt] (0.65,2.25) circle (2.34);
+  \draw[color=PowerAccent, dashed, line width=1.05pt] (0.49,1.69) circle (1.76);
+  \draw[color=PowerNavy, fill=PowerTint, fill opacity=0.35, line width=1.15pt] (0.325,1.125) circle (1.17);
+  \draw[->, line width=1.2pt, color=PowerInk] (0,0) -- (0.81,2.81) node[above left=1pt, font=\scriptsize]{$Z_{L1}$};
+  \node[line param] at (0.68,1.05) {Z1};
+  \node[acc label] at (1.58,2.20) {Z2};
+  \node[bus label] at (2.05,3.55) {Z3};
+\end{tikzpicture}%
+}
+\caption{Rele jarak (21): (a) karakteristik waktu bertingkat di sepanjang saluran transmisi (Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman, STE-09, hlm.\ 41); (b) tiga lingkaran karakteristik Mho terarah pada bidang $R\text{--}X$.}
+\label{fig:m04_dist}
+\end{powerfig}
+
+\begin{powerexercise}{4.2}
+Suatu saluran transmisi $150\text{ kV}$ terdiri atas seksi utama $L_1 = 60\text{ km}$ dan seksi berdekatan $L_2 = 40\text{ km}$ dengan impedansi per kilometer identik $z = 0{,}08 + j0{,}40\,\Omega/\text{km}$. Rele jarak (21) di gardu pangkal menerima masukan dari CT $800/5$ dan VT $150\text{ kV}/110\text{ V}$. Hitung setelan impedansi sekunder untuk Zona 1 ($80\%\,Z_{L1}$), Zona 2 ($120\%\,Z_{L1}$), dan Zona 3 ($Z_{L1} + 1{,}2\,Z_{L2}$).
+\poweranswer{$\text{CTR}/\text{VTR} = 160 / 1363{,}64 = 0{,}117333$ dan $Z_{L1} = 4{,}80 + j24{,}00\,\Omega$. Setelan sekunder: Zona 1 $= 0{,}4506 + j2{,}2528\,\Omega$ ($2{,}2974\ang{78{,}69}\,\Omega$); Zona 2 $= 0{,}6758 + j3{,}3792\,\Omega$ ($3{,}4461\ang{78{,}69}\,\Omega$); Zona 3 $= 1{,}0138 + j5{,}0688\,\Omega$ ($5{,}1692\ang{78{,}69}\,\Omega$).}
+\end{powerexercise}
+
+% ==============================================================================
+% SEKSI 4.4: PROTEKSI TEGANGAN LEBIH, GELOMBANG BERJALAN, DAN KOORDINASI ISOLASI
+% ==============================================================================
+\section{Proteksi Tegangan Lebih, Gelombang Berjalan, dan Koordinasi Isolasi}
+
+Selain arus lebih, peralatan gardu induk rentan rusak akibat \textbf{tegangan lebih transien} (\textit{surge overvoltage}) yang berasal dari sumber eksternal (sambaran petir langsung atau induksi dengan waktu muka $1{,}2\,\mu\text{s}$ dan ekor $50\,\mu\text{s}$) maupun sumber internal (surja hubung/\textit{switching surge} saat pemutusan beban induktif atau energisasi saluran panjang). Berbeda secara fundamental dari proteksi arus lebih yang memutus aliran daya lewat CB dalam milidetik hingga detik, \textbf{proteksi tegangan lebih} bekerja dalam mikrodetik tanpa memutus suplai listrik dengan cara menangkap surja di udara (\textit{shield wire}), menyalurkan arus impuls ke bumi (\textit{grounding} kaki menara), menyediakan jalur loncatan api terkendali (\textit{arcing horn}), serta memotong puncak tegangan di terminal peralatan melalui \textbf{\textit{lightning arrester} ZnO} (Tabel~\ref{tab:oc_vs_ov}).
+
+\begin{powertable}
+\caption{Perbandingan fundamental antara proteksi arus lebih dan proteksi tegangan lebih pada sistem tenaga listrik.}
+\label{tab:oc_vs_ov}
+\small
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Aspek} & \textbf{Proteksi Arus Lebih} & \textbf{Proteksi Tegangan Lebih} \\
+\midrule
+Penyebab utama & Hubung singkat (SLG, LL, DLG, 3-fasa) dan beban lebih berkelanjutan. & Sambaran petir (surja eksternal) dan manuver penyaklaran (surja hubung). \\
+Skala waktu kerja & Puluhan milidetik hingga beberapa detik ($10^{-2}\text{--}10^{1}\text{ s}$). & Mikrodetik ($10^{-6}\text{--}10^{-3}\text{ s}$). \\
+Mekanisme aksi & Mengisolasi bagian terganggu dengan membuka pemutus tenaga (CB). & Mengalihkan arus surja ke tanah dan membatasi puncak tegangan tanpa memadamkan jaringan. \\
+Perangkat utama & Rele 50/51, 87, 21, CT/VT, CB, dan sekering (\textit{fuse}). & \textit{Lightning arrester} ZnO, \textit{shield wire}, \textit{arcing horn}, dan pentanahan kaki menara. \\
+\bottomrule
+\end{tabularx}
+\end{powertable}
+
+\subsection{Gelombang Berjalan (\textit{Traveling Waves}) dan Diagram Kisi Bewley}
+
+Pada frekuensi tinggi surja petir, saluran transmisi berperilaku sebagai saluran terdistribusi tanpa rugi dengan impedansi surja $Z_c = \sqrt{L/C}$ ($\approx 300\text{--}500\,\Omega$ untuk saluran udara dan $\approx 30\text{--}60\,\Omega$ untuk kabel bawah tanah) serta kecepatan rambat $v = 1/\sqrt{LC}$ ($\approx 300\text{ m}/\mu\text{s}$ pada saluran udara dan $\approx 150\text{ m}/\mu\text{s}$ pada kabel). Ketika gelombang tegangan datang $E_i$ merambat dari saluran berimpedansi $Z_1$ menemui titik diskontinuitas berimpedansi $Z_2$, sebagian gelombang dipantulkan ($E_r = \Gamma E_i$) dan sisanya diteruskan ($E_t = \tau E_i$) dengan koefisien:
+\begin{equation}
+  \Gamma_{12} = \frac{Z_2 - Z_1}{Z_2 + Z_1}, \qquad
+  \tau_{12} = 1 + \Gamma_{12} = \frac{2Z_2}{Z_2 + Z_1}.
+  \label{eq:traveling_wave}
+\end{equation}
+Pada ujung terbuka atau terminal transformator yang berinduktansi surja sangat tinggi ($Z_2 \to \infty$), berlaku $\Gamma = +1$ dan $\tau = 2$, artinya \textbf{tegangan gelombang pantul menggandakan tegangan datang menjadi $2E_i$}. Sebaliknya, pada ujung hubung singkat ($Z_2 = 0$), berlaku $\Gamma = -1$ dan $\tau = 0$. Pantulan berulang pada sambungan saluran udara--kabel--transformator ditelusuri secara sistematis menggunakan \textbf{diagram kisi Bewley} (\textit{Bewley lattice diagram}).
+
+\subsection{Arrester Oksida Seng (ZnO) dan Margin Koordinasi Isolasi (BIL)}
+
+\textit{Surge arrester} modern berbasis piringan keramik \textit{Zinc Oxide} (ZnO) memiliki karakteristik tegangan--arus sangat nonlinear ($I = k V^\alpha$, dengan $\alpha \approx 20\text{--}50$): pada tegangan operasi normal ia berfungsi sebagai isolator berarus bocor miliampere, tetapi saat surja datang resistansinya anjlok drastis sehingga menyalurkan ribuan ampere ke tanah sambil menjepit tegangan terminal pada nilai \textbf{tegangan sisa} (\textit{residual/discharge voltage}) $V_{\text{res}}$. Untuk gelombang datang $E_0$ pada saluran berimpedansi $Z_c$, rangkaian ekivalen Thevenin yang dilihat arrester di ujung saluran adalah sumber tegangan $2E_0$ seri dengan $Z_c$:
+\begin{equation}
+  V_{\text{res}} = 2E_0 - Z_c\,I_{\text{arr}}, \qquad
+  M_p = \frac{\text{BIL} - V_{\text{res}}}{V_{\text{res}}} \times 100\% \ge 20\%,
+  \label{eq:arrester_bil}
+\end{equation}
+dengan $\text{BIL}$ (\textit{Basic Impulse Insulation Level}) adalah tingkat ketahanan impuls standar isolasi peralatan (misalnya $650\text{ kV}$ atau $750\text{ kV}$ untuk peralatan kelas $150\text{ kV}$) dan $M_p$ adalah margin proteksi koordinasi isolasi yang disyaratkan minimal $20\%$.
+
+\begin{powerexample}{4.4}{Analisis Pantulan Bewley Sambungan SUTT--Kabel dan Proteksi Arrester ZnO}
+Sebuah saluran udara $150\text{ kV}$ ($Z_1 = 400\,\Omega$) disambungkan pada titik A ke kabel bawah tanah ($Z_2 = 50\,\Omega$, waktu tempuh satu arah $T$) yang berakhir pada terminal transformator di titik B ($Z_3 \to \infty$, $\text{BIL} = 650\text{ kV}$). Gelombang surja tangga $E_0 = 800\text{ kV}$ datang dari saluran udara menuju titik A. (a) Hitung koefisien refleksi dan transmisi di titik A dan B; (b) telusuri tegangan di terminal transformator B untuk tiga kedatangan gelombang pertama ($t = T, 3T, 5T$) memakai diagram kisi Bewley; (c) apabila sebuah \textit{lightning arrester} ZnO berkarakteristik linear-potongan $V_{\text{arr}} = 380\text{ kV} + 25\,\Omega \cdot I_{\text{arr}}$ dipasang melindungi ujung saluran $400\,\Omega$ terhadap gelombang datang $E_0 = 800\text{ kV}$, tentukan arus pelepasan $I_{\text{arr}}$, tegangan sisa $V_{\text{res}}$, dan margin proteksi terhadap $\text{BIL} = 650\text{ kV}$.
+
+\begin{powerfig}
+\begin{tikzpicture}[scale=0.86, transform shape]
+  % Top schematic
+  \draw[tx line] (0,0) -- (3.0,0) node[midway, above=2pt, line param]{SUTT ($Z_1=400\,\Omega$)};
+  \draw[tx line, line width=1.6pt, color=PowerNavy] (3.0,0) -- (7.5,0) node[midway, above=2pt, bus label]{Kabel ($Z_2=50\,\Omega$, waktu $T$)};
+  \node[bus dot] at (3.0,0) {};
+  \node[bus dot] at (7.5,0) {};
+  \node[bus label, above=18pt] at (3.0,0) {Titik A};
+  \node[bus label, above=18pt] at (7.5,0) {Titik B (Trafo, $Z_3\to\infty$)};
+
+  % Vertical time axes
+  \draw[->, color=PowerSlate, line width=0.7pt] (3.0,0) -- (3.0,-4.4) node[below, slate label]{Waktu $t$};
+  \draw[->, color=PowerSlate, line width=0.7pt] (7.5,0) -- (7.5,-4.4) node[below, slate label]{Waktu $t$};
+
+  % Incident wave
+  \draw[load arrow] (0.5,-0.3) -- (3.0,-0.6) node[midway, above, acc label]{$E_0=800\text{ kV}$};
+  % Lattice zig-zag
+  \draw[flow arrow] (3.0,-0.6) -- (7.5,-1.4) node[midway, above, sloped, font=\scriptsize, text=PowerNavy]{$+177{,}78\text{ kV}$};
+  \draw[flow arrow, dashed] (7.5,-1.4) -- (3.0,-2.2) node[midway, above, sloped, font=\scriptsize, text=PowerDarkNavy]{$+177{,}78\text{ kV}$};
+  \draw[flow arrow] (3.0,-2.2) -- (7.5,-3.0) node[midway, above, sloped, font=\scriptsize, text=PowerNavy]{$+138{,}27\text{ kV}$};
+  \draw[flow arrow, dashed] (7.5,-3.0) -- (3.0,-3.8) node[midway, above, sloped, font=\scriptsize, text=PowerDarkNavy]{$+138{,}27\text{ kV}$};
+  \draw[flow arrow] (3.0,-3.8) -- (7.5,-4.35) node[midway, above, sloped, font=\scriptsize, text=PowerNavy]{$+107{,}54\text{ kV}$};
+
+  % Cumulative voltages at B
+  \node[right=4pt, font=\scriptsize, text=PowerInk] at (7.5,-1.4) {$t=T:\; V_B = 355{,}56\text{ kV}$};
+  \node[right=4pt, font=\scriptsize, text=PowerInk] at (7.5,-3.0) {$t=3T:\; V_B = 632{,}10\text{ kV}$};
+  \node[right=4pt, font=\scriptsize, text=PowerAccent] at (7.5,-4.35) {$t=5T:\; V_B = 847{,}19\text{ kV} > \text{BIL}$};
+\end{tikzpicture}
+\caption{Diagram kisi Bewley (\textit{Bewley lattice diagram}) untuk penelusuran akumulasi pantulan tegangan surja pada sambungan saluran udara--kabel--transformator Contoh~4.4.}
+\label{fig:m04_bewley}
+\end{powerfig}
+
+\powersolution
+\textbf{(a) Koefisien refleksi dan transmisi.}
+Dari Persamaan~\eqref{eq:traveling_wave} pada sambungan A (dari SUTT $400\,\Omega$ ke kabel $50\,\Omega$ dan sebaliknya) serta ujung terbuka B:
+\begin{align*}
+  \tau_{12} &= \frac{2(50)}{400 + 50} = \frac{100}{450} = \frac{2}{9} = 0{,}2222, \qquad
+  \Gamma_{12} = \frac{50 - 400}{400 + 50} = -\frac{7}{9} = -0{,}7778, \\
+  \Gamma_{21} &= \frac{400 - 50}{400 + 50} = +\frac{7}{9} = +0{,}7778, \qquad
+  \Gamma_{23} = +1{,}0000, \qquad \tau_{23} = 2{,}0000.
+\end{align*}
+
+\textbf{(b) Akumulasi tegangan di terminal transformator B (Gambar~\ref{fig:m04_bewley}).}
+Meskipun kabel mula-mula meredam gelombang masuk hingga $2/9$ kali, koefisien pantul positif pada kedua ujung kabel ($\Gamma_{23}=+1$ dan $\Gamma_{21}=+7/9$) membuat tegangan di terminal B menumpuk bertahap menuju $2E_0 = 1600\text{ kV}$:
+\begin{align*}
+  t = T: &\quad e_{\text{in},1} = 800 \times \frac{2}{9} = 177{,}78\text{ kV} \implies V_B(T) = 2(177{,}78) = 355{,}56\text{ kV}, \\
+  t = 3T: &\quad e_{\text{in},2} = 177{,}78 \times \frac{7}{9} = 138{,}27\text{ kV} \implies V_B(3T) = 355{,}56 + 2(138{,}27) = 632{,}10\text{ kV}, \\
+  t = 5T: &\quad e_{\text{in},3} = 138{,}27 \times \frac{7}{9} = 107{,}54\text{ kV} \implies V_B(5T) = 632{,}10 + 2(107{,}54) = 847{,}19\text{ kV}.
+\end{align*}
+Hanya pada pantulan ketiga ($t = 5T$), tegangan transformator sudah melampaui batas $\text{BIL} = 650\text{ kV}$ sehingga pemasangan arrester tepat di dekat terminal transformator bersifat wajib.
+
+\textbf{(c) Arus pelepasan arrester ZnO dan margin koordinasi isolasi BIL.}
+Memakai Persamaan~\eqref{eq:arrester_bil}, samakan karakteristik Thevenin saluran dan arrester ($2E_0 - Z_1 I_{\text{arr}} = 380 + 25 I_{\text{arr}}$):
+\begin{align*}
+  I_{\text{arr}} &= \frac{2(800) - 380}{400 + 25} = \frac{1220}{425} = 2{,}8706\text{ kA}, \\*
+  V_{\text{res}} &= 380 + 25(2{,}8706) = 380 + 71{,}76 = 451{,}76\text{ kV}, \\*
+  M_p &= \frac{650 - 451{,}76}{451{,}76} \times 100\% = \frac{198{,}24}{451{,}76} \times 100\% = 43{,}88\%.
+\end{align*}
+Margin proteksi $43{,}88\%$ jauh melebihi syarat minimum $20\%$ sehingga isolasi transformator terlindungi aman.
+\end{powerexample}
+
+\begin{powerexercise}{4.3}
+Suatu gardu induk $150\text{ kV}$ ($\text{BIL} = 750\text{ kV}$) dilindungi \textit{lightning arrester} ZnO berkarakteristik $V_{\text{arr}} = 420\text{ kV} + 20\,\Omega \cdot I_{\text{arr}}$. Jika gelombang surja datang $E_0 = 1000\text{ kV}$ merambat melalui saluran udara berimpedansi surja $Z_c = 350\,\Omega$, hitung arus pelepasan arrester $I_{\text{arr}}$, tegangan sisa $V_{\text{res}}$, dan margin proteksi BIL ($M_p$).
+\poweranswer{$I_{\text{arr}} = (2000 - 420)/(350 + 20) = 4{,}2703\text{ kA}$; $V_{\text{res}} = 420 + 20(4{,}2703) = 505{,}41\text{ kV}$; dan $M_p = (750 - 505{,}41)/505{,}41 \times 100\% = 48{,}40\%$ (memenuhi syarat $\ge 20\%$).}
+\end{powerexercise}
+
+\end{document}

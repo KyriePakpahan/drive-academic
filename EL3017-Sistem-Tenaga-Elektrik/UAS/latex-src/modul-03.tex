@@ -1,0 +1,543 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3017-power}
+\usepackage{el3017-circuits}
+\powersetchapter{3}
+
+\begin{document}
+
+\makepowerheader{MOD-03}{Bab 3 $\cdot$ Kendali Sistem dan Kualitas Daya}{Kendali Tegangan, Frekuensi, Harmonisa, dan Kualitas Daya}{Referensi Utama: Silabus Resmi EL3017 ITB (SIX 53274), H.\ Saadat (\textit{Power System Analysis}, Bab 12), J.\ D.\ Glover, T.\ J.\ Overbye, \& M.\ S.\ Sarma (\textit{Power System Analysis and Design}), P.\ Kundur (\textit{Power System Stability and Control}), dan IEEE Std 519}
+
+% ==============================================================================
+% SEKSI 3.1: KENDALI FREKUENSI DAN DAYA AKTIF (LFC / AGC)
+% ==============================================================================
+\section{Kendali Frekuensi dan Daya Aktif (\textit{Load Frequency Control})}
+
+Operasi sistem tenaga listrik yang andal mensyaratkan dua besaran utama dijaga tetap di dalam batas mutu yang ketat: \textbf{frekuensi sistem} (nominal $50{,}0\text{ Hz}$ di Indonesia, dengan batas operasi normal $\pm 0{,}2\text{ Hz}$ pada sistem Jawa--Bali) dan \textbf{magnituda tegangan bus} ($\pm 5\%$ dari tegangan nominal). Karena jaringan transmisi tegangan tinggi didominasi reaktansi induktif ($X \gg R$), dinamika kendali daya aktif--frekuensi ($P\text{--}f$) dan daya reaktif--tegangan ($Q\text{--}|V|$) pada deviasi kecil bersifat hampir saling bebas (\textit{decoupled}). Pembangkitan daya aktif dikendalikan melalui katup uap atau air pada penggerak mula oleh loop \textbf{Load Frequency Control} (LFC), sedangkan daya reaktif dan tegangan dikendalikan melalui arus medan generator oleh loop \textbf{Automatic Voltage Regulator} (AVR) beserta peralatan kompensasi jaringan.
+
+\subsection{Persamaan Ayunan Inersia dan Karakteristik \textit{Governor Speed Droop}}
+
+Setiap ketidakseimbangan sesaat antara daya mekanik masuk turbin $P_m$ dan daya elektrik keluar $P_e$ mengubah energi kinetik yang tersimpan di massa putar seluruh rotor sinkron. Energi kinetik nominal generator dinyatakan oleh \textbf{konstanta inersia} $H = E_{k0}/S_{\text{rated}}$ (satuan detik, umumnya $2\text{--}8\text{ s}$). Untuk deviasi kecil di sekitar frekuensi nominal $f_0$, dinamika frekuensi sistem yang memiliki beban peka frekuensi (motor induksi dan pompa dengan koefisien redaman $D = \partial P_L / \partial f$) mengikuti \textbf{persamaan ayunan inersia} (\textit{swing equation}) terlinearisasi:
+\begin{align}
+  \frac{2H}{f_0}\,\frac{d\Delta f}{dt} + D_{\text{pu}}\,\frac{\Delta f}{f_0} &= \Delta P_{m,\text{pu}} - \Delta P_{L,\text{pu}}, \nonumber \\*
+  \Delta F(s) &= \frac{1}{2Hs + D}\,\bigl(\Delta P_m(s) - \Delta P_L(s)\bigr),
+  \label{eq:swing_lfc}
+\end{align}
+dengan $H$ adalah konstanta inersia ekuivalen sistem ($\text{s}$), $D$ adalah faktor redaman beban ($\text{pu MW/pu Hz}$ atau $\text{MW/Hz}$ dalam satuan fisik), $\Delta P_m$ adalah perubahan daya mekanik turbin, dan $\Delta P_L$ adalah perubahan beban tak bergantung frekuensi. Pada detik-detik pertama setelah beban melonjak ($\Delta P_L > 0$) sebelum katup turbin sempat bergerak, laju perubahan frekuensi awal (\textit{Rate of Change of Frequency}, ROCOF) ditentukan murni oleh inersia sistem:
+\begin{equation}
+  \left.\frac{df}{dt}\right|_{t=0^+} = -\frac{f_0\,\Delta P_{L,\text{pu}}}{2H_{\text{eq}}},
+  \qquad H_{\text{eq}} = \frac{\sum_{i=1}^{N_g} S_{\text{rated},i}\,H_i}{S_{\text{sys}}}.
+  \label{eq:rocof}
+\end{equation}
+
+Untuk menahan penurunan frekuensi secara otomatis dalam hitungan detik (\textbf{kendali primer}), setiap generator dilengkapi pengatur kecepatan (\textit{speed governor}) berkarakteristik \textbf{droop} ($R$). Karakteristik \textit{droop} menetapkan penurunan frekuensi linear seiring peningkatan keluaran daya generator agar beberapa unit yang bekerja paralel dapat membagi beban secara stabil tanpa saling berebut:
+\begin{equation}
+  R_{\text{pu}} = -\frac{\Delta f / f_0}{\Delta P_G / P_{\text{rated}}},
+  \qquad
+  R_{\text{Hz/MW}} = \frac{R_{\text{pu}}\,f_0}{P_{\text{rated}}},
+  \qquad
+  \Delta P_G = -\frac{\Delta f}{R_{\text{Hz/MW}}}.
+  \label{eq:droop_def}
+\end{equation}
+Nilai standar $R_{\text{pu}}$ berada pada rentang $0{,}04\text{--}0{,}05$ ($4\%\text{--}5\%$), artinya kenaikan keluaran generator dari tanpa beban ke beban penuh ($100\%$) menurunkan frekuensi sebesar $4\%\text{--}5\%$ (sekitar $2{,}0\text{--}2{,}5\text{ Hz}$ pada sistem $50\text{ Hz}$) apabila titik acuan (\textit{speed changer setpoint}) $\Delta P_{\text{ref}}$ tidak diubah.
+
+\subsection{Pembagian Beban Paralel dan Kendali Sekunder (AGC / ACE)}
+
+Apabila $N_g$ generator sinkron bekerja paralel pada frekuensi yang sama saat terjadi kenaikan beban mendadak $\Delta P_L$, keseimbangan daya keadaan mantap pascakendali primer menuntut $\sum_{i=1}^{N_g} \Delta P_{Gi} - D\,\Delta f = \Delta P_L$. Penyubstitusian $\Delta P_{Gi} = -\Delta f / R_i$ menghasilkan deviasi frekuensi keadaan mantap primer:
+\begin{equation}
+  \Delta f_{\text{ss}} = \frac{-\Delta P_L}{\beta}, \qquad
+  \beta = D + \sum_{i=1}^{N_g} \frac{1}{R_i}, \qquad
+  \Delta P_{Gi} = \frac{1/R_i}{\beta}\,\Delta P_L,
+  \label{eq:lfc_primary}
+\end{equation}
+dengan $\beta$ adalah \textbf{karakteristik respons frekuensi area} (\textit{area frequency response characteristic}, satuan $\text{MW/Hz}$). Persamaan~\eqref{eq:lfc_primary} memperlihatkan dua konsekuensi mendasar: (1) generator berkapasitas lebih besar atau bernilai $R_{\text{pu}}$ lebih kecil menanggung porsi tambahan beban lebih besar; (2) kendali primer berumpan balik proporsional selalu menyisakan penyimpangan frekuensi keadaan mantap ($\Delta f_{\text{ss}} \neq 0$).
+
+Untuk menghapus deviasi frekuensi hingga tepat nol ($\Delta f \to 0$) sekaligus memulihkan aliran daya saluran interkoneksi (\textit{tie-line}) antarsistem ke nilai terjadwal, pusat kendali menjalankan \textbf{kendali sekunder} atau \textbf{Automatic Generation Control} (AGC) berbasis pengintegralan sinyal \textbf{Area Control Error} (ACE) pada skala waktu puluhan detik hingga beberapa menit (Gambar~\ref{fig:m03_lfc_block}):
+\begin{equation}
+  \text{ACE}_i = \Delta P_{\text{tie},i} + B_i\,\Delta f, \qquad
+  \Delta P_{\text{ref},i}(s) = -\frac{K_{I,i}}{s}\,\text{ACE}_i(s),
+  \label{eq:ace_def}
+\end{equation}
+dengan $\Delta P_{\text{tie},i}$ adalah penyimpangan ekspor daya keluar dari area $i$ ($\text{MW}$) dan $B_i$ adalah faktor bias frekuensi (\textit{frequency bias setting}, dipilih $B_i = \beta_i$). Saat gangguan beban terjadi di Area 1 pada sistem dua area, nilai $\text{ACE}_1 = -\Delta P_{L1} \neq 0$ sedangkan $\text{ACE}_2 = 0$ sehingga hanya AGC Area 1 yang menggeser \textit{setpoint} pembangkitnya sampai $\Delta f = 0$ dan $\Delta P_{\text{tie}} = 0$ tercapai kembali.
+
+\begin{powerfig}
+\begin{tikzpicture}[scale=0.84, transform shape,
+  blk/.style={rectangle, draw=PowerNavy, fill=PowerSubtle, line width=0.8pt, minimum height=0.85cm, minimum width=1.9cm, align=center, font=\footnotesize},
+  sum/.style={circle, draw=PowerDarkNavy, fill=white, line width=0.8pt, minimum size=0.52cm, inner sep=0pt, font=\footnotesize}]
+  % Forward path
+  \node[sum] (s1) at (0,0) {};
+  \node[blk] (gov) at (2.2,0) {Governor\\[3pt]$\dfrac{1}{1+sT_g}$};
+  \node[blk] (turb) at (5.0,0) {Turbin\\[3pt]$\dfrac{1}{1+sT_t}$};
+  \node[sum] (s2) at (7.2,0) {};
+  \node[blk, minimum width=2.4cm] (sys) at (9.8,0) {Inersia \& Beban\\[3pt]$\dfrac{1}{2Hs + D}$};
+
+  % Arrows forward
+  \draw[fc arrow] (s1) -- (gov);
+  \draw[fc arrow] (gov) -- node[above, slate label]{$\Delta P_v$} (turb);
+  \draw[fc arrow] (turb) -- node[above, slate label]{$\Delta P_m$} (s2);
+  \draw[fc arrow] (s2) -- (sys);
+  \draw[fc arrow] (sys.east) -- ++(1.4,0) coordinate (out) node[right, bus label]{$\Delta f(s)$};
+
+  % Load disturbance
+  \draw[load arrow] (7.2,1.35) node[above, acc label]{$\Delta P_L(s)$} -- (s2.north);
+  \node[font=\scriptsize] at (6.80,0.22) {$+$};
+  \node[font=\scriptsize] at (7.42,0.45) {$-$};
+
+  % Primary droop feedback
+  \node[blk, minimum width=1.4cm] (droop) at (5.0,-1.85) {Droop\\[2pt]$1/R$};
+  \draw[fc arrow] ($(sys.east)+(0.65,0)$) node[bus dot]{} |- (droop.east);
+  \draw[fc arrow] (droop.west) -| (s1.south);
+  \node[font=\scriptsize] at (-0.28,-0.45) {$-$};
+
+  % Secondary AGC integral feedback
+  \node[blk, draw=PowerAccent, fill=PowerTint, minimum width=2.4cm] (agc) at (5.0,-3.40) {Kendali Sekunder\\[2pt]$-K_I/s$ (AGC)};
+  \draw[fc arrow, color=PowerAccent] ($(sys.east)+(0.65,-1.85)$) node[bus dot]{} |- (agc.east);
+  \draw[fc arrow, color=PowerAccent] (agc.west) -| (-1.65,0) -- node[above, pos=0.40, acc label]{$\Delta P_{\text{ref}}$} (s1.west);
+  \node[font=\scriptsize] at (-0.42,0.22) {$+$};
+\end{tikzpicture}
+\caption{Diagram blok sistem kendali frekuensi-daya aktif (LFC) satu area yang memadukan loop primer proporsional (\textit{governor speed droop} $1/R$) dengan loop sekunder integral (AGC) untuk menihilkan deviasi frekuensi keadaan mantap.}
+\label{fig:m03_lfc_block}
+\end{powerfig}
+
+\begin{powerexample}{3.1}{Pembagian Beban Paralel \textit{Governor Droop} dan Pemulihan Frekuensi AGC}
+Dua generator sinkron beroperasi paralel pada frekuensi nominal $f_0 = 50{,}0\text{ Hz}$: Generator $G_1$ berkapasitas $300\text{ MW}$ ($R_1 = 4\%$, beban awal $P_{1,0} = 180\text{ MW}$) dan Generator $G_2$ berkapasitas $200\text{ MW}$ ($R_2 = 5\%$, beban awal $P_{2,0} = 120\text{ MW}$). Beban total awal $P_{L0} = 300\text{ MW}$ memiliki kepekaan frekuensi sebesar $1{,}5\%$ perubahan beban per $1\%$ perubahan frekuensi. Suatu ketika beban naik mendadak sebesar $\Delta P_L = 50\text{ MW}$. Tentukan: (a) frekuensi keadaan mantap pascakendali primer dan pembagian tambahan daya $\Delta P_{G1}, \Delta P_{G2}$ jika redaman beban diabaikan ($D = 0$); (b) hasil yang sama dengan memperhitungkan redaman beban $D$; dan (c) penyesuaian \textit{setpoint} $\Delta P_{\text{ref},1}$ agar frekuensi pulih tepat ke $50{,}00\text{ Hz}$ jika hanya $G_1$ yang berpartisipasi pada AGC.
+
+\powersolution
+\textbf{Langkah 1: Hitung kemiringan \textit{droop} ($1/R_i$) dan koefisien redaman beban $D$ dalam $\text{MW/Hz}$.}
+Dari Persamaan~\eqref{eq:droop_def}:
+\begin{align*}
+  \frac{1}{R_1} &= \frac{P_{\text{rated},1}}{R_{1,\text{pu}}\,f_0} = \frac{300}{0{,}04 \times 50} = \frac{300}{2{,}0} = 150{,}00\text{ MW/Hz}, \\
+  \frac{1}{R_2} &= \frac{P_{\text{rated},2}}{R_{2,\text{pu}}\,f_0} = \frac{200}{0{,}05 \times 50} = \frac{200}{2{,}5} = 80{,}00\text{ MW/Hz}, \\
+  D &= 1{,}5 \times \frac{P_{L0}}{f_0} = 1{,}5 \times \frac{300}{50} = 9{,}00\text{ MW/Hz}.
+\end{align*}
+
+\textbf{(a) Pascakendali primer tanpa redaman beban ($D = 0$).}
+Konstanta sistem adalah $\beta_0 = 150{,}00 + 80{,}00 = 230{,}00\text{ MW/Hz}$. Dari Persamaan~\eqref{eq:lfc_primary}:
+\begin{align*}
+  \Delta f &= \frac{-50}{230{,}00} = -0{,}2174\text{ Hz} \implies f = 50{,}0000 - 0{,}2174 = 49{,}7826\text{ Hz}, \\
+  \Delta P_{G1} &= -( -0{,}2174)(150{,}00) = +32{,}609\text{ MW} \implies P_1 = 180 + 32{,}609 = 212{,}609\text{ MW}, \\
+  \Delta P_{G2} &= -( -0{,}2174)(80{,}00) = +17{,}391\text{ MW} \implies P_2 = 120 + 17{,}391 = 137{,}391\text{ MW}.
+\end{align*}
+Jumlah tambahan pembangkitan adalah $32{,}609 + 17{,}391 = 50{,}000\text{ MW} = \Delta P_L$ (ilustrasi pergeseran titik kerja pada Gambar~\ref{fig:m03_droop_plot}).
+
+\textbf{(b) Pascakendali primer dengan redaman beban ($D = 9{,}00\text{ MW/Hz}$).}
+Konstanta sistem meningkat menjadi $\beta = 150{,}00 + 80{,}00 + 9{,}00 = 239{,}00\text{ MW/Hz}$:
+\begin{align*}
+  \Delta f &= \frac{-50}{239{,}00} = -0{,}2092\text{ Hz} \implies f = 50{,}0000 - 0{,}2092 = 49{,}7908\text{ Hz}, \\
+  \Delta P_{G1} &= 0{,}2092 \times 150{,}00 = +31{,}381\text{ MW} \implies P_1 = 211{,}381\text{ MW}, \\
+  \Delta P_{G2} &= 0{,}2092 \times 80{,}00 = +16{,}736\text{ MW} \implies P_2 = 136{,}736\text{ MW}.
+\end{align*}
+Sisa daya $50 - (31{,}381 + 16{,}736) = 1{,}883\text{ MW}$ diimbangi oleh penurunan alami beban peka frekuensi sebesar $D\,\Delta f = 9{,}00(-0{,}2092) = -1{,}883\text{ MW}$.
+
+\textbf{(c) Pemulihan frekuensi oleh kendali sekunder AGC pada $G_1$.}
+Saat AGC memulihkan frekuensi kembali ke $f = 50{,}00\text{ Hz}$ ($\Delta f = 0$), suku redaman beban $D\,\Delta f$ dan tambahan daya $G_2$ ($\Delta P_{G2} = -\Delta f/R_2$) kembali menjadi nol sehingga $P_2 = 120{,}0\text{ MW}$. Oleh karena itu, AGC harus menaikkan referensi $G_1$ sebesar $\Delta P_{\text{ref},1} = +50{,}0\text{ MW}$ sehingga $P_1 = 180 + 50 = 230{,}0\text{ MW}$.
+\end{powerexample}
+
+\begin{powerfig}
+\begin{tikzpicture}
+\begin{axis}[
+  power plot,
+  width=0.86\linewidth,
+  height=5.4cm,
+  xlabel={Daya Aktif Generator $P_G$ (MW)},
+  ylabel={Frekuensi Sistem $f$ (Hz)},
+  xmin=0, xmax=310,
+  ymin=49.0, ymax=51.6,
+  legend style={at={(0.5,1.04)}, anchor=south, legend columns=3,
+                /tikz/every even column/.append style={column sep=8pt}},
+  legend cell align=left
+]
+  % G1 droop: f = 50 - (P - 180)/150 = 51.2 - P/150
+  \addplot[curve primary, domain=0:300] {51.2 - x/150};
+  \addlegendentry{$G_1$ ($R_1 = 4\%$, awal)}
+
+  % G2 droop: f = 50 - (P - 120)/80 = 51.5 - P/80
+  \addplot[curve accent, domain=0:200] {51.5 - x/80};
+  \addlegendentry{$G_2$ ($R_2 = 5\%$)}
+
+  % G1 after AGC shift (+50 MW): f = 50 - (P - 230)/150 = 51.5333 - P/150
+  \addplot[curve dark, domain=0:300] {51.5333 - x/150};
+  \addlegendentry{$G_1$ pasca-AGC ($\Delta P_{\text{ref},1}=+50\text{ MW}$)}
+
+  % Horizontal reference lines
+  \addplot[curve ref, domain=0:310] {50.0};
+  \addplot[PowerSlate, densely dotted, line width=0.8pt, domain=0:310] {49.7826};
+
+  % Operating points
+  \addplot[only marks, mark=*, mark size=2.3pt, color=PowerNavy] coordinates {(180,50.0) (212.609,49.7826) (230,50.0)};
+  \addplot[only marks, mark=square*, mark size=2.2pt, color=PowerAccent] coordinates {(120,50.0) (137.391,49.7826)};
+  \node[slate label, anchor=south west] at (axis cs:6,50.03) {$f_0 = 50{,}00\text{ Hz}$};
+  \node[slate label, anchor=north west] at (axis cs:6,49.75) {$f_{\text{primer}} = 49{,}78\text{ Hz}$ ($D=0$)};
+\end{axis}
+\end{tikzpicture}
+\caption{Kurva karakteristik \textit{governor speed droop} Contoh~3.1 yang memperlihatkan pembagian beban paralel antara $G_1$ dan $G_2$ pada kendali primer serta pergeseran kurva $G_1$ ke kanan oleh AGC untuk memulihkan $f = 50{,}00\text{ Hz}$.}
+\label{fig:m03_droop_plot}
+\end{powerfig}
+
+\begin{powerexample}{3.2}{Respons Frekuensi dan \textit{Area Control Error} Sistem Dua Area Terinterkoneksi}
+Dua area sistem tenaga terhubung oleh sebuah saluran \textit{tie-line} pada frekuensi $50{,}00\text{ Hz}$ dengan karakteristik frekuensi area $\beta_1 = 400\text{ MW/Hz}$ dan $\beta_2 = 600\text{ MW/Hz}$ (bias AGC diatur $B_1 = \beta_1$, $B_2 = \beta_2$). Apabila beban pada Area 1 meningkat mendadak $\Delta P_{L1} = 80\text{ MW}$ (sementara $\Delta P_{L2} = 0$), hitung deviasi frekuensi $\Delta f$, perubahan aliran daya \textit{tie-line} $\Delta P_{12}$ (positif dari Area 1 ke Area 2), serta sinyal $\text{ACE}_1$ dan $\text{ACE}_2$ sebelum AGC bekerja.
+
+\powersolution
+Seluruh pembangkit di kedua area berpartisipasi dalam kendali primer dengan konstanta gabungan $\beta_1 + \beta_2 = 400 + 600 = 1000\text{ MW/Hz}$:
+\[
+  \Delta f = \frac{-\Delta P_{L1}}{\beta_1 + \beta_2} = \frac{-80}{1000} = -0{,}0800\text{ Hz} \implies f = 49{,}9200\text{ Hz}.
+\]
+Karena beban Area 2 tidak berubah, seluruh tambahan daya primer Area 2 sebesar $-\beta_2\,\Delta f = +48{,}00\text{ MW}$ mengalir menuju Area 1 melalui saluran \textit{tie-line}. Dengan konvensi ekspor keluar Area 1, diperoleh $\Delta P_{12} = \beta_2\,\Delta f = -48{,}00\text{ MW}$ dan $\Delta P_{21} = -\Delta P_{12} = +48{,}00\text{ MW}$. Evaluasi Persamaan~\eqref{eq:ace_def}:
+\begin{align*}
+  \text{ACE}_1 &= \Delta P_{12} + B_1\,\Delta f = -48{,}00 + 400(-0{,}0800) = -48{,}00 - 32{,}00 = -80{,}00\text{ MW}, \\
+  \text{ACE}_2 &= \Delta P_{21} + B_2\,\Delta f = +48{,}00 + 600(-0{,}0800) = +48{,}00 - 48{,}00 = 0{,}00\text{ MW}.
+\end{align*}
+Hasil $\text{ACE}_2 = 0$ memastikan Area 2 tidak mengubah \textit{setpoint} pembangkitannya, sedangkan Area 1 menaikkan pembangkitannya tepat sebesar $80{,}00\text{ MW}$ hingga aliran \textit{tie-line} dan frekuensi kembali normal.
+\end{powerexample}
+
+\begin{powerexercise}{3.1}
+Sebuah sistem terisolasi pada basis $S_{\text{sys}} = 500\text{ MVA}$ ($50\text{ Hz}$) disuplai tiga generator: $G_1$ ($200\text{ MVA}, H_1 = 5\text{ s}, R_1 = 4\%$), $G_2$ ($200\text{ MVA}, H_2 = 4\text{ s}, R_2 = 5\%$), dan $G_3$ ($100\text{ MVA}, H_3 = 3\text{ s}, R_3 = 5\%$). Jika terjadi kenaikan beban mendadak $\Delta P_L = 40\text{ MW}$ (abaikan redaman beban $D = 0$), tentukan: (a) konstanta inersia ekuivalen $H_{\text{eq}}$; (b) laju penurunan frekuensi awal (ROCOF); dan (c) frekuensi keadaan mantap pascakendali primer.
+\poweranswer{(a) $H_{\text{eq}} = (200\cdot 5 + 200\cdot 4 + 100\cdot 3)/500 = 4{,}20\text{ s}$; (b) $\text{ROCOF} = -50 \times (40/500)/(2 \times 4{,}20) = -0{,}4762\text{ Hz/s}$; (c) $\beta = 100 + 80 + 40 = 220{,}0\text{ MW/Hz}$, $\Delta f = -40/220 = -0{,}1818\text{ Hz}$ sehingga $f = 49{,}8182\text{ Hz}$.}
+\end{powerexercise}
+
+% ==============================================================================
+% SEKSI 3.2: KENDALI TEGANGAN DAN DAYA REAKTIF (AVR, KOMPENSASI SHUNT, OLTC)
+% ==============================================================================
+\section{Kendali Tegangan dan Daya Reaktif (AVR, Kompensasi Shunt, dan OLTC)}
+
+Berbeda dengan frekuensi yang bersifat global (seragam di seluruh jaringan sinkron), tegangan bersifat lokal dan sangat sensitif terhadap keseimbangan daya reaktif di sekitar bus. Pada saluran transmisi berimpedansi $Z = R + jX$, jatuh tegangan dari ujung kirim $V_s$ ke ujung terima $V_r$ ketika menyalurkan daya aktif $P$ dan daya reaktif $Q$ didekati secara linear oleh:
+\begin{equation}
+  \Delta V = |V_s| - |V_r| \approx \frac{P R + Q X}{|V_r|}.
+  \label{eq:vdrop_approx}
+\end{equation}
+Karena $X \gg R$ pada sistem tenaga tegangan menengah dan tinggi, perubahan daya reaktif $Q$ jauh lebih dominan memengaruhi jatuh tegangan dibandingkan daya aktif $P$. Pengaturan tegangan dilakukan secara berlapis menggunakan empat mekanisme utama:
+
+\begin{enumerate}
+  \item \textbf{Automatic Voltage Regulator (AVR)}: Mengendalikan arus medan $I_f$ generator sinkron secara kontinu berdasarkan kesalahan tegangan terminal $V_{\text{ref}} - |V_t|$ (Gambar~\ref{fig:m03_avr_block}). Ketika beban reaktif induktif meningkat sehingga $|V_t|$ turun, amplifier dan \textit{exciter} menaikkan tegangan medan $V_f$ sehingga GGL internal $E_A$ dan injeksi daya reaktif $Q_G$ meningkat hingga $|V_t|$ pulih (selama batas kurva kapabilitas generator tidak terlampaui). Karena penguatan AVR yang tinggi dapat menurunkan redaman osilasi rotor, generator modern menambahkan \textit{Power System Stabilizer} (PSS) sebagai sinyal redaman tambahan.
+  \item \textbf{Bank Kapasitor dan Reaktor Shunt}: Pemasangan bank kapasitor shunt di bus beban menyuntikkan daya reaktif kapasitif $Q_c = \omega C_Y V_{L\text{-}L}^2 = 3\omega C_\Delta V_{L\text{-}L}^2$ secara lokal sehingga mengurangi arus reaktif di saluran, mengangkat tegangan terima, dan memangkas rugi-rugi resistif $3I^2R$. Sebaliknya, pada saluran transmisi ekstra tinggi saat beban ringan, \textbf{reaktor shunt} induktif dipasang untuk menyerap kelebihan daya reaktif pengisian kapasitif saluran dan mencegah tegangan lebih akibat \textbf{efek Ferranti} ($|V_r| > |V_s|$).
+  \item \textbf{Kompensator Dinamis FACTS (SVC dan STATCOM)}: \textit{Static Var Compensator} (SVC) memadukan \textit{Thyristor-Controlled Reactor} (TCR) dan \textit{Thyristor-Switched Capacitor} (TSC) untuk mengubah suseptansi shunt $B_{\text{SVC}}$ secara halus dalam hitungan siklus, tetapi injeksi reaktif maksimumnya turun secara kuadratik terhadap tegangan ($Q_{\max} \propto V^2$). Sementara itu, \textit{Static Synchronous Compensator} (STATCOM) berbasis konverter sumber tegangan (\textit{Voltage Source Converter}, VSC) bertindak sebagai sumber arus reaktif terkendali sehingga mampu mempertahankan arus kompensasi penuh bahkan saat tegangan bus jatuh parah ($Q_{\max} \propto V$).
+  \item \textbf{On-Load Tap Changer (OLTC)}: Transformator daya dilengkapi pengubah \textit{tap} berbeban (rentang tipikal $\pm 10\%$ dengan langkah $1{,}25\%$ per posisi \textit{tap}) yang mengubah rasio belitan efektif $a$ untuk menstabilkan tegangan sisi sekunder tanpa memutus aliran daya.
+\end{enumerate}
+
+\begin{powerfig}
+\begin{tikzpicture}[scale=0.84, transform shape,
+  blk/.style={rectangle, draw=PowerNavy, fill=PowerSubtle, line width=0.8pt, minimum height=0.85cm, minimum width=1.85cm, align=center, font=\footnotesize},
+  sum/.style={circle, draw=PowerDarkNavy, fill=white, line width=0.8pt, minimum size=0.52cm, inner sep=0pt, font=\footnotesize}]
+  \node[sum] (s1) at (0,0) {};
+  \node[blk] (amp) at (2.2,0) {Amplifier\\[3pt]$\dfrac{K_A}{1+sT_A}$};
+  \node[blk] (exc) at (4.8,0) {Exciter\\[3pt]$\dfrac{K_E}{1+sT_E}$};
+  \node[blk] (gen) at (7.6,0) {Generator\\[3pt]$\dfrac{K_G}{1+sT_G}$};
+  \node[blk, minimum width=2.2cm] (sen) at (4.8,-1.85) {Sensor Tegangan\\[3pt]$\dfrac{K_R}{1+sT_R}$};
+  \node[blk, draw=PowerAccent, fill=PowerTint, minimum width=2.0cm] (pss) at (0,1.65) {PSS\\[1pt]($\Delta\omega$ input)};
+
+  \draw[fc arrow] (-1.5,0) node[left, bus label]{$V_{\text{ref}}$} -- (s1.west);
+  \node[font=\scriptsize] at (-0.45,0.22) {$+$};
+  \draw[fc arrow] (s1) -- node[above, slate label]{$V_e$} (amp);
+  \draw[fc arrow] (amp) -- node[above, slate label]{$V_R$} (exc);
+  \draw[fc arrow] (exc) -- node[above, slate label]{$V_f$} (gen);
+  \draw[fc arrow] (gen.east) -- ++(1.3,0) node[right, bus label]{$|V_t(s)|$};
+
+  \draw[fc arrow] ($(gen.east)+(0.55,0)$) node[bus dot]{} |- (sen.east);
+  \draw[fc arrow] (sen.west) -| (s1.south);
+  \node[font=\scriptsize] at (0.28,-0.45) {$-$};
+  \draw[fc arrow, color=PowerAccent] (pss.south) -- (s1.north);
+  \node[font=\scriptsize] at (0.28,0.45) {$+$};
+\end{tikzpicture}
+\caption{Diagram blok loop kendali tegangan otomatis (\textit{Automatic Voltage Regulator}, AVR) pada generator sinkron yang dilengkapi sinyal redaman tambahan \textit{Power System Stabilizer} (PSS).}
+\label{fig:m03_avr_block}
+\end{powerfig}
+
+\begin{powerexample}{3.3}{Kompensasi Bank Kapasitor Shunt, Perbaikan Tegangan, dan Pengurangan Rugi Daya}
+Sebuah penyulang distribusi $20\text{ kV}$ ($50\text{ Hz}$) memiliki impedansi saluran $Z = 1{,}5 + j4{,}5\,\Omega/\text{fasa}$ dengan tegangan kirim terjaga konstan pada $V_s = 21{,}0\text{ kV}$ (antarfasa). Di ujung terima terdapat gardu beban tiga fasa berdaya aktif konstan $P = 12\text{ MW}$ pada faktor daya $\text{PF}_1 = 0{,}80$ terbelakang. Tentukan: (a) daya reaktif beban awal $Q_1$ dan kapasitas bank kapasitor shunt $Q_c$ (Mvar) untuk memperbaiki faktor daya menjadi $\text{PF}_2 = 0{,}95$ terbelakang; (b) tegangan terima antarfasa $V_r$, arus saluran $I$, serta rugi-rugi daya aktif saluran sebelum dan sesudah pemasangan bank kapasitor (gunakan penyelesaian fasor eksak); dan (c) nilai kapasitansi per fasa bank kapasitor (pada tegangan nominal $20\text{ kV}$) untuk hubungan bintang (Y) dan delta ($\Delta$).
+
+\powersolution
+\textbf{(a) Kebutuhan daya reaktif bank kapasitor $Q_c$.}
+Sudut fasa beban awal dan target adalah $\phi_1 = \arccos(0{,}80) = 36{,}87^\circ$ ($\tan\phi_1 = 0{,}7500$) dan $\phi_2 = \arccos(0{,}95) = 18{,}19^\circ$ ($\tan\phi_2 = 0{,}32868$):
+\begin{align*}
+  Q_1 &= P\tan\phi_1 = 12 \times 0{,}7500 = 9{,}0000\text{ Mvar}, \\
+  Q_2 &= P\tan\phi_2 = 12 \times 0{,}32868 = 3{,}9442\text{ Mvar}, \\*
+  Q_c &= Q_1 - Q_2 = 9{,}0000 - 3{,}9442 = 5{,}0558\text{ Mvar}.
+\end{align*}
+
+\textbf{(b) Tegangan terima eksak, arus saluran, dan rugi-rugi aktif sebelum dan sesudah kompensasi.}
+Tegangan kirim per fasa adalah $V_{s,\text{ph}} = 21{,}0/\sqrt{3} = 12{,}1244\text{ kV}$. Dengan mengambil $V_{r,\text{ph}}$ sebagai acuan sudut $0^\circ$, hubungan $V_{s,\text{ph}} = V_{r,\text{ph}} + \left(\frac{P_{\text{ph}} - jQ_{\text{ph}}}{V_{r,\text{ph}}}\right)(R + jX)$ menghasilkan persamaan bikuadratik eksak untuk $V_{r,\text{ph}}^2$:
+\[
+  \left(V_{r,\text{ph}} + \frac{P_{\text{ph}}R + Q_{\text{ph}}X}{V_{r,\text{ph}}}\right)^2
+  + \left(\frac{P_{\text{ph}}X - Q_{\text{ph}}R}{V_{r,\text{ph}}}\right)^2 = V_{s,\text{ph}}^2.
+\]
+\begin{itemize}
+  \item \textit{Sebelum kompensasi} ($P_{\text{ph}} = 4\text{ MW}$, $Q_{1,\text{ph}} = 3\text{ Mvar}$): $P_{\text{ph}}R + Q_{1,\text{ph}}X = 4(1{,}5) + 3(4{,}5) = 19{,}5\text{ MW}\cdot\Omega$ dan $P_{\text{ph}}X - Q_{1,\text{ph}}R = 4(4{,}5) - 3(1{,}5) = 13{,}5\text{ MW}\cdot\Omega$. Akar fisik menghasilkan $V_{r1,\text{ph}} = 10{,}1247\text{ kV}$, yakni $V_{r1,L\text{-}L} = 17{,}537\text{ kV}$ ($0{,}8768\pu$, jatuh jauh di bawah batas $0{,}95\pu$). Arus saluran dan rugi daya aktif adalah:
+  \[
+    I_1 = \frac{\sqrt{12^2 + 9^2}}{\sqrt{3}\times 17{,}537} = 493{,}83\text{ A}, \qquad
+    P_{\text{loss},1} = 3 I_1^2 R = 3(493{,}83)^2(1{,}5) = 1097{,}42\text{ kW}.
+  \]
+  \item \textit{Sesudah kompensasi} ($P_{\text{ph}} = 4\text{ MW}$, $Q_{2,\text{ph}} = 1{,}3147\text{ Mvar}$): $P_{\text{ph}}R + Q_{2,\text{ph}}X = 11{,}916\text{ MW}\cdot\Omega$ dan $P_{\text{ph}}X - Q_{2,\text{ph}}R = 16{,}028\text{ MW}\cdot\Omega$. Penyelesaian memberikan $V_{r2,\text{ph}} = 10{,}9469\text{ kV}$, yakni $V_{r2,L\text{-}L} = 18{,}961\text{ kV}$ ($0{,}9480\pu$, naik $+1{,}424\text{ kV}$ atau $+7{,}1\%$):
+  \[
+    I_2 = \frac{\sqrt{12^2 + 3{,}9442^2}}{\sqrt{3}\times 18{,}961} = 384{,}63\text{ A}, \qquad
+    P_{\text{loss},2} = 3(384{,}63)^2(1{,}5) = 665{,}71\text{ kW}.
+  \]
+\end{itemize}
+Pemasangan bank kapasitor menurunkan rugi-rugi daya aktif saluran sebesar $1097{,}42 - 665{,}71 = 431{,}71\text{ kW}$ (penghematan sebesar $39{,}34\%$).
+
+\textbf{(c) Kapasitansi bank kapasitor pada tegangan nominal $20\text{ kV}$ ($50\text{ Hz}$).}
+Dengan $\omega = 2\pi(50) = 314{,}159\text{ rad/s}$:
+\[
+  C_Y = \frac{Q_c}{\omega V_{\text{nom}}^2} = \frac{5{,}0558 \times 10^6}{314{,}159 \times (20 \times 10^3)^2} = 40{,}23\,\mu\text{F/fasa},
+  \qquad
+  C_\Delta = \frac{C_Y}{3} = 13{,}41\,\mu\text{F/fasa}.
+\]
+\end{powerexample}
+
+\begin{powerexercise}{3.2}
+Sebuah transformator gardu induk $150/20\text{ kV}$ dilengkapi OLTC pada sisi primer dengan langkah $1{,}25\%$ per posisi \textit{tap}. Pada jam beban puncak, tegangan sisi primer turun menjadi $0{,}940\pu$ ($141\text{ kV}$). Tentukan rasio \textit{tap} ideal $a$ agar tegangan sekunder terjaga pada $1{,}00\pu$ ($20\text{ kV}$), posisi langkah \textit{tap} diskret terdekat, dan tegangan sekunder aktual yang dihasilkan.
+\poweranswer{Rasio ideal $a = V_{\text{prim}}/V_{\text{sec}} = 0{,}9400$. Langkah diskret terdekat adalah $-5$ langkah ($-6{,}25\%$), yakni $a = 1 - 5(0{,}0125) = 0{,}9375$, yang menghasilkan tegangan sekunder $V_{\text{sec}} = 0{,}940/0{,}9375 = 1{,}0027\pu$ ($20{,}05\text{ kV}$).}
+\end{powerexercise}
+
+% ==============================================================================
+% SEKSI 3.3: HARMONISA, DISTORSI GELOMBANG, DAN KUALITAS DAYA
+% ==============================================================================
+\section{Harmonisa, Distorsi Gelombang, dan Kualitas Daya}
+
+Sistem tenaga modern melayani porsi beban elektronika daya yang kian besar, seperti penyearah terkendali 6-pulsa dan 12-pulsa, penggerak motor kecepatan variabel (\textit{variable frequency drive}, VFD), catu daya tersaklar (SMPS), lampu LED, tungku busur listrik, serta inverter PV dan pengisi daya kendaraan listrik. Beban-beban \textbf{nonlinear} ini menarik arus nonsinusoidal meskipun disuplai oleh sumber tegangan sinusoidal murni. Arus terdistorsi yang mengalir melewati impedansi jaringan $Z_s(h)$ selanjutnya menimbulkan jatuh tegangan harmonisa sehingga turut mendistorsi bentuk gelombang tegangan pada titik sambung bersama (\textit{Point of Common Coupling}, PCC).
+
+\subsection{Uraian Fourier dan Urutan Fasa Harmonisa Tiga Fasa}
+
+Setiap gelombang periodik nonsinusoidal dengan frekuensi fundamental $f_1 = 50\text{ Hz}$ dapat diuraikan melalui deret Fourier menjadi komponen DC ditambah jumlah komponen sinusoidal pada kelipatan bulat frekuensi dasar ($f_h = h f_1$, dengan $h = 1, 2, 3, \dots$ adalah orde harmonisa):
+\begin{equation}
+  i(t) = I_0 + \sum_{h=1}^{\infty} \sqrt{2}\,I_h \sin(h\omega_1 t + \phi_h).
+  \label{eq:fourier_harm}
+\end{equation}
+Beban simetris setengah-gelombang (seperti penyearah jembatan penuh) meniadakan seluruh harmonisa genap ($h = 2, 4, 6, \dots$). Secara khusus, penyearah $p$-pulsa membangkitkan harmonisa karakteristik berorde $h = kp \pm 1$ ($k = 1, 2, \dots$), yakni $h = 5, 7, 11, 13, 17, 19, \dots$ untuk penyearah 6-pulsa dengan amplitudo teoretis $I_h \approx I_1/h$.
+
+Pada sistem tiga fasa seimbang, pergeseran sudut fasa fundamental sebesar $-120^\circ$ (fasa $b$) dan $+120^\circ$ (fasa $c$) dikalikan dengan orde harmonisa $h$, yakni $-120^\circ h$ dan $+120^\circ h$. Hasil reduksi modulo $360^\circ$ membagi seluruh harmonisa ke dalam tiga kelompok urutan simetris yang berulang periodik (Tabel~\ref{tab:harm_seq}):
+\begin{itemize}
+  \item \textbf{Urutan positif ($h = 3k + 1$: $1, 7, 13, 19, \dots$)}: berputar searah medan stator normal.
+  \item \textbf{Urutan negatif ($h = 3k + 2$: $5, 11, 17, \dots$)}: menghasilkan medan putar berlawanan arah putaran rotor motor induksi, memicu torsi pengereman mekanis dan pemanasan berlebih pada batang rotor.
+  \item \textbf{Urutan nol / \textit{triplen} ($h = 3k$: $3, 9, 15, \dots$)}: ketiga fasa sefasa sempurna ($-360^\circ = 0^\circ$). Akibatnya, pada sistem tiga fasa empat kawat, arus \textit{triplen} dari fasa $a, b, c$ \textbf{tidak saling meniadakan di kawat netral, melainkan menjumlah menjadi $I_n = 3I_h$} yang berisiko membakar penghantar netral. Pada transformator $\Delta\text{-Y}_g$, arus \textit{triplen} dari sisi beban Y terjebak bersirkulasi di dalam belitan $\Delta$ sehingga tidak merambat ke jaringan transmisi hulu.
+\end{itemize}
+
+\begin{powertable}
+\caption{Pemetaan orde harmonisa terhadap urutan simetris dan dampak fisik pada peralatan tenaga listrik.}
+\label{tab:harm_seq}
+\small
+\begin{tabularx}{\linewidth}{@{}l c c X@{}}
+\toprule
+\textbf{Kelompok Orde} & \textbf{Nilai $h$} & \textbf{Urutan} & \textbf{Dampak Fisik Utama di Sistem Tenaga} \\
+\midrule
+$h = 3k + 1$ & $1, 7, 13, 19$ & Positif ($+$) & Pemanasan tambahan belitan dan rugi inti frekuensi tinggi. \\
+$h = 3k + 2$ & $5, 11, 17, 23$ & Negatif ($-$) & Medan putar mundur pada motor, torsi pengereman, pemanasan rotor. \\
+$h = 3k$ (\textit{triplen}) & $3, 9, 15, 21$ & Nol ($0$) & Penjumlahan $I_n = 3I_h$ pada netral; sirkulasi arus di belitan $\Delta$ trafo. \\
+\bottomrule
+\end{tabularx}
+\end{powertable}
+
+\subsection{Total Harmonic Distortion (THD) dan Faktor Daya Sejati (\textit{True Power Factor})}
+
+Nilai efektif (RMS) total arus atau tegangan yang mengandung harmonisa serta persentase \textbf{Total Harmonic Distortion} ($\text{THD}_I$ dan $\text{THD}_V$) didefinisikan sebagai:
+\begin{equation}
+  I_{\text{rms}} = \sqrt{I_1^2 + \sum_{h=2}^{\infty} I_h^2}, \qquad
+  \text{THD}_I = \frac{\sqrt{\sum_{h=2}^{\infty} I_h^2}}{I_1}, \qquad
+  \text{THD}_V = \frac{\sqrt{\sum_{h=2}^{\infty} V_h^2}}{V_1}.
+  \label{eq:thd_def}
+\end{equation}
+Standar IEEE 519 membatasi $\text{THD}_V \le 8{,}0\%$ untuk sistem $\le 1\text{ kV}$, $\le 5{,}0\%$ untuk sistem $1\text{--}69\text{ kV}$, dan $\le 2{,}5\%$ untuk sistem $69\text{--}161\text{ kV}$.
+
+Ketika tegangan bus sinusoidal murni ($V_{\text{rms}} = V_1$) menyuplai arus terdistorsi $I_{\text{rms}}$, hanya komponen arus fundamental $I_1$ yang menghasilkan daya aktif rata-rata ($P = V_1 I_1 \cos\phi_1$), karena integral hasil kali dua sinusoida berfrekuensi berbeda pada satu periode adalah nol. Namun, seluruh komponen harmonisa memperbesar daya semu total $S = V_1 I_{\text{rms}}$. Dengan demikian, \textbf{faktor daya sejati} (\textit{true power factor}) merupakan hasil kali \textit{displacement power factor} (DPF) dan \textit{distortion factor} (DF):
+\begin{equation}
+  \text{PF}_{\text{true}} = \frac{P}{S}
+  = \underbrace{\cos\phi_1}_{\text{DPF}} \cdot \underbrace{\frac{I_1}{I_{\text{rms}}}}_{\text{DF}}
+  = \frac{\cos\phi_1}{\sqrt{1 + \text{THD}_I^2}},
+  \qquad
+  S^2 = P^2 + Q_1^2 + D^2,
+  \label{eq:true_pf}
+\end{equation}
+dengan $Q_1 = V_1 I_1 \sin\phi_1$ adalah daya reaktif fundamental dan $D = V_1 \sqrt{\sum_{h=2}^\infty I_h^2}$ adalah \textbf{daya distorsi}. Persamaan~\eqref{eq:true_pf} menegaskan fakta krusial: meskipun sudut fasa fundamental diperbaiki hingga $\cos\phi_1 = 1{,}00$, faktor daya sejati tetap rendah apabila $\text{THD}_I$ tinggi.
+
+\begin{powerfig}
+\subcaptionbox{Bentuk gelombang arus fasa terdistorsi Contoh~3.4 dibanding fundamental $I_1$.\label{fig:m03_wave}}[0.52\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  power plot,
+  width=0.95\linewidth,
+  height=4.7cm,
+  xlabel={Sudut Fasa $\omega_1 t$ (derajat)},
+  ylabel={Arus $i(t)$ (A)},
+  xmin=0, xmax=360,
+  ymin=-220, ymax=220,
+  xtick={0,90,180,270,360},
+  legend style={at={(0.5,1.05)}, anchor=south, legend columns=2, font=\scriptsize,
+                /tikz/every even column/.append style={column sep=5pt}}
+]
+  \addplot[curve accent, domain=0:360, samples=120] {141.42*sin(x - 25)};
+  \addlegendentry{Fundamental $i_1(t)$}
+  \addplot[curve primary, domain=0:360, samples=160]
+    {141.42*sin(x-25) - 31.11*sin(5*(x-25)) + 19.80*sin(7*(x-25)) - 11.31*sin(11*(x-25)) + 7.07*sin(13*(x-25))};
+  \addlegendentry{Total $i(t)$}
+\end{axis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Spektrum magnituda harmonisa arus penyearah 6-pulsa ($I_h / I_1$).\label{fig:m03_spec}}[0.45\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  power plot,
+  ybar,
+  bar width=8pt,
+  width=\linewidth,
+  height=4.7cm,
+  xlabel={Orde Harmonisa $h$},
+  ylabel={Arus RMS $I_h$ (A)},
+  xmin=0, xmax=14.5,
+  ymin=0, ymax=115,
+  xtick={1,5,7,11,13},
+  nodes near coords,
+  every node near coord/.append style={font=\scriptsize, color=PowerDarkNavy}
+]
+  \addplot[fill=PowerNavy!75, draw=PowerDarkNavy] coordinates {(1,100) (5,22) (7,14) (11,8) (13,5)};
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Visualisasi distorsi harmonisa arus penyearah 6-pulsa pada Contoh~3.4: (a) domain waktu satu periode; (b) spektrum frekuensi orde karakteristik $h = 1, 5, 7, 11, 13$.}
+\label{fig:m03_harmonics}
+\end{powerfig}
+
+\begin{powerexample}{3.4}{Perhitungan $\text{THD}_I$, Faktor Daya Sejati, dan Daya Distorsi Beban Nonlinear}
+Sebuah beban industri penyearah 6-pulsa pada sumber tegangan fasa sinusoidal murni $V_1 = 230\text{ V}$ ($50\text{ Hz}$) menarik arus dengan komponen fundamental $I_1 = 100\ang{-25}\text{ A}$ serta komponen harmonisa $I_5 = 22\text{ A}$, $I_7 = 14\text{ A}$, $I_{11} = 8\text{ A}$, dan $I_{13} = 5\text{ A}$. Tentukan: (a) arus RMS total $I_{\text{rms}}$ dan $\text{THD}_I$; (b) DPF, DF, dan faktor daya sejati $\text{PF}_{\text{true}}$; serta (c) daya aktif $P$, daya reaktif fundamental $Q_1$, daya semu $S$, dan daya distorsi $D$ per fasa.
+
+\powersolution
+\textbf{(a) Arus RMS harmonisa, arus RMS total, dan $\text{THD}_I$.}
+Jumlah kuadrat arus harmonisa adalah:
+\begin{align*}
+  \sum_{h=2}^{\infty} I_h^2 &= 22^2 + 14^2 + 8^2 + 5^2 = 484 + 196 + 64 + 25 = 769{,}0\text{ A}^2, \\*
+  I_{h,\text{rms}} &= \sqrt{769{,}0} = 27{,}7308\text{ A}, \\
+  I_{\text{rms}} &= \sqrt{100^2 + 769{,}0} = \sqrt{10\,769{,}0} = 103{,}7738\text{ A}, \\
+  \text{THD}_I &= \frac{27{,}7308}{100} \times 100\% = 27{,}73\%.
+\end{align*}
+
+\textbf{(b) Komponen faktor daya.}
+Dari Persamaan~\eqref{eq:true_pf}:
+\begin{align*}
+  \text{DPF} &= \cos(-25^\circ) = 0{,}9063, \\
+  \text{DF}  &= \frac{I_1}{I_{\text{rms}}} = \frac{100}{103{,}7738} = \frac{1}{\sqrt{1 + 0{,}2773^2}} = 0{,}9636, \\*
+  \text{PF}_{\text{true}} &= \text{DPF} \times \text{DF} = 0{,}9063 \times 0{,}9636 = 0{,}8733.
+\end{align*}
+
+\textbf{(c) Komponen daya empat dimensi ($P, Q_1, S, D$) per fasa.}
+\begin{align*}
+  P   &= V_1 I_1 \cos 25^\circ = 230 \times 100 \times 0{,}9063 = 20{,}845\text{ kW}, \\
+  Q_1 &= V_1 I_1 \sin 25^\circ = 230 \times 100 \times 0{,}4226 = 9{,}720\text{ kvar}, \\
+  S   &= V_1 I_{\text{rms}} = 230 \times 103{,}7738 = 23{,}868\text{ kVA}, \\
+  D   &= \sqrt{S^2 - P^2 - Q_1^2} = V_1 I_{h,\text{rms}} = 230 \times 27{,}7308 = 6{,}378\text{ kvar}_D.
+\end{align*}
+Cek silang: $\sqrt{20{,}845^2 + 9{,}720^2 + 6{,}378^2} = \sqrt{434{,}51 + 94{,}48 + 40{,}68} = 23{,}868\text{ kVA} = S$.
+\end{powerexample}
+
+% ==============================================================================
+% SEKSI 3.4: PENALAAN FILTER PASIF SINGLE-TUNED LC
+% ==============================================================================
+\section{Penalaan Filter Pasif \textit{Single-Tuned} LC dan Mitigasi Harmonisa}
+
+Untuk meredam arus harmonisa orde dominan agar tidak mencemari jaringan sekaligus menyuntikkan daya reaktif fundamental perbaikan faktor daya, dipasang \textbf{filter pasif \textit{single-tuned}} berbentuk rangkaian seri $R\text{--}L\text{--}C$ yang dihubungkan paralel terhadap beban nonlinear (Gambar~\ref{fig:m03_filter_fig}). Pada frekuensi penalaan $f_t = h_t f_1$, reaktansi induktif dan kapasitif saling meniadakan ($h_t X_{L1} = X_{C1}/h_t$) sehingga filter menyediakan jalur impedansi sangat rendah sebesar $R$ bagi arus harmonisa orde $h_t$:
+\begin{equation}
+  f_t = \frac{1}{2\pi\sqrt{LC}} = h_t f_1, \qquad
+  X_{L1} = \frac{X_{C1}}{h_t^2}, \qquad
+  X_n = \sqrt{\frac{L}{C}} = h_t X_{L1} = \frac{X_{C1}}{h_t}, \qquad
+  Q_f = \frac{X_n}{R},
+  \label{eq:filter_tune}
+\end{equation}
+dengan $X_{C1} = 1/(\omega_1 C)$ dan $X_{L1} = \omega_1 L$ adalah reaktansi pada frekuensi fundamental $f_1$, $X_n$ adalah reaktansi karakteristik, dan $Q_f$ adalah faktor kualitas filter (umumnya $30\text{--}60$ untuk filter penalaan tajam).
+
+Pada frekuensi fundamental, karena $X_{C1} > X_{L1}$, filter bersifat kapasitif neto dengan reaktansi $X_{\text{net}} = X_{C1} - X_{L1} = X_{C1}\frac{h_t^2 - 1}{h_t^2}$ yang menyuntikkan daya reaktif kompensasi sebesar $Q_{\text{net}} = V_{\text{sys}}^2 / X_{\text{net}}$. Penyelesaian balik menghasilkan reaktansi kapasitor dan tegangan kerja efektif kapasitor:
+\begin{equation}
+  X_{C1} = \frac{V_{\text{sys}}^2}{Q_{\text{net}}} \cdot \frac{h_t^2}{h_t^2 - 1}, \qquad
+  V_C = \frac{X_{C1}}{X_{C1} - X_{L1}}\,V_{\text{sys}} = \frac{h_t^2}{h_t^2 - 1}\,V_{\text{sys}}.
+  \label{eq:filter_design}
+\end{equation}
+Perhatikan dua kaidah rekayasa penting pada Persamaan~\eqref{eq:filter_design}:
+\begin{enumerate}
+  \item \textbf{Kenaikan tegangan kapasitor}: keberadaan reaktor seri menaikkan tegangan pada terminal kapasitor sebesar faktor $h_t^2/(h_t^2 - 1)$ di atas tegangan sistem sehingga tegangan pengenal kapasitor harus dipilih lebih tinggi dari $V_{\text{sys}}$.
+  \item \textbf{Resonansi paralel dan strategi \textit{detuning}}: di bawah frekuensi penalaan $f_t$, cabang filter bersifat kapasitif dan beresonansi paralel dengan reaktansi induktif sumber $X_{s1} = V_{\text{sys}}^2 / S_{\text{sc}}$ pada orde frekuensi:
+  \begin{equation}
+    h_p = \sqrt{\frac{X_{C1}}{X_{L1} + X_{s1}}} < h_t.
+    \label{eq:filter_par_res}
+  \end{equation}
+  Agar toleransi manufaktur kapasitor atau penuaan tidak menggeser $f_t$ naik melampaui orde harmonisa target (yang justru memicu penguatan arus pada puncak resonansi paralel $f_p$), filter untuk harmonisa ke-5 selalu ditala sedikit lebih rendah (\textit{detuned}), misalnya $h_t = 4{,}7\text{--}4{,}8$ ($235\text{--}240\text{ Hz}$).
+\end{enumerate}
+
+\begin{powerfig}
+\subcaptionbox{Topologi filter pasif \textit{single-tuned} paralel terhadap beban nonlinear.\label{fig:m03_filt_ckt}}[0.43\linewidth]{%
+\begin{circuitikz}[scale=0.72, transform shape]
+  \draw (0,0) to[sV, l=$V_s$] (0,2.5) to[L, l=$L_s$] (2.6,2.5) node[bus dot]{} coordinate (pcc)
+        -- (4.6,2.5) to[I, l_=$I_h$] (4.6,0) -- (0,0);
+  \draw (pcc) to[R, l=$R$] (2.6,1.65) to[L, l=$L$] (2.6,0.85) to[C, l=$C$] (2.6,0) node[bus dot]{};
+  \node[bus label, above=3pt] at (pcc) {PCC};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Kurva impedansi sistem + filter $|Z_{\text{PCC}}(h)|$ Contoh~3.5.\label{fig:m03_filt_imp}}[0.54\linewidth]{%
+\begin{tikzpicture}
+\begin{semilogyaxis}[
+  power plot,
+  width=\linewidth,
+  height=4.8cm,
+  xlabel={Orde Frekuensi $h = f / 50\text{ Hz}$},
+  ylabel={Magnituda Impedansi $|Z(h)|$ ($\Omega$)},
+  xmin=1, xmax=9,
+  ymin=0.5, ymax=600,
+  legend style={at={(0.5,1.05)}, anchor=south, legend columns=2,
+                /tikz/every even column/.append style={column sep=6pt}}
+]
+  % Filter impedance |Z_f(h)| = sqrt(0.726^2 + (7.562*h - 174.229/h)^2)
+  \addplot[curve primary, domain=1:9, samples=220] {sqrt(0.726^2 + (7.562*x - 174.229/x)^2)};
+  \addlegendentry{Impedansi filter $|Z_f(h)|$}
+
+  % Combined parallel impedance |Z_s || Z_f| with X_s = 1.6*h (R_s = 0.16)
+  % Approx magnitude: |j*1.6*x * (0.726 + j*(7.562*x - 174.229/x))| / |0.726 + j*(9.162*x - 174.229/x)|
+  \addplot[curve accent, domain=1:9, samples=260]
+    {(1.6*x * sqrt(0.726^2 + (7.562*x - 174.229/x)^2)) / sqrt(0.85^2 + (9.162*x - 174.229/x)^2)};
+  \addlegendentry{Impedansi total $|Z_{\text{PCC}}(h)|$}
+
+  \node[acc label, anchor=south west] at (axis cs:4.45,120) {$h_p = 4{,}36$};
+  \node[line param, anchor=north west] at (axis cs:4.95,1.3) {$h_t = 4{,}80$};
+\end{semilogyaxis}
+\end{tikzpicture}%
+}
+\caption{Filter pasif \textit{single-tuned} LC: (a) rangkaian satu fasa ekivalen harmonisa pada PCC; (b) respons frekuensi Contoh~3.5 yang menunjukkan lembah resonansi seri pada $h_t = 4{,}80$ dan puncak resonansi paralel aman pada $h_p = 4{,}36$.}
+\label{fig:m03_filter_fig}
+\end{powerfig}
+
+\begin{powerexample}{3.5}{Perancangan Filter Pasif \textit{Single-Tuned} $20\text{ kV}$ untuk Harmonisa ke-5}
+Sebuah gardu industri $20\text{ kV}$ ($50\text{ Hz}$) memiliki daya hubung singkat $S_{\text{sc}} = 250\text{ MVA}$ dan membutuhkan kompensasi daya reaktif fundamental neto $Q_{\text{net}} = 2{,}4\text{ Mvar}$ sekaligus peredaman harmonisa ke-5 menggunakan filter pasif \textit{single-tuned} yang ditala pada $h_t = 4{,}8$ ($f_t = 240\text{ Hz}$) dengan faktor kualitas $Q_f = 50$. Hitung: (a) $X_{C1}, X_{L1}, C, L$, dan resistansi reaktor $R$ (hubungan Y); (b) tegangan kerja kapasitor $V_{C,L\text{-}L}$ pada fundamental; dan (c) frekuensi resonansi paralel $f_p$ dengan induktansi sumber.
+
+\powersolution
+\textbf{(a) Parameter $X_{C1}, X_{L1}, C, L$, dan $R$.}
+Hitung reaktansi fundamental neto yang dibutuhkan dari Persamaan~\eqref{eq:filter_design}:
+\begin{align*}
+  X_{\text{net}} &= \frac{V_{\text{sys}}^2}{Q_{\text{net}}} = \frac{(20 \times 10^3)^2}{2{,}4 \times 10^6} = 166{,}6667\,\Omega, \\*
+  X_{C1} &= X_{\text{net}} \cdot \frac{h_t^2}{h_t^2 - 1} = 166{,}6667 \times \frac{4{,}8^2}{4{,}8^2 - 1} = 166{,}6667 \times \frac{23{,}04}{22{,}04} = 174{,}2287\,\Omega, \\*
+  X_{L1} &= \frac{X_{C1}}{h_t^2} = \frac{174{,}2287}{23{,}04} = 7{,}5620\,\Omega.
+\end{align*}
+Pemeriksaan: $X_{C1} - X_{L1} = 174{,}2287 - 7{,}5620 = 166{,}6667\,\Omega = X_{\text{net}}$. Nilai kapasitansi, induktansi, dan resistansi pada $\omega_1 = 2\pi(50) = 314{,}159\text{ rad/s}$:
+\begin{align*}
+  C &= \frac{1}{\omega_1 X_{C1}} = \frac{1}{314{,}159 \times 174{,}2287} = 18{,}2697\,\mu\text{F}, \\
+  L &= \frac{X_{L1}}{\omega_1} = \frac{7{,}5620}{314{,}159} = 24{,}0706\text{ mH}, \\
+  X_n &= h_t X_{L1} = 4{,}8 \times 7{,}5620 = 36{,}2976\,\Omega \implies R = \frac{X_n}{Q_f} = \frac{36{,}2976}{50} = 0{,}7260\,\Omega.
+\end{align*}
+
+\textbf{(b) Kenaikan tegangan pada bank kapasitor.}
+\[
+  V_{C,L\text{-}L} = \frac{23{,}04}{22{,}04} \times 20\text{ kV} = 1{,}0454 \times 20 = 20{,}907\text{ kV}.
+\]
+Dengan demikian, rating tegangan kapasitor minimal harus dipilih di atas $21\text{ kV}$ (daya reaktif efektif kapasitor pada $20{,}907\text{ kV}$ adalah $2{,}509\text{ Mvar}$).
+
+\textbf{(c) Frekuensi resonansi paralel terhadap sumber.}
+Reaktansi sumber pada fundamental adalah $X_{s1} = V_{\text{sys}}^2 / S_{\text{sc}} = (20\text{ kV})^2 / 250\text{ MVA} = 1{,}6000\,\Omega$. Dari Persamaan~\eqref{eq:filter_par_res}:
+\[
+  h_p = \sqrt{\frac{174{,}2287}{7{,}5620 + 1{,}6000}} = \sqrt{\frac{174{,}2287}{9{,}1620}} = \sqrt{19{,}0164} = 4{,}361 \implies f_p = 4{,}361 \times 50 = 218{,}04\text{ Hz}.
+\]
+Nilai $h_p = 4{,}361$ berada aman di antara harmonisa ke-3 dan ke-5 sehingga tidak berimpit dengan orde harmonisa karakteristik penyearah 6-pulsa.
+\end{powerexample}
+
+\begin{powerexercise}{3.3}
+Suatu gedung perkantoran berbeban komputer tiga fasa empat kawat seimbang menarik arus fundamental $I_1 = 50\text{ A}$ dan arus harmonisa ketiga ($h = 3$) sebesar $I_3 = 30\text{ A}$ per fasa. Hitung nilai arus efektif tiap fasa ($I_{\text{ph,rms}}$) dan arus yang mengalir di penghantar netral ($I_n$).
+\poweranswer{$I_{\text{ph,rms}} = \sqrt{50^2 + 30^2} = 58{,}31\text{ A}$, sedangkan arus netral mencapai $I_n = 3I_3 = 90{,}0\text{ A}$ ($1{,}54$ kali lebih besar dari arus fasa sehingga kawat netral wajib berukuran lebih besar atau dipasangi filter \textit{zig-zag}).}
+\end{powerexercise}
+
+\begin{powerexercise}{3.4}
+Rancang filter pasif \textit{single-tuned} untuk meredam harmonisa ke-7 (ditala pada $h_t = 6{,}7$ atau $335\text{ Hz}$) pada sistem $20\text{ kV}$, $50\text{ Hz}$ dengan kompensasi reaktif fundamental $Q_{\text{net}} = 1{,}5\text{ Mvar}$. Hitung $X_{C1}$, $X_{L1}$, $C$, dan $L$.
+\poweranswer{$X_{\text{net}} = 266{,}67\,\Omega$; $X_{C1} = 272{,}74\,\Omega$; $X_{L1} = 6{,}076\,\Omega$; $C = 11{,}67\,\mu\text{F}$; dan $L = 19{,}340\text{ mH}$.}
+\end{powerexercise}
+
+\end{document}

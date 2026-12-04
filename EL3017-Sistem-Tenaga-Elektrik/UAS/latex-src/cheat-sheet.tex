@@ -1,0 +1,385 @@
+\documentclass[a4paper,8.5pt]{article}
+\usepackage{el3017-summary}
+\setlength{\headheight}{17pt}
+\usepackage[hidelinks]{hyperref}
+\usepackage{el3017-circuits}
+
+\renewcommand{\sumdoccode}{SUM-UAS}
+\renewcommand{\sumshorttitle}{Ringkasan Lengkap \& Strategi UAS EL3017}
+
+\begin{document}
+
+\twocolumn[%
+  \noindent{\color{PowerDarkNavy}\rule{\textwidth}{1.6pt}}\par\vspace{3pt}%
+  \noindent{\sffamily\bfseries\fontsize{12.2}{15}\selectfont\color{PowerDarkNavy}RINGKASAN LENGKAP \& \textit{CHEAT SHEET} STRATEGI UAS EL3017}\hfill
+  {\sffamily\bfseries\footnotesize\color{PowerAccent}SISTEM TENAGA ELEKTRIK ITB}\par\vspace{2pt}%
+  \noindent{\sffamily\scriptsize\color{PowerSlate}Cakupan Penuh UAS (Pekan 9--15): Matriks Jaringan $\Ybus/\Zbus$, Aliran Daya (GS/NR/FDPF/DC), Hubung Singkat \& Komponen Simetris, Kendali LFC/AVR, Harmonisa \& Filter LC, Proteksi (50/51/87/21/Petir), SCADA, \textit{Smart Grid}, PLTS, Energi Angin, serta 10 Jebakan Klasik UAS.}\par\vspace{3pt}%
+  \noindent{\color{PowerNavy}\rule{\textwidth}{0.7pt}}\par\vspace{6pt}%
+]
+
+% ==============================================================================
+% CARD 1: PER-UNIT, MATRIKS JARINGAN YBUS/ZBUS, DAN TIPE BUS
+% ==============================================================================
+\begin{summarycard}{1. Sistem Per-Unit, Model $\pi$, dan Matriks Jaringan ($\Ybus$ \& $\Zbus$)}
+\textbf{Basis Per-Unit Tiga Fasa ($S_{\text{base}}$ seragam, $V_{\text{base},L\text{-}L}$ per zona trafo):}
+\begin{gather*}
+  Z_{\text{base}} = \frac{V_{\text{base},L\text{-}L}^2}{S_{\text{base}}},\qquad
+  I_{\text{base}} = \frac{S_{\text{base}}}{\sqrt{3}\,V_{\text{base},L\text{-}L}}, \\*
+  Z_{\pu,\text{baru}} = Z_{\pu,\text{lama}}\!\left(\frac{V_{\text{lama}}}{V_{\text{baru}}}\right)^2\!\left(\frac{S_{\text{baru}}}{S_{\text{lama}}}\right).
+\end{gather*}
+\textbf{Aturan Inspeksi Matriks Admitansi Bus ($\bm{I} = \Ybus\bm{V}$):}
+\begin{itemize}
+  \item Admitansi seri cabang: $y_{ik} = 1/(r_{ik}+jx_{ik}) = (r_{ik}-jx_{ik})/(r_{ik}^2+x_{ik}^2)$. Jika induktif murni ($r_{ik}=0$), $y_{ik} = -j/x_{ik}$.
+  \item \textbf{Diagonal:} $Y_{ii} = y_{i0} + \sum_{k \neq i} y_{ik}$ (jumlah seluruh admitansi seri terhubung ke bus~$i$ ditambah seluruh admitansi shunt $y_{i0}$: separuh $jB_{c,ik}/2$, kapasitor/reaktor shunt, dan shunt trafo \textit{tap}).
+  \item \textbf{Luar diagonal:} $Y_{ik} = Y_{ki} = -y_{ik}$ ($k \neq i$); bernilai $0$ bila tidak ada cabang langsung. $\Ybus$ bersifat simetris dan \textbf{jarang} (\textit{sparse}).
+  \item \textbf{Trafo \textit{off-nominal tap} $a:1$ (sisi \textit{tap} $a$ di bus~$i$, nominal $1$ di bus~$k$, admitansi bocor $y_t$):}
+  \[
+    Y_{ii,\text{t}} = \frac{y_t}{a^2},\qquad Y_{kk,\text{t}} = y_t,\qquad Y_{ik,\text{t}} = Y_{ki,\text{t}} = -\frac{y_t}{a}.
+  \]
+  \item \textbf{Matriks Impedansi Bus ($\Zbus = \Ybus^{-1}$):} Bersifat penuh (\textit{dense}); $Z_{ii}$ adalah impedansi Thevenin titik dorong di bus~$i$ (fondasi hubung singkat), dan $Z_{ik}$ adalah impedansi transfer antarbus.
+\end{itemize}
+\textbf{Klasifikasi 3 Tipe Bus ($N$ bus, $1$ \textit{slack}, $N_g$ bus PV):}
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}lcccX@{}}
+\toprule
+\textbf{Tipe} & \textbf{Jml} & \textbf{Diketahui} & \textbf{Dicari} & \textbf{Peran Fisik} \\
+\midrule
+\textit{Slack} & $1$ & $|V_1|,\delta_1$ & $P_1,Q_1$ & Acuan sudut ($0^\circ$) \& penyerap rugi. \\
+PV & $N_g$ & $P_i,|V_i|$ & $Q_i,\delta_i$ & Jadi PQ bila $Q_G$ langgar batas. \\
+PQ & $N{-}N_g{-}1$ & $P_i,Q_i$ & $|V_i|,\delta_i$ & Beban: $P_i=-P_{Di},\;Q_i=-Q_{Di}$. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Dimensi Jacobian Polar:} $\dim(\bm{J}) = 2N - N_g - 2 = (N-1) + (N-N_g-1)$. \uasfocus
+\end{summarycard}
+
+% ==============================================================================
+% CARD 2: FISIKA ALIRAN DAYA & PERSAMAAN DAYA BUS
+% ==============================================================================
+\begin{summarycard}{2. Fisika Transfer Daya dan Persamaan Daya Bus Umum}
+\textbf{Saluran Dua-Bus Tanpa Rugi ($Z = jX$, $R \ll X$, $\delta_{12} = \delta_1 - \delta_2$):}
+\begin{align*}
+  P_{12} &= \frac{|V_1||V_2|}{X}\sin\delta_{12} \qquad (\text{kopling kuat } P\leftrightarrow\delta), \\*
+  Q_{12} &= \frac{|V_1|}{X}\bigl(|V_1|-|V_2|\cos\delta_{12}\bigr) \qquad (\text{kopling kuat } Q\leftrightarrow|V|).
+\end{align*}
+Daya aktif mengalir dari sudut besar ke sudut kecil ($P_{\max}=|V_1||V_2|/X$ di $\delta_{12}=90^\circ$); daya reaktif mengalir dari tegangan tinggi ke tegangan rendah.
+
+\textbf{Persamaan Aliran Daya $N$-Bus ($S_i^* = P_i - jQ_i = V_i^*\sum_k Y_{ik}V_k$):}
+\begin{align*}
+  P_i &= \sum_{k=1}^N |V_i||V_k||Y_{ik}|\cos(\theta_{ik}+\delta_k-\delta_i) \\*
+      &= \sum_{k=1}^N |V_i||V_k|\bigl(G_{ik}\cos\delta_{ik}+B_{ik}\sin\delta_{ik}\bigr), \\
+  Q_i &= -\sum_{k=1}^N |V_i||V_k||Y_{ik}|\sin(\theta_{ik}+\delta_k-\delta_i) \\*
+      &= \sum_{k=1}^N |V_i||V_k|\bigl(G_{ik}\sin\delta_{ik}-B_{ik}\cos\delta_{ik}\bigr).
+\end{align*}
+Konvensi tanda terjadwal: $P_i^{\text{sch}} = P_{Gi}-P_{Di}$ dan $Q_i^{\text{sch}} = Q_{Gi}-Q_{Di}$.
+\end{summarycard}
+
+% ==============================================================================
+% CARD 3: ALGORITMA GS, NR POLAR, FDPF, DAN DC POWER FLOW
+% ==============================================================================
+\begin{summarycard}{3. Metode Penyelesaian Aliran Daya: GS, NR, FDPF, dan DC}
+\textbf{A. Gauss-Seidel (GS) -- Iterasi Kompleks Titik-Tetap:} \uasfocus
+\begin{align*}
+  V_i^{(k+1)} &= \frac{1}{Y_{ii}}\!\left[\frac{P_i^{\text{sch}}-jQ_i^{\text{sch}}}{\bigl(V_i^{(k)}\bigr)^*}
+    - \sum_{m=1}^{i-1} Y_{im}V_m^{(k+1)} \right. \\*
+  &\qquad\quad \left. - \sum_{m=i+1}^N Y_{im}V_m^{(k)}\right].
+\end{align*}
+\begin{itemize}
+  \item Akselerasi: $V_{i,\text{aks}}^{(k+1)} = V_i^{(k)} + \alpha(V_i^{(k+1)} - V_i^{(k)})$, $\alpha \in [1{,}4,\;1{,}6]$.
+  \item Bus PV: (1) hitung $Q_i^{(k+1)} = -\operatorname{Im}\{(V_i^{(k)})^*\sum Y_{im}V_m\}$; (2) cek batas $Q_{G,\min}\le Q_i+Q_{Di}\le Q_{G,\max}$; (3) hitung $V_{i,\text{tent}}^{(k+1)}$ lalu skala ke $|V_i|^{\text{spec}}\,V_{i,\text{tent}}^{(k+1)}/|V_{i,\text{tent}}^{(k+1)}|$.
+  \item Penghentian: $\max_i |V_i^{(k+1)}-V_i^{(k)}| < \varepsilon$ atau $\max(|\Delta P_i|,|\Delta Q_i|) < \varepsilon$.
+\end{itemize}
+
+\textbf{B. Newton-Raphson (NR) Polar -- Konvergensi Kuadratik:}
+\begin{gather*}
+  \begin{bmatrix} \Delta\bm{P} \\ \Delta\bm{Q} \end{bmatrix}
+  = \begin{bmatrix} \bm{J}_{11} & \bm{J}_{12} \\ \bm{J}_{21} & \bm{J}_{22} \end{bmatrix}
+    \begin{bmatrix} \Delta\bm{\delta} \\ \Delta|\bm{V}| \end{bmatrix}, \\*
+  \Delta P_i = P_i^{\text{sch}} - P_i^{(k)},\qquad \Delta Q_i = Q_i^{\text{sch}} - Q_i^{(k)}.
+\end{gather*}
+Turunan parsial Jacobian ($Y_{ik} = G_{ik}+jB_{ik}$, $\delta_{ik}=\delta_i-\delta_k$):
+\begin{align*}
+  \frac{\partial P_i}{\partial\delta_i} &= -Q_i - |V_i|^2 B_{ii}, &
+  \frac{\partial P_i}{\partial|V_i|} &= \frac{P_i}{|V_i|} + |V_i|G_{ii}, \\
+  \frac{\partial Q_i}{\partial\delta_i} &= P_i - |V_i|^2 G_{ii}, &
+  \frac{\partial Q_i}{\partial|V_i|} &= \frac{Q_i}{|V_i|} - |V_i|B_{ii},
+\end{align*}
+dan untuk elemen luar diagonal ($k \neq i$):
+\begin{align*}
+  \frac{\partial P_i}{\partial\delta_k} &= |V_i||V_k|(G_{ik}\sin\delta_{ik}-B_{ik}\cos\delta_{ik}), \\
+  \frac{\partial P_i}{\partial|V_k|} &= |V_i|(G_{ik}\cos\delta_{ik}+B_{ik}\sin\delta_{ik}), \\
+  \frac{\partial Q_i}{\partial\delta_k} &= -|V_i||V_k|(G_{ik}\cos\delta_{ik}+B_{ik}\sin\delta_{ik}), \\
+  \frac{\partial Q_i}{\partial|V_k|} &= |V_i|(G_{ik}\sin\delta_{ik}-B_{ik}\cos\delta_{ik}).
+\end{align*}
+\textit{Catatan:} $\Delta\bm{\delta}$ keluar dalam \textbf{radian} ($\times 180^\circ/\pi$ untuk derajat).
+
+\textbf{C. \textit{Fast Decoupled Power Flow} (FDPF) \& \textit{DC Power Flow}:}
+Dengan asumsi jaringan transmisi $|G_{ik}\sin\delta_{ik}| \ll |B_{ik}|$, $\cos\delta_{ik}\approx 1$, dan $|Q_i| \ll |V_i|^2|B_{ii}|$, blok $\bm{J}_{12},\bm{J}_{21}\approx\bm{0}$ menghasilkan dua sistem linear konstan:
+\[
+  \frac{\Delta\bm{P}}{|\bm{V}|} = \bm{B}'\,\Delta\bm{\delta},\qquad
+  \frac{\Delta\bm{Q}}{|\bm{V}|} = \bm{B}''\,\Delta|\bm{V}|,
+  \qquad (B'_{ik} = B''_{ik} = -B_{ik}).
+\]
+Pada \textbf{\textit{DC Power Flow}} ($R=0, |V_i|=1\pu, \sin\delta_{ik}\approx\delta_{ik}$): $\bm{P} = \bm{B}_{\text{DC}}\bm{\delta}$ (noniteratif, hanya menghitung $P$ dan $\delta$, tanpa rugi-rugi maupun $Q$).
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.6pt}\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}lcccX@{}}
+\toprule
+\textbf{Metode} & \textbf{Konv.} & \textbf{Iter.} & \textbf{Beban} & \textbf{Kegunaan Utama} \\
+\midrule
+GS & Linear & $\propto N$ & Ringan & Sistem kecil, hitungan tangan. \\
+NR Polar & Kuadratik & 3--5 & Berat & Standar akurat, $R/X$ besar. \\
+FDPF & Cepat & 4--8 & Ringan & Transmisi besar, kontingensi. \\
+DC PF & Langsung & 1 & Minimal & Skrining awal \& pasar listrik. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 4: HUBUNG SINGKAT SIMETRIS & KOMPONEN SIMETRIS
+% ==============================================================================
+\begin{summarycard}{4. Hubung Singkat Simetris, Rating CB, dan Komponen Simetris}
+\textbf{Gangguan 3-Fasa Simetris \& Reaktansi Mesin Sinkron:}
+\begin{gather*}
+  X''_d < X'_d < X_d \implies I''_{\text{subtransien}} > I'_{\text{transien}} > I_{\text{steady-state}}, \\*
+  I_{f,3\phi} = \frac{V_f}{Z_{\text{th}}} = \frac{V_f}{Z_{kk}},\qquad
+  \text{MVA}_{\text{sc}} = |I_{f,\pu}|\,S_{\text{base}} = \frac{S_{\text{base}}}{|Z_{\text{th}}|}.
+\end{gather*}
+\begin{itemize}
+  \item Arus gangguan aktual: $I_{f,\text{kA}} = |I_{f,\pu}|\cdot I_{\text{base}}$.
+  \item \textbf{Rating \textit{Circuit Breaker} (CB):} Kemampuan pemutusan simetris pada tegangan kerja $V_{\text{op}}$ ($V_{\max}/K \le V_{\text{op}} \le V_{\max}$):
+  \[
+    I_{\text{sym,cap}} = I_{\text{SC,rated}}\,\frac{V_{\max,\text{rated}}}{V_{\text{op}}} \le K\cdot I_{\text{SC,rated}}.
+  \]
+\end{itemize}
+
+\textbf{Teorema Fortescue \& Operator Fasa $a$:} \uasfocus
+\begin{gather*}
+  a = 1\ang{120} = -0{,}5 + j0{,}8660,\qquad
+  a^2 = 1\ang{240} = -0{,}5 - j0{,}8660, \\*
+  1 + a + a^2 = 0,\qquad a^3 = 1,\qquad a^2 - a = -j\sqrt{3}.
+\end{gather*}
+\[
+  \begin{bmatrix} V_a \\ V_b \\ V_c \end{bmatrix}
+  = \underbrace{\begin{bmatrix} 1 & 1 & 1 \\ 1 & a^2 & a \\ 1 & a & a^2 \end{bmatrix}}_{\bm{A}}
+    \begin{bmatrix} V_{a0} \\ V_{a1} \\ V_{a2} \end{bmatrix},
+  \quad
+  \begin{bmatrix} V_{a0} \\ V_{a1} \\ V_{a2} \end{bmatrix}
+  = \underbrace{\frac{1}{3}\begin{bmatrix} 1 & 1 & 1 \\ 1 & a & a^2 \\ 1 & a^2 & a \end{bmatrix}}_{\bm{A}^{-1}}
+    \begin{bmatrix} V_a \\ V_b \\ V_c \end{bmatrix}.
+\]
+Daya tiga fasa aktual: $S_{3\phi} = 3(V_{a0}I_{a0}^* + V_{a1}I_{a1}^* + V_{a2}I_{a2}^*)$ (dalam pu tanpa faktor $3$).
+
+\textbf{Aturan Sakelar Jaringan Urutan Nol ($0$) Transformator Tiga Fasa:}
+\begin{itemize}
+  \item Generator/motor $\text{Y}_g$ lewat impedansi netral $Z_n$: impedansi urutan nol total = $Z_{0,G} + \mathbf{3Z_n}$ (karena $I_n = 3I_{a0}$). Bila Y tak ditanahkan ($Z_n=\infty$), cabang urutan nol \textbf{terbuka}.
+  \item Saluran transmisi: umumnya $X_0 \approx 2{,}5\text{--}3{,}5\,X_1$ (jalur balik tanah).
+  \item \textbf{Sakelar Seri (ke jaringan) \& Shunt (ke referensi) tiap sisi trafo:}
+    (1) Sisi $\text{Y}_g$ $\to$ seri \textbf{Tutup}, shunt \textbf{Buka} (+$3Z_n$ bila ada);
+    (2) Sisi $\text{Y}$ tak ditanahkan $\to$ kedua sakelar \textbf{Buka};
+    (3) Sisi $\Delta$ $\to$ seri \textbf{Buka} (blokir arus urutan nol keluar), shunt \textbf{Tutup} (sirkulasi internal $\Delta$).
+\end{itemize}
+\begin{center}
+\begin{tikzpicture}[scale=0.68, transform shape]
+  \draw[line width=0.7pt, color=PowerSlate] (0,0) -- (10.6,0);
+  \node[slate label, left=2pt] at (0,0) {Ref};
+  \node[bus label] at (1.5,1.55) {$\text{Y}_g\text{--Y}_g$};
+  \draw[tx line] (0.3,1.0) node[term dot]{} -- (1.1,1.0);
+  \draw[fill=PowerTint, draw=PowerNavy] (1.1,0.78) rectangle (1.9,1.22);
+  \node[slate label] at (1.5,1.0) {$Z_0$};
+  \draw[tx line] (1.9,1.0) -- (2.7,1.0) node[term dot]{};
+  \node[bus label] at (5.2,1.55) {$\text{Y}_g\text{--}\Delta$};
+  \draw[tx line] (3.8,1.0) node[term dot]{} -- (4.5,1.0);
+  \draw[fill=PowerTint, draw=PowerNavy] (4.5,0.78) rectangle (5.3,1.22);
+  \node[slate label] at (4.9,1.0) {$Z_0$};
+  \draw[tx line] (5.3,1.0) -- (5.8,1.0) -- (5.8,0.0) node[bus dot]{};
+  \draw[tx line] (6.15,1.0) -- (6.55,1.0) node[term dot]{};
+  \node[acc label] at (5.98,1.28) {\scriptsize buka};
+  \node[bus label] at (8.9,1.55) {$\Delta\text{--}\Delta$};
+  \draw[tx line] (7.5,1.0) node[term dot]{} -- (7.85,1.0);
+  \draw[tx line] (8.15,0.0) node[bus dot]{} -- (8.15,1.0) -- (8.5,1.0);
+  \draw[fill=PowerTint, draw=PowerNavy] (8.5,0.78) rectangle (9.3,1.22);
+  \node[slate label] at (8.9,1.0) {$Z_0$};
+  \draw[tx line] (9.3,1.0) -- (9.65,1.0) -- (9.65,0.0) node[bus dot]{};
+  \draw[tx line] (9.95,1.0) -- (10.3,1.0) node[term dot]{};
+\end{tikzpicture}
+\end{center}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 5: RUMUS & INTERKONEKSI GANGGUAN TIDAK SEIMBANG
+% ==============================================================================
+\begin{summarycard}{5. Interkoneksi Urutan \& Rumus Gangguan SLG, LL, DLG}
+Dengan tegangan \textit{prefault} $V_f$, impedansi Thevenin urutan $Z_1, Z_2, Z_0$, dan impedansi gangguan $Z_f$ (gangguan solid: $Z_f = 0$):
+\begin{itemize}
+  \item \textbf{Gangguan 3-Fasa Simetris (hanya urutan $+$):}
+  \[
+    I_{f,3\phi} = I_{a1} = \frac{V_f}{Z_1 + Z_f}, \qquad I_{a2} = I_{a0} = 0.
+  \]
+  \item \textbf{SLG pada Fasa $a$ (Seri $+$, $-$, $0$, dan $3Z_f$):} \uasfocus
+  \[
+    I_{a0} = I_{a1} = I_{a2} = \frac{V_f}{Z_1 + Z_2 + Z_0 + 3Z_f}, \qquad
+    I_{f,\text{SLG}} = I_a = 3I_{a1}.
+  \]
+  \item \textbf{LL pada Fasa $b\text{--}c$ (Paralel $+$ dan $-$ lewat $Z_f$; $I_{a0}=0$):}
+  \[
+    I_{a1} = -I_{a2} = \frac{V_f}{Z_1 + Z_2 + Z_f}, \qquad
+    I_b = -I_c = -j\sqrt{3}\,I_{a1}.
+  \]
+  (Jika $Z_1=Z_2$ dan $Z_f=0$, berlaku $|I_{f,\text{LL}}| = \frac{\sqrt{3}}{2}|I_{f,3\phi}| \approx 0{,}866|I_{f,3\phi}|$.)
+  \item \textbf{DLG pada Fasa $b\text{--}c\text{--}g$ (Paralel $+$, $-$, dan $0 + 3Z_f$):}
+  \begin{align*}
+    I_{a1} &= \frac{V_f}{Z_1 + \bigl[Z_2 \parallel (Z_0 + 3Z_f)\bigr]}, &
+    I_{a2} &= -I_{a1}\frac{Z_0 + 3Z_f}{Z_2 + Z_0 + 3Z_f}, \\*
+    I_{a0} &= -I_{a1}\frac{Z_2}{Z_2 + Z_0 + 3Z_f}, &
+    I_{f,g} &= I_b + I_c = 3I_{a0}.
+  \end{align*}
+\end{itemize}
+\textbf{Wawasan Kritis:} Bila $Z_1 = Z_2$ dan $Z_f = 0$, maka $|I_{f,\text{SLG}}| > |I_{f,3\phi}| \iff |Z_0| < |Z_1|$ (lazim terjadi di dekat trafo $\text{Y}_g$ solid). Tegangan fasa sehat saat SLG dihitung melalui $\bm{V}_{abc} = \bm{A}[{-Z_0 I_{a0}},\; V_f - Z_1 I_{a1},\; {-Z_2 I_{a2}}]^T$.
+\end{summarycard}
+
+% ==============================================================================
+% CARD 6: KENDALI FREKUENSI (LFC) & TEGANGAN (AVR/KAPASITOR)
+% ==============================================================================
+\begin{summarycard}{6. Kendali Frekuensi (LFC/\textit{Droop}) \& Tegangan (AVR/Kompensasi)}
+\textbf{Persamaan Ayunan Inersia \& \textit{Governor Speed Droop}:}
+\begin{gather*}
+  \frac{2H}{\omega_s}\frac{d^2\delta}{dt^2} = P_m - P_e \;\;(\pu),\qquad
+  R_{\pu} = \frac{(f_{\text{nl}} - f_{\text{fl}})/f_0}{P_{\text{fl}}/S_n}, \\*
+  \beta_i = \frac{1}{R_{i,\text{Hz/MW}}} = \frac{S_{ni}}{R_{i,\pu}\,f_0}\;\;[\text{MW/Hz}].
+\end{gather*}
+\textbf{Respons Primer Paralel ($m$ Generator + Redaman Beban $D$ [MW/Hz]):} \uasfocus
+\begin{gather*}
+  \Delta f = -\frac{\Delta P_L}{\sum_{i=1}^m \beta_i + D},\qquad
+  \Delta P_{L,\text{redam}} = D\,\Delta f, \\*
+  \Delta P_{Gi} = -\beta_i\,\Delta f = \frac{\beta_i}{\sum_{k=1}^m \beta_k + D}\,\Delta P_L.
+\end{gather*}
+\begin{itemize}
+  \item Redaman $D$ dari sensitivitas $p\%$ beban per $1\%$ frekuensi: $D = (p/100)\,P_{L0} / (0{,}01\,f_0)$.
+  \item \textbf{Kendali Sekunder (AGC / ACE):} Menggeser referensi governor $\Delta P_{\text{ref}}$ hingga $\Delta f = 0$ ($\text{ACE} = \Delta P_{\text{tie}} + B\,\Delta f \to 0$). Pada $\Delta f = 0$, unit tanpa perubahan \textit{set-point} kembali ke daya awalnya.
+\end{itemize}
+\textbf{Kendali Tegangan (AVR, OLTC, dan Kompensasi Daya Reaktif):}
+\begin{itemize}
+  \item \textbf{Aproksimasi kenaikan tegangan oleh kapasitor shunt $Q_C$:} $\Delta|V| \approx Q_C X_{\text{th}} / |V|$ (pu) $\approx Q_C / S_{\text{sc}}$.
+  \item \textbf{Persamaan eksak 2-bus tanpa rugi:} $E^2 = (|V| + Q_{\text{net}} X_{\text{th}}/|V|)^2 + (P X_{\text{th}}/|V|)^2$.
+  \item \textbf{Kapasitansi bank 3-fasa:} $Q_C = \omega C_Y V_{LL}^2 = 3\omega C_\Delta V_{LL}^2$ ($C_\Delta = C_Y/3$). Daya reaktif aktual kapasitor berubah kuadratik terhadap tegangan: $Q_{C,\text{op}} = Q_{C,\text{rated}}(V_{\text{op}}/V_{\text{rated}})^2$.
+  \item \textbf{SVC / STATCOM:} Kompensator reaktif dinamis cepat berbasis elektronika daya; OLTC menaikkan tegangan sekunder dengan menurunkan \textit{tap} $a$ ($V_{\text{sek}} = V_{\text{pri}}/a$).
+\end{itemize}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 7: HARMONISA, KUALITAS DAYA, & FILTER LC
+% ==============================================================================
+\begin{summarycard}{7. Harmonisa, Kualitas Daya, dan Filter Pasif \textit{Single-Tuned} LC}
+\textbf{Urutan Fasa Harmonisa Orde-$h$ ($3\phi$ seimbang):}
+\begin{itemize}
+  \item $h = 3k + 1$ ($1, 7, 13, \dots$) $\to$ \textbf{Urutan Positif} ($+$).
+  \item $h = 3k - 1$ ($5, 11, 17, \dots$) $\to$ \textbf{Urutan Negatif} ($-$: torsi pengereman motor).
+  \item $h = 3k$ ($3, 9, 15, \dots$, \textit{triplen}) $\to$ \textbf{Urutan Nol} ($0$: menjumlah $I_N = 3I_h$ di netral, terperangkap di belitan $\Delta$ trafo).
+  \item Harmonisa karakteristik penyearah $p$-pulsa: $h = k p \pm 1$ (untuk 6-pulsa: $5, 7, 11, 13, \dots$).
+\end{itemize}
+\textbf{RMS Total, THD, Faktor Daya Sejati, dan Daya Distorsi:} \uasfocus
+\begin{align*}
+  I_{\text{rms}} &= \sqrt{I_1^2 + \sum_{h>1} I_h^2}, &
+  \text{THD}_I &= \frac{\sqrt{\sum_{h>1} I_h^2}}{I_1}\times 100\%, \\
+  \text{DPF} &= \cos\theta_1, &
+  \text{DF} &= \frac{I_1}{I_{\text{rms}}} = \frac{1}{\sqrt{1+\text{THD}_I^2}}, \\
+  \text{PF}_{\text{sejati}} &= \text{DPF}\times\text{DF}, &
+  \text{THD}_V &= \frac{\sqrt{\sum_{h>1} V_h^2}}{V_1}\times 100\%.
+\end{align*}
+Tegangan distorsi di PCC: $V_h = h X_s I_h$; batas IEEE~519 sistem $1\text{--}69\text{ kV}$: $\text{THD}_V \le 5{,}0\%$, harmonisa individu $\le 3{,}0\%$. Segitiga daya 3D: $S^2 = P^2 + Q_1^2 + D^2$.
+
+\textbf{Resep Desain Filter Pasif \textit{Single-Tuned} LC (Ditala di $h_t$, mis.\ $4{,}8\text{--}4{,}85$ untuk $h=5$):}
+\begin{gather*}
+  X_{\text{neto}} = \frac{V_{LL}^2}{Q_f},\qquad
+  X_{Cf} = \frac{X_{\text{neto}}}{1 - 1/h_t^2},\qquad
+  X_{Lf} = \frac{X_{Cf}}{h_t^2}, \\*
+  C_f = \frac{1}{\omega_1 X_{Cf}},\qquad
+  L_f = \frac{X_{Lf}}{\omega_1}.
+\end{gather*}
+Cek \textbf{resonansi paralel} dengan sumber $X_s$: $h_p = \sqrt{X_{Cf}/(X_{Lf}+X_s)} < h_t$ (wajib tidak berimpit dengan harmonisa karakteristik).
+\end{summarycard}
+
+% ==============================================================================
+% CARD 8: SISTEM PROTEKSI (50/51, 87, 21, CT/VT, PETIR)
+% ==============================================================================
+\begin{summarycard}{8. Sistem Proteksi Arus Lebih (50/51/87/21) \& Tegangan Lebih}
+\textbf{4 Kriteria Desain:} \textit{Reliability} (\textit{dependability} + \textit{security}), \textit{Speed}, \textit{Selectivity}, \textit{Simplicity \& Economy}. Rele \textbf{tidak mencegah} terjadinya gangguan, tetapi mendeteksi dan mengisolasi seksi terganggu secara cepat dan selektif.
+
+\textbf{Kode Fungsi IEEE C37.2 Penting:} \textbf{21} Distance, \textbf{25} Sync-check, \textbf{27} Undervoltage, \textbf{50} Instantaneous OC, \textbf{51} AC Time OC, \textbf{59} Overvoltage, \textbf{67} Directional OC, \textbf{79} Reclosing, \textbf{81} Frequency, \textbf{86} Lockout, \textbf{87} Differential.
+
+\textbf{Akurasi CT Proteksi:} IEC \code{5P10, 25 VA} = kesalahan $\le 5\%$ hingga $10\times I_n$ pada \textit{burden} $25\text{ VA}$ ($R_b = 25/5^2 = 1\,\Omega$). IEEE \code{C100} = mampu menghasilkan $100\text{ V}$ di $20\times I_n$ tanpa kesalahan $> 10\%$. \textbf{Sekunder CT tidak boleh dibuka saat primer berarus.}
+
+\textbf{Kurva Rele Arus Lebih Invers IEC 60255 ($t = \text{TMS}\cdot \dfrac{k}{(\text{PSM})^\alpha - 1}$):} \uasfocus
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}lccX@{}}
+\toprule
+\textbf{Karakteristik IEC} & $k$ & $\alpha$ & \textbf{Kesesuaian Aplikasi} \\
+\midrule
+Standard Inverse (SI) & $0{,}14$ & $0{,}02$ & Penyulang distribusi radial umum. \\
+Very Inverse (VI) & $13{,}5$ & $1{,}00$ & Arus gangguan turun tajam di saluran. \\
+Extremely Inverse (EI) & $80{,}0$ & $2{,}00$ & Koordinasi sekering (\textit{fuse}) \& \textit{inrush}. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Resep 5 Langkah Koordinasi OCR Radial:} (1) Tetapkan $I_{\text{pu}} \approx 1{,}25\text{--}1{,}5\,I_{L,\max}$; (2) mulai dari rele paling hilir dengan $\text{TMS}_{\min}$ (mis.\ $0{,}05\text{--}0{,}10$); (3) hitung $t_{\text{hilir}}$ pada $I_{f,\max,\text{hilir}}$; (4) untuk rele hulu, tetapkan $t_{\text{hulu,req}} = t_{\text{hilir}} + \text{CTI}$ ($\text{CTI}=0{,}2\text{ s}$ digital, $0{,}3\text{--}0{,}4\text{ s}$ elektromekanik) pada \textbf{arus gangguan hilir yang sama}, lalu selesaikan $\text{TMS}_{\text{hulu}}$; (5) setel elemen instan~50 di $1{,}25\,I_{f,\max,\text{bus berikutnya}}$ agar tidak \textit{overreach}.
+
+\textbf{Rele Diferensial Persentase (87):} Bekerja bila $I_{\text{op}} = |I_1 - I_2| > \max(I_{\text{pu},\min},\; S\cdot I_{\text{rest}})$ dengan $I_{\text{rest}} = \tfrac{1}{2}(|I_1|+|I_2|)$. Pada trafo $\Delta\text{--Y}_g$: sisi $\Delta \to$ \textbf{CT-Y}, sisi $\text{Y}_g \to$ \textbf{CT-$\Delta$} (kompensasi $30^\circ$ + blokir arus urutan nol eksternal; sertakan faktor $\sqrt{3}$ pada arus kawat pilot CT-$\Delta$).
+
+\textbf{Rele Jarak (21, Bidang $R\text{--}X$):} Zona~1 = $80\text{--}85\%$ saluran (instan); Zona~2 = $120\%$ saluran ($0{,}3\text{--}0{,}5\text{ s}$); Zona~3 = cadangan jauh saluran tetangga ($1\text{--}2\text{ s}$).
+
+\textbf{Proteksi Tegangan Lebih Petir:} Perangkat = \textit{shield wire}, \textit{lightning arrester} ZnO, \textit{grounding}, \textit{arcing horn} (bukan OCR). Gelombang berjalan pada sambungan impedansi surja $Z_1 \to Z_2$: koefisien refleksi $\Gamma = (Z_2-Z_1)/(Z_2+Z_1)$ dan transmisi $\tau = 2Z_2/(Z_1+Z_2)$ (ujung terbuka $\tau=2$, tegangan berlipat dua). Koordinasi isolasi: margin proteksi $= (\text{BIL} - V_{\text{sisa}})/\text{BIL} \ge 20\%$.
+\end{summarycard}
+
+% ==============================================================================
+% CARD 9: SCADA, SMART GRID, PLTS, DAN ENERGI ANGIN
+% ==============================================================================
+\begin{summarycard}{9. SCADA, \textit{Smart Grid}, PLTS, dan Asesmen Energi Angin}
+\textbf{SCADA Sistem Tenaga:} Arsitektur MTU/HMI $\leftrightarrow$ WAN $\leftrightarrow$ RTU/IED $\leftrightarrow$ CT/VT/CB. Lima fungsi inti: \textbf{Akuisisi Data, Kontrol, Alarm, \textit{Archive}, Informasi Visual}.
+\begin{itemize}
+  \item \textbf{SCADA Industri vs Tenaga:} Tenaga berbasis RTU/IED \& WAN, penyaluran tetap jalan saat alarm, butuh \textbf{\textit{time stamp} GPS} untuk analisis kronologis pascagangguan (\textit{Sequence of Events}).
+  \item \textbf{Interoperabilitas:} Standar terbuka \textbf{IEC~61850}, \textbf{IEC~60870-5-104}, dan \textbf{DNP3} memungkinkan komunikasi lintas vendor.
+  \item \textbf{\textit{Smart Grid} \& \textit{Microgrid}:} Aliran daya dan informasi dua arah (AMI, DSM, DG, BESS, EV). Operasi \textit{microgrid}: \textit{grid-connected} (inverter \textit{grid-following} $P\text{--}Q$) vs \textit{islanded} (BESS/DG \textit{grid-forming} $V\text{--}f$). Neraca BESS: $\Delta\text{SoC}_{\text{isi}} = (\eta_c E_{\text{in}})/E_{\text{BESS}}$; energi AC keluar $= \eta_d\,\Delta\text{SoC}\cdot E_{\text{BESS}}$.
+\end{itemize}
+
+\textbf{Perencanaan Spasial PLTS:} \uasfocus
+\begin{itemize}
+  \item STC: $G_{\text{STC}} = 1.000\text{ W/m}^2$, $T_{\text{sel}} = 25^\circ\text{C}$, $\text{AM} = 1{,}5$. Efisiensi: $\eta_{\text{panel}} = P_{\max}/(A_{\text{panel}}\cdot 1.000)$.
+  \item \textit{Solar Charge Controller} (SCC): mencegah \textit{overcharge/overdischarge} baterai; inverter: konversi DC $\to$ AC dan kendali $P/Q$.
+  \item Energi tahunan: $E_{\text{PV}} = P_{\text{DC}}\times \text{PSH}_{\text{th}}\times \text{PR}$; $\text{Specific Yield} = E_{\text{PV}}/P_{\text{DC}}$; $\text{CF} = E_{\text{PV}}/(P_{\text{DC}}\cdot 8.760)$.
+\end{itemize}
+
+\textbf{Energi Angin \& Skala Hidro:} \uasfocus
+\begin{itemize}
+  \item Daya angin \& batas Betz: $P_w = \tfrac{1}{2}\rho A v^3$, $P_{\text{Betz}} = \tfrac{16}{27}P_w \approx 59{,}26\%\,P_w$, $P_{\text{el}} = P_w C_p \eta_{me}$.
+  \item \textit{Height scaling}: logaritmik $v_2 = v_1\frac{\ln(h_2/z_0)}{\ln(h_1/z_0)}$; hukum pangkat $v_2 = v_1(h_2/h_1)^\alpha$.
+  \item Distribusi Weibull: $f(v) = \frac{k}{A}(v/A)^{k-1}\exp[-(v/A)^k]$, $P(v_1\le v\le v_2) = e^{-(v_1/A)^k}-e^{-(v_2/A)^k}$. Untuk Rayleigh ($k=2$): $A = 2v_{\text{avg}}/\sqrt{\pi}$.
+  \item Kurva daya: \textit{cut-in} ($2\text{--}4\text{ m/s}$, mulai bangkit), \textit{rated} ($11\text{--}15\text{ m/s}$, daya penuh), \textit{cut-out} ($\ge 25\text{ m/s}$, \textbf{berhenti beroperasi} demi proteksi).
+  \item Skala PLTA: \textbf{Pico} $<5\text{ kW}$, Micro $5\text{--}100\text{ kW}$, Mini $100\text{ kW--}1\text{ MW}$, Small $1\text{--}10\text{ MW}$, Large $>10\text{ MW}$.
+  \item Pembangkit gas efisien: siklus gabungan (\textit{combined cycle}, PLTGU) memanfaatkan panas buang turbin gas lewat HRSG untuk turbin uap.
+\end{itemize}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 10: 10 JEBAKAN KLASIK UAS EL3017
+% ==============================================================================
+\begin{summarycard}{10. Sepuluh Jebakan Klasik UAS EL3017 dan Koreksi Cepat}
+\begin{enumerate}
+  \item \textbf{Menjumlahkan impedansi langsung saat menyusun $Y_{ii}$:} Salah jika $Y_{22}=Z_{12}+Z_{23}$. \textbf{Benar:} inversikan tiap cabang dulu ($y_{ik}=1/Z_{ik}$), baru jumlahkan; perhatikan pula $Y_{ik} = -y_{ik}$ (tanda negatif).
+  \item \textbf{Lupa tanda negatif beban \& konjugat $(P_i - jQ_i)$ di Gauss-Seidel:} Beban memiliki $P_i^{\text{sch}} = -P_{Di} < 0$ dan $Q_i^{\text{sch}} = -Q_{Di} < 0$ sehingga $P_i^{\text{sch}} - jQ_i^{\text{sch}} = -P_{Di} + jQ_{Di}$ (bagian imajiner bertanda positif).
+  \item \textbf{Salah hitung dimensi Jacobian saat ada bus PV:} Bus PV hanya memiliki 1 variabel tak diketahui ($\delta_i$), bukan 2. Gunakan $\dim(\bm{J}) = 2N - N_g - 2$.
+  \item \textbf{Mencampur radian dan derajat pada Newton-Raphson / FDPF:} Solusi $\Delta\delta$ dari $\bm{J}^{-1}\Delta\bm{S}$ selalu dalam \textbf{radian}; jangan langsung dijumlahkan ke sudut derajat tanpa dikali $180^\circ/\pi$.
+  \item \textbf{Lupa mengonversi basis impedansi sebelum hubung singkat:} Semua komponen harus diubah ke satu $S_{\text{base}}$ dan $V_{\text{base}}$ zona bersama ($Z_{\text{baru}} = Z_{\text{lama}}(S_{\text{baru}}/S_{\text{lama}})(V_{\text{lama}}/V_{\text{baru}})^2$).
+  \item \textbf{Salah memakai $Z_n$ (lupa faktor 3) atau tembus $\Delta$ pada jaringan urutan nol:} Impedansi netral di jaringan urutan nol selalu $\mathbf{3Z_n}$ (bukan $Z_n$), dan belitan $\Delta$ memutus jalur seri urutan nol sambil menyambung sisi dalam ke bus referensi.
+  \item \textbf{Mengira gangguan 3-fasa selalu terbesar:} Di dekat transformator $\text{Y}_g$ solid ($Z_0 < Z_1$), arus SLG ($3V_f/(2Z_1+Z_0)$) dan DLG ke tanah justru \textbf{melampaui} arus 3-fasa ($V_f/Z_1$).
+  \item \textbf{Menggunakan arus gangguan bus hulu saat mengoordinasikan TMS rele hulu:} Rele hulu $R_B$ dikoordinasikan terhadap $R_C$ pada \textbf{arus gangguan maksimum bus hilir ($I_{f,\max,C}$)}, bukan $I_{f,\max,B}$.
+  \item \textbf{Menyamakan \textit{True Power Factor} dengan $\cos\theta_1$ pada beban nonlinear:} Beban berharmonisa memiliki $\text{PF}_{\text{sejati}} = \cos\theta_1 / \sqrt{1+\text{THD}_I^2} < \text{DPF}$; kapasitor murni tanpa induktor penalaan malah memicu resonansi paralel.
+  \item \textbf{Tertukar proteksi tegangan lebih vs arus lebih dan perilaku turbin di atas \textit{cut-out}:} OCR (50/51) adalah proteksi arus lebih (bukan petir); rele tidak mencegah gangguan; dan di atas \textit{cut-out speed} ($25\text{ m/s}$), turbin \textbf{berhenti beroperasi} ($P=0$), bukan tetap di daya rating.
+\end{enumerate}
+\end{summarycard}
+
+\end{document}

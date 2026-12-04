@@ -1,0 +1,499 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3017-power}
+\usepackage{el3017-circuits}
+\powersetchapter{1}
+
+\begin{document}
+
+\makepowerheader{MOD-01}{Bab 1 $\cdot$ Fondasi Sistem Tenaga Elektrik}{Sistem Tiga Fasa Seimbang, Daya Kompleks, dan Sistem Per-Unit}{Referensi Utama: S.\ J.\ Chapman (\textit{Electric Machinery Fundamentals}), H.\ Saadat (\textit{Power System Analysis}), J.\ D.\ Glover, T.\ J.\ Overbye, \& M.\ S.\ Sarma (\textit{Power System Analysis and Design}), T.\ Wildi (\textit{Electrical Machines, Drives, and Power Systems}), serta Slide Kuliah EL3017 ITB Dr.\ Fathin Saifur Rahman, S.T., M.T.}
+
+% ==============================================================================
+% SEKSI 1.1: ARSITEKTUR SISTEM TENAGA DAN SISTEM TIGA FASA SEIMBANG
+% ==============================================================================
+\section{Arsitektur Sistem Tenaga dan Sistem Tiga Fasa Seimbang}
+
+Sistem tenaga listrik modern merupakan jaringan raksasa yang mengintegrasikan pembangkitan, transmisi tegangan tinggi, distribusi tegangan menengah hingga rendah, serta beragam beban industri maupun domestik dalam keseimbangan daya seketika. Energi listrik unggul dibandingkan bentuk energi lain karena dapat dikirimkan jarak jauh secara cepat dan efisien. Untuk menyalurkan daya aktif $P$ tertentu melalui saluran transmisi beresistansi $R$, arus saluran berbanding terbalik dengan tegangan ($I \propto 1/V$), sedangkan rugi-rugi tembaga saluran berbanding terbalik dengan kuadrat tegangan ($P_{\text{loss}} = 3I^2 R \propto 1/V^2$). Penggandaan tegangan transmisi menjadi dua kali lipat memangkas arus saluran menjadi setengahnya dan menekan rugi-rugi daya saluran menjadi seperempatnya.
+
+Dominasi sistem arus bolak-balik (AC) berfrekuensi rendah ($50\text{ Hz}$ di Indonesia dan Eropa atau $60\text{ Hz}$ di Amerika Utara) berakar pada dua pertimbangan fisika utama. Pertama, level tegangan AC dapat dinaikkan maupun diturunkan dengan sangat efisien menggunakan transformator statis tanpa komponen berputar. Kedua, reaktansi induktif saluran transmisi ($X_L = 2\pi f L$) meningkat linear terhadap frekuensi; pemilihan frekuensi $50/60\text{ Hz}$ menjaga jatuh tegangan induktif dan rugi reaktif tetap rendah, tetapi cukup tinggi untuk menghindari kedipan lampu (\textit{flicker}) dan menjaga dimensi inti transformator tetap ekonomis. Di sisi lain, arsitektur \textbf{tiga fasa} dipilih dibandingkan sistem satu fasa atau fasa jamak lain karena memaksimalkan kerapatan daya (\textit{power density}) konversi generator serta menghasilkan daya sesaat total yang konstan tanpa pulsasi torka pada poros mesin berputar.
+
+\subsection{Tegangan Tiga Fasa Seimbang dan Urutan Fasa}
+
+Suatu sumber tegangan tiga fasa seimbang terdiri atas tiga sumber tegangan sinusoidal dengan magnituda efektif (rms) identik dan perbedaan sudut fasa tepat $120^\circ$ satu sama lain. Pada \textbf{urutan fasa positif} (urutan $abc$, standar sistem tenaga), fasor tegangan fasa-ke-netral (\textit{line-to-neutral}) pada sumber terhubung bintang ($\text{Y}$) dinyatakan sebagai:
+\begin{equation}
+  V_{an} = V_\phi \angle 0^\circ, \qquad
+  V_{bn} = V_\phi \angle -120^\circ, \qquad
+  V_{cn} = V_\phi \angle +120^\circ = V_\phi \angle -240^\circ,
+  \label{eq:v_phase_abc}
+\end{equation}
+dengan $V_\phi = |V_{an}| = |V_{bn}| = |V_{cn}|$ adalah magnituda rms tegangan fasa (V). Karena simetri tiga sudut $120^\circ$, jumlah vektor ketiga tegangan fasa selalu nol ($V_{an} + V_{bn} + V_{cn} = 0$). Dengan menerapkan Hukum Tegangan Kirchhoff (KVL) antara terminal saluran $a$ dan $b$, diperoleh tegangan antarsaluran (\textit{line-to-line}) $V_{ab}$:
+\begin{align}
+  V_{ab} &= V_{an} - V_{bn} = V_\phi \left(1\angle 0^\circ - 1\angle -120^\circ\right) \nonumber\\*
+         &= V_\phi \left(1 - \left(-\tfrac{1}{2} - j\tfrac{\sqrt{3}}{2}\right)\right)
+          = V_\phi \left(\tfrac{3}{2} + j\tfrac{\sqrt{3}}{2}\right)
+          = \sqrt{3}\,V_\phi \angle +30^\circ.
+  \label{eq:v_ll_derivation}
+\end{align}
+Secara identik diperoleh $V_{bc} = \sqrt{3}\,V_\phi \angle -90^\circ$ dan $V_{ca} = \sqrt{3}\,V_\phi \angle +150^\circ$. Pada urutan fasa positif ($abc$), himpunan tegangan saluran mendahului tegangan fasa pasangannya tepat $30^\circ$ dan memiliki magnituda $V_L = \sqrt{3}\,V_\phi$. Jika dua saluran sumber ditukar sehingga urutan berubah menjadi urutan negatif ($acb$), tegangan saluran $V_{ab}$ justru tertinggal $30^\circ$ terhadap $V_{an}$, dan arah putaran motor tiga fasa yang terhubung ke jaringan akan berbalik.
+
+\subsection{Hubungan Bintang (\texorpdfstring{$\text{Y}$}{Y}), Delta (\texorpdfstring{$\Delta$}{Delta}), dan Konversi \texorpdfstring{$\Delta \leftrightarrow \text{Y}$}{Delta-Y}}
+
+Dua topologi utama penyambungan sumber maupun beban tiga fasa adalah hubungan \textbf{bintang} (\textit{wye}, $\text{Y}$) dan hubungan \textbf{segitiga} (\textit{delta}, $\Delta$), sebagaimana diperlihatkan pada Gambar~\ref{fig:y_delta_circuits}. Pada konfigurasi $\text{Y}$ seimbang, setiap belitan atau impedansi $Z_Y$ terhubung antara terminal saluran dan titik netral $n$; arus saluran sama persis dengan arus fasa ($I_L = I_\phi$), sedangkan tegangan saluran sebesar $V_L = \sqrt{3}\,V_\phi$. Karena jumlah ketiga arus fasa pada beban seimbang bernilai nol ($I_a + I_b + I_c = 0$), arus pada kawat netral $I_n = 0$ sehingga titik netral sumber dan titik netral beban memiliki potensial identik dan dapat dihubungkan secara virtual tanpa mengubah arus rangkaian.
+
+Sebaliknya, pada konfigurasi $\Delta$ seimbang, setiap elemen impedansi $Z_\Delta$ terhubung langsung di antara dua saluran sehingga tegangan elemen sama dengan tegangan saluran ($V_\phi = V_L$). Penerapan KCL pada simpul $a$ (dengan urutan positif $abc$) memberikan hubungan arus saluran $I_a$ terhadap arus fasa $I_{ab}$ dan $I_{ca}$:
+\begin{equation}
+  I_a = I_{ab} - I_{ca} = I_{ab}\left(1\angle 0^\circ - 1\angle +120^\circ\right) = \sqrt{3}\,I_{ab} \angle -30^\circ.
+  \label{eq:i_delta_line}
+\end{equation}
+Dengan demikian, pada beban $\Delta$ seimbang urutan $abc$, magnituda arus saluran adalah $I_L = \sqrt{3}\,I_\phi$ dan fasor arus saluran $I_a$ tertinggal $30^\circ$ terhadap fasor arus fasa $I_{ab}$. Rangkuman perbandingan relasi besaran untuk kedua konfigurasi dicantumkan pada Tabel~\ref{tab:y_delta_comp}.
+
+\begin{powerfig}
+\subcaptionbox{Konfigurasi beban bintang ($\text{Y}$) seimbang: $V_L = \sqrt{3}\,V_\phi$, $I_L = I_\phi$.\label{fig:y_conn}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  \coordinate (N) at (2.8,0);
+  \coordinate (A) at (0.3,1.75);
+  \coordinate (B) at (0.3,-1.75);
+  \coordinate (C) at (5.3,0);
+  \draw (A) node[term dot]{} node[left=3pt, bus label] {$a$}
+        to[generic, l=$Z_Y$, i=$I_a$] (N);
+  \draw (B) node[term dot]{} node[left=3pt, bus label] {$b$}
+        to[generic, l_=$Z_Y$, i=$I_b$] (N);
+  \draw (C) node[term dot]{} node[right=3pt, bus label] {$c$}
+        to[generic, l_=$Z_Y$, i_=$I_c$] (N);
+  \node[bus dot] at (N) {};
+  \node[below right=2pt, bus label] at (N) {$n$};
+  \draw[shunt wire, dashed] (N) -- (2.8,-2.05);
+  \draw (2.8,-2.05) node[ground]{};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Konfigurasi beban delta ($\Delta$) seimbang: $V_L = V_\phi$, $I_L = \sqrt{3}\,I_\phi$.\label{fig:delta_conn}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.84, transform shape]
+  \coordinate (A) at (1.4,1.65);
+  \coordinate (B) at (1.4,-1.65);
+  \coordinate (C) at (4.4,0);
+  \draw (0,1.65) node[term dot]{} node[left=3pt, bus label] {$a$} to[short, i=$I_a$] (A) node[bus dot]{};
+  \draw (0,-1.65) node[term dot]{} node[left=3pt, bus label] {$b$} to[short, i=$I_b$] (B) node[bus dot]{};
+  \draw (5.6,0) node[term dot]{} node[right=3pt, bus label] {$c$} to[short, i_=$I_c$] (C) node[bus dot]{};
+  \draw (A) to[generic, l_=$Z_\Delta$, i>^=$I_{ab}$] (B);
+  \draw (B) to[generic, l_=$Z_\Delta$, i>^=$I_{bc}$] (C);
+  \draw (C) to[generic, l_=$Z_\Delta$, i>^=$I_{ca}$] (A);
+\end{circuitikz}%
+}
+\caption{Rangkaian beban tiga fasa seimbang pada konfigurasi (a) bintang ($\text{Y}$) dan (b) segitiga ($\Delta$).}
+\label{fig:y_delta_circuits}
+\end{powerfig}
+
+\begin{powertable}
+\caption{Perbandingan relasi tegangan, arus, dan impedansi pada sistem tiga fasa seimbang urutan positif ($abc$).}
+\label{tab:y_delta_comp}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.0cm} c c X@{}}
+\toprule
+\textbf{Konfigurasi} & \textbf{Relasi Tegangan} & \textbf{Relasi Arus} & \textbf{Karakteristik Operasional Utama} \\
+\midrule
+Bintang ($\text{Y}$) & $V_L = \sqrt{3}\,V_\phi\angle +30^\circ$ & $I_L = I_\phi$ & Menyediakan titik netral ($n$) untuk pentanahan dan layanan beban 1-fasa; tegangan isolasi belitan lebih rendah ($V_L/\sqrt{3}$). \\
+\addlinespace[3pt]
+Segitiga ($\Delta$) & $V_L = V_\phi$ & $I_L = \sqrt{3}\,I_\phi\angle -30^\circ$ & Tidak memiliki titik netral; mampu meredam arus harmonisa ketiga di dalam loop tertutup; arus belitan lebih kecil ($I_L/\sqrt{3}$). \\
+\bottomrule
+\end{tabularx}
+\end{powertable}
+
+Untuk menganalisis jaringan tiga fasa yang memadukan sumber $\text{Y}/\Delta$, impedansi saluran seri $Z_{\text{line}}$, serta beban paralel $\text{Y}$ dan $\Delta$, metode baku yang digunakan adalah \textbf{reduksi rangkaian ekivalen satu fasa} (\textit{per-phase equivalent circuit}). Setiap beban atau sumber $\Delta$ seimbang diubah terlebih dahulu menjadi ekivalen $\text{Y}$ melalui transformasi impedansi seimbang:
+\begin{equation}
+  Z_Y = \frac{Z_\Delta}{3}, \qquad Z_\Delta = 3 Z_Y.
+  \label{eq:delta_y_conv}
+\end{equation}
+Setelah seluruh komponen berada dalam bentuk $\text{Y}$, rangkaian cukup dipecahkan untuk fasa-$a$ (melibatkan tegangan $V_{an}$, impedansi saluran $Z_{\text{line}}$, dan ekivalen $Z_Y$ hingga titik netral $n$). Arus dan tegangan fasa-$b$ serta fasa-$c$ segera diperoleh dengan menggeser sudut fasa masing-masing sebesar $-120^\circ$ dan $+120^\circ$, sementara arus di dalam cabang $\Delta$ asli dihitung kembali melalui $I_{ab} = V_{ab}/Z_\Delta$ (atau $|I_{ab}| = |I_{a,\Delta}|/\sqrt{3}$ dengan sudut mendahului $I_{a,\Delta}$ sebesar $30^\circ$).
+
+\begin{powerexample}{1.1}{Analisis Rangkaian Tiga Fasa Seimbang Gabungan $\text{Y}$ dan $\Delta$ dengan Impedansi Saluran}
+Sebuah sumber tiga fasa seimbang terhubung $\text{Y}$ berurutan fasa positif ($abc$) dengan tegangan saluran $V_{L\text{-}L} = 400\text{ V}$ menyuplai dua beban tiga fasa paralel melalui saluran transmisi pendek berimpedansi $Z_{\text{line}} = 0{,}5 + j1{,}0\ \Omega/\text{fasa}$. Beban 1 terhubung $\text{Y}$ dengan impedansi $Z_Y = 20 + j15\ \Omega/\text{fasa}$, sedangkan Beban 2 terhubung $\Delta$ dengan impedansi $Z_\Delta = 45 - j36\ \Omega/\text{fasa}$. Tentukan: (a) arus saluran total $I_a$; (b) tegangan saluran di terminal beban $V_{AB}$; (c) arus fasa $I_{ab}$ pada Beban 2; serta (d) daya kompleks yang dikirim sumber, diserap beban, dan rugi daya pada saluran.
+
+\powersolution
+\textbf{(a) Reduksi rangkaian satu fasa dan arus saluran $I_a$.}
+Pilih tegangan fasa sumber $V_{an}$ sebagai referensi sudut $0^\circ$:
+\begin{equation*}
+  V_{an} = \frac{400}{\sqrt{3}}\angle 0^\circ = 230{,}94\angle 0^\circ\text{ V}.
+\end{equation*}
+Beban 2 yang terhubung $\Delta$ dikonversi menjadi ekivalen $\text{Y}$ sesuai Persamaan~\eqref{eq:delta_y_conv}:
+\begin{equation*}
+  Z_{\Delta\text{-Y}} = \frac{Z_\Delta}{3} = \frac{45 - j36}{3} = 15{,}0000 - j12{,}0000\ \Omega.
+\end{equation*}
+Karena $Z_Y$ dan $Z_{\Delta\text{-Y}}$ terhubung paralel pada terminal beban yang sama, admitansi total beban per fasa adalah:
+\begin{align*}
+  \frac{1}{Z_Y} &= \frac{1}{20 + j15} = \frac{20 - j15}{625} = 0{,}032000 - j0{,}024000\text{ S}, \\*
+  \frac{1}{Z_{\Delta\text{-Y}}} &= \frac{1}{15 - j12} = \frac{15 + j12}{369} = 0{,}040650 + j0{,}032520\text{ S}, \\*
+  Y_{\text{load}} &= (0{,}032000 + 0{,}040650) + j(-0{,}024000 + 0{,}032520) = 0{,}072650 + j0{,}008520\text{ S}.
+\end{align*}
+Inversi $Y_{\text{load}}$ menghasilkan impedansi beban ekivalen dan impedansi total dilihat dari sumber:
+\begin{align*}
+  Z_{\text{load}} &= \frac{1}{0{,}072650 + j0{,}008520} = 13{,}5778 - j1{,}5924\ \Omega = 13{,}6709\angle -6{,}69^\circ\ \Omega, \\*
+  Z_{\text{tot}} &= Z_{\text{line}} + Z_{\text{load}} = (0{,}5 + 13{,}5778) + j(1{,}0 - 1{,}5924) \\*
+                 &= 14{,}0778 - j0{,}5924\ \Omega = 14{,}0903\angle -2{,}41^\circ\ \Omega.
+\end{align*}
+Arus saluran fasa-$a$ yang keluar dari sumber adalah:
+\begin{equation*}
+  I_a = \frac{V_{an}}{Z_{\text{tot}}} = \frac{230{,}94\angle 0^\circ}{14{,}0903\angle -2{,}41^\circ} = 16{,}390\angle 2{,}41^\circ\text{ A} = 16{,}376 + j0{,}689\text{ A}.
+\end{equation*}
+
+\textbf{(b) Tegangan pada terminal beban.}
+Tegangan fasa-ke-netral pada terminal beban ($V_{AN}$) dan tegangan antarsaluran ($V_{AB}$) diperoleh sebagai:
+\begin{align*}
+  V_{AN} &= I_a Z_{\text{load}} = (16{,}390\angle 2{,}41^\circ)(13{,}6709\angle -6{,}69^\circ) = 224{,}07\angle -4{,}28^\circ\text{ V}, \\*
+  V_{AB} &= \sqrt{3}\,V_{AN}\angle +30^\circ = \sqrt{3}(224{,}07)\angle(-4{,}28^\circ + 30^\circ) = 388{,}09\angle 25{,}72^\circ\text{ V}.
+\end{align*}
+Magnituda tegangan saluran di beban turun dari $400\text{ V}$ menjadi $388{,}09\text{ V}$ akibat jatuh tegangan di impedansi saluran.
+
+\textbf{(c) Arus fasa $I_{ab}$ pada Beban 2 ($\Delta$).}
+Dengan mengetahui tegangan saluran $V_{AB}$ yang langsung jatuh di atas impedansi $Z_\Delta = 45 - j36 = 57{,}6281\angle -38{,}66^\circ\ \Omega$:
+\begin{equation*}
+  I_{ab} = \frac{V_{AB}}{Z_\Delta} = \frac{388{,}09\angle 25{,}72^\circ}{57{,}6281\angle -38{,}66^\circ} = 6{,}734\angle 64{,}38^\circ\text{ A}.
+\end{equation*}
+Sebagai verifikasi silang, arus saluran menuju Beban 2 adalah $I_{a,\Delta} = V_{AN}/Z_{\Delta\text{-Y}} = 11{,}664\angle 34{,}38^\circ\text{ A}$; tepat berlaku $|I_{ab}| = 11{,}664/\sqrt{3} = 6{,}734\text{ A}$ dengan sudut $34{,}38^\circ + 30^\circ = 64{,}38^\circ$.
+
+\textbf{(d) Neraca daya kompleks tiga fasa.}
+\begin{align*}
+  S_{\text{src}}  &= 3 V_{an} I_a^* = 3(230{,}94\angle 0^\circ)(16{,}390\angle -2{,}41^\circ) = 11{,}345 - j0{,}477\text{ kVA}, \\*
+  S_{\text{load}} &= 3 V_{AN} I_a^* = 3(224{,}07\angle -4{,}28^\circ)(16{,}390\angle -2{,}41^\circ) = 10{,}942 - j1{,}283\text{ kVA}, \\*
+  S_{\text{loss}} &= 3 |I_a|^2 Z_{\text{line}} = 3(16{,}390)^2(0{,}5 + j1{,}0)\times 10^{-3} = 0{,}403 + j0{,}806\text{ kVA}.
+\end{align*}
+Terlihat bahwa $S_{\text{load}} + S_{\text{loss}} = (10{,}942 + 0{,}403) + j(-1{,}283 + 0{,}806) = 11{,}345 - j0{,}477\text{ kVA} = S_{\text{src}}$. Nilai $Q_{\text{load}} = -1{,}283\text{ kvar}$ bertanda negatif karena komponen kapasitif Beban 2 melampaui komponen induktif Beban 1 sehingga beban gabungan bersifat sedikit kapasitif (\textit{leading}).
+\end{powerexample}
+
+% ==============================================================================
+% SEKSI 1.2: DAYA KOMPLEKS DAN KOREKSI FAKTOR DAYA
+% ==============================================================================
+\section{Segitiga Daya Kompleks dan Koreksi Faktor Daya}
+
+Pada sistem AC sinusoidal, tegangan dan arus satu fasa $v(t) = \sqrt{2}V\cos(\omega t + \theta_v)$ dan $i(t) = \sqrt{2}I\cos(\omega t + \theta_i)$ memiliki beda sudut fasa $\theta = \theta_v - \theta_i$. \textbf{Daya kompleks} (\textit{complex power}) satu fasa didefinisikan melalui perkalian fasor tegangan dengan konjugat kompleks fasor arus:
+\begin{equation}
+  S_{1\phi} = V I^* = |V||I|\angle(\theta_v - \theta_i) = P_{1\phi} + j Q_{1\phi},
+  \label{eq:complex_power_1ph}
+\end{equation}
+dengan komponen real berupa \textbf{daya aktif} $P_{1\phi} = |V||I|\cos\theta$ (watt, W) yang diubah menjadi kerja berguna atau panas, dan komponen imajiner berupa \textbf{daya reaktif} $Q_{1\phi} = |V||I|\sin\theta$ (volt-ampere reaktif, var) yang berosilasi bolak-balik antara sumber dan medan magnet/listrik beban tanpa melakukan kerja mekanis neto. Magnituda $|S_{1\phi}| = \sqrt{P_{1\phi}^2 + Q_{1\phi}^2}$ adalah \textbf{daya semu} (\textit{apparent power}, VA) yang menentukan kapasitas termal transformator, generator, serta penghantar saluran.
+
+Pada sistem tiga fasa seimbang (baik $\text{Y}$ maupun $\Delta$), total daya kompleks adalah tiga kali daya satu fasa. Substitusi $V_L = \sqrt{3}V_\phi$ (pada $\text{Y}$) atau $I_L = \sqrt{3}I_\phi$ (pada $\Delta$) memberikan rumus universal yang bebas dari jenis sambungan:
+\begin{equation}
+  S_{3\phi} = 3 V_\phi I_\phi^* = P + jQ, \qquad
+  |S_{3\phi}| = \sqrt{3}\,V_L I_L, \qquad
+  P = \sqrt{3}\,V_L I_L \cos\theta, \qquad
+  Q = \sqrt{3}\,V_L I_L \sin\theta.
+  \label{eq:power_3ph}
+\end{equation}
+Penting untuk ditegaskan bahwa sudut $\theta$ pada Persamaan~\eqref{eq:power_3ph} selalu merupakan \textbf{sudut impedansi fasa} (beda sudut antara tegangan fasa $V_\phi$ dan arus fasa $I_\phi$), \textit{bukan} beda sudut antara tegangan saluran dan arus saluran. Rasio daya aktif terhadap daya semu disebut \textbf{faktor daya} (\textit{power factor}, PF):
+\begin{equation}
+  \text{PF} = \frac{P}{|S_{3\phi}|} = \frac{P}{\sqrt{3}\,V_L I_L} = \cos\theta.
+  \label{eq:pf_def}
+\end{equation}
+Konvensi tanda baku pada sistem tenaga listrik (\textit{passive sign convention}) menetapkan:
+\begin{itemize}
+  \item \textbf{Faktor daya tertinggal (\textit{lagging PF})}: beban bersifat induktif (motor induksi, transformator berbeban), arus tertinggal terhadap tegangan ($\theta > 0$), beban \textit{menyerap} daya reaktif positif ($Q > 0$).
+  \item \textbf{Faktor daya mendahului (\textit{leading PF})}: beban bersifat kapasitif (bank kapasitor, motor sinkron \textit{overexcited}), arus mendahului tegangan ($\theta < 0$), beban \textit{menyuplai} daya reaktif ke sistem ($Q < 0$).
+\end{itemize}
+
+\subsection{Penjumlahan Daya dan Mekanisme Koreksi Faktor Daya}
+
+Berdasarkan teorema kekekalan daya kompleks (Teorema Boucherot), daya aktif total dan daya reaktif total pada suatu bus merupakan jumlah aljabar seluruh beban paralel tanpa bergantung pada konfigurasi internalnya:
+\begin{equation}
+  P_{\text{tot}} = \sum_{k=1}^{m} P_k, \qquad
+  Q_{\text{tot}} = \sum_{k=1}^{m} Q_k, \qquad
+  S_{\text{tot}} = P_{\text{tot}} + j Q_{\text{tot}}, \qquad
+  |S_{\text{tot}}| = \sqrt{P_{\text{tot}}^2 + Q_{\text{tot}}^2}.
+  \label{eq:boucherot}
+\end{equation}
+Daya semu $|S_{\text{tot}}|$ umumnya \textit{tidak} sama dengan $\sum |S_k|$, kecuali seluruh beban memiliki sudut faktor daya identik.
+
+Beban industri yang didominasi motor induksi memiliki faktor daya rendah (sering kali $0{,}70\text{--}0{,}85$ \textit{lagging}). Untuk menyalurkan daya aktif $P$ yang sama pada tegangan konstan $V_L$, arus saluran $I_L = P/(\sqrt{3}\,V_L \cos\theta)$ meningkat tajam apabila $\cos\theta$ kecil sehingga memperbesar rugi tembaga $I_L^2 R$, memperburuk jatuh tegangan, dan memaksa utilitas menyediakan kapasitas kVA generator dan transformator lebih besar (yang di Indonesia dikenai denda kVARh oleh PLN jika $\text{PF} < 0{,}85$).
+
+\textbf{Koreksi faktor daya} (\textit{power factor correction}) dilakukan dengan memasang bank kapasitor tiga fasa secara paralel pada bus beban (Gambar~\ref{fig:pf_triangle}). Bank kapasitor ideal menyuntikkan daya reaktif negatif $-Q_C$ tanpa mengubah daya aktif beban $P$ sehingga sudut faktor daya mengecil dari $\theta_{\text{lama}}$ menjadi $\theta_{\text{baru}}$:
+\begin{equation}
+  Q_C = P\left(\tan\theta_{\text{lama}} - \tan\theta_{\text{baru}}\right) = Q_{\text{lama}} - Q_{\text{baru}}.
+  \label{eq:qc_formula}
+\end{equation}
+Karena setiap kapasitor dalam hubungan $\Delta$ menerima tegangan penuh $V_L$ (sedangkan dalam hubungan $\text{Y}$ hanya menerima $V_L/\sqrt{3}$), kapasitas per fasa yang diperlukan untuk menyuplai daya reaktif total $Q_C$ pada frekuensi sudut $\omega = 2\pi f$ adalah:
+\begin{equation}
+  C_Y = \frac{Q_C}{\omega V_L^2}, \qquad
+  C_\Delta = \frac{Q_C}{3\omega V_L^2} = \frac{C_Y}{3}.
+  \label{eq:cap_sizing}
+\end{equation}
+Persamaan~\eqref{eq:cap_sizing} memperlihatkan alasan praktis di balik populernya bank kapasitor terhubung $\Delta$ pada jaringan tegangan rendah hingga menengah: nilai kapasitansi per fasa yang diperlukan hanya sepertiga dibandingkan hubungan $\text{Y}$, meskipun peringkat isolasi tegangannya harus sanggup menahan $V_L$ penuh.
+
+\begin{powerfig}
+\begin{tikzpicture}[scale=1.0, >=Stealth]
+  % Axes / Base P
+  \draw[phasor arrow, line width=1.25pt] (0,0) -- (6.2,0) node[midway, below=3pt, power label] {$P$ (kW, tetap)};
+  % Old S and Q
+  \draw[phasor arrow, color=PowerSlate] (0,0) -- (6.2,3.55) node[midway, above left=2pt, slate label] {$|S_{\text{lama}}|$};
+  \draw[dashed, color=PowerSlate, line width=0.8pt] (6.2,0) -- (6.2,3.55);
+  % New S and Q
+  \draw[phasor acc, line width=1.2pt] (0,0) -- (6.2,1.95) node[pos=0.74, below right=2pt, acc label] {$|S_{\text{baru}}|$};
+  \draw[line width=1.0pt, color=PowerAccent] (6.2,0) -- (6.2,1.95) node[midway, right=3pt, acc label] {$Q_{\text{baru}}$};
+  % Q_C correction arrow
+  \draw[->, line width=1.25pt, color=PowerDarkNavy] (6.55,3.55) -- (6.55,1.95) node[midway, right=4pt, bus label] {$Q_C = Q_{\text{lama}} - Q_{\text{baru}}$};
+  \draw[dotted, color=PowerSlate] (6.2,3.55) -- (6.65,3.55);
+  \draw[dotted, color=PowerSlate] (6.2,1.95) -- (6.65,1.95);
+  % Right angle mark
+  \draw (5.92,0) -- (5.92,0.28) -- (6.2,0.28);
+  % Angles
+  \draw[color=PowerSlate, line width=0.75pt] (2.15,0) arc (0:29.8:2.15);
+  \node[slate label] at (23.5:2.55) {$\theta_{\text{lama}}$};
+  \draw[color=PowerAccent, line width=0.85pt] (3.15,0) arc (0:17.5:3.15);
+  \node[acc label] at (8.5:3.62) {$\theta_{\text{baru}}$};
+  % Brace for Q_lama
+  \draw[<->, color=PowerSlate, line width=0.7pt] (9.85,0) -- (9.85,3.55) node[midway, right=3pt, slate label] {$Q_{\text{lama}}$};
+\end{tikzpicture}
+\caption{Segitiga daya kompleks yang memperlihatkan pengurangan daya reaktif dari $Q_{\text{lama}}$ ke $Q_{\text{baru}}$ melalui injeksi bank kapasitor sebesar $Q_C$ sehingga magnituda daya semu turun dari $|S_{\text{lama}}|$ menjadi $|S_{\text{baru}}|$ pada daya aktif $P$ tetap.}
+\label{fig:pf_triangle}
+\end{powerfig}
+
+\begin{powerexample}{1.2}{Penjumlahan Beban Paralel dan Perancangan Bank Kapasitor Koreksi Faktor Daya}
+Sebuah panel distribusi industri tiga fasa $380\text{ V}$ (rms saluran), $50\text{ Hz}$ menyuplai tiga beban paralel secara bersamaan:
+\begin{itemize}
+  \item \textbf{Beban 1} (motor induksi): $45\text{ kVA}$ pada $\text{PF} = 0{,}80$ \textit{lagging};
+  \item \textbf{Beban 2} (kompresor): $30\text{ kW}$ pada $\text{PF} = 0{,}60$ \textit{lagging};
+  \item \textbf{Beban 3} (motor sinkron \textit{overexcited}): $24\text{ kW}$ pada $\text{PF} = 0{,}80$ \textit{leading}.
+\end{itemize}
+Tentukan: (a) daya aktif total, daya reaktif total, daya semu total, faktor daya gabungan, dan arus saluran sebelum koreksi; (b) kapasitas daya reaktif bank kapasitor $Q_C$ untuk memperbaiki faktor daya menjadi $0{,}95$ \textit{lagging}; serta (c) kapasitansi per fasa $C_Y$ (hubungan $\text{Y}$) dan $C_\Delta$ (hubungan $\Delta$) beserta persentase penurunan arus saluran.
+
+\powersolution
+\textbf{(a) Daya masing-masing beban dan daya total sebelum koreksi.}
+Untuk Beban 1 ($\theta_1 = \arccos 0{,}80 = 36{,}87^\circ$, $\sin\theta_1 = 0{,}60$):
+\begin{equation*}
+  P_1 = 45(0{,}80) = 36{,}00\text{ kW}, \qquad Q_1 = +45(0{,}60) = +27{,}00\text{ kvar}.
+\end{equation*}
+Untuk Beban 2 ($\theta_2 = \arccos 0{,}60 = 53{,}13^\circ$, $\tan\theta_2 = 4/3$):
+\begin{equation*}
+  P_2 = 30{,}00\text{ kW}, \qquad Q_2 = +30{,}00\tan 53{,}13^\circ = +40{,}00\text{ kvar} \quad (|S_2| = 50{,}00\text{ kVA}).
+\end{equation*}
+Untuk Beban 3 ($\theta_3 = -\arccos 0{,}80 = -36{,}87^\circ$, bersifat \textit{leading} sehingga $Q_3 < 0$):
+\begin{equation*}
+  P_3 = 24{,}00\text{ kW}, \qquad Q_3 = -24{,}00\tan 36{,}87^\circ = -18{,}00\text{ kvar} \quad (|S_3| = 30{,}00\text{ kVA}).
+\end{equation*}
+Penjumlahan daya sesuai Persamaan~\eqref{eq:boucherot} menghasilkan:
+\begin{align*}
+  P_{\text{tot}} &= 36{,}00 + 30{,}00 + 24{,}00 = 90{,}00\text{ kW}, \\*
+  Q_{\text{tot}} &= 27{,}00 + 40{,}00 - 18{,}00 = +49{,}00\text{ kvar}, \\*
+  |S_{\text{tot}}| &= \sqrt{90{,}00^2 + 49{,}00^2} = \sqrt{8100 + 2401} = 102{,}474\text{ kVA}.
+\end{align*}
+Faktor daya gabungan dan arus saluran sebelum koreksi adalah:
+\begin{align*}
+  \text{PF}_{\text{lama}} &= \frac{90{,}00}{102{,}474} = 0{,}8783\text{ \textit{lagging}} \quad (\theta_{\text{lama}} = 28{,}57^\circ), \\*
+  I_{L,\text{lama}} &= \frac{102{,}474\times 10^3}{\sqrt{3}\,(380)} = 155{,}69\text{ A}.
+\end{align*}
+
+\textbf{(b) Kapasitas bank kapasitor $Q_C$ untuk target $\text{PF}_{\text{baru}} = 0{,}95$ \textit{lagging}.}
+Sudut faktor daya target adalah $\theta_{\text{baru}} = \arccos(0{,}95) = 18{,}19^\circ$ sehingga daya reaktif sisa yang diizinkan adalah:
+\begin{align*}
+  Q_{\text{baru}} &= P_{\text{tot}}\tan 18{,}19^\circ = 90{,}00(0{,}32868) = 29{,}582\text{ kvar}, \\*
+  Q_C &= Q_{\text{tot}} - Q_{\text{baru}} = 49{,}00 - 29{,}582 = 19{,}418\text{ kvar}.
+\end{align*}
+
+\textbf{(c) Kapasitansi per fasa dan penurunan arus saluran.}
+Dengan $\omega = 2\pi(50) = 100\pi\text{ rad/s}$ dan $V_L = 380\text{ V}$:
+\begin{align*}
+  C_Y &= \frac{Q_C}{\omega V_L^2} = \frac{19{,}418\times 10^3}{(100\pi)(380)^2} = 428{,}05\ \mu\text{F/fasa}, \\*
+  C_\Delta &= \frac{C_Y}{3} = \frac{428{,}05}{3} = 142{,}68\ \mu\text{F/fasa}.
+\end{align*}
+Setelah bank kapasitor terpasang, daya semu baru turun menjadi $|S_{\text{baru}}| = 90{,}00/0{,}95 = 94{,}737\text{ kVA}$ dan arus saluran turun menjadi:
+\begin{equation*}
+  I_{L,\text{baru}} = \frac{94{,}737\times 10^3}{\sqrt{3}\,(380)} = 143{,}94\text{ A}.
+\end{equation*}
+Pemasangan bank kapasitor memangkas arus saluran sebesar $(155{,}69 - 143{,}94)/155{,}69 = 7{,}55\%$, yang berarti rugi daya tembaga pada kabel pengumpan berkurang sebesar $1 - (143{,}94/155{,}69)^2 = 14{,}5\%$.
+\end{powerexample}
+
+% ==============================================================================
+% SEKSI 1.3: SISTEM PER-UNIT, SLD, DAN DIAGRAM IMPEDANSI
+% ==============================================================================
+\section{Sistem Per-Unit, Diagram Satu Garis, dan Diagram Impedansi}
+
+Jaringan tenaga listrik nyata menghubungkan berbagai tingkat tegangan secara serempak, misalnya $13{,}8\text{ kV}$ di generator, $150\text{ kV}$ atau $500\text{ kV}$ di jaringan transmisi, dan $20\text{ kV}$ di penyulang distribusi. Apabila seluruh perhitungan dilakukan dalam satuan aktual (volt, ampere, ohm), setiap impedansi dan tegangan harus terus-menerus dirujuk melintasi rasio belitan transformator serta dibedakan antara sisi $\text{Y}$ dan $\Delta$. Kesulitan ini dihilangkan secara elegan melalui \textbf{sistem per-unit} (\textit{per-unit system}, pu).
+
+\subsection{Definisi Besaran Dasar dan Perubahan Basis Multizona}
+
+Nilai per-unit dari sembarang besaran fisika (tegangan, arus, daya, impedansi, atau admitansi) adalah rasio nilai aktual terhadap nilai dasar (\textit{base value}) berdimensi sama:
+\begin{equation}
+  X_{\text{pu}} = \frac{X_{\text{aktual}}}{X_{\text{base}}}.
+  \label{eq:pu_def_ch1}
+\end{equation}
+Dalam sistem tiga fasa seimbang, cukup dipilih tepat \textbf{dua} besaran dasar bebas: daya semu tiga fasa dasar $S_{\text{base},3\phi}$ (MVA) yang berlaku seragam di seluruh jaringan, serta tegangan saluran dasar $V_{\text{base},L\text{-}L}$ (kV) pada satu zona referensi. Besaran dasar tegangan pada zona-zona lain ditentukan secara kaku mengikuti \textbf{rasio nominal tegangan saluran transformator} di antara zona-zona tersebut:
+\begin{equation}
+  V_{\text{base,zona 2}} = V_{\text{base,zona 1}} \times \frac{V_{\text{nominal,sisi 2}}}{V_{\text{nominal,sisi 1}}}.
+  \label{eq:vbase_zone}
+\end{equation}
+Dari pasangan $(S_{\text{base},3\phi},\, V_{\text{base},L\text{-}L})$ pada tiap zona, arus dasar $I_{\text{base}}$ dan impedansi dasar $Z_{\text{base}}$ otomatis terikat melalui:
+\begin{equation}
+  I_{\text{base}} = \frac{S_{\text{base},3\phi}}{\sqrt{3}\,V_{\text{base},L\text{-}L}}, \qquad
+  Z_{\text{base}} = \frac{\left(V_{\text{base},L\text{-}L}/\sqrt{3}\right)^2}{S_{\text{base},3\phi}/3} = \frac{V_{\text{base},L\text{-}L}^2}{S_{\text{base},3\phi}}, \qquad
+  Y_{\text{base}} = \frac{1}{Z_{\text{base}}}.
+  \label{eq:zbase_ibase}
+\end{equation}
+Perhatikan kepraktisan satuan pada Persamaan~\eqref{eq:zbase_ibase}: apabila $V_{\text{base},L\text{-}L}$ dimasukkan dalam satuan $\text{kV}$ dan $S_{\text{base},3\phi}$ dalam $\text{MVA}$, maka $Z_{\text{base}} = (\text{kV})^2/\text{MVA}$ langsung bersatuan $\Omega$ dan $I_{\text{base}} = \text{MVA}/(\sqrt{3}\,\text{kV})$ langsung bersatuan $\text{kA}$ tanpa faktor pangkat sepuluh tambahan. Lebih jauh lagi, pada sistem per-unit, faktor $\sqrt{3}$ lenyap sepenuhnya dari persamaan daya ($S_{\text{pu}} = V_{\text{pu}} I_{\text{pu}}^*$) dan transformator ideal dengan rasio sesuai rasio basis tegangan tereduksi menjadi impedansi seri tunggal tanpa simbol lilitan ideal.
+
+Pabrikan generator, motor, dan transformator selalu mencantumkan impedansi per-unit (atau persen) berdasarkan \textit{rating} pelat nama (\textit{nameplate}) peralatan itu sendiri $(S_{\text{base,lama}},\, V_{\text{base,lama}})$. Untuk menggabungkan seluruh peralatan ke dalam satu basis sistem bersama $(S_{\text{base,baru}},\, V_{\text{base,baru}})$, berlaku rumus \textbf{perubahan basis impedansi}:
+\begin{equation}
+  Z_{\text{pu,baru}} = Z_{\text{pu,lama}} \left(\frac{V_{\text{base,lama}}}{V_{\text{base,baru}}}\right)^2 \left(\frac{S_{\text{base,baru}}}{S_{\text{base,lama}}}\right).
+  \label{eq:pu_change_base}
+\end{equation}
+Penurunan Persamaan~\eqref{eq:pu_change_base} bersumber langsung dari kekekalan impedansi aktual dalam ohm, yakni $Z_{\Omega} = Z_{\text{pu,lama}} Z_{\text{base,lama}} = Z_{\text{pu,baru}} Z_{\text{base,baru}}$.
+
+\begin{auditnote}{Peringatan Konsistensi Basis Tegangan Zona}
+Kesalahan paling sering dalam analisis per-unit multizona adalah mengalikan hasil akhir $|V_{\text{pu}}|$ dengan tegangan \textit{nameplate} generator alih-alih tegangan dasar zona tempat generator itu berada. Apabila transformator $T_1$ memiliki rasio $30/110\text{ kV}$ dan $V_{\text{base,line}} = 110\text{ kV}$, maka $V_{\text{base,gen}} = 30\text{ kV}$ meskipun pelat nama generator bernilai $33\text{ kV}$. Karena $X_G$ sudah dikonversi ke basis $30\text{ kV}$ via faktor $(33/30)^2$, tegangan terminal aktual generator wajib dikembalikan dengan $V_{T,\text{kV}} = |V_{T,\text{pu}}| \times 30\text{ kV}$ (bukan $\times 33\text{ kV}$).
+\end{auditnote}
+
+\subsection{Diagram Satu Garis (\textit{Single-Line Diagram}) dan Diagram Impedansi}
+
+Untuk memetakan komponen sistem tenaga tiga fasa seimbang secara ringkas, insinyur menggunakan \textbf{diagram satu garis} (\textit{single-line diagram}, SLD) dengan simbol baku internasional sebagaimana ditunjukkan pada Gambar~\ref{fig:uts_m01_sld_symbols}. Diagram ini mencantumkan tipe hubungan belitan ($\text{Y}$ terpentanahkan solid, $\text{Y}$ terpentanahkan melalui impedansi, atau $\Delta$), rating MVA, rasio tegangan transformator, serta lokasi pemutus tenaga (\textit{circuit breaker}) dan trafo instrumen.
+
+\begin{powerfig}
+\includegraphics[width=0.86\linewidth]{uts_m01_sld_symbols.png}
+\caption{Simbol baku diagram satu garis (\textit{single-line diagram}) untuk mesin berputar, transformator dua dan tiga belitan, pemutus tenaga, trafo arus dan tegangan, serta hubungan tiga fasa. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-07, hlm.\ 6).}
+\label{fig:uts_m01_sld_symbols}
+\end{powerfig}
+
+Dari SLD, analisis kuantitatif dilanjutkan dengan menyusun \textbf{diagram impedansi} (atau \textbf{diagram reaktansi} jika resistansi belitan dan cabang magnetisasi diabaikan) dalam satuan per-unit. Setiap generator dimodelkan sebagai sumber tegangan internal $E_G$ seri dengan reaktansi sinkron (atau subtransien $X''$), transformator dimodelkan sebagai impedansi bocor seri $Z_T$ (cabang magnetisasi $R_c \parallel jX_m$ umumnya diabaikan karena arus eksitasi $< 2\%$), saluran transmisi dimodelkan sebagai rangkaian $\pi$ atau impedansi seri $Z_{\text{line}}$, dan beban statis direpresentasikan sebagai daya kompleks $S_L$ atau impedansi konstan.
+
+\begin{powerexample}{1.3}{Analisis Sistem Per-Unit Multizona dan Diagram Impedansi}
+Sebuah sistem tenaga radial 3-zona diperlihatkan pada Gambar~\ref{fig:ex13_sld_imp}(a) dengan spesifikasi pelat nama:
+\begin{itemize}
+  \item \textbf{Generator $G$}: $100\text{ MVA}$, $13{,}8\text{ kV}$, $X_G'' = 0{,}15\pu$;
+  \item \textbf{Transformator $T_1$}: $120\text{ MVA}$, $13{,}2/150\text{ kV}$, $X_{T1} = 0{,}10\pu$;
+  \item \textbf{Saluran transmisi}: $Z_{\text{line}} = 8 + j40\ \Omega$;
+  \item \textbf{Transformator $T_2$}: $100\text{ MVA}$, $150/20\text{ kV}$, $X_{T2} = 0{,}08\pu$;
+  \item \textbf{Beban}: $80\text{ MVA}$ pada $\text{PF} = 0{,}85$ \textit{lagging} dengan tegangan terminal beban dijaga pada $19{,}6\text{ kV}$.
+\end{itemize}
+Dengan memilih $S_{\text{base}} = 100\text{ MVA}$ dan $V_{\text{base,2}} = 150\text{ kV}$ pada zona saluran transmisi, tentukan: (a) besaran dasar tiap zona dan seluruh impedansi dalam per-unit; (b) diagram impedansi per-unit; serta (c) arus saluran aktual (A) dan tegangan terminal generator $V_{T,G}$ dalam per-unit dan kV aktual.
+
+\powersolution
+\textbf{(a) Penentuan basis tiap zona dan konversi impedansi per-unit.}
+Mengikuti rasio nominal transformator $T_1$ ($13{,}2/150\text{ kV}$) dan $T_2$ ($150/20\text{ kV}$), diperoleh tegangan dasar ketiga zona:
+\begin{align*}
+  V_{\text{base},2} &= 150{,}00\text{ kV} \quad (\text{zona saluran}), \\*
+  V_{\text{base},1} &= 150{,}00 \times \frac{13{,}2}{150} = 13{,}20\text{ kV} \quad (\text{zona generator}), \\*
+  V_{\text{base},3} &= 150{,}00 \times \frac{20}{150} = 20{,}00\text{ kV} \quad (\text{zona beban}).
+\end{align*}
+Impedansi dasar dan arus dasar pada masing-masing zona adalah:
+\begin{align*}
+  Z_{\text{base},1} &= \frac{13{,}2^2}{100} = 1{,}7424\ \Omega, & I_{\text{base},1} &= \frac{100}{\sqrt{3}(13{,}2)} = 4{,}3739\text{ kA}, \\*
+  Z_{\text{base},2} &= \frac{150^2}{100} = 225{,}00\ \Omega,   & I_{\text{base},2} &= \frac{100}{\sqrt{3}(150)} = 0{,}3849\text{ kA} = 384{,}90\text{ A}, \\*
+  Z_{\text{base},3} &= \frac{20^2}{100} = 4{,}0000\ \Omega,    & I_{\text{base},3} &= \frac{100}{\sqrt{3}(20)} = 2{,}8868\text{ kA}.
+\end{align*}
+Konversi setiap komponen menggunakan Persamaan~\eqref{eq:pu_change_base} dan~\eqref{eq:pu_def_ch1}:
+\begin{align*}
+  X_{G,\text{pu}}    &= 0{,}15 \left(\frac{13{,}8}{13{,}2}\right)^2 \left(\frac{100}{100}\right) = 0{,}15(1{,}092975) = 0{,}1639\pu, \\*
+  X_{T1,\text{pu}}   &= 0{,}10 \left(\frac{150}{150}\right)^2 \left(\frac{100}{120}\right) = 0{,}0833\pu, \\*
+  Z_{\text{line,pu}} &= \frac{8 + j40}{225{,}00} = 0{,}0356 + j0{,}1778\pu, \\*
+  X_{T2,\text{pu}}   &= 0{,}08 \left(\frac{150}{150}\right)^2 \left(\frac{100}{100}\right) = 0{,}0800\pu.
+\end{align*}
+Total impedansi seri antara terminal generator dan bus beban adalah:
+\begin{align*}
+  Z_{\text{ser,pu}} &= j0{,}0833 + (0{,}0356 + j0{,}1778) + j0{,}0800 \\*
+                    &= 0{,}0356 + j0{,}3411\pu = 0{,}3430\angle 84{,}05^\circ\pu.
+\end{align*}
+
+\textbf{(b) Diagram satu garis dan diagram impedansi per-unit.}
+Topologi SLD dan diagram impedansi ekivalennya disajikan pada Gambar~\ref{fig:ex13_sld_imp}.
+
+\begin{powerfig}
+\subcaptionbox{Diagram satu garis 3-zona tegangan.\label{fig:ex13_sld}}[0.96\linewidth]{%
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \syncgen{G}{0.6}{0}{below=14pt}{$G$}
+  \draw[tx line] (G.east) -- (1.6,0);
+  \vbusbar{B1}{1.6}{0}{1.2}{above=2pt}{Bus 1}
+  \draw[tx line] (1.6,0) -- (2.6,0);
+  \powerxfmr{T1}{3.35}{0}{0.38}{$T_1$}{$13{,}2/150\text{ kV}$}
+  \draw[tx line] (2.6,0) -- (T1-left);
+  \draw[tx line] (T1-right) -- (4.7,0);
+  \vbusbar{B2}{4.7}{0}{1.2}{above=2pt}{Bus 2}
+  \draw[tx line] (4.7,0) -- (8.3,0) node[midway, above=3pt, line param] {$Z_{\text{line}} = 8 + j40\ \Omega$};
+  \vbusbar{B3}{8.3}{0}{1.2}{above=2pt}{Bus 3}
+  \powerxfmr{T2}{9.75}{0}{0.38}{$T_2$}{$150/20\text{ kV}$}
+  \draw[tx line] (8.3,0) -- (T2-left);
+  \draw[tx line] (T2-right) -- (11.1,0);
+  \vbusbar{B4}{11.1}{0}{1.2}{above=2pt}{Bus 4}
+  \pqload{11.1}{0}{1.15}{0}{right}{$80\text{ MVA}$\\$\text{PF}=0{,}85\text{ lag}$}
+  % Zone dividers (broken around transformer labels for zero clash)
+  \draw[dashed, color=PowerSlate] (3.35,-1.05) -- (3.35,-0.82);
+  \draw[dashed, color=PowerSlate] (3.35,0.88) -- (3.35,1.15);
+  \draw[dashed, color=PowerSlate] (9.75,-1.05) -- (9.75,-0.82);
+  \draw[dashed, color=PowerSlate] (9.75,0.88) -- (9.75,1.15);
+  \node[slate label] at (1.5,-1.1) {Zona 1 ($13{,}2\text{ kV}$)};
+  \node[slate label] at (6.5,-1.1) {Zona 2 ($150\text{ kV}$)};
+  \node[slate label] at (11.4,-1.1) {Zona 3 ($20\text{ kV}$)};
+\end{tikzpicture}%
+}
+\par\vspace{8pt}
+\subcaptionbox{Diagram impedansi per-unit ($S_{\text{base}} = 100\text{ MVA}$).\label{fig:ex13_imp}}[0.96\linewidth]{%
+\begin{circuitikz}[scale=0.88, transform shape]
+  \draw (0,0) to[sV, l=$E_G$] (0,1.9)
+        to[L, l=$j0{,}1639$] (2.2,1.9) node[bus dot]{} node[above=4pt, bus label] {$V_{T,G}$}
+        to[L, l=$j0{,}0833$] (4.3,1.9)
+        to[R, l=$0{,}0356$] (6.4,1.9)
+        to[L, l=$j0{,}1778$] (8.5,1.9)
+        to[L, l=$j0{,}0800$] (10.6,1.9) node[bus dot]{} node[above=4pt, bus label] {$V_{\text{load}}$}
+        -- (11.5,1.9) to[generic, l=$S_{\text{load}}$] (11.5,0) -- (0,0);
+  \draw (5.8,0) node[ground]{};
+\end{circuitikz}%
+}
+\caption{Representasi sistem tenaga 3-zona Contoh~1.3: (a) diagram satu garis dengan batas zona tegangan dasar; (b) diagram impedansi ekivalen satu fasa dalam per-unit.}
+\label{fig:ex13_sld_imp}
+\end{powerfig}
+
+\textbf{(c) Arus saluran dan tegangan terminal generator.}
+Pilih tegangan terminal beban sebagai referensi sudut $0^\circ$:
+\begin{equation*}
+  V_{\text{load,pu}} = \frac{19{,}6}{20{,}0} \angle 0^\circ = 0{,}9800\angle 0^\circ\pu.
+\end{equation*}
+Daya kompleks beban dan arus beban dalam per-unit (dengan $\theta = \arccos 0{,}85 = 31{,}79^\circ$) adalah:
+\begin{align*}
+  S_{\text{load,pu}} &= \frac{80}{100}\angle 31{,}79^\circ = 0{,}8000\angle 31{,}79^\circ = 0{,}6800 + j0{,}4214\pu, \\*
+  I_{\text{load,pu}} &= \left(\frac{S_{\text{load,pu}}}{V_{\text{load,pu}}}\right)^* = \frac{0{,}8000\angle -31{,}79^\circ}{0{,}9800\angle 0^\circ} = 0{,}8163\angle -31{,}79^\circ = 0{,}6939 - j0{,}4300\pu.
+\end{align*}
+Arus saluran aktual di Zona 2 adalah $I_{\text{line}} = |I_{\text{load,pu}}|\,I_{\text{base},2} = 0{,}8163 \times 384{,}90 = 314{,}20\text{ A}$. Jatuh tegangan seri dan tegangan terminal generator dihitung sebagai berikut:
+\begin{align*}
+  \Delta V_{\text{ser,pu}} &= I_{\text{load,pu}} Z_{\text{ser,pu}} = (0{,}6939 - j0{,}4300)(0{,}0356 + j0{,}3411) \\*
+                           &= (0{,}0247 + 0{,}1467) + j(0{,}2367 - 0{,}0153) = 0{,}1714 + j0{,}2214\pu, \\*
+  V_{T,G,\text{pu}} &= V_{\text{load,pu}} + \Delta V_{\text{ser,pu}} = (0{,}9800 + 0{,}1714) + j0{,}2214 \\*
+                    &= 1{,}1514 + j0{,}2214\pu = 1{,}1725\angle 10{,}88^\circ\pu.
+\end{align*}
+Karena basis tegangan Zona 1 adalah $V_{\text{base},1} = 13{,}20\text{ kV}$ (bukan $13{,}8\text{ kV}$ pelat nama generator), tegangan terminal aktual generator adalah:
+\begin{equation*}
+  |V_{T,G}|_{\text{aktual}} = 1{,}1725 \times 13{,}20\text{ kV} = 15{,}476\text{ kV}.
+\end{equation*}
+Sementara itu, GGL internal generator bernilai $E_{G,\text{pu}} = V_{T,G,\text{pu}} + I_{\text{load,pu}}(j0{,}1639) = 1{,}2219 + j0{,}3352 = 1{,}2670\angle 15{,}34^\circ\pu$.
+\end{powerexample}
+
+% ==============================================================================
+% SEKSI 1.4: SOAL LATIHAN MANDIRI
+% ==============================================================================
+\section{Soal Latihan Mandiri}
+
+\begin{powerexercise}{1.1}
+Tiga impedansi identik $Z_\Delta = 18 + j24\ \Omega$ dihubungkan secara $\Delta$ ke sumber tiga fasa seimbang $400\text{ V}$ (rms saluran), $50\text{ Hz}$. Hitunglah: (a) arus fasa $|I_\phi|$ di dalam tiap cabang $\Delta$; (b) arus saluran $|I_L|$; serta (c) daya aktif total $P$ (kW) dan daya reaktif total $Q$ (kvar) yang diserap beban.
+\poweranswer{(a) $|I_\phi| = 13{,}333\text{ A}$; (b) $|I_L| = 23{,}094\text{ A}$; (c) $P = 9{,}60\text{ kW}$, $Q = 12{,}80\text{ kvar}$.}
+\end{powerexercise}
+
+\begin{powerexercise}{1.2}
+Suatu pabrik mengonsumsi daya aktif $200\text{ kW}$ pada faktor daya $0{,}72$ \textit{lagging} dari jala-jala tiga fasa $400\text{ V}$, $50\text{ Hz}$. Untuk menghindari penalti daya reaktif, dipasang bank kapasitor tiga fasa terhubung $\Delta$ guna menaikkan faktor daya menjadi $0{,}96$ \textit{lagging}. Tentukan daya reaktif kapasitor $Q_C$ (kvar) dan nilai kapasitansi per fasa $C_\Delta$ ($\mu\text{F}$).
+\poweranswer{$Q_{\text{lama}} = 192{,}77\text{ kvar}$, $Q_{\text{baru}} = 58{,}33\text{ kvar}$, $Q_C = 134{,}44\text{ kvar}$, dan $C_\Delta = 891{,}51\ \mu\text{F}$.}
+\end{powerexercise}
+
+\begin{powerexercise}{1.3}
+Sebuah generator sinkron memiliki rating pelat nama $60\text{ MVA}$, $11\text{ kV}$, dan reaktansi subtransien $X'' = 0{,}18\pu$. Hitunglah nilai reaktansi subtransien tersebut pada basis sistem baru $S_{\text{base}} = 100\text{ MVA}$ dan $V_{\text{base}} = 13{,}2\text{ kV}$.
+\poweranswer{$X''_{\text{pu,baru}} = 0{,}18 \times (11/13{,}2)^2 \times (100/60) = 0{,}2083\pu$.}
+\end{powerexercise}
+
+\begin{powerexercise}{1.4}
+Dua generator paralel menyuplai beban motor $100\text{ MVA}$ pada $\text{PF} = 0{,}90$ \textit{lagging} melalui transformator $T_1$ ($120\text{ MVA}, 30/110\text{ kV}, X = 12{,}5\%$), saluran transmisi $X_L = j60\ \Omega$, dan transformator $T_2$ ($150\text{ MVA}, 110/30\text{ kV}, X = 12{,}5\%$). Tegangan terminal beban terukur $31{,}5\text{ kV}$. Dengan basis $S_{\text{base}} = 100\text{ MVA}$ dan $V_{\text{base,line}} = 110\text{ kV}$, hitunglah: (a) reaktansi seri total $X_{\text{eq,pu}}$; (b) tegangan terminal bus generator $V_T$ dalam pu; dan (c) magnituda $|V_T|$ dalam kV aktual sesuai basis zona generator yang konsisten ($30\text{ kV}$).
+\poweranswer{(a) $X_{\text{eq,pu}} = 0{,}1042 + 0{,}4959 + 0{,}0833 = 0{,}6834\pu$; (b) $V_T = 1{,}4566\angle 23{,}71^\circ\pu$; (c) $|V_T| = 1{,}4566 \times 30 = 43{,}70\text{ kV}$.}
+\end{powerexercise}
+
+% ==============================================================================
+% REFERENSI
+% ==============================================================================
+\begin{thebibliography}{9}
+  \bibitem{chapman} S.\ J.\ Chapman, \textit{Electric Machinery Fundamentals}, 5th ed., New York: McGraw-Hill, 2012, Bab~1 dan Lampiran~A.
+  \bibitem{saadat} H.\ Saadat, \textit{Power System Analysis}, 3rd ed., PSA Publishing, 2010, Bab~2 dan Bab~3.
+  \bibitem{glover} J.\ D.\ Glover, T.\ J.\ Overbye, dan M.\ S.\ Sarma, \textit{Power System Analysis and Design}, 6th ed., Cengage Learning, 2017, Bab~2 dan Bab~3.
+  \bibitem{wildi} T.\ Wildi, \textit{Electrical Machines, Drives, and Power Systems}, 6th ed., Upper Saddle River: Prentice Hall, 2006, Bab~7--8.
+  \bibitem{fathin} F.\ S.\ Rahman, \textit{Slide Kuliah EL3017 Sistem Tenaga Elektrik: Pendahuluan dan Analisis Aliran Daya (STE-07)}, Bandung: Sekolah Teknik Elektro dan Informatika, Institut Teknologi Bandung, 2025.
+\end{thebibliography}
+
+\end{document}

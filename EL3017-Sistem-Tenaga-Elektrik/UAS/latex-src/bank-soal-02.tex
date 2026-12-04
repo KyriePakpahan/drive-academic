@@ -1,0 +1,827 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3017-power}
+\usepackage{el3017-circuits}
+\powersetchapter{2}
+
+\begin{document}
+
+\makepowerheader{BS-02}{Bank Soal 02 $\cdot$ Soal Analitis Esai UAS}{Bank Soal Analitis Esai UAS EL3017: Aliran Daya, Hubung Singkat, LFC/AVR, Kualitas Daya, Proteksi, dan SCADA/EBT}{Referensi Kurasi: H.\ Saadat (\textit{Power System Analysis}), J.\ D.\ Glover, T.\ J.\ Overbye, \& M.\ S.\ Sarma (\textit{Power System Analysis and Design}), J.\ J.\ Grainger \& W.\ D.\ Stevenson, serta Kasus Kuliah EL3017 ITB}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL BERSIH (6 SOAL ANALITIS ESAI)
+% ==============================================================================
+\powerpartbanner{BAGIAN I $\cdot$ NASKAH SOAL BERSIH (6 SOAL ANALITIS ESAI)}{Enam soal esai analitis berkaliber ujian ITB yang mencakup seluruh spektrum kuantitatif UAS EL3017. Kerjakan secara mandiri sebelum memeriksa Bagian II.}
+
+\section{Daftar Soal Analitis Esai (Soal 1--6)}
+
+\begin{examproblem}{Soal 1}{Analisis Aliran Daya 3-Bus: Gauss-Seidel, Newton-Raphson Polar, dan \textit{Fast Decoupled}}
+Tinjau sistem tenaga 3-bus pada Gambar~\ref{fig:bs2_p1_sld} dengan basis daya sistem $S_{\text{base}} = 100\text{ MVA}$. Seluruh saluran dimodelkan sebagai impedansi seri tanpa suseptansi shunt:
+\[
+  z_{12} = 0{,}02 + j0{,}08\pu, \qquad
+  z_{13} = 0{,}03 + j0{,}10\pu, \qquad
+  z_{23} = 0{,}025 + j0{,}08\pu.
+\]
+Data operasi ketiga bus adalah sebagai berikut:
+\begin{itemize}
+  \item \textbf{Bus~1 (\textit{Slack}):} $V_1 = 1{,}05\ang{0}\pu$.
+  \item \textbf{Bus~2 (PQ Beban):} $P_{D2} = 150\text{ MW}$, $Q_{D2} = 60\text{ Mvar}$.
+  \item \textbf{Bus~3 (PV Generator):} $P_{G3} = 100\text{ MW}$, $|V_3|^{\text{spec}} = 1{,}02\pu$, dengan batas daya reaktif generator $-30\text{ Mvar} \le Q_{G3} \le +90\text{ Mvar}$ (tanpa beban lokal).
+\end{itemize}
+
+\begin{powerfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  \vbusbar{b1}{0.0}{0.0}{1.7}{above=3pt}{Bus 1 (\textit{Slack})}
+  \vbusbar{b2}{5.2}{1.25}{1.35}{above=3pt}{Bus 2 (PQ)}
+  \vbusbar{b3}{5.2}{-1.25}{1.35}{above=2pt}{}
+  \node[bus label, below=3pt] at (b3-bot) {Bus 3 (PV)};
+  \syncgen{g1}{-1.55}{0.0}{left=9pt}{$G_1$}
+  \node[slate label, below=12pt] at (g1) {$V_1=1{,}05\ang{0}$};
+  \draw[tx line] (g1.east) -- (0.0,0.0);
+  \syncgen{g3}{7.35}{-1.25}{right=9pt}{$G_3$}
+  \node[slate label, below=12pt, align=center] at (g3) {$P_{G3}=100\text{ MW}$\\$|V_3|=1{,}02\pu$};
+  \draw[tx line] (5.2,-1.25) -- (g3.west);
+  \pqload{5.2}{1.25}{1.45}{0.0}{right=2pt}{$150\text{ MW}$\\$60\text{ Mvar}$}
+  \draw[tx line] (0.0,0.50) -- (2.2,1.25) -- (5.2,1.25);
+  \node[line param, above=2pt] at (2.8,1.25) {$z_{12}=0{,}02+j0{,}08$};
+  \draw[tx line] (0.0,-0.50) -- (2.2,-1.25) -- (5.2,-1.25);
+  \node[line param, below=2pt] at (2.8,-1.25) {$z_{13}=0{,}03+j0{,}10$};
+  \draw[tx line] (5.2,0.72) -- (4.35,0.72) -- (4.35,-0.72) -- (5.2,-0.72);
+  \node[line param, left=2pt] at (4.35,0.0) {$z_{23}=0{,}025+j0{,}08$};
+\end{tikzpicture}
+\caption{Diagram satu garis sistem tenaga 3-bus untuk Soal~1 pada basis $100\text{ MVA}$.}
+\label{fig:bs2_p1_sld}
+\end{powerfig}
+
+Tentukan secara sistematis:
+\begin{enumerate}[label=\alph*.]
+  \item Matriks admitansi bus $\Ybus$ dalam bentuk kartesian ($G_{ik} + jB_{ik}$) dan polar ($|Y_{ik}|\angle\theta_{ik}$).
+  \item Hasil iterasi pertama metode \textbf{Gauss-Seidel} ($V_2^{(1)}$, $Q_3^{(1)}$, pemeriksaan batas $Q_{G3}$, dan $V_3^{(1)}$) mulai dari \textit{flat start} ($V_2^{(0)} = 1{,}00\ang{0}\pu$, $V_3^{(0)} = 1{,}02\ang{0}\pu$).
+  \item Vektor \textit{mismatch} daya $[\Delta P_2^{(0)},\; \Delta P_3^{(0)},\; \Delta Q_2^{(0)}]^T$, matriks Jacobian polar $\bm{J}^{(0)}$ berukuran $3\times 3$, serta hasil iterasi pertama metode \textbf{Newton-Raphson} ($\delta_2^{(1)}, \delta_3^{(1)}, |V_2|^{(1)}$).
+  \item Matriks $\bm{B}'$ dan $\bm{B}''$ pada metode \textbf{\textit{Fast Decoupled Power Flow}} (FDPF), hasil iterasi pertama FDPF, serta perbandingan akurasi terhadap solusi konvergen eksak dan total rugi-rugi daya jaringan.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2}{Analisis Gangguan Tidak Seimbang (SLG, LL, DLG) dengan Jaringan Urutan ($0, +, -$)}
+Sebuah sistem tenaga transmisi 150~kV pada Gambar~\ref{fig:bs2_p2_sld} seluruh parameternya dinyatakan dalam per-unit pada basis bersama $S_{\text{base}} = 100\text{ MVA}$ dan tegangan basis zona sesuai rasio nominal transformator:
+\begin{itemize}
+  \item \textbf{Generator $G_1$:} $100\text{ MVA}$, $13{,}8\text{ kV}$, hubungan $\text{Y}_g$ melalui reaktansi pentanahan netral $X_{n,G} = 0{,}04\pu$, dengan $X_1 = X_2 = 0{,}18\pu$ dan $X_0 = 0{,}06\pu$.
+  \item \textbf{Transformator $T_1$:} $100\text{ MVA}$, $13{,}8/150\text{ kV}$, hubungan $\Delta$ (sisi $G_1$) / $\text{Y}_g$ solid (sisi saluran), dengan $X_1 = X_2 = X_0 = 0{,}10\pu$.
+  \item \textbf{Saluran Transmisi $L$:} $150\text{ kV}$, dengan $X_1 = X_2 = 0{,}12\pu$ dan $X_0 = 0{,}36\pu$.
+  \item \textbf{Transformator $T_2$:} $100\text{ MVA}$, $150/13{,}8\text{ kV}$, hubungan $\text{Y}_g$ solid (sisi saluran) / $\Delta$ (sisi motor), dengan $X_1 = X_2 = X_0 = 0{,}10\pu$.
+  \item \textbf{Motor Sinkron $M$:} $100\text{ MVA}$, $13{,}8\text{ kV}$, hubungan $\text{Y}_g$ solid, dengan $X_1 = X_2 = 0{,}20\pu$ dan $X_0 = 0{,}08\pu$.
+\end{itemize}
+Gangguan hubung singkat terjadi pada \textbf{Bus~3} (sisi $150\text{ kV}$ tepat sebelum $T_2$) pada kondisi tanpa beban dengan tegangan \textit{prefault} $V_f = 1{,}00\ang{0}\pu$ dan impedansi gangguan $Z_f = 0$.
+
+\begin{powerfig}
+\begin{tikzpicture}[scale=0.76, transform shape]
+  \syncgen{g1}{-1.35}{0.0}{left=8pt}{$G_1$}
+  \node[slate label, below=12pt] at (g1) {$\text{Y}_g\;(X_{n,G})$};
+  \vbusbar{b1}{0.0}{0.0}{1.35}{above=2pt}{Bus 1 ($13{,}8\text{ kV}$)}
+  \powerxfmr{t1}{1.95}{0.0}{0.30}{$T_1$}{$\Delta / \text{Y}_g$}
+  \vbusbar{b2}{3.85}{0.0}{1.35}{above=2pt}{Bus 2 ($150\text{ kV}$)}
+  \vbusbar{b3}{7.15}{0.0}{1.35}{above=2pt}{Bus 3 (F)}
+  \powerxfmr{t2}{9.05}{0.0}{0.30}{$T_2$}{$\text{Y}_g / \Delta$}
+  \vbusbar{b4}{10.95}{0.0}{1.35}{above=2pt}{Bus 4}
+  \node[gen node] (m1) at (12.3,0.0) {M};
+  \node[slate label, below=12pt] at (m1) {$\text{Y}_g$ solid};
+  \draw[tx line] (g1.east) -- (0.0,0.0) -- (t1-left);
+  \draw[tx line] (t1-right) -- (3.85,0.0);
+  \draw[tx line] (3.85,0.0) -- node[above=2pt, line param] {Saluran $L$} node[below=2pt, slate label] {$X_1=0{,}12,\;X_0=0{,}36$} (7.15,0.0);
+  \draw[tx line] (7.15,0.0) -- (t2-left);
+  \draw[tx line] (t2-right) -- (10.95,0.0) -- (m1.west);
+  \draw[load arrow] (7.15,-0.55) -- (7.15,-1.35) node[below=1pt, acc label] {Gangguan di Bus 3};
+\end{tikzpicture}
+\caption{Diagram satu garis sistem generator--transformator--saluran--motor untuk analisis gangguan tidak seimbang pada Soal~2.}
+\label{fig:bs2_p2_sld}
+\end{powerfig}
+
+Tentukan:
+\begin{enumerate}[label=\alph*.]
+  \item Rangkaian ekivalen urutan positif ($+$), negatif ($-$), dan nol ($0$) lengkap dengan aturan sakelar hubungan $\Delta/\text{Y}_g$ serta impedansi Thevenin $Z_1, Z_2, Z_0$ dilihat dari Bus~3.
+  \item Arus komponen simetris ($I_{a0}, I_{a1}, I_{a2}$), arus gangguan total $I_{f,\text{SLG}}$ (dalam pu dan kA), serta tegangan ketiga fasa ($V_a, V_b, V_c$) saat terjadi gangguan \textbf{satu fasa ke tanah (SLG)} pada fasa~$a$.
+  \item Arus gangguan fasa $I_b$ dan $I_c$ (dalam pu dan kA) saat terjadi gangguan \textbf{antarfasa (LL)} antara fasa~$b$ dan fasa~$c$.
+  \item Arus fasa $I_b, I_c$ dan arus gangguan total ke tanah $I_{f,\text{DLG}} = I_b + I_c = 3I_{a0}$ (dalam pu dan kA) saat terjadi gangguan \textbf{dua fasa ke tanah (DLG)} pada fasa~$b\text{--}c$, lalu bandingkan dan urutkan magnituda arus gangguan untuk keempat jenis gangguan (DLG, SLG, 3-fasa simetris, dan LL).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 3}{Kendali Frekuensi \textit{Governor Droop} LFC Dua Generator dan Kompensasi Tegangan Kapasitor/AVR}
+\textbf{Bagian A (Kendali Frekuensi Primer dan Sekunder):} Dua unit generator sinkron beroperasi paralel menyuplai jaringan terisolasi $50{,}00\text{ Hz}$:
+\begin{itemize}
+  \item Unit~$G_1$: kapasitas nominal $S_{n1} = 250\text{ MW}$, \textit{speed droop} $R_1 = 4\%$ ($0{,}04\pu$), beban awal $P_{1,0} = 160\text{ MW}$.
+  \item Unit~$G_2$: kapasitas nominal $S_{n2} = 150\text{ MW}$, \textit{speed droop} $R_2 = 5\%$ ($0{,}05\pu$), beban awal $P_{2,0} = 90\text{ MW}$.
+\end{itemize}
+Total beban awal adalah $P_{L0} = 250\text{ MW}$ dengan sensitivitas redaman beban terhadap frekuensi sebesar $1{,}5\%$ perubahan beban per $1\%$ perubahan frekuensi ($D = 7{,}5\text{ MW/Hz}$). Suatu ketika terjadi lonjakan beban mendadak sebesar $\Delta P_L = +60\text{ MW}$.
+\begin{enumerate}[label=\alph*.]
+  \item Hitung penurunan frekuensi $\Delta f$, frekuensi \textit{steady-state} baru $f_{\text{baru}}$, serta pembagian tambahan daya $\Delta P_{G1}$ dan $\Delta P_{G2}$ untuk dua kondisi: (i) tanpa redaman beban ($D = 0$); dan (ii) dengan redaman beban ($D = 7{,}5\text{ MW/Hz}$). Periksa apakah kedua unit tetap berada dalam batas kapasitas nominalnya.
+  \item Jika pusat kontrol mengaktifkan kendali LFC sekunder (AGC) hanya pada $G_1$ untuk mengembalikan frekuensi tepat ke $50{,}00\text{ Hz}$ sementara \textit{set-point} $G_2$ dibiarkan tetap, tentukan pergeseran referensi daya $\Delta P_{\text{ref},1}$ serta daya akhir $P_1$ dan $P_2$.
+\end{enumerate}
+
+\textbf{Bagian B (Kendali Tegangan AVR dan Kompensasi Kapasitor Shunt):} Sebuah gardu beban $150\text{ kV}$ ($50\text{ Hz}$) disuplai dari sumber ekivalen bertegangan terjaga oleh AVR sebesar $E = 1{,}05\pu$ melalui reaktansi Thevenin seri $X_{\text{th}} = 0{,}12\pu$ (basis $S_{\text{base}} = 100\text{ MVA}$, resistansi diabaikan). Gardu melayani beban induktif $P_D = 120\text{ MW}$ ($1{,}20\pu$) dan $Q_D = 90\text{ Mvar}$ ($0{,}90\pu$).
+\begin{enumerate}[label=\alph*., start=3]
+  \item Hitung tegangan bus beban eksak $|V_{\text{awal}}|$ sebelum kompensasi, tentukan daya reaktif kapasitor shunt $Q_C$ (Mvar) yang dibutuhkan untuk menaikkan tegangan bus beban menjadi tepat $|V_{\text{target}}| = 0{,}980\pu$ (baik dengan pendekatan linear $\Delta |V| \approx Q_C X_{\text{th}}/|V|$ maupun solusi eksak 2-bus), serta hitung kapasitansi per fasa $C_Y$ ($\mu\text{F}$) untuk bank kapasitor terhubung bintang ($\text{Y}$) dan rating nominalnya pada $150\text{ kV}$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 4}{Kualitas Daya: Harmonisa, $\text{THD}_V/\text{THD}_I$, \textit{True Power Factor}, dan Filter Pasif \textit{Single-Tuned} LC}
+Suatu pabrik industri tersambung pada titik kopling bersama (PCC) bus distribusi $20\text{ kV}$ ($50\text{ Hz}$) melalui impedansi sumber hubung singkat $X_s = 2{,}40\,\Omega/\text{fasa}$ pada $50\text{ Hz}$ ($R_s \approx 0$). Tegangan sumber fundamental fasa-ke-netral bernilai murni sinusoidal $V_1 = 20\text{ kV}/\sqrt{3} = 11.547{,}01\text{ V}$. Beban penyearah 6-pulsa menarik arus terdistorsi dengan spektrum komponen RMS sebagai berikut:
+\begin{gather*}
+  I_1 = 180\text{ A} \quad (\text{tertinggal } \theta_1 = 28^\circ \text{ terhadap } V_1), \\*
+  I_5 = 36\text{ A}, \qquad I_7 = 22\text{ A}, \qquad I_{11} = 11\text{ A}, \qquad I_{13} = 7\text{ A}.
+\end{gather*}
+Tentukan:
+\begin{enumerate}[label=\alph*.]
+  \item Urutan fasa (positif, negatif, atau nol) bagi tiap komponen harmonisa ($h = 5, 7, 11, 13$) serta dampak fisiknya terhadap motor induksi tiga fasa dan konduktor netral.
+  \item Arus RMS total $I_{\text{rms}}$, distorsi harmonisa arus total $\text{THD}_I$ (\%), tegangan harmonisa tiap orde $V_h = h X_s I_h$ di PCC, dan distorsi tegangan total $\text{THD}_V$ (\%), lalu evaluasi kepatuhannya terhadap batas standar IEEE~519 ($\text{THD}_V \le 5{,}0\%$ untuk sistem $20\text{ kV}$).
+  \item \textit{Displacement Power Factor} ($\text{DPF}$), faktor distorsi ($\text{DF}$), dan faktor daya sejati (\textit{True Power Factor}, $\text{PF}_{\text{sejati}}$), beserta empat komponen daya tiga fasa: daya aktif $P$ (MW), daya reaktif fundamental $Q_1$ (Mvar), daya semu total $S$ (MVA, aproksimasi $V \approx V_1$), dan daya distorsi $D$ ($\text{Mvar}_D$).
+  \item Perancangan \textbf{filter pasif \textit{single-tuned} LC} tiga fasa hubungan bintang ($\text{Y}$) di PCC $20\text{ kV}$ untuk meredam harmonisa ke-5 dengan orde penalaan $h_t = 4{,}85$ dan kontribusi daya reaktif fundamental neto $Q_f = 1{,}80\text{ Mvar}$. Hitung reaktansi fundamental $X_{Cf}, X_{Lf}$ ($\Omega$), kapasitansi $C_f$ ($\mu\text{F}$), induktansi $L_f$ ($\text{mH}$), serta frekuensi resonansi paralel $f_p$ (Hz) antara filter dan reaktansi sistem $X_s$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 5}{Koordinasi Rele Arus Lebih IEC (50/51) Penyulang Radial dan Rele Diferensial Transformator (87)}
+\textbf{Bagian A (Koordinasi Rele Arus Lebih 50/51):} Suatu penyulang distribusi radial $20\text{ kV}$ terdiri atas tiga seksi seri (Gambar~\ref{fig:bs2_p5_sld}): Bus~A (Sumber) -- [Rele $R_A$, CT $600/5$] -- Seksi~1 -- Bus~B -- [Rele $R_B$, CT $400/5$] -- Seksi~2 -- Bus~C -- [Rele $R_C$, CT $200/5$] -- Beban. Ketiga rele memakai kurva \textbf{IEC Standard Inverse (SI)}:
+\[
+  t = \text{TMS}\cdot\frac{0{,}14}{(\text{PSM})^{0{,}02} - 1}, \qquad \text{PSM} = \frac{I_f}{I_{\text{pu}}},
+\]
+dengan \textit{Coordination Time Interval} $\text{CTI} = 0{,}30\text{ s}$, $\text{TMS}_C = 0{,}10$ (langkah resolusi TMS digital $0{,}01$), serta \textit{plug setting} seluruh rele ditetapkan $100\%$ dari rating sekunder CT ($5\text{ A}$). Data arus beban maksimum dan arus gangguan 3-fasa maksimum di tiap bus adalah:
+\begin{itemize}
+  \item Bus~C (hilir $R_C$): $I_{L,\max,C} = 140\text{ A}$, $I_{f,\max,C} = 2.400\text{ A}$.
+  \item Bus~B (hilir $R_B$): $I_{L,\max,B} = 280\text{ A}$, $I_{f,\max,B} = 4.200\text{ A}$.
+  \item Bus~A (hilir $R_A$): $I_{L,\max,A} = 420\text{ A}$, $I_{f,\max,A} = 6.500\text{ A}$.
+\end{itemize}
+
+\begin{powerfig}
+\begin{tikzpicture}[scale=0.86, transform shape]
+  \syncgen{src}{-1.25}{0.0}{left=8pt}{GI $20\text{ kV}$}
+  \vbusbar{ba}{0.0}{0.0}{1.35}{above=2pt}{Bus A}
+  \vbusbar{bb}{4.2}{0.0}{1.35}{above=2pt}{Bus B}
+  \vbusbar{bc}{8.4}{0.0}{1.35}{above=2pt}{Bus C}
+  \node[draw=PowerDarkNavy, fill=PowerTint, minimum width=0.62cm, minimum height=0.45cm, font=\sffamily\bfseries\scriptsize] (ra) at (0.95,0.0) {$R_A$};
+  \node[slate label, below=8pt] at (ra) {CT $600/5$};
+  \node[draw=PowerDarkNavy, fill=PowerTint, minimum width=0.62cm, minimum height=0.45cm, font=\sffamily\bfseries\scriptsize] (rb) at (5.15,0.0) {$R_B$};
+  \node[slate label, below=8pt] at (rb) {CT $400/5$};
+  \node[draw=PowerDarkNavy, fill=PowerTint, minimum width=0.62cm, minimum height=0.45cm, font=\sffamily\bfseries\scriptsize] (rc) at (9.35,0.0) {$R_C$};
+  \node[slate label, below=8pt] at (rc) {CT $200/5$};
+  \draw[tx line] (src.east) -- (0.0,0.0) -- (ra.west);
+  \draw[tx line] (ra.east) -- node[above=2pt, line param] {Seksi 1} (4.2,0.0) -- (rb.west);
+  \draw[tx line] (rb.east) -- node[above=2pt, line param] {Seksi 2} (8.4,0.0) -- (rc.west);
+  \draw[tx line] (rc.east) -- (10.75,0.0);
+  \pqload{10.75}{0.0}{0.85}{0.0}{right=2pt}{Beban}
+  \draw[load arrow] (ba-bot) -- ++(0,-0.45) node[below=1pt, acc label] {$I_{f,A}=6{,}5\text{ kA}$};
+  \draw[load arrow] (bb-bot) -- ++(0,-0.45) node[below=1pt, acc label] {$I_{f,B}=4{,}2\text{ kA}$};
+  \draw[load arrow] (bc-bot) -- ++(0,-0.45) node[below=1pt, acc label] {$I_{f,C}=2{,}4\text{ kA}$};
+\end{tikzpicture}
+\caption{Diagram satu garis penyulang radial $20\text{ kV}$ tiga seksi dengan koordinasi rele OCR (50/51) pada Soal~5 Bagian~A.}
+\label{fig:bs2_p5_sld}
+\end{powerfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item Verifikasi keamanan arus \textit{pickup} primer $I_{\text{pu}}$ tiap rele terhadap beban maksimum, hitung PSM dan waktu kerja $R_C$ pada $I_{f,\max,C}$, lalu tentukan nilai $\text{TMS}_B$ dan $\text{TMS}_A$ agar tercapai koordinasi selektif dengan $\text{CTI} \ge 0{,}30\text{ s}$.
+  \item Hitung waktu kerja aktual $R_B$ pada gangguan di Bus~B dan $R_A$ pada gangguan di Bus~A, serta tentukan setelan arus \textit{pickup} elemen instan (kode~50) pada $R_A$ dengan faktor keamanan $1{,}25$ terhadap $I_{f,\max,B}$ agar tidak terjadi \textit{overreach} melewati Bus~B.
+\end{enumerate}
+
+\textbf{Bagian B (Rele Diferensial Transformator 87):} Sebuah transformator daya $30\text{ MVA}$, $150/20\text{ kV}$, hubungan $\Delta\text{--}\text{Y}_g$ diproteksi oleh rele diferensial persentase (kode~87) dengan \textit{slope} $S = 25\%$ dan \textit{pickup} minimum $I_{\text{pu},\min} = 0{,}25\text{ A}$.
+\begin{enumerate}[label=\alph*., start=3]
+  \item Hitung arus nominal sisi primer ($150\text{ kV}$) dan sisi sekunder ($20\text{ kV}$), tentukan konfigurasi sambungan CT yang benar pada kedua sisi (Y vs $\Delta$) beserta alasannya, pilih rasio CT $150/5$ (sisi $150\text{ kV}$) dan $2000/5$ (sisi $20\text{ kV}$), hitung arus kawat pilot $I_{\text{pilot,HV}}$ dan $I_{\text{pilot,LV}}$, persen \textit{mismatch}, serta buktikan rele tidak mengalami \textit{mal-trip} baik pada kondisi beban penuh maupun gangguan eksternal $5\times I_n$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 6}{SCADA/\textit{Smart Grid}: Perencanaan PLTS, Asesmen Energi Angin Betz/Weibull, dan \textit{Microgrid Net-Load Dispatch}}
+Sebuah kawasan kampus terpadu merancang \textit{microgrid} hibrida (PLTS atap, turbin angin pesisir, dan BESS) yang diawasi sistem SCADA/EMS:
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{Perencanaan Spasial PLTS Atap:} Luas atap tersedia $A_{\text{atap}} = 1.600\text{ m}^2$ dengan faktor pemanfaatan lahan efektif $75\%$. Panel surya yang dipilih berkapasitas $450\text{ Wp}$ dengan dimensi $2{,}0\text{ m} \times 1{,}0\text{ m}$. Lokasi memiliki \textit{Peak Sun Hour} tahunan $\text{PSH}_{\text{th}} = 1.650\text{ kWh/m}^2/\text{tahun}$ dan \textit{Performance Ratio} $\text{PR} = 0{,}78$. Hitung efisiensi panel pada kondisi uji standar (STC $1.000\text{ W/m}^2$), jumlah panel maksimum, kapasitas terpasang DC ($P_{\text{DC}}$ dalam kWp), estimasi produksi energi tahunan $E_{\text{PV}}$ (MWh/tahun), \textit{Specific Yield} (kWh/kWp/tahun), dan \textit{Capacity Factor} ($\text{CF}$ dalam \%).
+  \item \textbf{Asesmen Energi Angin (Betz dan Weibull):} Anemometer pada ketinggian $h_1 = 10\text{ m}$ mencatat kecepatan angin rata-rata $v_1 = 5{,}20\text{ m/s}$ di lahan terbuka dengan panjang kekasaran $z_0 = 0{,}03\text{ m}$. Turbin angin dipasang pada tinggi \textit{hub} $h_2 = 80\text{ m}$ dengan diameter rotor $D = 70\text{ m}$, kerapatan udara $\rho = 1{,}225\text{ kg/m}^3$, koefisien daya $C_p = 0{,}42$, dan efisiensi mekanik-elektrik $\eta_{me} = 0{,}92$. Hitung kecepatan angin pada tinggi \textit{hub} $v_2$ (hukum logaritmik), daya angin teoritis $P_w$, batas maksimum Betz ($C_{p,\text{Betz}} = 16/27$), dan daya listrik keluaran $P_{\text{el}}$ (kW). Jika distribusi kecepatan angin mengikuti Weibull dengan faktor bentuk $k = 2{,}0$ (Rayleigh) dan $A = 2v_2/\sqrt{\pi}$, hitung peluang angin berada pada pita operasi $4 \le v \le 14\text{ m/s}$ beserta durasi jam per tahunnya.
+  \item \textbf{\textit{Microgrid Net-Load Dispatch} dan Peran SCADA:} Bank baterai BESS memiliki kapasitas $E_{\text{BESS}} = 1.200\text{ kWh}$, $\text{SoC}_0 = 40\%$, batas operasi $\text{SoC} \in [20\%, 90\%]$, dan efisiensi pengisian/pengosongan $\eta_c = \eta_d = 95\%$. Pada periode siang (12.00--14.00, 2 jam), beban lokal $P_L = 420\text{ kW}$ dan pembangkitan EBT total $P_{\text{EBT}} = 610\text{ kW}$; pada periode beban puncak malam (18.00--21.00, 3 jam), $P_L = 540\text{ kW}$ dan $P_{\text{EBT}} = 190\text{ kW}$. Hitung \textit{net load} tiap periode, $\text{SoC}$ setelah periode siang (strategi \textit{zero-export}), energi listrik maksimum yang dapat dipasok BESS saat puncak malam hingga batas $\text{SoC}_{\min} = 20\%$, dan energi yang tetap harus diimpor dari jaringan PLN. Uraikan pula peran RTU/IED, \textit{time stamping} GPS, dan kontroler \textit{microgrid} SCADA saat terjadi gangguan jaringan utama dan transisi ke mode \textit{islanded}.
+\end{enumerate}
+\end{examproblem}
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN MANDIRI
+% ==============================================================================
+\clearpage
+\powerpartbanner{BAGIAN II $\cdot$ PEMBAHASAN MANDIRI (ZERO-GAP SOLUTIONS)}{Seluruh langkah aljabar, suku penjumlahan antara, diagram rangkaian ekivalen, serta kurva karakteristik TCC diturunkan penuh dan diverifikasi secara numerik.}
+
+\section{Pembahasan Soal 1: Analisis Aliran Daya 3-Bus}
+
+\strategypath{Ubah ketiga impedansi seri cabang menjadi admitansi untuk merakit $\Ybus$ (kartesian dan polar), jalankan satu siklus Gauss-Seidel (bus~2 PQ lalu estimasi $Q_3$ dan koreksi magnituda bus~3 PV), susun \textit{mismatch} dan Jacobian polar $3\times 3$ pada \textit{flat start} untuk Newton-Raphson iterasi~1, kemudian bandingkan hasilnya terhadap \textit{Fast Decoupled Power Flow} ($\bm{B}', \bm{B}''$) dan solusi eksak.}
+
+\subsection{(a) Perakitan Matriks Admitansi Bus (\texorpdfstring{$\Ybus$}{Ybus})}
+Konversi impedansi seri $z_{ik} = r_{ik} + jx_{ik}$ menjadi admitansi seri $y_{ik} = (r_{ik} - jx_{ik})/(r_{ik}^2 + x_{ik}^2)$:
+\begin{align*}
+  y_{12} &= \frac{1}{0{,}02 + j0{,}08} = \frac{0{,}02 - j0{,}08}{0{,}0068} = 2{,}9412 - j11{,}7647 = 12{,}1268\ang{-75{,}96}\pu, \\
+  y_{13} &= \frac{1}{0{,}03 + j0{,}10} = \frac{0{,}03 - j0{,}10}{0{,}0109} = 2{,}7523 - j9{,}1743 = 9{,}5783\ang{-73{,}30}\pu, \\
+  y_{23} &= \frac{1}{0{,}025 + j0{,}08} = \frac{0{,}025 - j0{,}08}{0{,}007025} = 3{,}5587 - j11{,}3879 = 11{,}9310\ang{-72{,}65}\pu.
+\end{align*}
+Elemen diagonal $Y_{ii} = \sum_{k \neq i} y_{ik}$ dan elemen luar diagonal $Y_{ik} = -y_{ik}$:
+\begin{align*}
+  Y_{11} &= y_{12} + y_{13} = (2{,}9412 + 2{,}7523) - j(11{,}7647 + 9{,}1743) \\*
+         &= 5{,}6935 - j20{,}9390 = 21{,}6993\ang{-74{,}79}\pu, \\
+  Y_{22} &= y_{12} + y_{23} = (2{,}9412 + 3{,}5587) - j(11{,}7647 + 11{,}3879) \\*
+         &= 6{,}4999 - j23{,}1526 = 24{,}0477\ang{-74{,}32}\pu, \\
+  Y_{33} &= y_{13} + y_{23} = (2{,}7523 + 3{,}5587) - j(9{,}1743 + 11{,}3879) \\*
+         &= 6{,}3110 - j20{,}5622 = 21{,}5089\ang{-72{,}94}\pu, \\
+  Y_{12} &= Y_{21} = -2{,}9412 + j11{,}7647 = 12{,}1268\ang{104{,}04}\pu, \\
+  Y_{13} &= Y_{31} = -2{,}7523 + j9{,}1743 = 9{,}5783\ang{106{,}70}\pu, \\
+  Y_{23} &= Y_{32} = -3{,}5587 + j11{,}3879 = 11{,}9310\ang{107{,}35}\pu.
+\end{align*}
+
+\subsection{(b) Iterasi Pertama Metode Gauss-Seidel}
+Dalam per-unit ($S_{\text{base}} = 100\text{ MVA}$), injeksi terjadwal adalah $P_2^{\text{sch}} = -1{,}50\pu$, $Q_2^{\text{sch}} = -0{,}60\pu$, dan $P_3^{\text{sch}} = +1{,}00\pu$, dengan $V_1 = 1{,}05\ang{0}\pu$, $V_2^{(0)} = 1{,}00\ang{0}\pu$, dan $V_3^{(0)} = 1{,}02\ang{0}\pu$.
+
+\textbf{Pembaruan Bus~2 (PQ):} Hitung tiap suku secara terpisah terlebih dahulu:
+\begin{align*}
+  \frac{P_2^{\text{sch}} - jQ_2^{\text{sch}}}{\bigl(V_2^{(0)}\bigr)^*} &= \frac{-1{,}50 - j(-0{,}60)}{1{,}00} = -1{,}5000 + j0{,}6000\pu, \\
+  Y_{21}V_1 &= (-2{,}9412 + j11{,}7647)(1{,}05) = -3{,}0882 + j12{,}3529\pu, \\*
+  Y_{23}V_3^{(0)} &= (-3{,}5587 + j11{,}3879)(1{,}02) = -3{,}6299 + j11{,}6157\pu.
+\end{align*}
+Kurangkan kedua suku luar diagonal dari suku daya lalu bagi dengan $Y_{22}$:
+\begin{align*}
+  V_2^{(1)} &= \frac{(-1{,}5000 + j0{,}6000) - (-3{,}0882 + j12{,}3529) - (-3{,}6299 + j11{,}6157)}{6{,}4999 - j23{,}1526} \\*
+            &= \frac{5{,}2181 - j23{,}3686}{6{,}4999 - j23{,}1526}
+             = 0{,}9942 - j0{,}0537 = 0{,}9957\ang{-3{,}09}\pu.
+\end{align*}
+
+\textbf{Pembaruan Bus~3 (PV) memakai $V_2^{(1)}$ mutakhir:} Pertama, estimasi daya reaktif $Q_3^{(1)} = -\operatorname{Im}\{(V_3^{(0)})^*(Y_{31}V_1 + Y_{32}V_2^{(1)} + Y_{33}V_3^{(0)})\}$:
+\begin{align*}
+  Y_{31}V_1 &= (-2{,}7523 + j9{,}1743)(1{,}05) = -2{,}8899 + j9{,}6330\pu, \\*
+  Y_{32}V_2^{(1)} &= (-3{,}5587 + j11{,}3879)(0{,}9942 - j0{,}0537) = -2{,}9262 + j11{,}5136\pu, \\*
+  Y_{33}V_3^{(0)} &= (6{,}3110 - j20{,}5622)(1{,}02) = 6{,}4372 - j20{,}9735\pu.
+\end{align*}
+Jumlah arus estimasi adalah $I_3^{\text{est}} = (-2{,}8899 - 2{,}9262 + 6{,}4372) + j(9{,}6330 + 11{,}5136 - 20{,}9735) = 0{,}6211 + j0{,}1731\pu$. Maka $(V_3^{(0)})^* I_3^{\text{est}} = 1{,}02(0{,}6211 + j0{,}1731) = 0{,}6336 + j0{,}1766\pu$ sehingga:
+\[
+  Q_3^{(1)} = -0{,}1766\pu = -17{,}66\text{ Mvar}.
+\]
+Karena $-30\text{ Mvar} \le -17{,}66\text{ Mvar} \le +90\text{ Mvar}$, batas daya reaktif generator tidak dilanggar dan Bus~3 tetap bertipe PV. Hitung tegangan sementara $V_{3,\text{tent}}^{(1)}$ lalu koreksi magnitudanya ke $1{,}02\pu$:
+\begin{align*}
+  \frac{P_3^{\text{sch}} - jQ_3^{(1)}}{\bigl(V_3^{(0)}\bigr)^*} &= \frac{1{,}00 - j(-0{,}1766)}{1{,}02} = 0{,}9804 + j0{,}1731\pu, \\
+  V_{3,\text{tent}}^{(1)} &= \frac{(0{,}9804 + j0{,}1731) - (-2{,}8899 + j9{,}6330) - (-2{,}9262 + j11{,}5136)}{6{,}3110 - j20{,}5622} \\*
+                          &= \frac{6{,}7965 - j20{,}9735}{6{,}3110 - j20{,}5622} = 1{,}0249 + j0{,}0160 = 1{,}0250\ang{0{,}89}\pu, \\
+  V_3^{(1)} &= 1{,}02 \times \frac{1{,}0249 + j0{,}0160}{1{,}0250} = 1{,}0199 + j0{,}0159 = 1{,}0200\ang{0{,}89}\pu.
+\end{align*}
+
+\subsection{(c) Iterasi Pertama Metode Newton-Raphson Polar}
+Vektor variabel keadaan adalah $\bm{x} = [\delta_2,\; \delta_3,\; |V_2|]^T$ (3 variabel) dengan nilai awal $\delta_2^{(0)} = \delta_3^{(0)} = 0\text{ rad}$ dan $|V_2|^{(0)} = 1{,}00\pu$. Pada \textit{flat start} ($\delta_i - \delta_k = 0$, $\cos 0 = 1$, $\sin 0 = 0$), daya terhitung menjadi $P_i^{(0)} = \sum_k |V_i||V_k|G_{ik}$ dan $Q_i^{(0)} = -\sum_k |V_i||V_k|B_{ik}$:
+\begin{align*}
+  P_2^{(0)} &= (1{,}00)(1{,}05)(-2{,}9412) + (1{,}00)^2(6{,}4999) + (1{,}00)(1{,}02)(-3{,}5587) \\*
+            &= -3{,}0882 + 6{,}4999 - 3{,}6299 = -0{,}2182\pu, \\
+  P_3^{(0)} &= (1{,}02)(1{,}05)(-2{,}7523) + (1{,}02)(1{,}00)(-3{,}5587) + (1{,}02)^2(6{,}3110) \\*
+            &= -2{,}9477 - 3{,}6299 + 6{,}5660 = -0{,}0116\pu, \\
+  Q_2^{(0)} &= -(1{,}00)(1{,}05)(11{,}7647) - (1{,}00)^2(-23{,}1526) - (1{,}00)(1{,}02)(11{,}3879) \\*
+            &= -12{,}3529 + 23{,}1526 - 11{,}6157 = -0{,}8160\pu, \\
+  Q_3^{(0)} &= -(1{,}02)(1{,}05)(9{,}1743) - (1{,}02)(1{,}00)(11{,}3879) - (1{,}02)^2(-20{,}5622) \\*
+            &= -9{,}8257 - 11{,}6157 + 21{,}3929 = -0{,}0484\pu.
+\end{align*}
+Vektor \textit{mismatch} awal:
+\begin{align*}
+  \Delta P_2^{(0)} &= -1{,}5000 - (-0{,}2182) = -1{,}2818\pu, \\*
+  \Delta P_3^{(0)} &= +1{,}0000 - (-0{,}0116) = +1{,}0116\pu, \\*
+  \Delta Q_2^{(0)} &= -0{,}6000 - (-0{,}8160) = +0{,}2160\pu.
+\end{align*}
+Elemen matriks Jacobian polar $\bm{J}^{(0)}$ pada $\delta_i^{(0)} = 0$:
+\begin{align*}
+  \frac{\partial P_2}{\partial\delta_2} &= -Q_2^{(0)} - |V_2|^2 B_{22} = 0{,}8160 + 23{,}1526 = 23{,}9686, &
+  \frac{\partial P_2}{\partial\delta_3} &= -|V_2||V_3|B_{23} = -11{,}6157, \\
+  \frac{\partial P_2}{\partial|V_2|} &= \frac{P_2^{(0)}}{|V_2|} + |V_2|G_{22} = -0{,}2182 + 6{,}4999 = 6{,}2817, &
+  \frac{\partial P_3}{\partial\delta_2} &= -|V_3||V_2|B_{32} = -11{,}6157, \\
+  \frac{\partial P_3}{\partial\delta_3} &= -Q_3^{(0)} - |V_3|^2 B_{33} = 0{,}0484 + 21{,}3929 = 21{,}4413, &
+  \frac{\partial P_3}{\partial|V_2|} &= |V_3|G_{32} = -3{,}6299, \\
+  \frac{\partial Q_2}{\partial\delta_2} &= P_2^{(0)} - |V_2|^2 G_{22} = -0{,}2182 - 6{,}4999 = -6{,}7181, &
+  \frac{\partial Q_2}{\partial\delta_3} &= -|V_2||V_3|G_{23} = +3{,}6299, \\
+  \frac{\partial Q_2}{\partial|V_2|} &= \frac{Q_2^{(0)}}{|V_2|} - |V_2|B_{22} = -0{,}8160 + 23{,}1526 = 22{,}3366.
+\end{align*}
+Penyelesaian sistem linear $\bm{J}^{(0)}\Delta\bm{x}^{(0)} = \Delta\bm{S}^{(0)}$:
+\[
+  \begin{bmatrix}
+    23{,}9686 & -11{,}6157 & 6{,}2817 \\
+    -11{,}6157 & 21{,}4413 & -3{,}6299 \\
+    -6{,}7181 & 3{,}6299 & 22{,}3366
+  \end{bmatrix}
+  \begin{bmatrix} \Delta\delta_2^{(0)} \\ \Delta\delta_3^{(0)} \\ \Delta|V_2|^{(0)} \end{bmatrix}
+  =
+  \begin{bmatrix} -1{,}2818 \\ 1{,}0116 \\ 0{,}2160 \end{bmatrix}
+  \implies
+  \begin{bmatrix} \Delta\delta_2^{(0)} \\ \Delta\delta_3^{(0)} \\ \Delta|V_2|^{(0)} \end{bmatrix}
+  =
+  \begin{bmatrix} -0{,}03997\text{ rad} \\ +0{,}02446\text{ rad} \\ -0{,}00633\pu \end{bmatrix}.
+\]
+Konversi radian ke derajat ($\times 180^\circ/\pi$) menghasilkan pembaruan iterasi~1 Newton-Raphson:
+\[
+  V_2^{(1)} = 0{,}9937\ang{-2{,}29}\pu, \qquad
+  V_3^{(1)} = 1{,}0200\ang{1{,}40}\pu.
+\]
+
+\subsection{(d) \textit{Fast Decoupled Power Flow} (FDPF) dan Perbandingan Solusi Eksak}
+Pada metode FDPF, kopling $P\text{--}|V|$ dan $Q\text{--}\delta$ diabaikan sehingga diperoleh dua matriks suseptansi konstan berukuran kecil:
+\[
+  \bm{B}' = \begin{bmatrix} -B_{22} & -B_{23} \\ -B_{32} & -B_{33} \end{bmatrix}
+          = \begin{bmatrix} 23{,}1526 & -11{,}3879 \\ -11{,}3879 & 20{,}5622 \end{bmatrix},
+  \qquad
+  \bm{B}'' = [-B_{22}] = [23{,}1526].
+\]
+Tahap sudut (subiterasi $P\text{--}\delta$) menggunakan $[\Delta P_2^{(0)}/|V_2|,\; \Delta P_3^{(0)}/|V_3|]^T = [-1{,}2818,\; 1{,}0116/1{,}02]^T = [-1{,}2818,\; 0{,}9918]^T$:
+\[
+  \begin{bmatrix} \Delta\delta_2^{(0)} \\ \Delta\delta_3^{(0)} \end{bmatrix}
+  = (\bm{B}')^{-1}\begin{bmatrix} -1{,}2818 \\ 0{,}9918 \end{bmatrix}
+  = \begin{bmatrix} -0{,}04348\text{ rad} \\ +0{,}02415\text{ rad} \end{bmatrix}
+  = \begin{bmatrix} -2{,}49^\circ \\ +1{,}38^\circ \end{bmatrix}.
+\]
+Dengan sudut mutakhir $\delta^{(1)} = [0^\circ,\; -2{,}49^\circ,\; 1{,}38^\circ]^T$ dan $|V|^{(0)}$, daya reaktif bus~2 dihitung ulang menghasilkan $Q_2(\delta^{(1)},|V|^{(0)}) = -0{,}3982\pu$ sehingga $\Delta Q_2 = -0{,}6000 - (-0{,}3982) = -0{,}2018\pu$ dan:
+\[
+  \Delta|V_2|^{(0)} = \frac{\Delta Q_2 / |V_2|^{(0)}}{B''} = \frac{-0{,}2018}{23{,}1526} = -0{,}00872\pu \implies |V_2|^{(1)} = 0{,}9913\pu.
+\]
+Setelah 4 iterasi penuh Newton-Raphson (toleransi $< 10^{-10}\pu$), diperoleh solusi konvergen eksak beserta perbandingan ketiga metode pada Tabel~\ref{tab:bs2_p1_comp}. Daya \textit{slack bus} akhir adalah $P_1 = 53{,}68\text{ MW}$, $Q_1 = 96{,}19\text{ Mvar}$, daya reaktif generator PV $Q_3 = -23{,}15\text{ Mvar}$ (dalam batas $[-30, +90]\text{ Mvar}$), dan total rugi-rugi jaringan sebesar $P_L = 53{,}68 + 100{,}00 - 150{,}00 = 3{,}68\text{ MW}$ serta $Q_L = 13{,}04\text{ Mvar}$.
+
+\begin{powertable}
+\caption{Perbandingan hasil iterasi pertama metode Gauss-Seidel, Newton-Raphson Polar, dan FDPF terhadap solusi eksak sistem 3-bus pada Soal~1.}
+\label{tab:bs2_p1_comp}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Besaran} & \textbf{GS (Iter.\ 1)} & \textbf{NR (Iter.\ 1)} & \textbf{FDPF (Iter.\ 1)} & \textbf{Solusi Eksak} \\
+\midrule
+$|V_2|$ (pu) & $0{,}9957$ & $0{,}9937$ & $0{,}9913$ & $0{,}9921$ \\
+$\delta_2$ ($^\circ$) & $-3{,}09^\circ$ & $-2{,}29^\circ$ & $-2{,}49^\circ$ & $-2{,}34^\circ$ \\
+$\delta_3$ ($^\circ$) & $+0{,}89^\circ$ & $+1{,}40^\circ$ & $+1{,}38^\circ$ & $+1{,}35^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{powertable}
+
+\noindent Terlihat bahwa pada iterasi pertama saja, baik Newton-Raphson Polar maupun FDPF telah mendekati solusi eksak jauh lebih rapat dibandingkan Gauss-Seidel.
+
+% ==============================================================================
+\section{Pembahasan Soal 2: Gangguan Tidak Seimbang (SLG, LL, DLG)}
+
+\strategypath{Susun jaringan urutan positif, negatif, dan nol secara terpisah dengan memperhatikan aturan sakelar urutan nol transformator $\Delta/\text{Y}_g$ (sisi $\Delta$ memblokir arus urutan nol dari $G_1$ dan $M$ menuju saluran, sedangkan sisi $\text{Y}_g$ solid menyambung langsung ke bus referensi), hitung $Z_1, Z_2, Z_0$ Thevenin di Bus~3, lalu terapkan interkoneksi urutan baku untuk SLG (seri), LL (paralel $+,-$), dan DLG (paralel $+,-,0$).}
+
+\subsection{(a) Jaringan Urutan (\texorpdfstring{$+, -, 0$}{+, -, 0}) dan Impedansi Thevenin di Bus~3}
+Arus dasar pada zona gangguan Bus~3 ($150\text{ kV}$, $S_{\text{base}} = 100\text{ MVA}$) adalah:
+\[
+  I_{\text{base},150} = \frac{S_{\text{base}}}{\sqrt{3}\,V_{\text{base},L\text{-}L}}
+                      = \frac{100\text{ MVA}}{\sqrt{3} \times 150\text{ kV}}
+                      = 0{,}3849\text{ kA} = 384{,}90\text{ A}.
+\]
+
+\begin{powerfig}
+\begin{circuitikz}[scale=0.78, transform shape]
+  % Positive / Negative Sequence Network
+  \node[bus label, anchor=west] at (0,2.6) {(1) Jaringan Urutan Positif ($+$) dan Negatif ($-$):};
+  \draw (0.4,0.8) node[ground]{} to[L, l=$j0{,}18$] (2.2,0.8) to[L, l=$j0{,}10$] (4.0,0.8) to[L, l=$j0{,}12$] (6.0,0.8)
+    -- (6.6,0.8) node[bus dot]{} coordinate (F1) -- (7.2,0.8)
+    to[L, l=$j0{,}10$] (9.1,0.8) to[L, l=$j0{,}20$] (11.0,0.8) node[ground]{};
+  \draw[load arrow] (F1) -- ++(0,0.85) node[above=1pt, acc label] {Bus 3 (F)};
+  \node[slate label, below=2pt] at (1.3,0.45) {$G_1$};
+  \node[slate label, below=2pt] at (3.1,0.45) {$T_1$};
+  \node[slate label, below=2pt] at (5.0,0.45) {Saluran $L$};
+  \node[slate label, below=2pt] at (8.15,0.45) {$T_2$};
+  \node[slate label, below=2pt] at (10.05,0.45) {Motor $M$};
+
+  % Zero Sequence Network
+  \node[bus label, anchor=west] at (0,-0.8) {(2) Jaringan Urutan Nol ($0$) dengan Sakelar $\Delta/\text{Y}_g$:};
+  \draw (0.4,-2.5) node[ground]{} to[L, l=$j0{,}18$] (2.0,-2.5) node[term dot]{};
+  \node[slate label, below=2pt] at (1.2,-2.85) {$X_{0,G}+3X_{n,G}$};
+  \node[acc label] at (2.7,-2.15) {\scriptsize $\Delta$ buka};
+  \draw (3.4,-2.5) node[ground]{} to[L, l=$j0{,}10$] (5.1,-2.5) to[L, l=$j0{,}36$] (7.0,-2.5)
+    -- (7.55,-2.5) node[bus dot]{} coordinate (F0) -- (8.1,-2.5)
+    to[L, l=$j0{,}10$] (9.8,-2.5) node[ground]{};
+  \draw[load arrow] (F0) -- ++(0,0.85) node[above=1pt, acc label] {Bus 3 (F)};
+  \node[acc label] at (10.5,-2.15) {\scriptsize $\Delta$ buka};
+  \draw (11.2,-2.5) node[term dot]{} to[L, l=$j0{,}08$] (12.8,-2.5) node[ground]{};
+  \node[slate label, below=2pt] at (4.25,-2.85) {$T_1\;(\text{Y}_g)$};
+  \node[slate label, below=2pt] at (6.05,-2.85) {Saluran $L$};
+  \node[slate label, below=2pt] at (8.95,-2.85) {$T_2\;(\text{Y}_g)$};
+  \node[slate label, below=2pt] at (12.0,-2.85) {$M$};
+\end{circuitikz}
+\caption{Rangkaian ekivalen urutan positif/negatif (atas) dan jaringan urutan nol (bawah) sistem Soal~2 dilihat dari titik gangguan Bus~3.}
+\label{fig:bs2_p2_seq}
+\end{powerfig}
+
+Dari Gambar~\ref{fig:bs2_p2_seq}, impedansi Thevenin pada Bus~3 dihitung sebagai paralel cabang kiri dan cabang kanan:
+\begin{align*}
+  Z_{1,\text{kiri}} &= j(0{,}18 + 0{,}10 + 0{,}12) = j0{,}4000\pu, \qquad
+  Z_{1,\text{kanan}} = j(0{,}10 + 0{,}20) = j0{,}3000\pu, \\
+  Z_1 = Z_2 &= Z_{1,\text{kiri}} \parallel Z_{1,\text{kanan}} = \frac{(j0{,}4000)(j0{,}3000)}{j0{,}4000 + j0{,}3000} = j\frac{0{,}1200}{0{,}7000} = j0{,}17143\pu.
+\end{align*}
+Pada jaringan urutan nol, belitan $\Delta$ pada $T_1$ (sisi $G_1$) dan $T_2$ (sisi $M$) memutus aliran arus urutan nol dari $G_1$ (beserta $3X_{n,G}$) maupun $M$ ke saluran transmisi, sementara sisi $\text{Y}_g$ solid kedua transformator menyambungkan belitan bocor $T_1$ dan $T_2$ langsung ke bus referensi tanah:
+\begin{align*}
+  Z_{0,\text{kiri}} &= j(0{,}36 + 0{,}10) = j0{,}4600\pu, \qquad
+  Z_{0,\text{kanan}} = j0{,}1000\pu, \\
+  Z_0 &= Z_{0,\text{kiri}} \parallel Z_{0,\text{kanan}} = \frac{(j0{,}4600)(j0{,}1000)}{j0{,}4600 + j0{,}1000} = j\frac{0{,}0460}{0{,}5600} = j0{,}08214\pu.
+\end{align*}
+Perhatikan bahwa kehadiran belitan $\text{Y}_g$ solid $T_2$ tepat di sebelah Bus~3 membuat $Z_0 = j0{,}08214\pu$ jauh lebih kecil daripada $Z_1 = j0{,}17143\pu$.
+
+\subsection{(b) Gangguan Satu Fasa ke Tanah (SLG) pada Fasa \texorpdfstring{$a$}{a}}
+Untuk gangguan SLG solid ($Z_f = 0$), ketiga jaringan urutan dihubungkan \textbf{seri}:
+\begin{align*}
+  Z_1 + Z_2 + Z_0 &= j(0{,}17143 + 0{,}17143 + 0{,}08214) = j0{,}42500\pu, \\
+  I_{a0} = I_{a1} = I_{a2} &= \frac{V_f}{Z_1 + Z_2 + Z_0} = \frac{1{,}0000\ang{0}}{j0{,}42500} = -j2{,}3529\pu, \\
+  I_{f,\text{SLG}} &= I_a = 3I_{a1} = -j7{,}0588\pu \implies |I_{f,\text{SLG}}| = 7{,}0588 \times 0{,}3849 = 2{,}7169\text{ kA}.
+\end{align*}
+Tegangan komponen simetris di Bus~3:
+\begin{align*}
+  V_{a0} &= -Z_0 I_{a0} = -(j0{,}08214)(-j2{,}3529) = -0{,}1933\pu, \\*
+  V_{a1} &= V_f - Z_1 I_{a1} = 1{,}0000 - (j0{,}17143)(-j2{,}3529) = 1{,}0000 - 0{,}4034 = +0{,}5966\pu, \\*
+  V_{a2} &= -Z_2 I_{a2} = -(j0{,}17143)(-j2{,}3529) = -0{,}4034\pu.
+\end{align*}
+Transformasi ke domain fasa memakai operator $a = -0{,}5 + j0{,}8660$ ($1\ang{120}$) dan $a^2 = -0{,}5 - j0{,}8660$ ($1\ang{240}$):
+\begin{align*}
+  V_a &= V_{a0} + V_{a1} + V_{a2} = -0{,}1933 + 0{,}5966 - 0{,}4034 = 0{,}0000\pu, \\
+  V_b &= V_{a0} + a^2 V_{a1} + a V_{a2} \\*
+      &= -0{,}1933 + (-0{,}5 - j0{,}8660)(0{,}5966) + (-0{,}5 + j0{,}8660)(-0{,}4034) \\*
+      &= (-0{,}1933 - 0{,}2983 + 0{,}2017) + j(-0{,}5167 - 0{,}3493) = -0{,}2899 - j0{,}8660 = 0{,}9133\ang{-108{,}51}\pu, \\
+  V_c &= V_{a0} + a V_{a1} + a^2 V_{a2} = -0{,}2899 + j0{,}8660 = 0{,}9133\ang{108{,}51}\pu.
+\end{align*}
+Tegangan fasa sehat tetap di bawah $1{,}0\pu$ ($0{,}9133\pu$) karena $Z_0 < Z_1$ (sistem terpentanahkan efektif).
+
+\subsection{(c) Gangguan Antarfasa (LL) pada Fasa \texorpdfstring{$b$}{b} dan \texorpdfstring{$c$}{c}}
+Pada gangguan LL, jaringan urutan positif dan negatif dihubungkan \textbf{paralel} sedangkan $I_{a0} = 0$:
+\begin{align*}
+  I_{a1} &= \frac{V_f}{Z_1 + Z_2} = \frac{1{,}0000}{j0{,}17143 + j0{,}17143} = \frac{1{,}0000}{j0{,}34286} = -j2{,}9167\pu, \qquad I_{a2} = -I_{a1} = +j2{,}9167\pu, \\
+  I_b &= (a^2 - a)I_{a1} = (-j\sqrt{3})(-j2{,}9167) = -5{,}0518 = 5{,}0518\ang{180{,}00}\pu, \qquad I_c = -I_b = +5{,}0518\pu.
+\end{align*}
+Dalam kiloampere: $|I_{f,\text{LL}}| = 5{,}0518 \times 0{,}3849 = 1{,}9444\text{ kA}$.
+
+\subsection{(d) Gangguan Dua Fasa ke Tanah (DLG) dan Pemeringkatan Tingkat Keparahan}
+Pada gangguan DLG solid ($Z_f = 0$), ketiga jaringan urutan dihubungkan \textbf{paralel}:
+\begin{align*}
+  Z_2 \parallel Z_0 &= \frac{(j0{,}17143)(j0{,}08214)}{j(0{,}17143 + 0{,}08214)} = j0{,}05553\pu, \\
+  Z_{\text{tot,DLG}} &= Z_1 + (Z_2 \parallel Z_0) = j(0{,}17143 + 0{,}05553) = j0{,}22696\pu, \\
+  I_{a1} &= \frac{1{,}0000}{j0{,}22696} = -j4{,}4060\pu, \qquad
+  V_{a1} = 1{,}0000 - (j0{,}17143)(-j4{,}4060) = +0{,}2447\pu, \\
+  I_{a2} &= -\frac{V_{a1}}{Z_2} = -\frac{0{,}2447}{j0{,}17143} = +j1{,}4273\pu, \qquad
+  I_{a0} = -\frac{V_{a1}}{Z_0} = -\frac{0{,}2447}{j0{,}08214} = +j2{,}9787\pu.
+\end{align*}
+Arus fasa terganggu dan arus total ke tanah:
+\begin{align*}
+  I_b &= I_{a0} + a^2 I_{a1} + a I_{a2} = j2{,}9787 + (-0{,}5 - j0{,}8660)(-j4{,}4060) + (-0{,}5 + j0{,}8660)(j1{,}4273) \\*
+      &= (-3{,}8157 - 1{,}2361) + j(2{,}9787 + 2{,}2030 - 0{,}7137) = -5{,}0518 + j4{,}4681 = 6{,}7442\ang{138{,}51}\pu, \\
+  I_c &= +5{,}0518 + j4{,}4681 = 6{,}7442\ang{41{,}49}\pu, \\
+  I_{f,\text{DLG}} &= I_b + I_c = 3I_{a0} = +j8{,}9362\pu \implies |I_{f,\text{DLG}}| = 8{,}9362 \times 0{,}3849 = 3{,}4395\text{ kA}.
+\end{align*}
+Sebagai pembanding, arus gangguan 3-fasa simetris adalah $I_{f,3\phi} = 1{,}0/j0{,}17143 = -j5{,}8333\pu$ ($2{,}2453\text{ kA}$). Karena $Z_0 < Z_1$, peringkat magnituda arus gangguan di Bus~3 dari terbesar hingga terkecil adalah:
+\[
+  \underbrace{|I_{f,\text{DLG}}|}_{3{,}440\text{ kA}} \;>\;
+  \underbrace{|I_{f,\text{SLG}}|}_{2{,}717\text{ kA}} \;>\;
+  \underbrace{|I_{f,3\phi}|}_{2{,}245\text{ kA}} \;>\;
+  \underbrace{|I_{f,\text{LL}}|}_{1{,}944\text{ kA}}.
+\]
+Temuan ini menegaskan prinsip penting desain switchgear: di dekat transformator berbelitan $\text{Y}_g$ solid ($Z_0 < Z_1$), arus gangguan tanah (SLG dan DLG) dapat melampaui arus gangguan 3-fasa simetris.
+
+% ==============================================================================
+\section{Pembahasan Soal 3: Kendali Frekuensi LFC dan Kompensasi Tegangan}
+
+\strategypath{Ubah \textit{speed droop} per-unit tiap generator ke kemiringan daya-frekuensi dalam $\text{MW/Hz}$ ($1/R_i = S_{ni}/(R_{i,\pu} f_0)$), jumlahkan bersama redaman beban $D$ untuk memperoleh $\Delta f = -\Delta P_L / (\sum 1/R_i + D)$, gunakan sifat $\Delta f = 0$ pada AGC sekunder, lalu pecahkan persamaan daya 2-bus kuadratik untuk tegangan awal dan kompensasi kapasitor shunt.}
+
+\subsection{(a) Pembagian Beban \textit{Governor Droop} Primer (\texorpdfstring{$D = 0$}{D = 0} vs \texorpdfstring{$D = 7{,}5\text{ MW/Hz}$}{D = 7,5 MW/Hz})}
+Hitung koefisien respons governor (dalam $\text{MW/Hz}$) masing-masing unit pada $f_0 = 50{,}00\text{ Hz}$:
+\begin{align*}
+  \beta_1 &= \frac{1}{R_{1,\text{Hz/MW}}} = \frac{S_{n1}}{R_{1,\pu}\,f_0} = \frac{250}{0{,}04 \times 50} = 125{,}00\text{ MW/Hz}, \\*
+  \beta_2 &= \frac{1}{R_{2,\text{Hz/MW}}} = \frac{S_{n2}}{R_{2,\pu}\,f_0} = \frac{150}{0{,}05 \times 50} = 60{,}00\text{ MW/Hz},
+\end{align*}
+sehingga kekakuan governor total adalah $\beta_g = \beta_1 + \beta_2 = 125{,}00 + 60{,}00 = 185{,}00\text{ MW/Hz}$.
+
+\textbf{Kasus (i) Tanpa redaman beban ($D = 0$):}
+\begin{align*}
+  \Delta f &= -\frac{\Delta P_L}{\beta_g} = -\frac{60{,}00}{185{,}00} = -0{,}3243\text{ Hz} \implies f_{\text{baru}} = 50{,}00 - 0{,}3243 = 49{,}6757\text{ Hz}, \\
+  \Delta P_{G1} &= -\beta_1 \Delta f = -(125{,}00)(-0{,}3243) = +40{,}54\text{ MW} \implies P_1 = 160 + 40{,}54 = 200{,}54\text{ MW} \le 250\text{ MW}, \\*
+  \Delta P_{G2} &= -\beta_2 \Delta f = -(60{,}00)(-0{,}3243) = +19{,}46\text{ MW} \implies P_2 = 90 + 19{,}46 = 109{,}46\text{ MW} \le 150\text{ MW}.
+\end{align*}
+(Pemeriksaan: $40{,}54 + 19{,}46 = 60{,}00\text{ MW}$.)
+
+\textbf{Kasus (ii) Dengan redaman beban ($D = 0{,}015 \times 250 / (0{,}01 \times 50) = 7{,}50\text{ MW/Hz}$):}
+Kekakuan total sistem menjadi $\beta_{\text{tot}} = \beta_g + D = 185{,}00 + 7{,}50 = 192{,}50\text{ MW/Hz}$:
+\begin{align*}
+  \Delta f &= -\frac{60{,}00}{192{,}50} = -0{,}3117\text{ Hz} \implies f_{\text{baru}} = 50{,}00 - 0{,}3117 = 49{,}6883\text{ Hz}, \\
+  \Delta P_{G1} &= -(125{,}00)(-0{,}3117) = +38{,}96\text{ MW} \implies P_1 = 198{,}96\text{ MW} \le 250\text{ MW}, \\*
+  \Delta P_{G2} &= -(60{,}00)(-0{,}3117) = +18{,}70\text{ MW} \implies P_2 = 108{,}70\text{ MW} \le 150\text{ MW}, \\*
+  \Delta P_{L,\text{redam}} &= D\,\Delta f = (7{,}50)(-0{,}3117) = -2{,}34\text{ MW}.
+\end{align*}
+(Pemeriksaan: $38{,}96 + 18{,}70 - (-2{,}34) = 60{,}00\text{ MW}$.) Kedua unit beroperasi aman di bawah kapasitas nominalnya.
+
+\begin{powerfig}
+\begin{tikzpicture}
+\begin{axis}[
+  power plot,
+  width=0.78\linewidth, height=5.4cm,
+  xlabel={Daya Aktif Keluaran $P$ (MW)},
+  ylabel={Frekuensi Sistem $f$ (Hz)},
+  xmin=60, xmax=240,
+  ymin=49.4, ymax=50.5,
+  legend style={at={(0.5,1.04)}, anchor=south, legend columns=3}
+]
+  % G1 initial droop: f = 50 - (P - 160)/125
+  \addplot[curve primary, domain=130:230] {50 - (x - 160)/125};
+  \addlegendentry{$G_1$ awal ($\beta_1=125$)}
+  % G2 droop: f = 50 - (P - 90)/60
+  \addplot[curve accent, domain=70:130] {50 - (x - 90)/60};
+  \addlegendentry{$G_2$ tetap ($\beta_2=60$)}
+  % G1 shifted AGC: f = 50 - (P - 220)/125
+  \addplot[curve dark, domain=170:240] {50 - (x - 220)/125};
+  \addlegendentry{$G_1$ pasca-AGC}
+  % Horizontal lines for f0=50 and f_baru=49.6883
+  \addplot[curve ref, domain=60:240] {50.0};
+  \addplot[curve ref, domain=60:240] {49.6883};
+  % Operating points
+  \addplot[only marks, mark=*, mark size=2.1pt, color=PowerNavy] coordinates {(160,50) (198.96,49.6883) (220,50)};
+  \addplot[only marks, mark=square*, mark size=2.1pt, color=PowerAccent] coordinates {(90,50) (108.70,49.6883)};
+  \node[slate label, fill=white, inner sep=1pt, anchor=west] at (axis cs:112,50.06) {$f_0=50{,}00\text{ Hz}$};
+  \node[slate label, fill=white, inner sep=1pt, anchor=west] at (axis cs:63,49.62) {$f_{\text{baru}}=49{,}69\text{ Hz}$};
+\end{axis}
+\end{tikzpicture}
+\caption{Kurva karakteristik \textit{governor droop} $f\text{--}P$ untuk $G_1$ dan $G_2$ pada Soal~3 yang menunjukkan pergeseran titik operasi primer ($49{,}69\text{ Hz}$) dan pemulihan frekuensi ke $50{,}00\text{ Hz}$ oleh AGC pada $G_1$.}
+\label{fig:bs2_p3_droop}
+\end{powerfig}
+
+\subsection{(b) Kendali LFC Sekunder (AGC) pada \texorpdfstring{$G_1$}{G1}}
+Saat kendali sekunder mengembalikan frekuensi tepat ke $f = 50{,}00\text{ Hz}$ ($\Delta f = 0$), unit~$G_2$ yang \textit{set-point}-nya tidak diubah otomatis kembali ke daya awalnya ($P_2 = 90{,}00\text{ MW}$, $\Delta P_2 = 0$) dan efek redaman beban juga hilang ($D\Delta f = 0$). Seluruh lonjakan beban $+60{,}00\text{ MW}$ harus ditanggung $G_1$ melalui pergeseran kurva \textit{droop} ke atas (Gambar~\ref{fig:bs2_p3_droop}):
+\[
+  \Delta P_{\text{ref},1} = +60{,}00\text{ MW} \implies
+  P_{1,\text{akhir}} = 160{,}00 + 60{,}00 = 220{,}00\text{ MW} \le 250\text{ MW}, \qquad
+  P_{2,\text{akhir}} = 90{,}00\text{ MW}.
+\]
+
+\subsection{(c) Kompensasi Tegangan Bus \texorpdfstring{$150\text{ kV}$}{150 kV} dengan Bank Kapasitor Shunt}
+Pada saluran 2-bus tanpa rugi ($Z = jX_{\text{th}}$) dengan tegangan sumber $E = 1{,}05\pu$, beban $P = 1{,}20\pu$, dan daya reaktif neto $Q$, identitas fasor $\bm{E} = \bm{V} + jX_{\text{th}}\bm{I} = V + (Q + jP)X_{\text{th}}/V$ menghasilkan persamaan eksak:
+\[
+  E^2 = \left(|V| + \frac{Q X_{\text{th}}}{|V|}\right)^2 + \left(\frac{P X_{\text{th}}}{|V|}\right)^2
+  \iff |V|^4 + (2Q X_{\text{th}} - E^2)|V|^2 + (P^2 + Q^2)X_{\text{th}}^2 = 0.
+\]
+Substitusi $E = 1{,}05$, $P = 1{,}20$, $Q = 0{,}90$, $X_{\text{th}} = 0{,}12$ memberikan $|V|^4 - 0{,}8865|V|^2 + 0{,}0324 = 0$, dengan akar operasi stabil:
+\[
+  |V_{\text{awal}}|^2 = \frac{0{,}8865 + \sqrt{0{,}8865^2 - 4(0{,}0324)}}{2} = 0{,}8483 \implies |V_{\text{awal}}| = 0{,}9210\pu \quad (138{,}16\text{ kV}).
+\]
+\textbf{Estimasi linear:} Untuk menaikkan tegangan ke $|V_{\text{target}}| = 0{,}980\pu$ ($\Delta|V| = 0{,}980 - 0{,}9210 = 0{,}0590\pu$):
+\[
+  Q_{C,\text{aproks}} \approx \frac{\Delta|V|\cdot |V_{\text{awal}}|}{X_{\text{th}}} = \frac{0{,}0590 \times 0{,}9210}{0{,}12} = 0{,}4526\pu = 45{,}26\text{ Mvar} \quad (\text{menghasilkan } |V| = 0{,}9853\pu).
+\]
+\textbf{Solusi eksak pada $|V_{\text{target}}| = 0{,}980\pu$:} Dari persamaan fasor di atas:
+\begin{align*}
+  |V| + \frac{Q_{\text{neto}} X_{\text{th}}}{|V|} &= \sqrt{E^2 - \left(\frac{P X_{\text{th}}}{|V|}\right)^2}
+  = \sqrt{1{,}05^2 - \left(\frac{1{,}20 \times 0{,}12}{0{,}980}\right)^2} = \sqrt{1{,}1025 - 0{,}02159} = 1{,}0397\pu, \\
+  Q_{\text{neto}} &= \frac{(1{,}0397 - 0{,}9800)(0{,}9800)}{0{,}12} = 0{,}4873\pu, \\
+  Q_{C,\text{eksak}} &= Q_D - Q_{\text{neto}} = 0{,}9000 - 0{,}4873 = 0{,}4127\pu = 41{,}27\text{ Mvar}.
+\end{align*}
+Pada tegangan operasi $V_{\text{op}} = 0{,}980 \times 150\text{ kV} = 147{,}0\text{ kV}$ dan $\omega = 2\pi(50) = 314{,}159\text{ rad/s}$, kapasitansi per fasa bank kapasitor hubungan bintang ($\text{Y}$) dan kapasitas pengenalnya pada $150\text{ kV}$ adalah:
+\begin{align*}
+  C_Y &= \frac{Q_{C,\text{eksak}}}{\omega V_{\text{op}}^2} = \frac{41{,}27 \times 10^6}{314{,}159 \times (147 \times 10^3)^2} = 6{,}0794\,\mu\text{F/fasa}, \\
+  Q_{C,\text{rated,150\,kV}} &= \omega C_Y (150 \times 10^3)^2 = \frac{41{,}27}{0{,}980^2} = 42{,}97\text{ Mvar}.
+\end{align*}
+
+% ==============================================================================
+\section{Pembahasan Soal 4: Kualitas Daya, Harmonisa, dan Filter LC}
+
+\strategypath{Klasifikasikan urutan fasa tiap harmonisa menurut rumus modulo-3 ($3k+1 \to +$, $3k-1 \to -$, $3k \to 0$), hitung $I_{\text{rms}}$, $\text{THD}_I$, $V_h = hX_s I_h$, $\text{THD}_V$, dan faktor daya sejati $\text{DPF}\times\text{DF}$, lalu hitung komponen filter pasif \textit{single-tuned} dari $X_{Cf} - X_{Lf} = V_{LL}^2/Q_f$ dan $X_{Lf} = X_{Cf}/h_t^2$.}
+
+\subsection{(a) Urutan Fasa Harmonisa dan Dampak Fisiknya}
+Pada sistem tiga fasa seimbang, urutan fasa harmonisa ke-$h$ mengikuti kongruensi modulo~3:
+\begin{itemize}
+  \item \textbf{Urutan negatif ($h = 3k - 1 \implies h = 5, 11$):} Menghasilkan medan magnet putar berlawanan arah putaran rotor pada motor induksi tiga fasa sehingga menimbulkan torsi pengereman, getaran mekanis, dan pemanasan berlebih pada rotor.
+  \item \textbf{Urutan positif ($h = 3k + 1 \implies h = 7, 13$):} Menghasilkan medan magnet searah putaran rotor pada kecepatan $h\times n_s$ sehingga menambah rugi-rugi besi (histeresis/arus pusar) dan rugi tembaga akibat \textit{skin effect}.
+  \item \textbf{Urutan nol / \textit{triplen} ($h = 3k \implies h = 3, 9, 15$):} Tidak muncul pada penyearah 6-pulsa seimbang; bila hadir (misalnya dari beban 1-fasa nonlinear), arus ketiganya sefasa dan saling menjumlahkan ($I_N = 3I_h$) di penghantar netral.
+\end{itemize}
+
+\subsection{(b) Arus RMS, \texorpdfstring{$\text{THD}_I$}{THDI}, Tegangan Harmonisa PCC, dan \texorpdfstring{$\text{THD}_V$}{THDV}}
+Hitung jumlah kuadrat komponen arus harmonisa:
+\begin{align*}
+  \sum_{h>1} I_h^2 &= 36^2 + 22^2 + 11^2 + 7^2 = 1.296 + 484 + 121 + 49 = 1.950{,}0\text{ A}^2, \\*
+  I_{h,\text{rms}} &= \sqrt{1.950{,}0} = 44{,}1588\text{ A}, \qquad
+  I_{\text{rms}} = \sqrt{180^2 + 1.950{,}0} = \sqrt{34.350{,}0} = 185{,}3375\text{ A}, \\
+  \text{THD}_I &= \frac{I_{h,\text{rms}}}{I_1} \times 100\% = \frac{44{,}1588}{180} \times 100\% = 24{,}53\%.
+\end{align*}
+Reaktansi sumber meningkat linear terhadap orde harmonisa ($X_s(h) = h X_s$) sehingga tegangan harmonisa fasa-netral di PCC adalah $V_h = h X_s I_h$:
+\begin{align*}
+  V_5 &= 5(2{,}40)(36) = 12{,}00 \times 36 = 432{,}00\text{ V}\;(3{,}74\%\text{ dari }V_1), \\*
+  V_7 &= 7(2{,}40)(22) = 16{,}80 \times 22 = 369{,}60\text{ V}\;(3{,}20\%\text{ dari }V_1), \\*
+  V_{11} &= 11(2{,}40)(11) = 26{,}40 \times 11 = 290{,}40\text{ V}\;(2{,}51\%\text{ dari }V_1), \\*
+  V_{13} &= 13(2{,}40)(7) = 31{,}20 \times 7 = 218{,}40\text{ V}\;(1{,}89\%\text{ dari }V_1).
+\end{align*}
+Dengan demikian, tegangan harmonisa RMS total dan $\text{THD}_V$ adalah:
+\begin{align*}
+  V_{h,\text{rms}} &= \sqrt{432{,}00^2 + 369{,}60^2 + 290{,}40^2 + 218{,}40^2}
+                    = \sqrt{455.260{,}32} = 674{,}73\text{ V}, \\
+  \text{THD}_V &= \frac{674{,}73}{11.547{,}01} \times 100\% = 5{,}84\%.
+\end{align*}
+Karena $\text{THD}_V = 5{,}84\% > 5{,}0\%$ (serta komponen individu $V_5/V_1 = 3{,}74\%$ dan $V_7/V_1 = 3{,}20\%$ melebihi batas harmonisa individu $3{,}0\%$ IEEE~519 untuk sistem $1\text{--}69\text{ kV}$), kualitas tegangan PCC \textbf{melanggar standar IEEE~519} dan memerlukan mitigasi filter harmonisa.
+
+\subsection{(c) Faktor Daya Sejati dan Dekomposisi Daya Tiga Fasa}
+\begin{align*}
+  \text{DPF} &= \cos 28^\circ = 0{,}8829, \qquad
+  \text{DF} = \frac{I_1}{I_{\text{rms}}} = \frac{180}{185{,}3375} = 0{,}9712, \\
+  \text{PF}_{\text{sejati}} &= \text{DPF} \times \text{DF} = 0{,}8829 \times 0{,}9712 = 0{,}8575.
+\end{align*}
+Komponen daya tiga fasa ($S^2 = P^2 + Q_1^2 + D^2$):
+\begin{align*}
+  P &= \sqrt{3}\,V_{LL} I_1 \cos 28^\circ = \sqrt{3}(20\text{ kV})(180\text{ A})(0{,}8829) = 5{,}5055\text{ MW}, \\*
+  Q_1 &= \sqrt{3}\,V_{LL} I_1 \sin 28^\circ = \sqrt{3}(20\text{ kV})(180\text{ A})(0{,}4695) = 2{,}9273\text{ Mvar}, \\*
+  S &= \sqrt{3}\,V_{LL} I_{\text{rms}} = \sqrt{3}(20\text{ kV})(185{,}3375\text{ A}) = 6{,}4203\text{ MVA}, \\*
+  D &= \sqrt{S^2 - P^2 - Q_1^2} = \sqrt{6{,}4203^2 - 5{,}5055^2 - 2{,}9273^2} = 1{,}5297\text{ Mvar}_D.
+\end{align*}
+
+\subsection{(d) Perancangan Filter Pasif \textit{Single-Tuned} LC (\texorpdfstring{$h_t = 4{,}85$}{ht = 4,85})}
+Pada frekuensi fundamental $50\text{ Hz}$ ($\omega_1 = 2\pi(50) = 314{,}159\text{ rad/s}$), reaktansi kapasitif neto filter untuk menghasilkan $Q_f = 1{,}80\text{ Mvar}$ pada $V_{LL} = 20\text{ kV}$ adalah $X_{\text{neto}} = X_{Cf} - X_{Lf} = V_{LL}^2 / Q_f$. Dengan syarat penalaan seri $X_{Lf} = X_{Cf}/h_t^2$:
+\begin{align*}
+  X_{\text{neto}} &= \frac{(20 \times 10^3)^2}{1{,}80 \times 10^6} = 222{,}2222\,\Omega, \\
+  X_{Cf} &= \frac{X_{\text{neto}}}{1 - 1/h_t^2} = \frac{222{,}2222}{1 - 1/4{,}85^2} = \frac{222{,}2222}{0{,}95749} = 232{,}0889\,\Omega, \\
+  X_{Lf} &= \frac{X_{Cf}}{h_t^2} = \frac{232{,}0889}{23{,}5225} = 9{,}8667\,\Omega.
+\end{align*}
+(Pemeriksaan: $X_{Cf} - X_{Lf} = 232{,}0889 - 9{,}8667 = 222{,}2222\,\Omega$, tepat sama.) Nilai komponen per fasa (hubungan $\text{Y}$):
+\begin{align*}
+  C_f &= \frac{1}{\omega_1 X_{Cf}} = \frac{1}{314{,}159 \times 232{,}0889} = 13{,}7150\,\mu\text{F}, \\*
+  L_f &= \frac{X_{Lf}}{\omega_1} = \frac{9{,}8667}{314{,}159} = 31{,}4066\text{ mH}.
+\end{align*}
+Resonansi paralel antara cabang filter dengan reaktansi sumber $X_s = 2{,}40\,\Omega$ terjadi saat $X_{Cf}/h_p = h_p(X_{Lf} + X_s)$:
+\[
+  h_p = \sqrt{\frac{X_{Cf}}{X_{Lf} + X_s}} = \sqrt{\frac{232{,}0889}{9{,}8667 + 2{,}4000}} = \sqrt{18{,}9203} = 4{,}3497 \implies f_p = 4{,}3497 \times 50 = 217{,}49\text{ Hz}.
+\]
+Karena $h_p = 4{,}35$ terletak aman di bawah harmonisa ke-5 ($250\text{ Hz}$) dan jauh di atas harmonisa ke-3 ($150\text{ Hz}$), tidak ada amplifikasi resonansi terhadap spektrum karakteristik penyearah 6-pulsa.
+
+\begin{powerfig}
+\begin{circuitikz}[scale=0.86, transform shape]
+  \draw (0,0) node[ground]{} to[sV, l=$V_1$] (0,2.5) to[L, l={$j h X_s$}] (3.4,2.5)
+    node[bus dot]{} coordinate (pcc) node[above=4pt, bus label] {PCC ($20\text{ kV}$)}
+    -- (6.4,2.5) to[I, l=$I_h$ (Penyearah 6-pulsa)] (6.4,0) node[ground]{};
+  \draw (pcc) to[L, l_={$L_f = 31{,}41\text{ mH}$}] (3.4,1.25)
+    to[C, l_={$C_f = 13{,}72\,\mu\text{F}$}] (3.4,0) node[ground]{};
+  \node[acc label, right=8pt, align=left, draw=PowerRule, fill=PowerSubtle, inner sep=3pt] at (3.75,1.15) {Filter LC\\$h_t = 4{,}85$\\$h_p = 4{,}35$};
+\end{circuitikz}
+\caption{Rangkaian ekivalen per fasa pada PCC $20\text{ kV}$ (Soal~4) yang memperlihatkan jalur impedansi rendah filter pasif \textit{single-tuned} LC terhadap arus harmonisa ke-5.}
+\label{fig:bs2_p4_filter}
+\end{powerfig}
+
+% ==============================================================================
+\section{Pembahasan Soal 5: Koordinasi Rele OCR (50/51) dan Diferensial (87)}
+
+\strategypath{Koordinasi OCR radial selalu dimulai dari rele paling hilir ($R_C$) bergerak mundur ke hulu ($R_B$, lalu $R_A$): hitung waktu kerja rele hilir pada arus gangguan maksimumnya, tambahkan $\text{CTI} = 0{,}30\text{ s}$ sebagai waktu target rele hulu pada arus gangguan yang sama, lalu selesaikan TMS. Untuk diferensial 87 pada transformator $\Delta\text{--Y}_g$, pasangkan CT-Y di sisi $\Delta$ dan CT-$\Delta$ di sisi $\text{Y}_g$ agar sudut fasa sejalan dan arus urutan nol eksternal terblokir.}
+
+\subsection{(a)--(b) Koordinasi Rele Arus Lebih IEC Standard Inverse (50/51)}
+Dengan \textit{plug setting} $100\%$ ($5\text{ A}$ sekunder), arus \textit{pickup} primer ketiga rele adalah $I_{\text{pu},C} = 200\text{ A}$ ($1{,}43\,I_{L,\max,C}$), $I_{\text{pu},B} = 400\text{ A}$ ($1{,}43\,I_{L,\max,B}$), dan $I_{\text{pu},A} = 600\text{ A}$ ($1{,}43\,I_{L,\max,A}$); seluruhnya aman di atas arus beban maksimum ($> 1{,}25\,I_{L,\max}$).
+
+\textbf{Langkah 1 (Rele $R_C$ pada gangguan di Bus~C, $I_{f,\max,C} = 2.400\text{ A}$):}
+\begin{align*}
+  \text{PSM}_{C}(C) &= \frac{2.400}{200} = 12{,}00, \\*
+  t_C(C) &= 0{,}10 \times \frac{0{,}14}{12{,}00^{0{,}02} - 1} = 0{,}10 \times \frac{0{,}14}{0{,}050955} = 0{,}2748\text{ s}.
+\end{align*}
+
+\textbf{Langkah 2 (Koordinasi $R_B$ terhadap $R_C$ di Bus~C, lalu waktu kerja $R_B$ di Bus~B):}
+\begin{align*}
+  t_{B,\text{req}}(C) &= t_C(C) + \text{CTI} = 0{,}2748 + 0{,}3000 = 0{,}5748\text{ s}, \\
+  \text{PSM}_B(C) &= \frac{2.400}{400} = 6{,}00 \implies
+  \text{TMS}_{B,\text{eksak}} = \frac{0{,}5748\,(6{,}00^{0{,}02} - 1)}{0{,}14} = \frac{0{,}5748 \times 0{,}036486}{0{,}14} = 0{,}1498.
+\end{align*}
+Dibulatkan ke atas mengikuti langkah digital $0{,}01$: $\text{TMS}_B = 0{,}15$, yang memberi $t_B(C) = 0{,}5756\text{ s}$ ($\text{CTI}_{\text{aktual}} = 0{,}3008\text{ s} \ge 0{,}30\text{ s}$). Pada gangguan maksimum di Bus~B ($I_{f,\max,B} = 4.200\text{ A}$):
+\[
+  \text{PSM}_B(B) = \frac{4.200}{400} = 10{,}50 \implies
+  t_B(B) = 0{,}15 \times \frac{0{,}14}{10{,}50^{0{,}02} - 1} = 0{,}15 \times \frac{0{,}14}{0{,}048155} = 0{,}4361\text{ s}.
+\]
+
+\textbf{Langkah 3 (Koordinasi $R_A$ terhadap $R_B$ di Bus~B, lalu waktu kerja $R_A$ di Bus~A):}
+\begin{align*}
+  t_{A,\text{req}}(B) &= t_B(B) + \text{CTI} = 0{,}4361 + 0{,}3000 = 0{,}7361\text{ s}, \\
+  \text{PSM}_A(B) &= \frac{4.200}{600} = 7{,}00 \implies
+  \text{TMS}_{A,\text{eksak}} = \frac{0{,}7361\,(7{,}00^{0{,}02} - 1)}{0{,}14} = \frac{0{,}7361 \times 0{,}039686}{0{,}14} = 0{,}2087.
+\end{align*}
+Dipilih $\text{TMS}_A = 0{,}21$, menghasilkan $t_A(B) = 0{,}7408\text{ s}$ ($\text{CTI}_{\text{aktual}} = 0{,}3047\text{ s}$). Pada gangguan maksimum di Bus~A ($6.500\text{ A}$):
+\[
+  \text{PSM}_A(A) = \frac{6.500}{600} = 10{,}8333 \implies
+  t_A(A) = 0{,}21 \times \frac{0{,}14}{10{,}8333^{0{,}02} - 1} = 0{,}6024\text{ s}.
+\]
+
+\textbf{Langkah 4 (Elemen Instan 50 pada $R_A$):} Untuk memutus cepat gangguan besar di dekat Bus~A tanpa mencapai Bus~B:
+\[
+  I_{\text{inst},A} = 1{,}25 \times I_{f,\max,B} = 1{,}25 \times 4.200 = 5.250\text{ A primer} \quad (43{,}75\text{ A sekunder}).
+\]
+Karena $4.200\text{ A} < 5.250\text{ A} < 6.500\text{ A}$, elemen instan~50 memotong kurva $R_A$ menjadi trip instan ($\approx 0{,}03\text{ s}$) di atas $5.250\text{ A}$ sambil tetap selektif terhadap gangguan di Bus~B. Kurva koordinasi TCC ketiga rele ditampilkan pada Gambar~\ref{fig:bs2_p5_tcc}, sedangkan referensi resmi bentuk kurva standar dan daftar kode IEEE~C37.2 disajikan pada Gambar~\ref{fig:bs2_p5_ref}.
+
+\begin{powerfig}
+\begin{tikzpicture}
+\begin{loglogaxis}[
+  power plot,
+  width=0.82\linewidth, height=6.1cm,
+  xlabel={Arus Gangguan Primer $I_f$ (A)},
+  ylabel={Waktu Operasi Rele $t$ (s)},
+  xmin=250, xmax=7500,
+  ymin=0.04, ymax=14,
+  xtick={300,500,1000,2000,4000,6500},
+  xticklabels={300,500,1000,2000,4000,6500},
+  legend style={at={(0.5,1.04)}, anchor=south, legend columns=3}
+]
+  \addplot[curve primary] coordinates {
+    (300,1.719) (500,0.757) (700,0.552) (1000,0.428) (1500,0.340)
+    (2400,0.275) (3500,0.238) (4200,0.223) (5250,0.207) (6500,0.194)
+  };
+  \addlegendentry{$R_C$ ($\text{TMS}=0{,}10$)}
+
+  \addplot[curve accent] coordinates {
+    (500,4.695) (700,1.866) (1000,1.135) (1500,0.784) (2400,0.576)
+    (3500,0.474) (4200,0.436) (5250,0.397) (6500,0.366)
+  };
+  \addlegendentry{$R_B$ ($\text{TMS}=0{,}15$)}
+
+  \addplot[curve dark] coordinates {
+    (700,9.521) (1000,2.863) (1500,1.590) (2400,1.046)
+    (3500,0.819) (4200,0.741) (5250,0.663) (5250,0.06) (6500,0.06)
+  };
+  \addlegendentry{$R_A$ ($\text{TMS}=0{,}21$ + Inst.\ 50)}
+
+  \addplot[curve ref] coordinates {(2400,0.04) (2400,14)};
+  \addplot[curve ref] coordinates {(4200,0.04) (4200,14)};
+  \node[slate label, fill=white, inner sep=1pt, rotate=90, anchor=south] at (axis cs:2250,4.5) {$I_{f,\max,C}=2{,}4\text{ kA}$};
+  \node[slate label, fill=white, inner sep=1pt, rotate=90, anchor=south] at (axis cs:3950,4.5) {$I_{f,\max,B}=4{,}2\text{ kA}$};
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Kurva koordinasi waktu-arus (TCC) skala log-log untuk ketiga rele IEC Standard Inverse ($R_C, R_B, R_A$) beserta pemotongan elemen instan~50 pada $5.250\text{ A}$ (Soal~5).}
+\label{fig:bs2_p5_tcc}
+\end{powerfig}
+
+\begin{powerfig}
+\subcaptionbox{Perbandingan keluarga kurva waktu-arus standar pada $\text{TDS}=1$.\label{fig:bs2_sel}}[0.46\linewidth]{%
+  \includegraphics[width=0.95\linewidth]{uas_ex_sel_curves.png}%
+}\hfill
+\subcaptionbox{Daftar kode fungsi perangkat proteksi standar IEEE~C37.2.\label{fig:bs2_c37}}[0.46\linewidth]{%
+  \includegraphics[width=0.92\linewidth]{uas_ex_c37_2_codes.png}%
+}
+\caption{Referensi resmi sistem proteksi untuk Soal~5: (a) kurva waktu-arus standar (\textit{Moderately Inverse, Inverse, Very Inverse, Extremely Inverse}); (b) kode fungsi IEEE~C37.2 (50, 51, 87, 21). Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-09, hlm.\ 11 dan 34; IEEE C37.2 \& SEL Protection Basics 2013).}
+\label{fig:bs2_p5_ref}
+\end{powerfig}
+
+\subsection{(c) Rele Diferensial Transformator 87 (\texorpdfstring{$30\text{ MVA}$, $150/20\text{ kV}$, $\Delta\text{--Y}_g$}{30 MVA, 150/20 kV, Delta-Yg})}
+Arus nominal pada kedua sisi transformator:
+\[
+  I_{n,\text{HV}} = \frac{30 \times 10^6}{\sqrt{3} \times 150 \times 10^3} = 115{,}47\text{ A}, \qquad
+  I_{n,\text{LV}} = \frac{30 \times 10^6}{\sqrt{3} \times 20 \times 10^3} = 866{,}03\text{ A}.
+\]
+\textbf{Pemilihan koneksi CT:} Sisi $150\text{ kV}$ berbelitan $\Delta$ dipasang \textbf{CT hubungan bintang (Y)}, sedangkan sisi $20\text{ kV}$ berbelitan $\text{Y}_g$ dipasang \textbf{CT hubungan delta ($\Delta$)}. Pengaturan terbalik ini memberikan dua keuntungan sekaligus: (1) mengompensasi pergeseran fasa $30^\circ$ akibat hubungan $\Delta\text{--Y}_g$ transformator daya, dan (2) menjebak arus urutan nol dari gangguan tanah eksternal di sisi $\text{Y}_g$ agar hanya bersirkulasi di dalam loop $\Delta$ CT dan tidak masuk ke kumparan operasi rele~87.
+
+Dengan rasio $\text{CT}_{\text{HV}} = 150/5$ ($\text{CTR}_{\text{HV}} = 30$) dan $\text{CT}_{\text{LV}} = 2000/5$ ($\text{CTR}_{\text{LV}} = 400$), arus kawat pilot pada beban penuh adalah:
+\begin{align*}
+  I_{\text{pilot,HV}} &= \frac{I_{n,\text{HV}}}{\text{CTR}_{\text{HV}}} = \frac{115{,}47}{30} = 3{,}8490\text{ A}, \\
+  I_{\text{sec,LV}} &= \frac{I_{n,\text{LV}}}{\text{CTR}_{\text{LV}}} = \frac{866{,}03}{400} = 2{,}1651\text{ A} \implies
+  I_{\text{pilot,LV}} = \sqrt{3}\,I_{\text{sec,LV}} = 3{,}7500\text{ A}.
+\end{align*}
+Hitung arus operasi ($I_{\text{op}} = |I_{\text{pilot,HV}} - I_{\text{pilot,LV}}|$), arus penahan ($I_{\text{rest}} = \tfrac{1}{2}(I_{\text{pilot,HV}} + I_{\text{pilot,LV}})$), dan persen \textit{mismatch}:
+\begin{align*}
+  I_{\text{op,FL}} &= |3{,}8490 - 3{,}7500| = 0{,}0990\text{ A}, \qquad
+  I_{\text{rest,FL}} = \frac{3{,}8490 + 3{,}7500}{2} = 3{,}7995\text{ A}, \\
+  \text{Mismatch} &= \frac{0{,}0990}{3{,}7995} \times 100\% = 2{,}61\%.
+\end{align*}
+\textbf{Verifikasi keamanan terhadap \textit{mal-trip}:} Ambang trip rele diferensial persentase adalah $I_{\text{trip}} = \max(I_{\text{pu},\min},\; S\cdot I_{\text{rest}})$ dengan $I_{\text{pu},\min} = 0{,}25\text{ A}$ dan $S = 0{,}25$:
+\begin{itemize}
+  \item \textbf{Beban penuh ($1\times I_n$):} $I_{\text{trip,FL}} = \max(0{,}25,\; 0{,}25 \times 3{,}7995) = 0{,}9499\text{ A}$. Karena $I_{\text{op,FL}} = 0{,}0990\text{ A} \ll 0{,}9499\text{ A}$, rele \textbf{aman}.
+  \item \textbf{Gangguan eksternal ($5\times I_n$):} $I_{\text{op},5\times} = 5(0{,}0990) = 0{,}4950\text{ A}$ dan $I_{\text{rest},5\times} = 5(3{,}7995) = 18{,}9975\text{ A}$ sehingga $I_{\text{trip},5\times} = 0{,}25 \times 18{,}9975 = 4{,}7494\text{ A}$. Karena $0{,}4950\text{ A} < 4{,}7494\text{ A}$ (persentase \textit{mismatch} $2{,}61\%$ jauh di bawah \textit{slope} $25\%$), rele tetap \textbf{stabil dan tidak \textit{mal-trip}}.
+\end{itemize}
+
+% ==============================================================================
+\section{Pembahasan Soal 6: PLTS, Energi Angin Betz/Weibull, dan \textit{Microgrid} SCADA}
+
+\strategypath{Kerjakan ketiga subsistem secara berurutan: (a) konversi luas efektif atap menjadi jumlah panel, kapasitas DC, dan produksi energi melalui PSH dan PR; (b) skalakan kecepatan angin ke ketinggian hub memakai hukum logaritmik untuk menghitung daya angin, batas Betz, daya listrik, dan peluang Weibull; (c) hitung neraca energi \textit{net load} dan pergeseran SoC baterai BESS dengan menyertakan efisiensi isi/lepas $\eta_c, \eta_d$.}
+
+\subsection{(a) Perencanaan Spasial PLTS Atap Kampus}
+Luas efektif pemasangan panel adalah $A_{\text{ef}} = 0{,}75 \times 1.600 = 1.200\text{ m}^2$. Dengan luas per panel $A_{\text{panel}} = 2{,}0 \times 1{,}0 = 2{,}0\text{ m}^2$ dan iradiasi STC $G_{\text{STC}} = 1.000\text{ W/m}^2$:
+\begin{align*}
+  \eta_{\text{panel}} &= \frac{P_{\text{panel}}}{A_{\text{panel}} G_{\text{STC}}} \times 100\% = \frac{450}{2{,}0 \times 1.000} \times 100\% = 22{,}50\%, \\
+  N_{\text{panel}} &= \left\lfloor \frac{1.200}{2{,}0} \right\rfloor = 600\text{ panel}, \qquad
+  P_{\text{DC}} = 600 \times 0{,}450\text{ kWp} = 270{,}0\text{ kWp}.
+\end{align*}
+Produksi energi listrik AC tahunan, \textit{Specific Yield}, dan \textit{Capacity Factor}:
+\begin{align*}
+  E_{\text{PV}} &= P_{\text{DC}} \times \text{PSH}_{\text{th}} \times \text{PR} = 270{,}0 \times 1.650 \times 0{,}78 = 347.490\text{ kWh/tahun} = 347{,}490\text{ MWh/tahun}, \\
+  \text{Specific Yield} &= \frac{E_{\text{PV}}}{P_{\text{DC}}} = \frac{347.490}{270{,}0} = 1.287{,}0\text{ kWh/kWp/tahun}, \\
+  \text{CF} &= \frac{E_{\text{PV}}}{P_{\text{DC}} \times 8.760} \times 100\% = \frac{347.490}{270{,}0 \times 8.760} \times 100\% = 14{,}69\%.
+\end{align*}
+
+\subsection{(b) Asesmen Energi Angin (Hukum Logaritmik, Batas Betz, dan Weibull)}
+Ekstrapolasi kecepatan angin dari $h_1 = 10\text{ m}$ ke tinggi \textit{hub} $h_2 = 80\text{ m}$ ($z_0 = 0{,}03\text{ m}$):
+\[
+  v_2 = v_1\,\frac{\ln(h_2/z_0)}{\ln(h_1/z_0)}
+      = 5{,}20 \times \frac{\ln(80/0{,}03)}{\ln(10/0{,}03)}
+      = 5{,}20 \times \frac{7{,}8886}{5{,}8091}
+      = 7{,}0614\text{ m/s}.
+\]
+Luas sapuan rotor berdiameter $D = 70\text{ m}$ ($R = 35\text{ m}$) adalah $A_{\text{rotor}} = \pi (35)^2 = 3.848{,}45\text{ m}^2$. Daya angin kinetik teoritis, batas maksimum Betz ($16/27 \approx 59{,}26\%$), dan daya listrik keluaran pada $v_2 = 7{,}0614\text{ m/s}$:
+\begin{align*}
+  P_w &= \tfrac{1}{2}\rho A_{\text{rotor}} v_2^3 = 0{,}5(1{,}225)(3.848{,}45)(7{,}0614)^3 = 829{,}97\text{ kW}, \\*
+  P_{\text{Betz}} &= \frac{16}{27}\,P_w = 0{,}59259 \times 829{,}97 = 491{,}83\text{ kW}, \\*
+  P_{\text{el}} &= P_w\,C_p\,\eta_{me} = 829{,}97 \times 0{,}42 \times 0{,}92 = 320{,}70\text{ kW}.
+\end{align*}
+Untuk distribusi Weibull $k = 2{,}0$ (Rayleigh), parameter skala $A = 2v_2/\sqrt{\pi} = 2(7{,}0614)/1{,}77245 = 7{,}9679\text{ m/s}$. Menggunakan fungsi distribusi kumulatif $F(v) = 1 - \exp[-(v/A)^k]$:
+\begin{align*}
+  P(4 \le v \le 14) &= \exp\!\left[-\left(\frac{4}{7{,}9679}\right)^2\right] - \exp\!\left[-\left(\frac{14}{7{,}9679}\right)^2\right] \\*
+                    &= 0{,}7772 - 0{,}0456 = 0{,}7316 = 73{,}16\%,
+\end{align*}
+yang setara dengan durasi operasi $0{,}7316 \times 8.760 = 6.408{,}8\text{ jam/tahun}$.
+
+\subsection{(c) \textit{Microgrid Net-Load Dispatch}, BESS, dan Peran SCADA}
+Definisikan \textit{net load} sebagai $P_{\text{net}} = P_L - P_{\text{EBT}}$ (positif berarti defisit daya, negatif berarti surplus daya):
+\begin{enumerate}
+  \item \textbf{Periode Siang (12.00--14.00, 2 jam):} $P_{\text{net},1} = 420 - 610 = -190\text{ kW}$ (surplus $190\text{ kW}$). Total energi surplus di bus AC adalah $E_{\text{surplus}} = 190 \times 2 = 380{,}0\text{ kWh}$. Dengan efisiensi pengisian $\eta_c = 0{,}95$, energi yang tersimpan di dalam sel BESS adalah $E_{\text{simpan}} = 380{,}0 \times 0{,}95 = 361{,}0\text{ kWh}$ sehingga:
+  \[
+    \text{SoC}_1 = 40{,}00\% + \frac{361{,}0}{1.200} \times 100\% = 40{,}00\% + 30{,}08\% = 70{,}08\% \le 90\% \quad (\text{aman}).
+  \]
+  \item \textbf{Periode Puncak Malam (18.00--21.00, 3 jam):} $P_{\text{net},2} = 540 - 190 = +350\text{ kW}$ (defisit $350\text{ kW}$). Total kebutuhan energi defisit di bus AC adalah $E_{\text{def}} = 350 \times 3 = 1.050{,}0\text{ kWh}$. Energi internal BESS yang boleh dilepas hingga batas $\text{SoC}_{\min} = 20\%$ adalah $E_{\text{tersedia,int}} = (0{,}70083 - 0{,}20)\times 1.200 = 601{,}0\text{ kWh}$. Setelah efisiensi pengosongan $\eta_d = 0{,}95$, energi AC maksimum dari BESS adalah:
+  \[
+    E_{\text{BESS,AC}} = 601{,}0 \times 0{,}95 = 570{,}95\text{ kWh} \implies
+    E_{\text{impor,PLN}} = 1.050{,}0 - 570{,}95 = 479{,}05\text{ kWh}.
+  \]
+\end{enumerate}
+
+\textbf{Peran SCADA/\textit{Microgrid Controller} saat transisi ke mode \textit{islanded}:} Ketika gangguan terjadi di jaringan PLN, IED proteksi di \textit{Point of Common Coupling} (PCC) mendeteksi jatuh tegangan/frekuensi abnormal dan segera membuka pemutus tenaga PCC (\textit{anti-islanding}). Kontroler \textit{microgrid} SCADA mengalihkan inverter BESS dari mode pengikut jaringan (\textit{grid-following}, pengendali arus $P\text{--}Q$) ke mode pembentuk jaringan (\textit{grid-forming}, pengendali tegangan dan frekuensi $V\text{--}f$ lokal), mengeksekusi pelepasan beban nonkritis (\textit{load shedding}) melalui RTU/IED bila $P_{\text{def}}$ melebihi daya BESS, serta merekam seluruh urutan sinyal trip dan transfer mode menggunakan \textit{time stamp} tersinkronisasi GPS guna audit pascagangguan dan persiapan sinkronisasi ulang (\textit{resynchronization}, rele~25) saat jaringan utama pulih.
+
+\end{document}

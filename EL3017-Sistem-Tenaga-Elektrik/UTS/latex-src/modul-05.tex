@@ -1,0 +1,508 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3017-power}
+\usepackage{el3017-circuits}
+\powersetchapter{5}
+
+\begin{document}
+
+\makepowerheader{MOD-05}{Bab 5 $\cdot$ Mesin Arus Bolak-Balik Tiga Fasa}{Mesin Induksi Tiga Fasa dan Mesin Sinkron AC}{Referensi Utama: S.\ J.\ Chapman (\textit{Electric Machinery Fundamentals}, Bab~4--6), Rangkuman Kuliah Mesin Sinkron EL3017 ITB, T.\ Wildi (\textit{Electrical Machines, Drives, and Power Systems}, Bab~13--17), serta Slide Kuliah EL3017 ITB Dr.\ Fathin Saifur Rahman, S.T., M.T.}
+
+% ==============================================================================
+% SEKSI 5.1: MESIN INDUKSI TIGA FASA: MEDAN PUTAR, SLIP, DAN RANGKAIAN EKIVALEN
+% ==============================================================================
+\section{Mesin Induksi Tiga Fasa: Medan Putar, \textit{Slip}, dan Rangkaian Ekivalen}
+
+Motor induksi tiga fasa merupakan tulang punggung penggerak industri modern karena konstruksinya kokoh, murah, tidak memerlukan sikat maupun komutator (pada tipe rotor sangkar bajing), serta mampu berputar sendiri (\textit{self-starting}) ketika dihubungkan langsung ke jala-jala tiga fasa.
+
+\subsection{Medan Putar Stator, Konstruksi Rotor, dan Konsep \textit{Slip}}
+
+Ketika belitan stator tiga fasa yang terpisah spasial $120^\circ$ listrik dialiri arus tiga fasa seimbang berfrekuensi $f$, resultan medan magnet di celah udara ($\mathbf{B}_{\text{net}}$) memiliki magnituda konstan dan berputar seragam pada \textbf{kecepatan sinkron} ($n_{\text{sync}}$):
+\begin{equation}
+  n_{\text{sync}} = \frac{120\,f}{P}\ \text{(rpm)}, \qquad
+  \omega_{\text{sync}} = \frac{2\pi n_{\text{sync}}}{60} = \frac{4\pi f}{P}\ \text{(rad/s)},
+  \label{eq:nsync}
+\end{equation}
+dengan $P$ adalah jumlah kutub stator (bilangan genap: $2, 4, 6, 8, \dots$). Pada frekuensi $50\text{ Hz}$, mesin 2-kutub memiliki $n_{\text{sync}} = 3000\text{ rpm}$, 4-kutub $1500\text{ rpm}$, 6-kutub $1000\text{ rpm}$, dan 8-kutub $750\text{ rpm}$.
+
+Berdasarkan konstruksi rotornya, motor induksi terbagi menjadi dua tipe:
+\begin{itemize}
+  \item \textbf{Rotor sangkar bajing (\textit{squirrel-cage rotor})}: batang konduktor aluminium atau tembaga ditanam di alur inti besi berlaminasi dan dihubung singkat di kedua ujung oleh cincin ujung (\textit{end ring}); bebas sikat, sangat andal, dan mendominasi $>90\%$ aplikasi industri.
+  \item \textbf{Rotor lilit (\textit{wound rotor})}: belitan tiga fasa pada rotor terhubung ke luar melalui tiga \textit{slip ring} dan sikat sehingga resistor eksternal dapat disisipkan untuk memperbesar torka asut atau mengatur kecepatan.
+\end{itemize}
+
+Agar medan putar stator memotong konduktor rotor dan menginduksikan GGL serta arus rotor sesuai Hukum Faraday, kecepatan mekanis rotor $n_m$ \textbf{harus berbeda} dari kecepatan sinkron $n_{\text{sync}}$ (pada mode motor, $n_m < n_{\text{sync}}$). Selisih relatif ini didefinisikan sebagai \textbf{\textit{slip}} ($s$):
+\begin{equation}
+  s = \frac{n_{\text{sync}} - n_m}{n_{\text{sync}}} = \frac{\omega_{\text{sync}} - \omega_m}{\omega_{\text{sync}}}, \qquad
+  n_m = (1 - s)\,n_{\text{sync}}, \qquad
+  f_r = s\,f,
+  \label{eq:slip_def}
+\end{equation}
+dengan $f_r$ adalah frekuensi elektrik arus yang terinduksi di dalam rotor. Saat rotor diam ($n_m = 0$), $s = 1$ dan $f_r = f$; pada kondisi beban penuh tipikal, $s$ hanya berkisar $2\%\text{--}5\%$ sehingga $f_r \approx 1\text{--}2{,}5\text{ Hz}$.
+
+\subsection{Rangkaian Ekivalen Per Fasa IEEE, Reduksi Thevenin, dan Aliran Daya}
+
+Dengan merujuk seluruh parameter rotor ke sisi stator melalui rasio belitan efektif, rangkaian ekivalen satu fasa standar IEEE motor induksi (Gambar~\ref{fig:im_equiv_a}) terdiri atas resistansi dan reaktansi bocor stator ($R_1, X_1$), cabang magnetisasi celah udara ($X_M$, serta $R_C$ bila rugi inti dimasukkan ke rangkaian), reaktansi bocor rotor pada kondisi diam ($X_2'$), dan resistansi rotor efektif bergantung slip $R_2'/s$. Resistansi $R_2'/s$ dapat dipecah menjadi dua komponen fisik yang jelas:
+\begin{equation}
+  \frac{R_2'}{s} = \underbrace{R_2'}_{\text{rugi tembaga rotor}} + \underbrace{R_2'\frac{1-s}{s}}_{\text{konversi daya mekanik}}.
+  \label{eq:r2_split}
+\end{equation}
+Untuk menyederhanakan perhitungan arus rotor $I_2'$ dan torka induksi tanpa mengurangi ketelitian, jaringan di kiri cabang rotor direduksi menjadi rangkaian ekivalen Thevenin (Gambar~\ref{fig:im_equiv_b}, dengan $R_C$ lazim dipisahkan bersama rugi rotasi):
+\begin{equation}
+  V_{\text{TH}} = V_\phi\,\frac{jX_M}{R_1 + j(X_1 + X_M)}, \qquad
+  Z_{\text{TH}} = R_{\text{TH}} + jX_{\text{TH}} = \frac{(R_1 + jX_1)(jX_M)}{R_1 + j(X_1 + X_M)}.
+  \label{eq:im_thevenin}
+\end{equation}
+
+\begin{powerfig}
+\subcaptionbox{Rangkaian ekivalen satu fasa IEEE.\label{fig:im_equiv_a}}[0.52\linewidth]{%
+\begin{circuitikz}[scale=0.72, transform shape]
+  \draw (0,0) node[term dot]{} to[short, i=$I_1$] (0.5,0)
+        to[R, l=$R_1$] (2.0,0) to[L, l=$jX_1$] (3.4,0) node[bus dot]{} coordinate (M)
+        to[short, i=$I_2'$] (4.3,0) to[L, l=$jX_2'$] (5.7,0)
+        to[R, l=$R_2'/s$] (7.3,0) -- (7.3,-2.2) -- (0,-2.2) node[term dot]{};
+  \draw (M) to[L, l_=$jX_M$] (3.4,-2.2) node[bus dot]{};
+  \draw (0,-0.22) to[open, v=$V_\phi$] (0,-1.98);
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Reduksi ekivalen Thevenin untuk arus rotor $I_2'$.\label{fig:im_equiv_b}}[0.44\linewidth]{%
+\begin{circuitikz}[scale=0.72, transform shape]
+  \draw (0,-2.2) to[sV, l=$V_{\text{TH}}$] (0,0)
+        to[R, l=$R_{\text{TH}}$] (1.6,0) to[L, l=$j(X_{\text{TH}}+X_2')$] (3.7,0)
+        to[short, i=$I_2'$] (4.5,0) to[R, l=$R_2'/s$] (6.0,0) -- (6.0,-2.2) -- (0,-2.2);
+\end{circuitikz}%
+}
+\caption{Pemodelan motor induksi tiga fasa per fasa: (a) rangkaian ekivalen IEEE; (b) reduksi Thevenin yang memisahkan impedansi stator-magnetisasi dari cabang rotor.}
+\label{fig:im_equiv}
+\end{powerfig}
+
+Dari Gambar~\ref{fig:im_equiv_b}, magnituda arus rotor rujukan adalah:
+\begin{equation}
+  |I_2'| = \frac{|V_{\text{TH}}|}{\sqrt{\left(R_{\text{TH}} + R_2'/s\right)^2 + \left(X_{\text{TH}} + X_2'\right)^2}}.
+  \label{eq:im_i2}
+\end{equation}
+Daya yang menyeberangi celah udara dari stator ke rotor (\textit{air-gap power}, $P_{\text{ag}}$) terbagi tepat dalam rasio elegan antara rugi tembaga rotor ($P_{\text{rcl}}$) dan daya konversi elektromekanik ($P_{\text{conv}}$):
+\begin{equation}
+  P_{\text{ag}} = 3|I_2'|^2\frac{R_2'}{s}, \qquad
+  P_{\text{rcl}} = 3|I_2'|^2 R_2' = s\,P_{\text{ag}}, \qquad
+  P_{\text{conv}} = (1 - s)\,P_{\text{ag}},
+  \label{eq:im_power_ratio}
+\end{equation}
+sehingga berlaku proporsi fundamental $P_{\text{ag}} : P_{\text{conv}} : P_{\text{rcl}} = 1 : (1 - s) : s$. Konsekuensinya, torka induksi $\tau_{\text{ind}}$ dan daya keluaran poros $P_{\text{out}}$ memenuhi:
+\begin{equation}
+  \tau_{\text{ind}} = \frac{P_{\text{conv}}}{\omega_m} = \frac{(1-s)P_{\text{ag}}}{(1-s)\omega_{\text{sync}}} = \frac{P_{\text{ag}}}{\omega_{\text{sync}}}
+                    = \frac{3|V_{\text{TH}}|^2\,(R_2'/s)}{\omega_{\text{sync}}\left[(R_{\text{TH}} + R_2'/s)^2 + (X_{\text{TH}} + X_2')^2\right]},
+  \label{eq:im_torque}
+\end{equation}
+dan $P_{\text{out}} = P_{\text{conv}} - P_{\text{core}} - P_{\text{F\&W}} - P_{\text{misc}}$ dengan torka poros beban $\tau_{\text{load}} = P_{\text{out}}/\omega_m$.
+
+% ==============================================================================
+% SEKSI 5.2: KURVA TORSI-KECEPATAN, UJI PARAMETER, DAN STARTING MOTOR INDUKSI
+% ==============================================================================
+\section{Karakteristik Torsi-Kecepatan, Uji Parameter, dan \textit{Starting} Motor Induksi}
+
+Berdasarkan teorema transfer daya maksimum pada Persamaan~\eqref{eq:im_torque}, torka mencapai nilai puncak (\textbf{torka maksimum / \textit{pull-out torque}}, $\tau_{\max}$) pada \textbf{slip kritis} $s_{\max}$ ketika $R_2'/s_{\max} = \sqrt{R_{\text{TH}}^2 + (X_{\text{TH}} + X_2')^2}$:
+\begin{equation}
+  s_{\max} = \frac{R_2'}{\sqrt{R_{\text{TH}}^2 + (X_{\text{TH}} + X_2')^2}}, \qquad
+  \tau_{\max} = \frac{3|V_{\text{TH}}|^2}{2\omega_{\text{sync}}\left[R_{\text{TH}} + \sqrt{R_{\text{TH}}^2 + (X_{\text{TH}} + X_2')^2}\right]}.
+  \label{eq:im_tmax}
+\end{equation}
+Dua sifat fisis penting terungkap langsung dari Persamaan~\eqref{eq:im_tmax}:
+\begin{enumerate}
+  \item \textbf{Magnituda $\tau_{\max}$ tidak bergantung pada resistansi rotor $R_2'$}, tetapi \textbf{slip terjadinya torka maksimum ($s_{\max}$) berbanding lurus dengan $R_2'$}. Dengan menambah $R_2'$ (pada motor rotor lilit), puncak torka bergeser ke kecepatan lebih rendah sehingga torka mula ($\tau_{\text{start}}$ pada $s=1$) melonjak tinggi, sebagaimana tampak pada Gambar~\ref{fig:m05_im_ts}.
+  \item \textbf{Torka sebanding dengan kuadrat tegangan suplai ($\tau \propto |V_\phi|^2$)}. Penurunan tegangan jala-jala sebesar $10\%$ saja memangkas kapasitas torka sebesar $19\%$.
+\end{enumerate}
+
+\begin{powerfig}
+\begin{tikzpicture}
+\begin{axis}[
+  power plot,
+  width=0.84\linewidth,
+  height=5.8cm,
+  xlabel={Kecepatan Rotor $n_m$ (rpm)},
+  ylabel={Torka Induksi $\tau_{\text{ind}}$ ($\text{N}\cdot\text{m}$)},
+  xmin=0, xmax=1500,
+  ymin=0, ymax=205,
+  xtick={0,300,600,900,1200,1500},
+  legend style={at={(0.5,1.04)}, anchor=south, legend columns=3}
+]
+  \addplot[curve primary, smooth] coordinates {
+    (0,73.50) (100,78.01) (200,83.07) (300,88.79) (400,95.30) (500,102.74)
+    (600,111.29) (700,121.14) (800,132.48) (900,145.40) (1000,159.63)
+    (1100,173.84) (1175,182.12) (1225,184.43) (1275,181.68) (1325,170.48)
+    (1375,146.14) (1425,103.46) (1450,74.08) (1475,39.36) (1500,0.02)
+  };
+  \addlegendentry{$R_2'$ nominal}
+  \addplot[curve dark, smooth] coordinates {
+    (0,126.62) (100,132.48) (200,138.75) (300,145.40) (400,152.40) (500,159.63)
+    (600,166.90) (700,173.84) (800,179.81) (900,183.74) (950,184.43)
+    (1025,183.01) (1100,177.40) (1200,160.29) (1300,127.39) (1400,74.08) (1450,39.36) (1500,0.01)
+  };
+  \addlegendentry{$2 R_2'$}
+  \addplot[curve accent, smooth] coordinates {
+    (0,177.00) (100,179.81) (200,182.12) (300,183.74) (400,184.43)
+    (500,183.87) (600,181.68) (700,177.40) (800,170.48) (900,160.29)
+    (1000,146.14) (1100,127.39) (1200,103.46) (1300,74.08) (1400,39.36) (1500,0.01)
+  };
+  \addlegendentry{$4 R_2'$}
+  \draw[dotted, color=PowerSlate, line width=0.95pt] (axis cs:0,184.43) -- (axis cs:1500,184.43);
+  \node[slate label, above right] at (axis cs:25,185.5) {$\tau_{\max} = 184{,}43\text{ N}\cdot\text{m}$ (konstan)};
+\end{axis}
+\end{tikzpicture}
+\caption{Kurva karakteristik torsi-kecepatan motor induksi 4-kutub, $380\text{ V}$, $50\text{ Hz}$ (Contoh~5.1) untuk variasi resistansi rotor $R_2'$, $2R_2'$, dan $4R_2'$: nilai puncak $\tau_{\max}$ tetap, sedangkan slip kritis $s_{\max}$ dan torka asut meningkat.}
+\label{fig:m05_im_ts}
+\end{powerfig}
+
+\begin{powerexample}{5.1}{Analisis Motor Induksi Tiga Fasa Menggunakan Ekivalen Thevenin IEEE}
+Sebuah motor induksi tiga fasa 4-kutub, terhubung $\text{Y}$, $380\text{ V}$, $50\text{ Hz}$ memiliki parameter per fasa $R_1 = 0{,}45\ \Omega$, $X_1 = 0{,}95\ \Omega$, $R_2' = 0{,}35\ \Omega$, $X_2' = 0{,}95\ \Omega$, dan $X_M = 32{,}0\ \Omega$. Rugi inti $P_{\text{core}} = 380\text{ W}$, rugi gesekan dan angin $P_{\text{F\&W}} = 260\text{ W}$, dan rugi lain-lain $P_{\text{misc}} = 120\text{ W}$. Pada slip $s = 3{,}5\%$, tentukan: (a) $n_{\text{sync}}$, $n_m$, dan $f_r$; (b) $V_{\text{TH}}$, $Z_{\text{TH}}$, dan arus rotor $I_2'$; (c) $P_{\text{ag}}$, $P_{\text{rcl}}$, $P_{\text{conv}}$, $P_{\text{out}}$, $\tau_{\text{ind}}$, $\tau_{\text{load}}$, dan efisiensi $\eta$; serta (d) $s_{\max}$, $\tau_{\max}$, dan torka asut $\tau_{\text{start}}$.
+
+\powersolution
+\textbf{(a) Kecepatan sinkron, kecepatan rotor, dan frekuensi rotor:}
+\begin{align*}
+  n_{\text{sync}} &= \frac{120(50)}{4} = 1500\text{ rpm} \quad (\omega_{\text{sync}} = 157{,}080\text{ rad/s}), \\*
+  n_m &= (1 - 0{,}035)(1500) = 1447{,}50\text{ rpm} \quad (\omega_m = 151{,}582\text{ rad/s}), \qquad
+  f_r = 0{,}035(50) = 1{,}75\text{ Hz}.
+\end{align*}
+
+\textbf{(b) Parameter Thevenin dan arus rotor $I_2'$:}
+Tegangan fasa stator adalah $V_\phi = 380/\sqrt{3} = 219{,}39\angle 0^\circ\text{ V}$. Dengan Persamaan~\eqref{eq:im_thevenin}:
+\begin{align*}
+  V_{\text{TH}} &= 219{,}39\,\frac{j32{,}0}{0{,}45 + j32{,}95} = 213{,}05\angle 0{,}78^\circ\text{ V}, \\*
+  Z_{\text{TH}} &= \frac{(0{,}45 + j0{,}95)(j32{,}0)}{0{,}45 + j32{,}95} = 0{,}4243 + j0{,}9284\ \Omega.
+\end{align*}
+Untuk $s = 0{,}035$, $R_2'/s = 0{,}35/0{,}035 = 10{,}000\ \Omega$ sehingga impedansi total loop Thevenin adalah $Z_{\text{tot}} = (0{,}4243 + 10{,}000) + j(0{,}9284 + 0{,}95) = 10{,}4243 + j1{,}8784\ \Omega$ ($|Z_{\text{tot}}| = 10{,}5922\ \Omega$):
+\begin{equation*}
+  |I_2'| = \frac{213{,}05}{10{,}5922} = 20{,}11\text{ A}.
+\end{equation*}
+
+\textbf{(c) Aliran daya, torka, dan efisiensi:}
+\begin{align*}
+  P_{\text{ag}}   &= 3(20{,}114)^2(10{,}000) = 12{,}137\text{ kW}, \\*
+  P_{\text{rcl}}  &= 0{,}035(12\,137) = 424{,}8\text{ W}, \qquad
+  P_{\text{conv}} = (1 - 0{,}035)(12{,}137) = 11{,}712\text{ kW}, \\*
+  P_{\text{out}}  &= 11\,712 - 380 - 260 - 120 = 10\,952\text{ W} = 10{,}952\text{ kW}, \\*
+  \tau_{\text{ind}} &= \frac{12\,137}{157{,}080} = 77{,}26\text{ N}\cdot\text{m}, \qquad
+  \tau_{\text{load}} = \frac{10\,952}{151{,}582} = 72{,}25\text{ N}\cdot\text{m}.
+\end{align*}
+Dari impedansi masukan stator $Z_{\text{in}} = Z_1 + (jX_M \parallel (R_2'/s + jX_2')) = 9{,}0862 + j4{,}4936\ \Omega$, diperoleh $I_1 = 21{,}64\angle -26{,}31^\circ\text{ A}$ ($\text{PF} = 0{,}8964$ \textit{lagging}), $P_{\text{scl}} = 3|I_1|^2 R_1 = 632{,}4\text{ W}$, daya masuk total $P_{\text{in}} = P_{\text{scl}} + P_{\text{ag}} + P_{\text{core}} = 13{,}149\text{ kW}$, dan efisiensi:
+\begin{equation*}
+  \eta = \frac{10{,}952}{13{,}149}\times 100\% = 83{,}29\%.
+\end{equation*}
+
+\textbf{(d) Slip kritis, torka maksimum, dan torka mula ($s = 1$):}
+Dengan $\sqrt{R_{\text{TH}}^2 + (X_{\text{TH}} + X_2')^2} = \sqrt{0{,}4243^2 + 1{,}8784^2} = 1{,}9257\ \Omega$:
+\begin{align*}
+  s_{\max} &= \frac{0{,}35}{1{,}9257} = 0{,}1817\ (18{,}17\%,\; n = 1227{,}4\text{ rpm}), \\*
+  \tau_{\max} &= \frac{3(213{,}05)^2}{2(157{,}080)(0{,}4243 + 1{,}9257)} = 184{,}43\text{ N}\cdot\text{m} \quad (2{,}39\,\tau_{\text{ind}}), \\*
+  |I_{2,\text{start}}'| &= \frac{213{,}05}{\sqrt{(0{,}4243 + 0{,}35)^2 + 1{,}8784^2}} = 104{,}86\text{ A}, \qquad
+  \tau_{\text{start}} = \frac{3(104{,}86)^2(0{,}35)}{157{,}080} = 73{,}50\text{ N}\cdot\text{m}.
+\end{align*}
+\end{powerexample}
+
+\subsection{Penentuan Parameter Uji Laboratorium dan Metode \textit{Starting}}
+
+Parameter rangkaian ekivalen motor induksi diukur melalui tiga uji baku (analog dengan uji OC/SC transformator):
+\begin{enumerate}
+  \item \textbf{Uji DC}: mengukur resistansi belitan stator antarterminal ($R_1 = R_{\text{DC},L\text{-}L}/2$ untuk stator $\text{Y}$).
+  \item \textbf{Uji Tanpa Beban (\textit{No-Load Test})}: motor dijalankan tanpa beban pada tegangan dan frekuensi nominal ($s \approx 0 \implies R_2'/s \to \infty$), menentukan $|Z_{\text{nl}}| = V_{\phi,\text{nl}}/I_{\text{nl}} \approx X_1 + X_M$ serta rugi rotasi + inti $P_{\text{rot}} = P_{\text{nl}} - 3 I_{\text{nl}}^2 R_1$.
+  \item \textbf{Uji Rotor Tertahan (\textit{Blocked-Rotor Test})}: rotor dikunci ($s = 1$) dan tegangan rendah diberikan pada frekuensi uji rendah (misalnya $15\text{ Hz}$ sesuai IEEE 112 agar efek kulit rotor pada $50\text{ Hz}$ tidak mendistorsi $R_2'$) hingga arus mencapai nominal. Hasil $X_{\text{br}}$ diskala linear ke frekuensi nominal ($X_{\text{br},50} = X_{\text{br},f_{\text{uji}}}(50/f_{\text{uji}})$) lalu dibagi antara $X_1$ dan $X_2'$ menurut kelas desain NEMA (NEMA B: $X_1 = 0{,}4\,X_{\text{br}},\, X_2' = 0{,}6\,X_{\text{br}}$; NEMA A/D/rotor lilit: $50\%/50\%$).
+\end{enumerate}
+
+\begin{powerexample}{5.2}{Ekstraksi Parameter Motor Induksi dari Uji DC, \textit{No-Load}, dan \textit{Blocked-Rotor}}
+Suatu motor induksi 3-fasa $\text{Y}$ kelas NEMA B, $400\text{ V}$, $50\text{ Hz}$ menghasilkan data uji:
+\begin{itemize}
+  \item \textbf{Uji DC}: $R_{\text{DC},L\text{-}L} = 0{,}80\ \Omega$;
+  \item \textbf{Uji \textit{No-Load} ($50\text{ Hz}$)}: $V_{\text{nl}} = 400\text{ V}$, $I_{\text{nl}} = 8{,}50\text{ A}$, $P_{\text{nl}} = 950\text{ W}$;
+  \item \textbf{Uji \textit{Blocked-Rotor} ($f_{\text{uji}} = 15\text{ Hz}$)}: $V_{\text{br}} = 42{,}0\text{ V}$, $I_{\text{br}} = 28{,}0\text{ A}$, $P_{\text{br}} = 1850\text{ W}$.
+\end{itemize}
+Tentukan seluruh parameter rangkaian ekivalen ($R_1, X_1, X_2', X_M, R_2'$) dan rugi rotasi $P_{\text{rot}}$.
+
+\powersolution
+\textbf{Uji DC:} Karena stator terhubung $\text{Y}$, $R_1 = 0{,}80 / 2 = 0{,}400\ \Omega$.
+
+\textbf{Uji \textit{No-Load}:} Dengan $V_{\phi,\text{nl}} = 400/\sqrt{3} = 230{,}94\text{ V}$:
+\begin{equation*}
+  |Z_{\text{nl}}| = \frac{230{,}94}{8{,}50} = 27{,}169\ \Omega \approx X_1 + X_M, \qquad
+  P_{\text{rot}} = 950 - 3(8{,}50)^2(0{,}400) = 950 - 86{,}70 = 863{,}30\text{ W}.
+\end{equation*}
+
+\textbf{Uji \textit{Blocked-Rotor} ($15\text{ Hz}$):} Dengan $V_{\phi,\text{br}} = 42{,}0/\sqrt{3} = 24{,}249\text{ V}$:
+\begin{align*}
+  |Z_{\text{br}}| &= \frac{24{,}249}{28{,}0} = 0{,}8660\ \Omega, &
+  R_{\text{br}}   &= \frac{1850}{3(28{,}0)^2} = 0{,}7866\ \Omega, \\*
+  X_{\text{br}}(15\text{ Hz}) &= \sqrt{0{,}8660^2 - 0{,}7866^2} = 0{,}3624\ \Omega, &
+  X_{\text{br}}(50\text{ Hz}) &= 0{,}3624 \times \frac{50}{15} = 1{,}2079\ \Omega.
+\end{align*}
+Sesuai proporsi NEMA B ($40\%/60\%$): $X_1 = 0{,}40(1{,}2079) = 0{,}4832\ \Omega$ dan $X_2' = 0{,}60(1{,}2079) = 0{,}7248\ \Omega$. Sehingga reaktansi magnetisasi adalah $X_M = 27{,}169 - 0{,}4832 = 26{,}686\ \Omega$. Akhirnya, resistansi rotor terkoreksi cabang $X_M$ adalah:
+\begin{equation*}
+  R_2' = (R_{\text{br}} - R_1)\left(\frac{X_2' + X_M}{X_M}\right)^2 = (0{,}7866 - 0{,}400)\left(\frac{0{,}7248 + 26{,}686}{26{,}686}\right)^2 = 0{,}4078\ \Omega
+\end{equation*}
+(pendekatan sederhana tanpa koreksi $X_M$ memberikan $R_{\text{br}} - R_1 = 0{,}3866\ \Omega$).
+\end{powerexample}
+
+Saat \textit{starting direct-on-line} (DOL), arus asut motor induksi mencapai $5\text{--}8$ kali arus nominal. Untuk meredam jatuh tegangan jala-jala, digunakan beberapa mekanisme \textit{starting}: (1) \textbf{Starter $\text{Y-}\Delta$}: menghubungkan stator dalam $\text{Y}$ saat asut lalu pindah ke $\Delta$ saat mendekati kecepatan nominal, memangkas baik arus saluran asut maupun torka asut tepat menjadi $\mathbf{1/3}$ nilai DOL; (2) \textbf{Autotransformator asut}: tap rasio $k$ memangkas arus saluran jala-jala dan torka asut menjadi $k^2$ nilai DOL; (3) \textbf{\textit{Soft-starter} tiristor} atau \textbf{\textit{Variable Speed Drive} (VSD / inverter $V/f$ konstan)}: menurunkan frekuensi dan tegangan serentak sehingga arus asut terbatas tanpa mengorbankan torka mula.
+
+% ==============================================================================
+% SEKSI 5.3: MESIN SINKRON AC: KONSTRUKSI, PEMODELAN, DAN DIAGRAM FASOR
+% ==============================================================================
+\section{Mesin Sinkron AC: Konstruksi, Pemodelan, dan Diagram Fasor}
+
+Hampir seluruh pembangkit listrik skala utilitas (PLTU, PLTA, PLTG, PLTP) menggunakan \textbf{generator sinkron tiga fasa}. Berbeda dengan mesin induksi yang arus rotornya timbul lewat induksi slip, rotor mesin sinkron diberi \textbf{eksitasi arus searah (DC)} melalui \textit{slip ring} atau eksiter tanpa sikat (\textit{brushless exciter}) sehingga terkunci berputar persis pada kecepatan sinkron ($n_m = n_{\text{sync}}$, $s = 0$, $f_r = 0$).
+
+Berdasarkan geometri rotornya, mesin sinkron dibedakan menjadi dua konstruksi:
+\begin{itemize}
+  \item \textbf{Rotor silinder (\textit{cylindrical / non-salient pole})}: celah udara seragam, jumlah kutub sedikit ($P = 2$ atau $4$), diameter kecil dan panjang aksial besar untuk menahan gaya sentrifugal pada putaran tinggi ($1500\text{--}3000\text{ rpm}$ di PLTU/PLTG).
+  \item \textbf{Rotor kutub menonjol (\textit{salient pole})}: celah udara tidak seragam (reaktansi sumbu langsung $X_d > X_q$), jumlah kutub banyak ($P = 6\text{--}60$), diameter besar untuk putaran rendah ($100\text{--}600\text{ rpm}$ di PLTA).
+\end{itemize}
+Tabel~\ref{tab:sync_vs_ind} merangkum perbedaan fundamental antara mesin sinkron dan mesin induksi tiga fasa.
+
+\begin{powertable}
+\caption{Perbandingan sistematis prinsip operasi dan parameter fundamental mesin sinkron vs mesin induksi tiga fasa.}
+\label{tab:sync_vs_ind}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.0cm} X X@{}}
+\toprule
+\textbf{Aspek} & \textbf{Mesin Sinkron} & \textbf{Mesin Induksi} \\
+\midrule
+Kecepatan \& \textit{Slip} & $n_m = n_{\text{sync}} = 120f/P$,\quad $s = 0$,\quad $f_r = 0$ & $n_m = (1-s)n_{\text{sync}}$,\quad $s > 0$ (motor),\quad $f_r = s f$ \\
+\addlinespace[2pt]
+Sumber Fluks Rotor & Eksitasi DC eksternal ($E_A = K\phi\omega_m$) & Induksi medan putar stator ($E_R = s E_{R0}$) \\
+\addlinespace[2pt]
+Rugi Tembaga Rotor & $P_{\text{cu},r} = I_F^2 R_F$ & $P_{\text{rcl}} = 3|I_2'|^2 R_2' = s\,P_{\text{ag}}$ \\
+\addlinespace[2pt]
+Torka Induksi & $\tau_{\text{ind}} = \dfrac{3|V_\phi||E_A|\sin\delta}{X_s\,\omega_m} = k B_R B_{\text{net}}\sin\delta$ & $\tau_{\text{ind}} = \dfrac{3|I_2'|^2 R_2'}{s\,\omega_{\text{sync}}} = \dfrac{P_{\text{ag}}}{\omega_{\text{sync}}}$ \\
+\addlinespace[2pt]
+Faktor Daya & Dapat diatur (\textit{lagging}, \textit{unity}, atau \textit{leading}) lewat $I_F$ & Selalu \textit{lagging} (menyerap daya reaktif magnetisasi) \\
+\bottomrule
+\end{tabularx}
+\end{powertable}
+
+\subsection{Rangkaian Ekivalen, Diagram Fasor, dan Persamaan Daya-Sudut}
+
+Pada mesin sinkron rotor silinder, seluruh efek reaksi jangkar ($X_{\text{ar}}$) dan reaktansi bocor stator ($X_a$) digabungkan menjadi satu \textbf{reaktansi sinkron} $X_s = X_{\text{ar}} + X_a$ seri dengan resistansi jangkar $R_A$ (umumnya $R_A \ll X_s$). Persamaan KVL satu fasa menghubungkan tegangan terminal per fasa $V_\phi$ dengan GGL internal $E_A$:
+\begin{equation}
+  E_A = V_\phi + I_A(R_A + jX_s) \quad \text{(Generator)}, \qquad
+  V_\phi = E_A + I_A(R_A + jX_s) \quad \text{(Motor)}.
+  \label{eq:sync_kvl}
+\end{equation}
+Makna fisis sudut antara $E_A$ dan $V_\phi$ (\textbf{sudut daya / sudut torka} $\delta$) sangat lugas: pada \textbf{generator}, turbin menarik medan rotor ($\mathbf{B}_R$) mendahului medan resultan celah udara ($\mathbf{B}_{\text{net}}$) sehingga $E_A$ mendahului $V_\phi$ ($\delta > 0$); pada \textbf{motor}, medan jaringan ($\mathbf{B}_{\text{net}}$) menarik rotor dari depan sehingga $E_A$ tertinggal terhadap $V_\phi$ ($\delta < 0$).
+
+Ketika $R_A$ diabaikan ($R_A \approx 0$), proyeksi vertikal diagram fasor (Gambar~\ref{fig:sync_phasors}) menghasilkan identitas geometris $|E_A|\sin\delta = X_s |I_A|\cos\theta$. Substitusi ke daya aktif tiga fasa $P = 3|V_\phi||I_A|\cos\theta$ memberikan \textbf{persamaan daya-sudut} fundamental sistem tenaga listrik:
+\begin{equation}
+  P = \frac{3|V_\phi||E_A|}{X_s}\sin\delta = P_{\max}\sin\delta, \qquad
+  Q = \frac{3|V_\phi|}{X_s}\left(|E_A|\cos\delta - |V_\phi|\right),
+  \label{eq:sync_pq}
+\end{equation}
+dengan batas kestabilan statis $P_{\max} = 3|V_\phi||E_A|/X_s$ terjadi pada $\delta = 90^\circ$. Dari persamaan $Q$, terlihat peran langsung eksitasi pada generator:
+\begin{itemize}
+  \item \textbf{Eksitasi lebih (\textit{overexcited}, $|E_A|\cos\delta > |V_\phi|$)}: generator mengirim $Q > 0$ ke jaringan (menyuplai beban \textit{lagging}).
+  \item \textbf{Eksitasi kurang (\textit{underexcited}, $|E_A|\cos\delta < |V_\phi|$)}: generator menyerap $Q$ dari jaringan (menyuplai beban \textit{leading}).
+\end{itemize}
+
+\begin{powerfig}
+\subcaptionbox{Rangkaian ekivalen generator sinkron per fasa.\label{fig:sync_ckt}}[0.44\linewidth]{%
+\begin{circuitikz}[scale=0.78, transform shape]
+  \draw (0,0) to[sV, l=$E_A\angle\delta$] (0,2.2)
+        to[R, l=$R_A$] (1.9,2.2) to[L, l=$jX_s$] (3.8,2.2)
+        to[short, i=$I_A$] (4.9,2.2) node[term dot]{};
+  \draw (0,0) -- (4.9,0) node[term dot]{};
+  \draw (4.9,2.0) to[open, v^=$V_\phi\angle 0^\circ$] (4.9,0.2);
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Diagram fasor generator pada beban \textit{lagging} vs \textit{leading} ($R_A \approx 0$).\label{fig:sync_ph}}[0.52\linewidth]{%
+\begin{tikzpicture}[scale=0.88, transform shape]
+  % Reference V_phi
+  \draw[phasor arrow, line width=1.25pt] (0,0) -- (3.8,0) node[below=2pt, bus label] {$V_\phi\angle 0^\circ$};
+  % Lagging current & E_A
+  \draw[phasor arrow, color=PowerSlate] (0,0) -- (-32:2.1) node[below=2pt, slate label] {$I_A$ (lag)};
+  \draw[phasor drop] (3.8,0) -- ++(58:2.15) coordinate (E1) node[midway, right=2pt, slate label] {$jX_s I_A$};
+  \draw[phasor arrow, line width=1.15pt] (0,0) -- (E1) node[above right=1pt, bus label] {$E_A$ (lag, $>|V_\phi|$)};
+  % Leading current & E_A
+  \draw[phasor acc] (0,0) -- (32:1.9) node[above left=1pt, acc label] {$I_A$ (lead)};
+  \draw[phasor drop, color=PowerAccent] (3.8,0) -- ++(122:2.15) coordinate (E2);
+  \draw[phasor acc, line width=1.15pt] (0,0) -- (E2) node[above left=1pt, acc label] {$E_A$ (lead, $<|V_\phi|$)};
+  % Angle delta for lagging
+  \draw[color=PowerNavy, line width=0.7pt] (1.45,0) arc (0:20.5:1.45);
+  \node[line param] at (1.75,0.28) {$\delta$};
+\end{tikzpicture}%
+}
+\caption{Pemodelan generator sinkron rotor silinder: (a) rangkaian ekivalen satu fasa; (b) diagram fasor yang memperlihatkan kebutuhan $|E_A| > |V_\phi|$ pada beban induktif (\textit{lagging}) dan $|E_A| < |V_\phi|$ pada beban kapasitif (\textit{leading}).}
+\label{fig:sync_phasors}
+\end{powerfig}
+
+Batas operasi aman generator sinkron pada bidang $P\text{--}Q$ dirangkum dalam \textbf{kurva kapabilitas generator} (Gambar~\ref{fig:uts_m05_cap}): daerah \textit{overexcited} dibatasi oleh pemanasan belitan medan rotor (\textit{Field Current Limit}) dan arus jangkar stator (\textit{Armature Current Limit}), sedangkan daerah \textit{underexcited} dibatasi oleh pemanasan ujung inti stator (\textit{End Region Heating Limit}) serta batas kestabilan sudut daya $\delta < 90^\circ$.
+
+\begin{powerfig}
+\includegraphics[width=0.64\linewidth]{uts_m05_capability_curve.png}
+\caption{Kurva kapabilitas generator sinkron pada berbagai tekanan pendingin hidrogen (15, 30, dan 45 PSIG) yang membatasi operasi daya aktif $P$ dan daya reaktif $Q$. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-07, hlm.\ 11).}
+\label{fig:uts_m05_cap}
+\end{powerfig}
+
+\begin{powerexample}{5.3}{Analisis Generator Sinkron Rotor Silinder pada Tiga Faktor Daya}
+Sebuah generator sinkron tiga fasa terhubung $\text{Y}$, $50\text{ MVA}$, $13{,}8\text{ kV}$, $50\text{ Hz}$, 2-kutub memiliki reaktansi sinkron $X_s = 2{,}80\ \Omega/\text{fasa}$ dan resistansi jangkar $R_A = 0{,}15\ \Omega/\text{fasa}$. Pada beban nominal $50\text{ MVA}$ dan tegangan terminal $13{,}8\text{ kV}$, hitunglah GGL internal $E_A$, sudut daya $\delta$, dan regulasi tegangan $\text{VR} = (|E_A| - |V_\phi|)/|V_\phi| \times 100\%$ untuk faktor daya: (a) $0{,}8$ \textit{lagging}; (b) $1{,}0$ \textit{unity}; dan (c) $0{,}8$ \textit{leading}. Bandingkan hasil eksak ($R_A = 0{,}15\ \Omega$) terhadap pendekatan $R_A \approx 0$ beserta daya maksimum $P_{\max}$.
+
+\powersolution
+Tegangan fasa terminal dan magnituda arus jangkar nominal adalah:
+\begin{equation*}
+  V_\phi = \frac{13\,800}{\sqrt{3}}\angle 0^\circ = 7967{,}43\angle 0^\circ\text{ V}, \qquad
+  |I_A| = \frac{50\times 10^6}{\sqrt{3}(13{,}8\times 10^3)} = 2091{,}85\text{ A}.
+\end{equation*}
+Dengan $Z_s = 0{,}15 + j2{,}80\ \Omega$:
+\begin{itemize}
+  \item \textbf{(a) $\text{PF} = 0{,}8$ \textit{lagging}} ($I_A = 1673{,}5 - j1255{,}1\text{ A}$):
+  \begin{align*}
+    E_{A,\text{eksak}} &= 7967{,}43 + (1673{,}5 - j1255{,}1)(0{,}15 + j2{,}80) \\*
+                       &= 12\,565{,}2\angle 20{,}97^\circ\text{ V} \implies \text{VR} = +57{,}71\%, \\*
+    E_{A,R_A=0} &= 7967{,}43 + (1673{,}5 - j1255{,}1)(j2{,}80) = 12\,401{,}1\angle 22{,}20^\circ\text{ V} \implies \text{VR} = +55{,}65\%,
+  \end{align*}
+  dengan $P_{\max} = 3(7967{,}43)(12\,401{,}1)/2{,}80 = 105{,}86\text{ MW}$.
+  \item \textbf{(b) $\text{PF} = 1{,}0$ \textit{unity}} ($I_A = 2091{,}85 + j0\text{ A}$):
+  \begin{align*}
+    E_{A,\text{eksak}} &= 10\,143{,}2\angle 35{,}27^\circ\text{ V} \implies \text{VR} = +27{,}31\%, \\*
+    E_{A,R_A=0} &= 9888{,}7\angle 36{,}32^\circ\text{ V} \implies \text{VR} = +24{,}11\%, \qquad P_{\max} = 84{,}42\text{ MW}.
+  \end{align*}
+  \item \textbf{(c) $\text{PF} = 0{,}8$ \textit{leading}} ($I_A = 1673{,}5 + j1255{,}1\text{ A}$):
+  \begin{align*}
+    E_{A,\text{eksak}} &= 6773{,}8\angle 46{,}02^\circ\text{ V} \implies \text{VR} = -14{,}98\%, \\*
+    E_{A,R_A=0} &= 6464{,}2\angle 46{,}46^\circ\text{ V} \implies \text{VR} = -18{,}87\%, \qquad P_{\max} = 55{,}18\text{ MW}.
+  \end{align*}
+\end{itemize}
+Perhatikan bahwa pada beban kapasitif (\textit{leading}), reaksi jangkar bersifat memagnetisasi sehingga $|E_A| < |V_\phi|$ ($\text{VR} < 0$) dan batas stabilitas $P_{\max}$ menyusut hampir separuh dibandingkan kondisi \textit{lagging}.
+\end{powerexample}
+
+% ==============================================================================
+% SEKSI 5.4: MOTOR SINKRON, V-CURVE, OPERASI STAND-ALONE, DAN KERJA PARALEL
+% ==============================================================================
+\section{Motor Sinkron, \textit{V-Curve}, Operasi \textit{Stand-Alone}, dan Kerja Paralel}
+
+\subsection{Motor Sinkron, Kurva-V, dan \textit{Synchronous Condenser}}
+
+Pada \textbf{motor sinkron} yang terhubung ke bus tak hingga ($V_\phi$ dan $f$ tetap) dengan beban poros aktif $P$ konstan, variasi arus medan rotor $I_F$ (yang mengatur $|E_A|$) tidak mengubah kecepatan maupun daya aktif, melainkan mengatur \textbf{faktor daya dan aliran daya reaktif}:
+\begin{itemize}
+  \item \textbf{\textit{Underexcited}} ($|E_A|\cos\delta < |V_\phi|$): motor menyerap daya reaktif dari jaringan ($\text{PF}$ \textit{lagging}).
+  \item \textbf{Eksitasi normal}: arus jangkar $|I_A|$ mencapai \textbf{nilai minimum} tepat pada $\text{PF} = 1{,}0$ (\textit{unity}).
+  \item \textbf{\textit{Overexcited}} ($|E_A|\cos\delta > |V_\phi|$): motor bekerja pada $\text{PF}$ \textit{leading} (menyuplai daya reaktif kapasitif ke jaringan). Apabila dijalankan tanpa beban mekanis ($P \approx 0$), mesin ini disebut \textbf{\textit{synchronous condenser}} yang berfungsi sebagai kompensator daya reaktif dinamis.
+\end{itemize}
+Plot magnituda arus jangkar $|I_A|$ terhadap arus medan $I_F$ (atau $|E_A|/|V_\phi|$) untuk berbagai tingkat beban aktif konstan membentuk keluarga kurva berbentuk huruf V yang dikenal sebagai \textbf{\textit{V-curve}} (Gambar~\ref{fig:m05_vcurve}).
+
+\begin{powerfig}
+\begin{tikzpicture}
+\begin{axis}[
+  power plot,
+  width=0.84\linewidth,
+  height=5.6cm,
+  xlabel={Eksitasi Relatif $|E_A| / |V_\phi|$ (pu)},
+  ylabel={Arus Jangkar $|I_A|$ (A)},
+  xmin=0.55, xmax=1.65,
+  ymin=0, ymax=82,
+  legend style={at={(0.5,1.04)}, anchor=south, legend columns=3}
+]
+  \addplot[curve ref, line width=1.05pt, smooth] coordinates {
+    (0.55,49.88) (0.65,38.80) (0.75,27.71) (0.85,16.63) (0.95,5.54) (1.00,0.00)
+    (1.05,5.54) (1.15,16.63) (1.25,27.71) (1.35,38.80) (1.45,49.88) (1.55,60.97) (1.65,72.05)
+  };
+  \addlegendentry{$P = 0$ (\textit{Sync.\ Condenser})}
+  \addplot[curve dark, smooth] coordinates {
+    (0.55,55.62) (0.65,44.88) (0.75,34.75) (0.85,25.75) (0.95,19.39) (1.00,18.10)
+    (1.05,18.51) (1.15,23.68) (1.25,32.09) (1.35,41.80) (1.45,52.09) (1.55,62.67) (1.65,73.41)
+  };
+  \addlegendentry{$P = 15\text{ kW}$}
+  \addplot[curve primary, smooth] coordinates {
+    (0.55,71.48) (0.65,60.44) (0.75,50.94) (0.85,43.23) (0.95,38.00) (1.00,36.59)
+    (1.05,36.08) (1.15,37.85) (1.25,42.75) (1.35,49.84) (1.45,58.29) (1.55,67.58) (1.65,77.39)
+  };
+  \addlegendentry{$P = 30\text{ kW}$}
+  % Unity PF locus
+  \addplot[curve accent, mark=*, mark size=1.8pt] coordinates {
+    (1.00,0.00) (1.013,18.04) (1.052,36.08)
+  };
+  \node[slate label] at (axis cs:0.74,73) {\textit{Underexcited} (Lag)};
+  \node[acc label] at (axis cs:1.38,73) {\textit{Overexcited} (Lead)};
+\end{axis}
+\end{tikzpicture}
+\caption{Kurva-V (\textit{V-curve}) motor sinkron $480\text{ V}$ (Contoh~5.4) yang menunjukkan arus jangkar $|I_A|$ minimum sepanjang lokus $\text{PF} = 1{,}0$ (garis putus-putus emas) serta peralihan operasi \textit{underexcited} ke \textit{overexcited}.}
+\label{fig:m05_vcurve}
+\end{powerfig}
+
+\subsection{Operasi \textit{Stand-Alone} (AVR \& Governor) dan Kerja Paralel Generator}
+
+Pada operasi mandiri (\textit{stand-alone}), perubahan beban induktif menyebabkan reaksi jangkar mendemagnetisasi fluks sehingga tegangan terminal $V_\phi$ merosot, sedangkan kenaikan beban aktif memperlambat putaran poros sehingga frekuensi turun. Dua sistem kendali otomatis bekerja terpisah untuk memulihkannya:
+\begin{itemize}
+  \item \textbf{Governor (kendali frekuensi \& daya aktif $P$)}: saat beban aktif naik dan kecepatan poros turun, governor membuka katup uap/bahan bakar penggerak mula sehingga frekuensi kembali stabil.
+  \item \textbf{AVR (\textit{Automatic Voltage Regulator}, kendali tegangan \& daya reaktif $Q$)}: saat tegangan terminal turun akibat beban induktif, AVR menaikkan arus eksitasi $I_F \to \phi \uparrow \to E_A \uparrow$ hingga $V_\phi$ kembali ke nilai acuan.
+\end{itemize}
+
+Agar sebuah generator sinkron dapat masuk ke jaringan interkoneksi (\textbf{sinkronisasi / kerja paralel}) tanpa kejutan arus maupun torka yang merusak poros, \textbf{empat syarat sinkronisasi} wajib dipenuhi tepat saat pemutus tenaga ditutup: (1) magnituda tegangan rms saluran sama; (2) frekuensi sama (generator masuk sedikit lebih tinggi agar langsung mengirim daya); (3) urutan fasa identik; dan (4) sudut fasa kedua sistem tepat sama ($0^\circ$).
+
+Setelah paralel, pembagian beban aktif di antara dua generator diatur oleh karakteristik \textbf{\textit{governor droop}} (\textit{house diagram}):
+\begin{equation}
+  P_i = s_{P,i}\,(f_{\text{nl},i} - f_{\text{sys}}), \qquad
+  P_{\text{load}} = \sum_{i} P_i \implies
+  f_{\text{sys}} = \frac{\sum_i s_{P,i}\,f_{\text{nl},i} - P_{\text{load}}}{\sum_i s_{P,i}},
+  \label{eq:gov_droop}
+\end{equation}
+dengan $s_{P,i}$ adalah kemiringan kurva frekuensi-daya (MW/Hz) dan $f_{\text{nl},i}$ adalah frekuensi tanpa beban setelan governor unit ke-$i$. Secara analog, pembagian daya reaktif $Q$ diatur oleh karakteristik \textit{droop} tegangan $Q_i = s_{Q,i}(V_{\text{nl},i} - V_{\text{sys}})$ melalui setelan arus eksitasi AVR.
+
+\begin{powerexample}{5.4}{Kurva-V Motor Sinkron dan Pembagian Beban Paralel Dua Generator}
+\textbf{Bagian A (Motor Sinkron):} Sebuah motor sinkron $480\text{ V}$ ($\text{Y}$), $X_s = 2{,}50\ \Omega$, $R_A \approx 0$ menggerakkan beban mekanis konstan $P = 30\text{ kW}$. Hitunglah $I_A$, $E_A$, sudut $\delta$, dan daya reaktif yang diserap $Q$ untuk $\text{PF} = 0{,}8$ \textit{lagging}, $1{,}0$ \textit{unity}, dan $0{,}8$ \textit{leading}.
+
+\textbf{Bagian B (Kerja Paralel Generator):} Dua generator sinkron terhubung paralel menanggung beban bersama $P_{\text{load}} = 3{,}0\text{ MW}$. Unit~1 memiliki $f_{\text{nl},1} = 51{,}0\text{ Hz}$, $s_{P1} = 1{,}0\text{ MW/Hz}$; Unit~2 memiliki $f_{\text{nl},2} = 50{,}8\text{ Hz}$, $s_{P2} = 1{,}5\text{ MW/Hz}$. Hitunglah frekuensi sistem $f_{\text{sys}}$ dan pembagian daya $(P_1, P_2)$, serta respons keduanya apabila beban bertambah $1{,}0\text{ MW}$ menjadi $4{,}0\text{ MW}$.
+
+\powersolution
+\textbf{Bagian A:} Dengan $V_\phi = 480/\sqrt{3} = 277{,}13\angle 0^\circ\text{ V}$ dan $E_A = V_\phi - jX_s I_A$:
+\begin{itemize}
+  \item \textbf{$\text{PF} = 0{,}8$ \textit{lagging} (\textit{underexcited})}: $I_A = \frac{30\,000}{\sqrt{3}(480)(0{,}8)}\angle -36{,}87^\circ = 45{,}11\angle -36{,}87^\circ\text{ A}$, $E_A = 228{,}07\angle -23{,}30^\circ\text{ V}$, dan motor \textit{menyerap} $Q = +22{,}50\text{ kvar}$.
+  \item \textbf{$\text{PF} = 1{,}0$ \textit{unity}}: $I_A = 36{,}08\angle 0^\circ\text{ A}$ (minimum), $E_A = 291{,}44\angle -18{,}03^\circ\text{ V}$, $Q = 0\text{ kvar}$.
+  \item \textbf{$\text{PF} = 0{,}8$ \textit{leading} (\textit{overexcited})}: $I_A = 45{,}11\angle +36{,}87^\circ\text{ A}$, $E_A = 356{,}39\angle -14{,}66^\circ\text{ V}$, dan motor \textit{menyuplai} $22{,}50\text{ kvar}$ ($Q_{\text{serap}} = -22{,}50\text{ kvar}$) untuk memperbaiki faktor daya pabrik.
+\end{itemize}
+
+\textbf{Bagian B:} Menggunakan Persamaan~\eqref{eq:gov_droop} pada $P_{\text{load}} = 3{,}0\text{ MW}$:
+\begin{align*}
+  f_{\text{sys}} &= \frac{1{,}0(51{,}0) + 1{,}5(50{,}8) - 3{,}0}{1{,}0 + 1{,}5} = \frac{51{,}0 + 76{,}2 - 3{,}0}{2{,}5} = 49{,}680\text{ Hz}, \\*
+  P_1 &= 1{,}0(51{,}0 - 49{,}680) = 1{,}320\text{ MW}, \qquad
+  P_2 = 1{,}5(50{,}8 - 49{,}680) = 1{,}680\text{ MW}.
+\end{align*}
+Ketika beban naik $+1{,}0\text{ MW}$ menjadi $4{,}0\text{ MW}$ tanpa perubahan setelan governor:
+\begin{align*}
+  f_{\text{sys,2}} &= \frac{127{,}2 - 4{,}0}{2{,}5} = 49{,}280\text{ Hz} \quad (\Delta f = -0{,}400\text{ Hz}), \\*
+  P_{1,2} &= 1{,}0(51{,}0 - 49{,}280) = 1{,}720\text{ MW}, \qquad
+  P_{2,2} = 1{,}5(50{,}8 - 49{,}280) = 2{,}280\text{ MW}.
+\end{align*}
+Unit~2 menanggung tambahan beban lebih besar ($+0{,}60\text{ MW}$ vs $+0{,}40\text{ MW}$) karena memiliki $s_{P2} > s_{P1}$ (karakteristik \textit{droop} lebih kaku).
+\end{powerexample}
+
+% ==============================================================================
+% SEKSI 5.5: SOAL LATIHAN MANDIRI
+% ==============================================================================
+\section{Soal Latihan Mandiri}
+
+\begin{powerexercise}{5.1}
+Sebuah motor induksi 3-fasa 6-kutub, $50\text{ Hz}$ berputar pada $n_m = 960\text{ rpm}$ dengan daya celah udara $P_{\text{ag}} = 25{,}0\text{ kW}$. Hitunglah kecepatan sinkron $n_{\text{sync}}$, slip $s$, frekuensi arus rotor $f_r$, rugi tembaga rotor $P_{\text{rcl}}$, daya konversi $P_{\text{conv}}$, dan torka induksi $\tau_{\text{ind}}$.
+\poweranswer{$n_{\text{sync}} = 1000\text{ rpm}$, $s = 4{,}0\%$, $f_r = 2{,}0\text{ Hz}$, $P_{\text{rcl}} = 1{,}00\text{ kW}$, $P_{\text{conv}} = 24{,}00\text{ kW}$, dan $\tau_{\text{ind}} = 238{,}73\text{ N}\cdot\text{m}$.}
+\end{powerexercise}
+
+\begin{powerexercise}{5.2}
+Jelaskan alasan fisika mengapa pengasutan motor induksi menggunakan starter $\text{Y-}\Delta$ menurunkan baik arus saluran mula maupun torka mula tepat menjadi sepertiga ($1/3$) dari pengasutan langsung (DOL), serta sebutkan jenis beban yang tidak cocok memakai starter $\text{Y-}\Delta$.
+\poweranswer{Pada hubungan $\text{Y}$, tegangan tiap belitan turun menjadi $1/\sqrt{3}$ kali tegangan saluran $\Delta$; karena $\tau_{\text{start}} \propto V_\phi^2$, torka mula turun menjadi $(1/\sqrt{3})^2 = 1/3$, dan arus saluran turun menjadi $I_{L,Y} = I_{\phi,Y} = \frac{1}{\sqrt{3}}I_{\phi,\Delta} = \frac{1}{3}I_{L,\Delta}$. Tidak cocok untuk beban bertorka asut awal tinggi (konveyor bermuatan penuh atau penghancur batu).}
+\end{powerexercise}
+
+\begin{powerexercise}{5.3}
+Suatu generator sinkron 3-fasa terhubung $\text{Y}$, $11\text{ kV}$ memiliki $X_s = 4{,}0\ \Omega/\text{fasa}$ ($R_A \approx 0$) dan menyuplai beban $10\text{ MW}$ pada $\text{PF} = 0{,}85$ \textit{lagging} di tegangan nominal. Hitunglah arus jangkar $|I_A|$, GGL internal $E_A$ (magnituda dan sudut $\delta$), serta regulasi tegangan $\text{VR}(\%)$.
+\poweranswer{$|I_A| = 617{,}49\text{ A}$, $E_A = 7934{,}8\angle 15{,}34^\circ\text{ V}$, dan $\text{VR} = 24{,}94\%$.}
+\end{powerexercise}
+
+\begin{powerexercise}{5.4}
+Dua generator sinkron beroperasi paralel dengan karakteristik $f_{\text{nl},1} = 50{,}5\text{ Hz}$, $s_{P1} = 2{,}0\text{ MW/Hz}$ dan $f_{\text{nl},2} = 50{,}4\text{ Hz}$, $s_{P2} = 3{,}0\text{ MW/Hz}$. Jika total beban aktif jaringan adalah $2{,}2\text{ MW}$, tentukan frekuensi sistem $f_{\text{sys}}$ dan daya aktif masing-masing unit ($P_1, P_2$).
+\poweranswer{$f_{\text{sys}} = 50{,}000\text{ Hz}$, $P_1 = 1{,}000\text{ MW}$, dan $P_2 = 1{,}200\text{ MW}$.}
+\end{powerexercise}
+
+% ==============================================================================
+% REFERENSI
+% ==============================================================================
+\begin{thebibliography}{9}
+  \bibitem{chapman} S.\ J.\ Chapman, \textit{Electric Machinery Fundamentals}, 5th ed., New York: McGraw-Hill, 2012, Bab~4--6.
+  \bibitem{wildi} T.\ Wildi, \textit{Electrical Machines, Drives, and Power Systems}, 6th ed., Upper Saddle River: Prentice Hall, 2006, Bab~13--17.
+  \bibitem{fathin_ste07} F.\ S.\ Rahman, \textit{Slide Kuliah EL3017 Sistem Tenaga Elektrik: Analisis Aliran Daya (STE-07)}, Bandung: STEI ITB, 2025.
+  \bibitem{rangkuman_sync} Natanael (18022032), \textit{Rangkuman Mesin Sinkron EL3017}, Arsip Akademik STEI ITB, 2025.
+\end{thebibliography}
+
+\end{document}

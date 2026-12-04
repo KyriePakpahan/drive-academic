@@ -1,0 +1,354 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage{el3017-power}
+\usepackage{el3017-circuits}
+
+\powersetchapter{3}
+
+\begin{document}
+
+\makepowerheader
+  {SIMULASI UTS}
+  {Prediksi UTS EL3017 2026/2027 (110 Menit)}
+  {Simulasi Prediksi Ujian Tengah Semester EL3017 Sistem Tenaga Elektrik}
+  {Mode Ujian Tutup Buku $\cdot$ Durasi 110 Menit $\cdot$ 5 Soal Integratif $\cdot$ Total 100 Poin $\cdot$ Bagian I (Naskah Ujian) dan Bagian II (Pembahasan Mandiri \& Rubrik Penilaian)}
+
+\begin{powertable}
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}clcc@{}}
+\toprule
+\textbf{Nomor} & \textbf{Cakupan Topik Integratif} & \textbf{Bobot} & \textbf{Alokasi Waktu} \\
+\midrule
+Soal 1 & Daya 3-Fasa, Koreksi Faktor Daya ($\Delta$), dan Sistem Per-Unit 2-Zona & 20 Poin & 22 Menit \\
+Soal 2 & Bank Transformator 3-Fasa $\Delta\text{-Y}$: Uji OC/SC, Regulasi, dan Efisiensi & 20 Poin & 22 Menit \\
+Soal 3 & Saluran Transmisi 3-Fasa Menengah Nominal-$\pi$ dan Efek Ferranti & 20 Poin & 22 Menit \\
+Soal 4 & Motor DC \textit{Shunt} (Kendali Kecepatan) dan Motor Induksi 3-Fasa (Thevenin) & 20 Poin & 22 Menit \\
+Soal 5 & Generator Sinkron 3-Fasa: Stabilitas Statis dan Perubahan Eksitasi \textit{Infinite Bus} & 20 Poin & 22 Menit \\
+\midrule
+\multicolumn{2}{r}{\textbf{Total Keseluruhan}} & \textbf{100 Poin} & \textbf{110 Menit} \\
+\bottomrule
+\end{tabularx}
+\caption{Peta bobot dan alokasi waktu pengerjaan Simulasi Prediksi UTS EL3017.}
+\end{powertable}
+
+% ==============================================================================
+% BAGIAN I: NASKAH UJIAN BERSIH
+% ==============================================================================
+\powerpartbanner{BAGIAN I $\cdot$ NASKAH UJIAN TUTUP BUKU (110 MENIT)}{Kerjakan kelima soal berikut dengan kalkulator ilmiah tanpa membuka catatan. Tuliskan seluruh langkah penurunan, satuan, dan sudut fasa secara lengkap sebelum memeriksa Bagian II.}
+
+\section{Naskah Soal Simulasi UTS EL3017}
+
+\begin{examproblem}{Soal 1}{Koreksi Faktor Daya dan Sistem Per-Unit 2-Zona $\cdot$ 20 Poin}
+Suatu sistem tenaga listrik tiga fasa $50\text{ Hz}$ seperti pada Gambar~\ref{fig:sim-s1-sld} menyuplai pusat beban melalui dua transformator dan saluran transmisi:
+\begin{itemize}
+  \item Generator $G$: $40\text{ MVA}$, $11\text{ kV}$, $X_g = 0{,}15\pu$.
+  \item Transformator $T_1$: $50\text{ MVA}$, $11\text{ kV}/66\text{ kV}$, $X_{T1} = 0{,}08\pu$; \quad $T_2$: $50\text{ MVA}$, $66\text{ kV}/11\text{ kV}$, $X_{T2} = 0{,}08\pu$.
+  \item Saluran transmisi: $Z_L = 4 + j16\ \Omega$ per fasa.
+  \item Bus Beban ($V_{\text{load}} = 11\text{ kV}$ antarfasa) melayani dua beban paralel: Beban A sebesar $18\text{ MW}$ pada $\text{PF} = 0{,}8$ \textit{lagging} dan Beban B sebesar $12\text{ MVA}$ pada $\text{PF} = 0{,}6$ \textit{lagging}.
+\end{itemize}
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.92, transform shape]
+    \node[gen node] (g) at (0.5,0) {$G$};
+    \node[slate label, below=4pt, align=center] at (g.south) {$40\text{ MVA}, 11\text{ kV}$\\$X_g=0{,}15\pu$};
+    \vbusbar{bg}{2.1}{0}{1.7}{above=2pt}{Bus $G$ ($V_G$)}
+    \draw[tx line] (g.east) -- (2.1,0);
+
+    \powerxfmr{t1}{3.7}{0}{0.30}{$T_1$}{\shortstack{$50\text{ MVA}$\\$11/66\text{ kV}, 0{,}08\pu$}}
+    \draw[tx line] (2.1,0) -- (t1-left);
+
+    \powerxfmr{t2}{8.1}{0}{0.30}{$T_2$}{\shortstack{$50\text{ MVA}$\\$66/11\text{ kV}, 0{,}08\pu$}}
+    \draw[tx line] (t1-right) -- node[above=2pt, line param] {$Z_L = 4 + j16\ \Omega$} node[below=2pt, slate label] {Zona $66\text{ kV}$} (t2-left);
+
+    \vbusbar{bl}{9.7}{0}{2.0}{above=2pt}{Bus Beban ($11\text{ kV}$)}
+    \draw[tx line] (t2-right) -- (9.7,0);
+    \pqload{9.7}{0.55}{1.5}{0}{right}{Beban A ($18\text{ MW}, 0{,}8\text{ lag}$)}
+    \pqload{9.7}{-0.55}{1.5}{0}{right}{Beban B ($12\text{ MVA}, 0{,}6\text{ lag}$)}
+  \end{tikzpicture}
+  \caption{Diagram segaris sistem distribusi-subtransmisi pada Soal 1 Simulasi UTS.}
+  \label{fig:sim-s1-sld}
+\end{powerfig}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{[10 Poin]} Hitung daya aktif total $P_{\text{tot}}$, daya reaktif total $Q_{\text{tot}}$, daya semu total $S_{\text{tot}}$, dan faktor daya gabungan $\text{PF}_{\text{tot}}$. Selanjutnya, tentukan kapasitas daya reaktif bank kapasitor 3-fasa $Q_C$ ($\text{Mvar}$) serta kapasitansi per fasa $C_\Delta$ ($\mu\text{F}$) yang dihubungkan secara Delta ($\Delta$) di Bus Beban agar faktor daya naik menjadi $0{,}95$ \textit{lagging}.
+  \item \textbf{[10 Poin]} Gunakan basis $S_{\text{base}} = 50\text{ MVA}$ dan $V_{\text{base,line}} = 66\text{ kV}$ untuk mengubah seluruh impedansi ke per-unit, lalu hitung tegangan terminal generator $V_G$ (dalam per-unit dan $\text{kV}$ aktual) setelah bank kapasitor dipasang dengan tegangan Bus Beban dijaga tepat $11\text{ kV}$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2}{Bank Transformator 3-Fasa $\Delta\text{-Y}$: Uji OC/SC, Regulasi, dan Efisiensi $\cdot$ 20 Poin}
+Tiga transformator satu fasa identik masing-masing berkapasitas $100\text{ kVA}$, $11\text{ kV}/400\text{ V}$, $50\text{ Hz}$ dirangkai menjadi bank transformator 3-fasa \textbf{$\Delta\text{-Y}$} (sisi primer $11\text{ kV}$ terhubung Delta, sisi sekunder terhubung Wye). Hasil pengujian per unit adalah sebagai berikut:
+\begin{itemize}
+  \item Uji Rangkaian Terbuka (OC, sisi tegangan rendah $400\text{ V}$): $V_{oc} = 400\text{ V}$, $I_{oc} = 6{,}25\text{ A}$, $P_{oc} = 520\text{ W}$.
+  \item Uji Hubung Singkat (SC, sisi tegangan tinggi $11\text{ kV}$): $V_{sc} = 550\text{ V}$, $I_{sc} = 9{,}09\text{ A}$, $P_{sc} = 1450\text{ W}$.
+\end{itemize}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{[10 Poin]} Tentukan rating 3-fasa bank ($S_{3\phi}$, tegangan antarfasa primer $V_{L1}$, tegangan antarfasa sekunder $V_{L2}$) dan ekstrak seluruh parameter rangkaian ekivalen per unit dirujuk ke sisi tegangan tinggi ($R_{c,H}, X_{m,H}, R_{\text{eq},H}, X_{\text{eq},H}$).
+  \item \textbf{[10 Poin]} Ketika bank menyuplai beban 3-fasa seimbang $240\text{ kVA}$ pada tegangan antarfasa sekunder nominal ($692{,}82\text{ V}$) dengan faktor daya $0{,}85$ \textit{lagging}, hitung regulasi tegangan $\text{VR}\%$ dan efisiensi $\eta\%$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 3}{Saluran Transmisi 3-Fasa Menengah Nominal-$\pi$ dan Efek Ferranti $\cdot$ 20 Poin}
+Sebuah saluran transmisi udara tiga fasa $50\text{ Hz}$ sepanjang $\ell = 120\text{ km}$ mengalami transposisi penuh dengan susunan segitiga tak simetris berjarak antarfasa $D_{12} = 4{,}5\text{ m}$, $D_{23} = 4{,}5\text{ m}$, dan $D_{31} = 7{,}2\text{ m}$. Setiap fasa memakai konduktor tunggal berjari-jari luar $r = 12{,}5\text{ mm}$, $\text{GMR} = 9{,}8\text{ mm}$, dan resistansi AC $R_{\text{AC}} = 0{,}11\ \Omega/\text{km}$.
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{[10 Poin]} Hitung $D_{\text{eq}}$, induktansi $L$ ($\text{mH/km}$), kapasitansi $C$ ($\text{nF/km}$), impedansi total $Z$, admitansi total $Y$, serta konstanta $A, B, C, D$ berdasarkan model saluran menengah Nominal-$\pi$.
+  \item \textbf{[10 Poin]} Apabila beban di ujung terima adalah $80\text{ MVA}$ pada $V_R = 150\text{ kV}$ (antarfasa) dan $\text{PF} = 0{,}9$ \textit{lagging}, hitung tegangan ujung kirim $V_S$ (antarfasa), arus ujung kirim $I_S$, regulasi tegangan $\text{VR}\%$, serta tegangan ujung terima tanpa beban $V_{R,\text{NL}}$ ketika $V_S$ dijaga konstan. Jelaskan fenomena kenaikan tegangan tanpa beban tersebut (\textbf{Efek Ferranti}).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 4}{Motor DC \textit{Shunt} dan Motor Induksi 3-Fasa $\cdot$ 20 Poin}
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{[10 Poin -- Motor DC \textit{Shunt}]} Sebuah motor DC \textit{shunt} $220\text{ V}$ memiliki $R_a = 0{,}4\ \Omega$ dan $R_f = 110\ \Omega$. Pada beban penuh, motor menarik arus saluran $I_L = 42\text{ A}$, berputar pada $n = 1450\text{ rpm}$, dengan rugi rotasional total $P_{\text{rot}} = 420\text{ W}$ (reaksi jangkar diabaikan). Hitung GGL balik $E_a$, torka induksi $\tau_{\text{ind}}$, daya keluaran poros $P_{\text{out}}$, efisiensi $\eta\%$, serta nilai resistor eksternal $R_{\text{add}}$ yang harus dipasang seri pada rangkaian jangkar agar kecepatan turun menjadi $1000\text{ rpm}$ pada torka beban konstan.
+  \item \textbf{[10 Poin -- Motor Induksi 3-Fasa]} Sebuah motor induksi tiga fasa 6-kutub, $380\text{ V}$ (antarfasa), $50\text{ Hz}$, terhubung Wye ($\text{Y}$), memiliki parameter per fasa: $R_1 = 0{,}5\ \Omega$, $X_1 = 1{,}2\ \Omega$, $R'_2 = 0{,}4\ \Omega$, $X'_2 = 1{,}2\ \Omega$, dan $X_m = 32\ \Omega$. Ketika rotor berputar pada $n_m = 960\text{ rpm}$, hitung \textit{slip} $s$, frekuensi arus rotor $f_r$, parameter Thevenin ($V_{\text{TH}}, Z_{\text{TH}}$), daya celah udara $P_{\text{AG}}$, daya konversi $P_{\text{conv}}$, torka induksi $\tau_{\text{ind}}$, serta \textit{slip} dan besar torka maksimum ($s_{\max}, \tau_{\max}$).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 5}{Generator Sinkron 3-Fasa: Stabilitas Statis dan Eksitasi \textit{Infinite Bus} $\cdot$ 20 Poin}
+Sebuah generator sinkron tiga fasa rotor silinder terhubung Wye ($\text{Y}$) memiliki rating $25\text{ MVA}$, $11\text{ kV}$ (antarfasa), $50\text{ Hz}$, reaktansi sinkron $X_s = 2{,}8\ \Omega/\text{fasa}$, dan resistansi jangkar dapat diabaikan ($R_a \approx 0$).
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{[10 Poin]} Generator menyuplai daya aktif $P = 20\text{ MW}$ ke \textit{infinite bus} bertegangan $V_t = 11\text{ kV}$ pada faktor daya $0{,}8$ \textit{lagging}. Hitung arus jangkar $I_a$, tegangan induksi internal $E_{A1}$ (magnituda dan sudut daya $\delta_1$), regulasi tegangan $\text{VR}\%$, batas daya maksimum stabilitas statis $P_{\max}$, serta margin daya statis (dalam $\text{MW}$ dan persen).
+  \item \textbf{[10 Poin]} Apabila arus eksitasi medan dinaikkan sebesar $15\%$ (asumsikan rangkaian magnetik linear sehingga $|E_{A2}| = 1{,}15\,|E_{A1}|$) sementara daya aktif mekanik turbin $P = 20\text{ MW}$ dan tegangan bus $V_t = 11\text{ kV}$ dijaga konstan, hitung sudut daya baru $\delta_2$, arus jangkar baru $I_{a2}$, faktor daya baru $\text{PF}_2$, dan daya reaktif baru $Q_2$. Gambarkan diagram fasor komparasi sebelum dan sesudah kenaikan eksitasi.
+\end{enumerate}
+\end{examproblem}
+
+\clearpage
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN MANDIRI & RUBRIK PENILAIAN
+% ==============================================================================
+\powerpartbanner{BAGIAN II $\cdot$ PEMBAHASAN MANDIRI \& RUBRIK 100 POIN}{Setiap pembahasan memuat kotak strategi, penurunan aljabar tanpa loncatan, nilai suku antara terverifikasi, serta rincian pembobotan nilai per langkah.}
+
+\section{Pembahasan Mandiri dan Rubrik Penilaian}
+
+% ------------------------------------------------------------------------------
+% PEMBAHASAN SIM-1
+% ------------------------------------------------------------------------------
+\begin{examproblem}{Pembahasan Soal 1}{Koreksi Faktor Daya dan Sistem Per-Unit 2-Zona $\cdot$ 20 Poin}
+\strategypath{Uraikan kedua beban ke dalam komponen $P$ dan $Q$ terpisah untuk memperoleh $Q_C = Q_{\text{tot}} - P_{\text{tot}}\tan(\arccos 0{,}95)$, lalu gunakan $C_\Delta = Q_C / (3\omega V_{\text{LL}}^2)$ karena kapasitor terhubung Delta. Pada bagian per-unit, manfaatkan sifat kompensasi bahwa daya beban baru menjadi $S_{\text{comp}} = P_{\text{tot}} + jQ_{\text{target}}$ sehingga jatuh tegangan saluran jauh lebih kecil.}
+
+\textbf{(a) Koreksi Faktor Daya dan Kapasitor Delta [10 Poin].}
+\begin{align*}
+  P_A &= 18{,}00\text{ MW}, \qquad Q_A = 18{,}00\tan(\arccos 0{,}8) = 18{,}00(0{,}75) = 13{,}50\text{ Mvar}, \\*
+  P_B &= 12{,}00(0{,}6) = 7{,}20\text{ MW}, \qquad Q_B = 12{,}00(0{,}8) = 9{,}60\text{ Mvar}, \\*
+  P_{\text{tot}} &= 18{,}00 + 7{,}20 = 25{,}20\text{ MW}, \qquad
+  Q_{\text{tot}} = 13{,}50 + 9{,}60 = 23{,}10\text{ Mvar}, \\*
+  S_{\text{tot}} &= \sqrt{25{,}20^2 + 23{,}10^2} = 34{,}186\text{ MVA}, \qquad
+  \text{PF}_{\text{tot}} = \frac{25{,}20}{34{,}186} = 0{,}7372 \text{ \textit{lagging}}.
+\end{align*}
+Untuk menaikkan faktor daya menjadi $0{,}95$ \textit{lagging} ($\theta_2 = \arccos(0{,}95) = 18{,}19^\circ$, $\tan\theta_2 = 0{,}32868$):
+\begin{align*}
+  Q_{\text{target}} &= P_{\text{tot}}\tan\theta_2 = 25{,}20(0{,}32868) = 8{,}283\text{ Mvar}, \\*
+  Q_C &= Q_{\text{tot}} - Q_{\text{target}} = 23{,}10 - 8{,}283 = 14{,}817\text{ Mvar}, \\*
+  C_\Delta &= \frac{Q_C}{3\omega V_{\text{LL}}^2} = \frac{14{,}817 \times 10^6}{3(100\pi)(11{.}000)^2} = 129{,}93\ \mu\text{F/fasa}.
+\end{align*}
+
+\textbf{(b) Konversi Per-Unit dan Tegangan Terminal Generator $V_G$ [10 Poin].}
+Dengan $S_{\text{base}} = 50\text{ MVA}$ dan $V_{\text{base,line}} = 66\text{ kV}$, propagasi rasio $T_1$ ($11/66$) dan $T_2$ ($66/11$) menetapkan $V_{\text{base,gen}} = V_{\text{base,load}} = 11\text{ kV}$:
+\begin{align*}
+  Z_{b,\text{line}} &= \frac{66^2}{50} = 87{,}12\ \Omega, \qquad
+  X_{g,\text{pu}} = j0{,}15\left(\frac{50}{40}\right) = j0{,}1875\pu, \\*
+  X_{T1,\text{pu}} &= X_{T2,\text{pu}} = j0{,}0800\pu, \qquad
+  Z_{L,\text{pu}} = \frac{4 + j16}{87{,}12} = 0{,}0459 + j0{,}1837\pu, \\*
+  Z_{\text{seri}} &= j0{,}0800 + (0{,}0459 + j0{,}1837) + j0{,}0800 = 0{,}0459 + j0{,}3437\pu.
+\end{align*}
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.88, transform shape]
+    \draw[line width=1.1pt, color=PowerDarkNavy] (0,-1.5) -- (11.6,-1.5) node[right, slate label] {Ref.};
+    \draw (0.8,-1.5) to[sV, l=$E_G$] (0.8,-0.2) to[L, l=$j0{,}1875$] (0.8,1.0) -- (2.1,1.0);
+    \node[bus dot] (bg) at (2.1,1.0) {};
+    \node[bus label, above=4pt] at (bg) {$V_G$};
+    \draw (2.1,1.0) to[L, l=$j0{,}0800$] (4.3,1.0)
+                    to[R, l=$0{,}0459$] (6.2,1.0)
+                    to[L, l=$j0{,}1837$] (8.2,1.0)
+                    to[L, l=$j0{,}0800$] (10.3,1.0);
+    \node[bus dot] (bl) at (10.3,1.0) {};
+    \node[bus label, right=4pt] at (bl) {$V_{\text{load}}{=}1{,}0\ang{0}$};
+    \draw[load arrow] (10.3,1.0) -- (10.3,-0.5) node[below, acc label] {$S_{\text{comp}} = 0{,}5040 + j0{,}1657\pu$};
+  \end{tikzpicture}
+  \caption{Diagram impedansi per-unit pascakompensasi kapasitor pada Soal 1 Simulasi UTS.}
+  \label{fig:sim-s1-imp}
+\end{powerfig}
+Setelah kompensasi, $V_{\text{load,pu}} = 11/11 = 1{,}0000\ang{0}\pu$ dan $S_{\text{comp,pu}} = (25{,}20 + j8{,}283)/50 = 0{,}5040 + j0{,}1657\pu$:
+\begin{align*}
+  I_{\text{pu}} &= \left(\frac{0{,}5040 + j0{,}1657}{1{,}0000\ang{0}}\right)^* = 0{,}5040 - j0{,}1657 = 0{,}5305\ang{-18{,}19}\pu, \\*
+  \Delta V_{\text{pu}} &= (0{,}5040 - j0{,}1657)(0{,}0459 + j0{,}3437) = 0{,}0801 + j0{,}1656\pu, \\*
+  V_{G,\text{pu}} &= 1{,}0000 + (0{,}0801 + j0{,}1656) = 1{,}0801 + j0{,}1656 = 1{,}0927\ang{8{,}72}\pu, \\*
+  |V_G| &= 1{,}0927 \times 11{,}0\text{ kV} = 12{,}020\text{ kV}.
+\end{align*}
+\textbf{Rubrik:} [4] $P_{\text{tot}}, Q_{\text{tot}}, S_{\text{tot}}, \text{PF}$; [6] $Q_C$ dan $C_\Delta$; [4] $Z_{\text{pu}}$; [6] $I_{\text{pu}}$, $V_{G,\text{pu}}$, dan $|V_G|$.
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PEMBAHASAN SIM-2
+% ------------------------------------------------------------------------------
+\begin{examproblem}{Pembahasan Soal 2}{Bank Transformator 3-Fasa $\Delta\text{-Y}$ $\cdot$ 20 Poin}
+\strategypath{Pada koneksi $\Delta\text{-Y}$, tegangan saluran primer sama dengan tegangan fasa unit ($V_{L1} = 11\text{ kV}$) sedangkan tegangan saluran sekunder bernilai $\sqrt{3}\times$ tegangan fasa unit ($V_{L2} = 400\sqrt{3} = 692{,}82\text{ V}$). Rujuk parameter uji OC dari sisi $400\text{ V}$ ke sisi $11\text{ kV}$ dengan faktor $a^2 = 27{,}5^2 = 756{,}25$, lalu hitung regulasi dan efisiensi memakai model satu unit dengan daya beban $240/3 = 80\text{ kVA}$.}
+
+\textbf{(a) Rating Bank $\Delta\text{-Y}$ dan Parameter Ekivalen Sisi HV [10 Poin].}
+\begin{align*}
+  S_{3\phi} &= 3(100\text{ kVA}) = 300\text{ kVA}, \qquad
+  V_{L1} = 11{,}00\text{ kV}\ (\Delta), \qquad
+  V_{L2} = \sqrt{3}(400) = 692{,}82\text{ V}\ (\text{Y}), \\*
+  a &= \frac{11{.}000}{400} = 27{,}50 \implies a^2 = 756{,}25.
+\end{align*}
+Dari uji OC di sisi LV ($400\text{ V}$):
+\begin{align*}
+  |Y_e|_{\text{LV}} &= \frac{6{,}25}{400} = 0{,}015625\text{ S}, \qquad
+  G_{c,\text{LV}} = \frac{520}{400^2} = 0{,}003250\text{ S}, \\*
+  B_{m,\text{LV}} &= \sqrt{0{,}015625^2 - 0{,}003250^2} = 0{,}015283\text{ S}, \\*
+  R_{c,\text{LV}} &= 307{,}69\ \Omega \implies R_{c,H} = 756{,}25(307{,}69) = 232{,}69\text{ k}\Omega, \\*
+  X_{m,\text{LV}} &= 65{,}43\ \Omega \implies X_{m,H} = 756{,}25(65{,}43) = 49{,}48\text{ k}\Omega.
+\end{align*}
+Dari uji SC di sisi HV ($11\text{ kV}$):
+\begin{align*}
+  |Z_{\text{eq}}|_H &= \frac{550}{9{,}09} = 60{,}506\ \Omega, \qquad
+  R_{\text{eq},H} = \frac{1450}{9{,}09^2} = 17{,}549\ \Omega, \\*
+  X_{\text{eq},H} &= \sqrt{60{,}506^2 - 17{,}549^2} = 57{,}905\ \Omega.
+\end{align*}
+
+\textbf{(b) Regulasi Tegangan dan Efisiensi pada Beban $240\text{ kVA}$, $\text{PF} = 0{,}85$ \textit{lagging} [10 Poin].}
+Beban per unit $S_{1\phi} = 240 / 3 = 80{,}0\text{ kVA}$ pada $V'_2 = 11{.}000\ang{0}\text{ V}$ dan $\theta = \arccos(0{,}85) = 31{,}79^\circ$:
+\begin{align*}
+  I'_2 &= \frac{80{.}000}{11{.}000}\ang{-31{,}79} = 7{,}2727\ang{-31{,}79} = 6{,}1818 - j3{,}8313\text{ A}, \\*
+  \Delta V &= (6{,}1818 - j3{,}8313)(17{,}549 + j57{,}905) = 330{,}33 + j290{,}73\text{ V}, \\*
+  V_1 &= 11{.}000 + (330{,}33 + j290{,}73) = 11{.}330{,}33 + j290{,}73 = 11{.}334{,}06\ang{1{,}47}\text{ V}, \\*
+  \text{VR}\% &= \frac{11{.}334{,}06 - 11{.}000}{11{.}000}\times 100\% = 3{,}04\%, \\*
+  P_{\text{out},1\phi} &= 80{.}000(0{,}85) = 68{.}000\text{ W}, \qquad
+  P_{\text{Cu},1\phi} = (7{,}2727)^2(17{,}549) = 928{,}19\text{ W}, \\*
+  \eta &= \frac{68{.}000}{68{.}000 + 928{,}19 + 520{,}0}\times 100\% = 97{,}91\%.
+\end{align*}
+\textbf{Rubrik:} [3] rating bank; [7] ekstraksi dan perujukan $R_{c,H}, X_{m,H}, R_{\text{eq},H}, X_{\text{eq},H}$; [5] $V_1$ dan $\text{VR}\%$; [5] rugi daya dan $\eta\%$.
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PEMBAHASAN SIM-3
+% ------------------------------------------------------------------------------
+\begin{examproblem}{Pembahasan Soal 3}{Saluran Transmisi Nominal-$\pi$ dan Efek Ferranti $\cdot$ 20 Poin}
+\strategypath{Karena memakai konduktor tunggal, gunakan $\text{GMR} = 9{,}8\text{ mm}$ untuk $L$ dan jari-jari luar $r = 12{,}5\text{ mm}$ untuk $C$. Pada model Nominal-$\pi$, nilai $|A| < 1$ menyebabkan tegangan ujung terima tanpa beban $|V_{R,\text{NL}}| = |V_S|/|A|$ melampaui $|V_S|$ akibat arus pengisian kapasitif mengalir melalui induktansi seri saluran.}
+
+\textbf{(a) Parameter Saluran dan Konstanta $A, B, C, D$ [10 Poin].}
+\begin{align*}
+  D_{\text{eq}} &= \sqrt[3]{4{,}5 \times 4{,}5 \times 7{,}2} = 5{,}2632\text{ m}, \\*
+  L &= 2 \times 10^{-4}\ln\!\left(\frac{5{,}2632}{0{,}0098}\right) = 1{,}2572\text{ mH/km}, \qquad
+  C = \frac{2\pi(8{,}8542\times 10^{-12})\times 10^3}{\ln(5{,}2632 / 0{,}0125)} = 9{,}2065\text{ nF/km}, \\*
+  Z &= 120\big[0{,}11 + j100\pi(1{,}2572\times 10^{-3})\big] = 13{,}200 + j47{,}396 = 49{,}200\ang{74{,}44}\ \Omega, \\*
+  Y &= j100\pi(9{,}2065\times 10^{-9})(120) = j347{,}08\ \mu\text{S} = 0{,}000347\ang{90{,}0}\text{ S}, \\*
+  A = D &= 1 + \frac{YZ}{2} = 0{,}99177 + j0{,}00229 = 0{,}9918\ang{0{,}13}, \qquad B = Z = 49{,}200\ang{74{,}44}\ \Omega, \\*
+  C &= Y\left(1 + \frac{YZ}{4}\right) = 0{,}000346\ang{90{,}07}\text{ S}.
+\end{align*}
+
+\textbf{(b) Kinerja Beban $80\text{ MVA}$ dan Efek Ferranti [10 Poin].}
+Dengan $V_{R\phi} = 150/\sqrt{3} = 86{,}603\ang{0}\text{ kV}$ dan $I_R = \frac{80\times 10^6}{\sqrt{3}(150\times 10^3)}\ang{-25{,}84} = 307{,}92\ang{-25{,}84}\text{ A}$:
+\begin{align*}
+  A V_{R\phi} &= 85{,}890 + j0{,}198\text{ kV}, \qquad
+  B I_R = 10{,}020 + j11{,}363\text{ kV}, \\*
+  V_{S\phi} &= 95{,}910 + j11{,}561 = 96{,}604\ang{6{,}87}\text{ kV} \implies V_{S,\text{LL}} = \sqrt{3}(96{,}604) = 167{,}32\text{ kV}, \\*
+  I_S &= C V_{R\phi} + D I_R = 293{,}61\ang{-20{,}44}\text{ A}, \\*
+  V_{R,\text{NL,LL}} &= \frac{V_{S,\text{LL}}}{|A|} = \frac{167{,}32}{0{,}9918} = 168{,}71\text{ kV}, \qquad
+  \text{VR}\% = \frac{168{,}71 - 150{,}00}{150{,}00}\times 100\% = 12{,}47\%.
+\end{align*}
+\textbf{Penjelasan Efek Ferranti:} saat beban dilepas ($I_R = 0$) dengan $V_{S,\text{LL}} = 167{,}32\text{ kV}$ tetap, tegangan ujung terima naik menjadi $168{,}71\text{ kV}$ ($+0{,}83\%$ lebih tinggi dari tegangan kirim) karena arus pengisian kapasitif shunt mendahului tegangan sekitar $90^\circ$ dan mengalir melalui induktansi seri saluran sehingga menimbulkan kenaikan tegangan sepanjang saluran.
+
+\textbf{Rubrik:} [5] $D_{\text{eq}}, L, C, Z, Y$; [5] $A, B, C, D$; [6] $V_S, I_S, \text{VR}\%$; [4] $V_{R,\text{NL}}$ dan penjelasan Efek Ferranti.
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PEMBAHASAN SIM-4
+% ------------------------------------------------------------------------------
+\begin{examproblem}{Pembahasan Soal 4}{Motor DC \textit{Shunt} dan Motor Induksi 3-Fasa $\cdot$ 20 Poin}
+\strategypath{Pada bagian (a), torka beban konstan dengan fluks \textit{shunt} tetap berarti arus jangkar tetap $I_a = 40\text{ A}$ sehingga GGL balik turun proporsional terhadap kecepatan ($E_{a,\text{baru}} = E_a \times 1000/1450$) dan selisih tegangannya dijatuhkan pada $R_{\text{add}}$. Pada bagian (b), gunakan pendekatan Thevenin IEEE secara langsung untuk memperoleh $P_{\text{AG}}, P_{\text{conv}}, \tau_{\text{ind}}$, serta $s_{\max}$ dan $\tau_{\max}$.}
+
+\textbf{(a) Motor DC \textit{Shunt} dan Kendali Kecepatan Resistor Seri [10 Poin].}
+\begin{align*}
+  I_f &= \frac{220}{110} = 2{,}00\text{ A}, \qquad
+  I_a = 42 - 2{,}00 = 40{,}00\text{ A}, \qquad
+  E_a = 220 - 40{,}00(0{,}4) = 204{,}00\text{ V}, \\*
+  \omega_m &= \frac{2\pi(1450)}{60} = 151{,}8436\text{ rad/s}, \qquad
+  P_{\text{conv}} = 204{,}00(40{,}00) = 8160{,}0\text{ W}, \\*
+  \tau_{\text{ind}} &= \frac{8160{,}0}{151{,}8436} = 53{,}74\text{ N}\cdot\text{m}, \qquad
+  P_{\text{out}} = 8160{,}0 - 420{,}0 = 7740{,}0\text{ W}, \\*
+  P_{\text{in}} &= 220(42) = 9240{,}0\text{ W}, \qquad
+  \eta = \frac{7740{,}0}{9240{,}0}\times 100\% = 83{,}77\%.
+\end{align*}
+Untuk $n_{\text{baru}} = 1000\text{ rpm}$ pada torka dan fluks konstan ($I_a = 40{,}00\text{ A}$ tetap):
+\begin{align*}
+  E_{a,\text{baru}} &= 204{,}00\left(\frac{1000}{1450}\right) = 140{,}690\text{ V}, \\*
+  R_{\text{tot,baru}} &= \frac{220 - 140{,}690}{40{,}00} = 1{,}9828\ \Omega \implies R_{\text{add}} = 1{,}9828 - 0{,}4 = 1{,}5828\ \Omega.
+\end{align*}
+
+\textbf{(b) Motor Induksi 3-Fasa 6-Kutub [10 Poin].}
+\begin{align*}
+  V_\phi &= \frac{380}{\sqrt{3}} = 219{,}39\text{ V}, \qquad
+  n_s = \frac{120(50)}{6} = 1000\text{ rpm} \implies \omega_s = 104{,}7198\text{ rad/s}, \\*
+  s &= \frac{1000 - 960}{1000} = 0{,}0400, \qquad
+  f_r = 0{,}04(50) = 2{,}00\text{ Hz}, \\*
+  V_{\text{TH}} &= 219{,}39\frac{j32}{0{,}5 + j33{,}2} = 211{,}439\ang{0{,}86}\text{ V}, \\*
+  Z_{\text{TH}} &= \frac{(0{,}5 + j1{,}2)(j32)}{0{,}5 + j33{,}2} = 0{,}4644 + j1{,}1636\ \Omega, \\*
+  |I'_2| &= \frac{211{,}439}{\sqrt{(0{,}4644 + 0{,}4/0{,}04)^2 + (1{,}1636 + 1{,}2)^2}} = \frac{211{,}439}{10{,}7278} = 19{,}709\text{ A}, \\*
+  P_{\text{AG}} &= 3(19{,}709)^2(10{,}0) = 11{.}653{,}42\text{ W}, \qquad
+  P_{\text{conv}} = 0{,}96(11{.}653{,}42) = 11{.}187{,}28\text{ W}, \\*
+  \tau_{\text{ind}} &= \frac{11{.}653{,}42}{104{,}7198} = 111{,}28\text{ N}\cdot\text{m}, \\*
+  s_{\max} &= \frac{0{,}4}{\sqrt{0{,}4644^2 + 2{,}3636^2}} = 0{,}1661\ (16{,}61\%), \\*
+  \tau_{\max} &= \frac{3(211{,}439)^2}{2(104{,}7198)(0{,}4644 + 2{,}4088)} = 222{,}88\text{ N}\cdot\text{m}.
+\end{align*}
+\textbf{Rubrik:} [5] $E_a, \tau_{\text{ind}}, P_{\text{out}}, \eta$; [5] $R_{\text{add}}$; [4] $s, f_r, V_{\text{TH}}, Z_{\text{TH}}$; [6] $P_{\text{AG}}, P_{\text{conv}}, \tau_{\text{ind}}, s_{\max}, \tau_{\max}$.
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PEMBAHASAN SIM-5
+% ------------------------------------------------------------------------------
+\begin{examproblem}{Pembahasan Soal 5}{Generator Sinkron 3-Fasa: Stabilitas Statis dan Eksitasi \textit{Infinite Bus} $\cdot$ 20 Poin}
+\strategypath{Dengan $R_a \approx 0$ pada \textit{infinite bus}, daya aktif tetap ($P = 20\text{ MW}$) memaksa proyeksi vertikal $|E_A|\sin\delta$ dan komponen aktif arus $I_a\cos\theta$ bernilai konstan selama perubahan eksitasi. Kenaikan $|E_A|$ sebesar $15\%$ memperkecil sudut daya $\delta$ (memperbesar stabilitas), memperbesar komponen imajiner negatif arus, menurunkan faktor daya, dan menaikkan suplai daya reaktif $Q$.}
+
+\textbf{(a) Kondisi Awal $20\text{ MW}$, $\text{PF} = 0{,}8$ \textit{lagging}, dan Batas Stabilitas Statis [10 Poin].}
+\begin{align*}
+  V_\phi &= \frac{11{.}000}{\sqrt{3}}\ang{0} = 6350{,}85\ang{0}\text{ V}, \qquad
+  S = \frac{20}{0{,}8} = 25{,}0\text{ MVA}, \\*
+  I_{a1} &= \frac{25 \times 10^6}{\sqrt{3}(11{.}000)}\ang{-36{,}87} = 1312{,}16\ang{-36{,}87} = 1049{,}73 - j787{,}30\text{ A}, \\*
+  j X_s I_{a1} &= (j2{,}8)(1049{,}73 - j787{,}30) = 2204{,}43 + j2939{,}24\text{ V}, \\*
+  E_{A1} &= 6350{,}85 + (2204{,}43 + j2939{,}24) = 8555{,}28 + j2939{,}24 = 9046{,}10\ang{18{,}96}\text{ V}, \\*
+  \text{VR}\% &= \frac{9046{,}10 - 6350{,}85}{6350{,}85}\times 100\% = 42{,}44\%, \\*
+  P_{\max} &= \frac{3 V_\phi |E_{A1}|}{X_s} = \frac{3(6350{,}85)(9046{,}10)}{2{,}8}\times 10^{-6} = 61{,}554\text{ MW}, \\*
+  \text{Margin Daya} &= 61{,}554 - 20{,}000 = 41{,}554\text{ MW} \quad \left(\frac{41{,}554}{20{,}000}\times 100\% = 207{,}77\%\right).
+\end{align*}
+
+\textbf{(b) Kenaikan Eksitasi $+15\%$ pada $P = 20\text{ MW}$ Konstan [10 Poin].}
+Tegangan internal baru $|E_{A2}| = 1{,}15(9046{,}10) = 10{.}403{,}02\text{ V}$. Karena $P$ dan $V_\phi$ konstan:
+\begin{align*}
+  \sin\delta_2 &= \frac{P X_s}{3 V_\phi |E_{A2}|} = \frac{(20 \times 10^6)(2{,}8)}{3(6350{,}85)(10{.}403{,}02)} = 0{,}28254 \implies \delta_2 = 16{,}41^\circ, \\*
+  E_{A2} &= 10{.}403{,}02\ang{16{,}41} = 9979{,}16 + j2939{,}24\text{ V}, \\*
+  I_{a2} &= \frac{E_{A2} - V_\phi}{jX_s} = \frac{(9979{,}16 - 6350{,}85) + j2939{,}24}{j2{,}8} = 1049{,}73 - j1295{,}82 = 1667{,}66\ang{-50{,}99}\text{ A}, \\*
+  \text{PF}_2 &= \cos(50{,}99^\circ) = 0{,}6295 \text{ \textit{lagging}}, \\*
+  Q_2 &= 3 V_\phi |I_{a2}|\sin(50{,}99^\circ) = \frac{3(6350{,}85)(9979{,}16 - 6350{,}85)}{2{,}8}\times 10^{-6} = 24{,}689\text{ Mvar}.
+\end{align*}
+Perhatikan bahwa komponen imajiner $E_{A2}$ tetap tepat $j2939{,}24\text{ V}$ dan komponen real $I_{a2}$ tetap tepat $1049{,}73\text{ A}$ karena daya aktif $P$ konstan (Gambar~\ref{fig:sim-s5-phasor}).
+
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.68, transform shape]
+    % Scale: 1 unit = 1200 V; Vphi = 5.29, EA1 = (7.13, 2.45), EA2 = (8.32, 2.45)
+    \coordinate (O) at (0,0);
+    \coordinate (V) at (5.29,0);
+    \coordinate (E1) at (7.13,2.45);
+    \coordinate (E2) at (8.32,2.45);
+    \coordinate (I1) at (3.40,-2.55);
+    \coordinate (I2) at (3.40,-4.20);
+
+    \draw[->, color=PowerRule] (-0.4,0) -- (9.6,0) node[right, slate label] {Re};
+    \draw[->, color=PowerRule] (0,-4.6) -- (0,3.2) node[above, slate label] {Im};
+    % Constant P locus
+    \draw[dotted, color=PowerSlate, line width=0.8pt] (0,2.45) -- (9.2,2.45) node[right, slate label] {Lokus $P$ konstan ($E_A\sin\delta = \text{tetap}$)};
+    \draw[dotted, color=PowerSlate, line width=0.8pt] (3.40,0) -- (3.40,-4.55) node[below, slate label] {$I_a\cos\theta = \text{tetap}$};
+
+    \draw[phasor arrow] (O) -- (V) node[midway, below=3pt, power label] {$V_\phi$};
+    \draw[phasor arrow, color=PowerNavy] (O) -- (E1) node[midway, above left, line param] {$E_{A1}$};
+    \draw[phasor arrow, color=PowerDarkNavy, line width=1.2pt] (O) -- (E2) node[above right, bus label] {$E_{A2} (+15\%)$};
+    \draw[phasor drop] (V) -- (E1);
+    \draw[phasor drop, color=PowerAccent] (V) -- (E2) node[midway, below right, acc label] {$jX_s I_{a2}$};
+
+    \draw[phasor acc] (O) -- (I1) node[right, acc label] {$I_{a1}$ ($\theta_1=36{,}9^\circ$)};
+    \draw[phasor acc, color=PowerDarkNavy] (O) -- (I2) node[right, bus label] {$I_{a2}$ ($\theta_2=51{,}0^\circ$)};
+  \end{tikzpicture}
+  \caption{Diagram fasor perbandingan operasi generator sinkron pada \textit{infinite bus} sebelum ($E_{A1}, I_{a1}$) dan sesudah kenaikan eksitasi $+15\%$ ($E_{A2}, I_{a2}$) pada $P$ konstan (Soal 5).}
+  \label{fig:sim-s5-phasor}
+\end{powerfig}
+\textbf{Rubrik:} [5] $I_{a1}, E_{A1}, \delta_1, \text{VR}\%$; [5] $P_{\max}$ dan margin; [6] $|E_{A2}|, \delta_2, I_{a2}, \text{PF}_2, Q_2$; [4] diagram fasor lokus $P$ konstan.
+\end{examproblem}
+
+\end{document}

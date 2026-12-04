@@ -1,0 +1,618 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3017-power}
+\usepackage{el3017-circuits}
+\powersetchapter{2}
+
+\begin{document}
+
+\makepowerheader{MOD-02}{Bab 2 $\cdot$ Analisis Hubung Singkat}{Analisis Hubung Singkat dan Komponen Simetris}{Referensi Utama: Slide Kuliah EL3017 ITB Dr.\ Fathin Saifur Rahman, S.T., M.T.\ (STE-08), H.\ Saadat (\textit{Power System Analysis}, Bab 9--10), J.\ J.\ Grainger \& W.\ D.\ Stevenson (\textit{Power System Analysis}), dan J.\ D.\ Glover, T.\ J.\ Overbye, \& M.\ S.\ Sarma (\textit{Power System Analysis and Design})}
+
+% ==============================================================================
+% SEKSI 2.1: FENOMENA TRANSIEN HUBUNG SINGKAT TIGA FASA SEIMBANG
+% ==============================================================================
+\section{Fenomena Transien Hubung Singkat Tiga Fasa Seimbang}
+
+Gangguan hubung singkat (\textit{short-circuit fault}) terjadi ketika kegagalan isolasi membentuk jalur impedansi sangat rendah antara penghantar bertegangan dengan tanah atau antarpenghantar fasa. Penyebab fisik di lapangan mencakup sambaran petir yang memicu \textit{flashover} isolator, dahan pohon atau hewan liar yang menyentuh kawat saluran udara, penuaan dielektrik kabel bawah tanah, serta kesalahan manuver operasi. Saat hubung singkat terjadi, arus melonjak hingga puluhan kali arus beban nominal dan berasal dari seluruh mesin berputar yang terhubung ke jaringan (generator sinkron, motor sinkron, serta motor induksi berdaya besar). Arus gangguan ekstrem ini menimbulkan gaya elektrodinamik pada rel daya, pemanasan adiabatik $I^2Rt$ pada belitan transformator dan kabel, penurunan tegangan sesaat (\textit{voltage dip}) di gardu sekitar, hingga risiko kebakaran jika pemutus tenaga (\textit{circuit breaker}, CB) gagal memutus gangguan.
+
+Berdasarkan kesimetrisan kondisi ketiga fasa pascagangguan, gangguan hubung singkat dibagi menjadi dua kelompok besar:
+\begin{enumerate}
+  \item \textbf{Gangguan simetris} (\textit{symmetrical fault}): gangguan tiga fasa seimbang (3-fasa maupun 3-fasa ke tanah, \textit{three-line-to-ground}). Meskipun proporsi kejadiannya di jaringan transmisi paling rendah (sekitar $5\%$), gangguan tiga fasa sering menjadi acuan dasar penentuan kapasitas pemutusan (\textit{breaking capacity}) pemutus tenaga.
+  \item \textbf{Gangguan tidak simetris} (\textit{unsymmetrical fault}): meliputi gangguan satu fasa ke tanah (\textit{single line-to-ground}, SLG, sekitar $70\text{--}80\%$ kejadian), gangguan antarfasa (\textit{line-to-line}, LL, sekitar $15\%$), dan gangguan dua fasa ke tanah (\textit{double line-to-ground}, DLG, sekitar $10\%$).
+\end{enumerate}
+
+Dari durasinya, gangguan dibedakan menjadi \textbf{gangguan sementara} (misalnya \textit{flashover} akibat petir yang padam begitu saluran diputus sesaat lalu ditutup kembali oleh mekanisme \textit{auto-recloser} atau \textit{single-pole auto-reclose}, SPAR) dan \textbf{gangguan permanen} (misalnya kawat putus atau isolasi kabel tembus) yang menuntut pemutusan penuh untuk perbaikan fisik.
+
+\subsection{Komponen AC Simetris dan Komponen DC Asimetris (\textit{DC Offset})}
+
+Untuk memahami bentuk gelombang arus hubung singkat, tinjau rangkaian seri $R\text{--}L$ sederhana yang diberi sumber tegangan sinusoidal $v(t) = \sqrt{2}\,V\sin(\omega t + \alpha)$ dan mengalami hubung singkat mendadak pada $t = 0$. Persamaan diferensial Hukum Tegangan Kirchhoff (KVL) menghasilkan respons arus total yang terdiri atas dua suku:
+\begin{equation}
+  i(t) = \underbrace{\frac{\sqrt{2}\,V}{|Z|}\sin(\omega t + \alpha - \theta)}_{\text{komponen AC simetris } i_{\text{AC}}(t)}
+       - \underbrace{\frac{\sqrt{2}\,V}{|Z|}\sin(\alpha - \theta)\,e^{-(R/L)t}}_{\text{komponen DC asimetris } i_{\text{DC}}(t)},
+  \label{eq:rl_fault_current}
+\end{equation}
+dengan $|Z| = \sqrt{R^2 + (\omega L)^2}$ adalah magnituda impedansi rangkaian ($\Omega$), $\theta = \arctan(\omega L / R)$ adalah sudut impedansi (mendekati $90^\circ$ pada sistem transmisi karena $X \gg R$), dan $\alpha$ adalah sudut fasa tegangan tepat pada saat gangguan terjadi. Suku kedua timbul karena arus pada induktor tidak dapat berubah secara seketika ($i(0^+) = i(0^-)$). Apabila gangguan terjadi saat $\alpha - \theta = \pm 90^\circ$ (mendekati lintasan nol tegangan pada rangkaian induktif), nilai awal komponen DC mencapai maksimum sebesar amplitudo puncak AC, yakni $i_{\text{DC}}(0^+) = \sqrt{2}\,I_{\text{AC}}$, lalu meluruh secara eksponensial dengan konstanta waktu $\tau = L/R = X/(\omega R)$. Karena ketiga fasa sistem tiga fasa terpisah $120^\circ$, besaran \textit{DC offset} pada fasa $a$, $b$, dan $c$ berbeda satu sama lain sebagaimana tampak pada Gambar~\ref{fig:m02_dc_offset}.
+
+\begin{powerfig}
+\includegraphics[width=0.58\linewidth]{m02_dc_offset_3ph.png}
+\caption{Gelombang transien arus hubung singkat tiga fasa asimetris pada fasa $a$, $b$, dan $c$ yang menunjukkan superposisi komponen AC sinusoidal terhadap komponen DC eksponensial yang meluruh sesuai rasio $X/R$. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-08, hlm.\ 6).}
+\label{fig:m02_dc_offset}
+\end{powerfig}
+
+Dalam praktik rekayasa, nilai awal komponen DC berkisar antara $50\%$ hingga $60\%$ dari nilai efektif AC subtransien sehingga arus mula gangguan total (\textit{initial asymmetrical fault current}) mencapai sekitar $1{,}5$ hingga $1{,}6$ kali komponen AC simetris. Nilai arus puncak instan pada setengah siklus pertama menentukan gaya mekanis elektromagnetik maksimum yang harus ditahan (\textit{withstand}) oleh rel daya dan kontak pemutus tenaga.
+
+\subsection{Tiga Periode Reaktansi Mesin Sinkron (\texorpdfstring{$X''_d$, $X'_d$, dan $X_d$}{Xd'', Xd', and Xd})}
+
+Pada generator sinkron, amplitudo komponen AC simetris tidak konstan, melainkan meluruh melalui tiga periode waktu yang ditentukan oleh hukum kekekalan fluks magnetik pada belitan rotor (belitan peredam/\textit{damper winding} dan belitan medan/\textit{field winding}). Ketika arus hubung singkat stator melonjak seketika, fluks reaksi jangkar menembus rotor secara bertahap. Perilaku ini dimodelkan secara berturut-turut dengan tiga nilai reaktansi sumbu langsung (\textit{direct-axis}) yang tersusun dari kombinasi paralel cabang reaktansi magnetisasi jangkar $X_a$, belitan medan $X_f$, dan belitan peredam $X_{dw}$ yang diserikan dengan reaktansi bocor stator $X_l$:
+\begin{align}
+  \text{Periode subtransien:} \quad X''_d &= X_l + \left(\frac{1}{X_a} + \frac{1}{X_f} + \frac{1}{X_{dw}}\right)^{-1}, \label{eq:xd_sub} \\
+  \text{Periode transien:} \quad X'_d &= X_l + \left(\frac{1}{X_a} + \frac{1}{X_f}\right)^{-1}, \label{eq:xd_trans} \\
+  \text{Periode \textit{steady-state}:} \quad X_d &= X_l + X_a. \label{eq:xd_ss}
+\end{align}
+Dari struktur paralel pada Persamaan~\eqref{eq:xd_sub}--\eqref{eq:xd_ss}, berlaku ketaksamaan mutlak $X''_d < X'_d < X_d$. Akibatnya, selubung arus AC simetris RMS yang berasal dari generator tanpa beban dengan tegangan internal $E_A$ mengikuti peluruhan dua eksponensial (Gambar~\ref{fig:m02_ac_env}):
+\begin{equation}
+  I_{\text{AC}}(t) = (I'' - I')\,e^{-t/T''_d} + (I' - I_{\text{ss}})\,e^{-t/T'_d} + I_{\text{ss}},
+  \label{eq:iac_envelope}
+\end{equation}
+dengan arus subtransien $I'' = E_A / X''_d$ (berlangsung beberapa siklus pertama dengan konstanta waktu $T''_d \approx 0{,}02\text{--}0{,}05\text{ s}$, besarnya dapat mencapai $6\text{--}10$ kali $I_{\text{ss}}$), arus transien $I' = E_A / X'_d$ (berlangsung sekitar $0{,}5\text{--}2\text{ s}$ dengan konstanta waktu $T'_d \approx 0{,}5\text{--}1{,}5\text{ s}$), dan arus \textit{steady-state} $I_{\text{ss}} = E_A / X_d$ setelah seluruh transien rotor mereda.
+
+\begin{powerfig}
+\includegraphics[width=0.66\linewidth]{m02_ac_envelopes.png}
+\caption{Peluruhan selubung komponen AC simetris arus hubung singkat generator sinkron melalui periode subtransien ($X''_d, T''_d$), periode transien ($X'_d, T'_d$), hingga keadaan mantap ($X_d$). Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-08, hlm.\ 7).}
+\label{fig:m02_ac_env}
+\end{powerfig}
+
+\begin{powerexample}{2.1}{Peluruhan Arus Hubung Singkat Tiga Fasa pada Generator Sinkron}
+Sebuah generator sinkron tiga fasa berkapasitas $100\text{ MVA}$, $13{,}8\text{ kV}$, $50\text{ Hz}$, hubungan Y beroperasi pada tegangan nominal tanpa beban ($E_A = 1{,}0\pu$) ketika terjadi gangguan hubung singkat tiga fasa solid pada terminalnya. Parameter generator pada basis mesin adalah $X''_d = 0{,}12\pu$, $X'_d = 0{,}25\pu$, $X_d = 1{,}00\pu$, $T''_d = 0{,}04\text{ s}$, dan $T'_d = 1{,}10\text{ s}$. Komponen awal DC bernilai $50\%$ dari komponen awal AC simetris. Tentukan: (a) arus dasar, arus subtransien $I''$, transien $I'$, dan \textit{steady-state} $I_{\text{ss}}$ dalam per-unit dan ampere; (b) arus gangguan total mula (AC + DC); serta (c) nilai efektif komponen AC pada $t = 2\text{ siklus}$ dan $t = 5\text{ s}$ setelah gangguan.
+
+\powersolution
+\textbf{(a) Arus dasar dan tiga komponen arus AC karakteristik.}
+Arus dasar saluran pada sisi $13{,}8\text{ kV}$ adalah:
+\[
+  I_{\text{base}} = \frac{S_{\text{base}}}{\sqrt{3}\,V_{\text{base},L\text{-}L}}
+                  = \frac{100 \times 10^6}{\sqrt{3} \times 13{,}8 \times 10^3}
+                  = 4183{,}70\text{ A}.
+\]
+Dengan $E_A = 1{,}0\pu$, masing-masing komponen arus AC simetris adalah:
+\begin{align*}
+  I'' &= \frac{1{,}0}{0{,}12} = 8{,}3333\pu = 8{,}3333 \times 4183{,}70 = 34\,864{,}15\text{ A}\;(34{,}864\text{ kA}), \\
+  I'  &= \frac{1{,}0}{0{,}25} = 4{,}0000\pu = 4{,}0000 \times 4183{,}70 = 16\,734{,}79\text{ A}\;(16{,}735\text{ kA}), \\
+  I_{\text{ss}} &= \frac{1{,}0}{1{,}00} = 1{,}0000\pu = 4183{,}70\text{ A}\;(4{,}184\text{ kA}).
+\end{align*}
+
+\textbf{(b) Arus gangguan total mula sesaat setelah gangguan.}
+Dengan tambahan komponen DC sebesar $50\%$ dari arus awal AC ($I''$), total arus gangguan mula adalah:
+\[
+  I_{\text{total}}(0^+) = 1{,}5\,I'' = 1{,}5 \times 34\,864{,}15 = 52\,296{,}22\text{ A}\;(52{,}296\text{ kA}).
+\]
+
+\textbf{(c) Evaluasi komponen AC pada $t = 2\text{ siklus}$ dan $t = 5\text{ s}$.}
+Hitung selisih amplitudo antartahap peluruhan untuk Persamaan~\eqref{eq:iac_envelope}:
+\[
+  I'' - I' = 34\,864{,}15 - 16\,734{,}79 = 18\,129{,}36\text{ A}, \qquad
+  I' - I_{\text{ss}} = 16\,734{,}79 - 4183{,}70 = 12\,551{,}09\text{ A}.
+\]
+Persamaan waktu komponen AC (dalam ampere) menjadi:
+\[
+  I_{\text{AC}}(t) = 18\,129{,}36\,e^{-t/0{,}04} + 12\,551{,}09\,e^{-t/1{,}10} + 4183{,}70.
+\]
+Pada frekuensi sistem $f = 50\text{ Hz}$, durasi 2 siklus adalah $t = 2/50 = 0{,}04\text{ s}$. Substitusi menghasilkan $e^{-0{,}04/0{,}04} = e^{-1} = 0{,}367879$ dan $e^{-0{,}04/1{,}10} = 0{,}964290$:
+\begin{align*}
+  I_{\text{AC}}(0{,}04\text{ s}) &= 18\,129{,}36(0{,}367879) + 12\,551{,}09(0{,}964290) + 4183{,}70 \\*
+                                 &= 6669{,}42 + 12\,102{,}89 + 4183{,}70 = 22\,956{,}00\text{ A}\;(22{,}956\text{ kA}).
+\end{align*}
+Pada $t = 5{,}0\text{ s}$, suku subtransien lenyap sempurna ($e^{-5/0{,}04} = e^{-125} \approx 5{,}17 \times 10^{-55}$) sedangkan $e^{-5/1{,}10} = 0{,}010615$:
+\begin{align*}
+  I_{\text{AC}}(5{,}0\text{ s}) &= 0 + 12\,551{,}09(0{,}010615) + 4183{,}70 \\*
+                                &= 133{,}23 + 4183{,}70 = 4316{,}93\text{ A}\;(4{,}317\text{ kA}).
+\end{align*}
+Setelah 5 detik, arus hubung singkat praktis mendekati nilai keadaan mantap $I_{\text{ss}} = 4{,}184\text{ kA}$.
+\end{powerexample}
+
+% ==============================================================================
+% SEKSI 2.2: METODE THEVENIN, MATRIKS ZBUS, DAN RATING CB
+% ==============================================================================
+\section{Metode Thevenin, Matriks \texorpdfstring{$\Zbus$}{Zbus}, dan Kapasitas Pemutus Tenaga}
+
+Pada jaringan multimesin yang terdiri atas puluhan bus, saluran transmisi, transformator, generator, dan motor, perhitungan arus gangguan simetris tiga fasa dilakukan menggunakan empat penyederhanaan standar teknik tenaga listrik: (1) resistansi seri diabaikan karena $X \gg R$; (2) kapasitansi pengisian saluran dan arus magnetisasi transformator diabaikan; (3) arus beban pragangguan diabaikan sehingga seluruh bus memiliki tegangan pragangguan seragam $V_f = 1{,}0\ang{0}\pu$ (kecuali bila hasil aliran daya pragangguan tersedia); dan (4) seluruh mesin berputar dimodelkan dengan reaktansi subtransien $jX''_d$ untuk perhitungan arus awal/momen, atau kombinasi $jX''_d$ (generator) dan $jX'_d$ (motor) untuk perhitungan arus pemutusan CB.
+
+\subsection{Teorema Thevenin dan Metode Matriks Impedansi Bus (\texorpdfstring{$\Zbus$}{Zbus})}
+
+Berdasarkan prinsip superposisi, perubahan tegangan di seluruh jaringan akibat terjadinya gangguan tiga fasa berimpedansi $Z_f$ pada bus ke-$k$ setara dengan menyuntikkan arus gangguan negatif $-I_f$ ke bus ke-$k$ pada jaringan pasif (seluruh sumber tegangan internal dihubung-singkatkan). Apabila tegangan pragangguan pada bus ke-$k$ adalah $V_k^{(0)}$ dan impedansi Thevenin yang terlihat dari bus ke-$k$ adalah $Z_{\text{th},k} = Z_{kk}$ (elemen diagonal ke-$k$ dari matriks $\Zbus = \Ybus^{-1}$), arus hubung singkat pada bus ke-$k$ adalah:
+\begin{equation}
+  I_f = \frac{V_k^{(0)}}{Z_{kk} + Z_f}.
+  \label{eq:zbus_if}
+\end{equation}
+Dengan menyuntikkan vektor arus $\bm{I}_{\text{inj}} = [0, \dots, -I_f, \dots, 0]^T$ (entri tak nol hanya pada baris ke-$k$) ke persamaan jaringan $\Delta\bm{V} = \Zbus \bm{I}_{\text{inj}}$, tegangan pascagangguan pada setiap bus $i \in \{1, \dots, N\}$ dan arus yang mengalir pada cabang di antara bus $i$ dan bus $j$ (berimpedansi seri $z_{ij}$) langsung diperoleh tanpa perlu mereduksi ulang rangkaian:
+\begin{equation}
+  V_i = V_i^{(0)} - Z_{ik}\,I_f = V_i^{(0)} - \frac{Z_{ik}}{Z_{kk} + Z_f}\,V_k^{(0)}, \qquad
+  I_{ij} = \frac{V_i - V_j}{z_{ij}}.
+  \label{eq:zbus_v_i}
+\end{equation}
+Persamaan~\eqref{eq:zbus_if}--\eqref{eq:zbus_v_i} memperlihatkan keampuhan matriks $\Zbus$: sekali $\Zbus$ dirakit (baik melalui inversi $\Ybus^{-1}$ maupun algoritma perakitan bertahap cabang demi cabang), studi hubung singkat untuk seluruh $N$ bus di jaringan selesai hanya dengan pembacaan satu kolom matriks.
+
+\subsection{Pemilihan Kapasitas Pemutus Tenaga (\textit{Circuit Breaker})}
+
+Pemutus tenaga (CB) harus mampu memenuhi dua persyaratan utama menurut standar ANSI/IEEE C37.010:
+\begin{enumerate}
+  \item \textbf{Kapasitas arus sesaat (\textit{momentary / close-and-latch rating})}: arus asimetris maksimum pada siklus pertama yang harus mampu ditahan secara termal dan mekanis oleh kontak CB, diperkirakan sebesar $I_{\text{mom}} \approx 1{,}6\,I''$ (atau faktor pengali puncak $\kappa\sqrt{2}\,I''$ pada standar IEC 60909).
+  \item \textbf{Kapasitas pemutusan simetris (\textit{symmetrical interrupting rating})}: arus yang diputus saat kontak CB mulai terpisah (biasanya 2--5 siklus setelah gangguan, setelah sebagian komponen DC meluruh). Spesifikasi CB dinyatakan dengan tegangan kerja maksimum $V_{\max,\text{rated}}$, arus pemutusan hubung singkat pengenal $I_{\text{sc,rated}}$ pada $V_{\max,\text{rated}}$, dan faktor rentang tegangan $K = V_{\max,\text{rated}} / V_{\min,\text{rated}}$ (\textit{voltage range factor}). Pada tegangan operasi $V_{\text{op}}$ di antara $V_{\max,\text{rated}}/K$ dan $V_{\max,\text{rated}}$, kapasitas pemutusan simetris meningkat berbanding terbalik terhadap tegangan hingga batas atas $K \cdot I_{\text{sc,rated}}$:
+  \begin{equation}
+    I_{\text{sym,cap}}(V_{\text{op}}) = \min\!\left(I_{\text{sc,rated}} \cdot \frac{V_{\max,\text{rated}}}{V_{\text{op}}},\; K \cdot I_{\text{sc,rated}}\right), \qquad
+    S_{\text{sc,3}\phi} = \sqrt{3}\,V_{\text{op}}\,I_{\text{interrupt}}.
+    \label{eq:cb_rating}
+  \end{equation}
+\end{enumerate}
+
+\begin{powerexample}{2.2}{Analisis Hubung Singkat 3-Fasa Sistem 2-Bus dengan Matriks $\Zbus$ dan Evaluasi CB}
+Tinjau sistem tenaga dua bus pada Gambar~\ref{fig:m02_ex22} yang terdiri atas dua generator sinkron, dua transformator, dan saluran transmisi ganda paralel $150\text{ kV}$. Data komponen: $G_1$ ($50\text{ MVA}, 11\text{ kV}, X''=8\%$), $T_1$ ($60\text{ MVA}, 11/150\text{ kV}, X=12\%$), dua saluran paralel masing-masing $X_{L1} = X_{L2} = j0{,}20\pu$ (pada basis $100\text{ MVA}$), $T_2$ ($80\text{ MVA}, 150/21\text{ kV}, X=12\%$), dan $G_2$ ($60\text{ MVA}, 21\text{ kV}, X''=6\%$). Memakai basis sistem $100\text{ MVA}$ dan $150\text{ kV}$ pada saluran transmisi dengan tegangan pragangguan $V_1^{(0)} = V_2^{(0)} = 1{,}0\ang{0}\pu$: (a) susun matriks $\Ybus$ dan $\Zbus$; (b) hitung arus hubung singkat 3-fasa solid pada Bus 1 dalam pu dan kA beserta arus \textit{momentary} dan daya hubung singkat MVA; (c) untuk gangguan di Bus 1 dengan impedansi gangguan $Z_f = j0{,}023\pu$, hitung $I_f$, tegangan $V_1$ dan $V_2$, kontribusi $I_{G1}$ dan $I_{G2}$, serta arus saluran $I_{21}$; (d) evaluasi kecukupan CB kelas $170\text{ kV}$ ($K = 1{,}15$, $I_{\text{sc,rated}} = 20\text{ kA}$) pada Bus 1.
+
+\begin{powerfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  \syncgen{g1}{0.0}{0.0}{below=12pt}{$G_1$ ($8\%, 50\text{ MVA}$)}
+  \powerxfmr{t1}{2.3}{0.0}{0.30}{$T_1$ ($12\%$)}{$60\text{ MVA}$}
+  \vbusbar{b1}{4.3}{0.0}{1.7}{above=3pt}{Bus 1}
+  \vbusbar{b2}{8.3}{0.0}{1.7}{above=3pt}{Bus 2}
+  \powerxfmr{t2}{10.3}{0.0}{0.30}{$T_2$ ($12\%$)}{$80\text{ MVA}$}
+  \syncgen{g2}{12.6}{0.0}{below=12pt}{$G_2$ ($6\%, 60\text{ MVA}$)}
+
+  \draw[tx line] (g1.east) -- (t1-left);
+  \draw[tx line] (t1-right) -- (4.3,0.0);
+  \draw[tx line] (4.3,0.45) -- (8.3,0.45) node[midway, above=2pt, line param] {Saluran 1 ($j0{,}20\pu$)};
+  \draw[tx line] (4.3,-0.45) -- (8.3,-0.45) node[midway, below=2pt, line param] {Saluran 2 ($j0{,}20\pu$)};
+  \draw[tx line] (8.3,0.0) -- (t2-left);
+  \draw[tx line] (t2-right) -- (g2.west);
+
+  % Fault lightning bolt at Bus 1
+  \draw[load arrow, line width=1.1pt] (4.3,-0.85) -- (4.6,-1.18) -- (4.35,-1.18) -- (4.65,-1.65)
+    node[right=3pt, acc label] {Gangguan 3-fasa ($Z_f$)};
+\end{tikzpicture}
+\caption{Diagram satu garis sistem 2-bus untuk Contoh~2.2 dengan dua pembangkit terhubung melalui saluran transmisi paralel $150\text{ kV}$.}
+\label{fig:m02_ex22}
+\end{powerfig}
+
+\powersolution
+\textbf{(a) Konversi basis ke $100\text{ MVA}$ dan perakitan $\Ybus$, $\Zbus$.}
+Karena tegangan dasar tiap zona cocok dengan rasio nominal transformator ($11\text{ kV}$ di $G_1$, $150\text{ kV}$ di saluran, $21\text{ kV}$ di $G_2$), perubahan basis cukup mengalikan rasio daya $S_{\text{base,baru}}/S_{\text{base,lama}}$:
+\begin{align*}
+  X_{G1} &= 0{,}08 \times \frac{100}{50} = 0{,}16\pu, \qquad
+  X_{T1} = 0{,}12 \times \frac{100}{60} = 0{,}20\pu \implies X_{1g} = 0{,}36\pu, \\
+  X_{G2} &= 0{,}06 \times \frac{100}{60} = 0{,}10\pu, \qquad
+  X_{T2} = 0{,}12 \times \frac{100}{80} = 0{,}15\pu \implies X_{2g} = 0{,}25\pu.
+\end{align*}
+Reaktansi paralel dua saluran identik adalah $X_{12} = 0{,}20 \parallel 0{,}20 = 0{,}10\pu$. Admitansi masing-masing cabang ke referensi dan antarnode adalah:
+\[
+  y_{10} = \frac{1}{j0{,}36} = -j2{,}7778\pu, \qquad
+  y_{20} = \frac{1}{j0{,}25} = -j4{,}0000\pu, \qquad
+  y_{12} = \frac{1}{j0{,}10} = -j10{,}0000\pu.
+\]
+Susun matriks admitansi bus $\Ybus$ dan determinannya:
+\[
+  \Ybus =
+  \begin{bmatrix}
+    y_{10} + y_{12} & -y_{12} \\
+    -y_{12} & y_{20} + y_{12}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    -j12{,}7778 & j10{,}0000 \\
+    j10{,}0000  & -j14{,}0000
+  \end{bmatrix}\pu,
+\]
+dengan $\det(\Ybus) = (-j12{,}7778)(-j14{,}0000) - (j10{,}0000)^2 = -178{,}8889 - (-100{,}0000) = -78{,}8889$. Inversi matriks $2\times 2$ menghasilkan $\Zbus$:
+\[
+  \Zbus = \Ybus^{-1} = \frac{1}{-78{,}8889}
+  \begin{bmatrix}
+    -j14{,}0000 & -j10{,}0000 \\
+    -j10{,}0000 & -j12{,}7778
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    j0{,}1775 & j0{,}1268 \\
+    j0{,}1268 & j0{,}1620
+  \end{bmatrix}\pu.
+\]
+Sebagai cek silang Thevenin di Bus 1: $Z_{\text{th},1} = j0{,}36 \parallel (j0{,}10 + j0{,}25) = \frac{j0{,}36 \times j0{,}35}{j0{,}71} = j0{,}1775\pu$, tepat sama dengan $Z_{11}$.
+
+\textbf{(b) Gangguan 3-fasa solid ($Z_f = 0$) pada Bus 1.}
+Dari Persamaan~\eqref{eq:zbus_if} dan arus dasar $150\text{ kV}$ sebesar $I_{\text{base}} = 100\text{ MVA}/(\sqrt{3}\times 150\text{ kV}) = 384{,}90\text{ A}$:
+\begin{align*}
+  I_{f1} &= \frac{1{,}0\ang{0}}{j0{,}1775} = -j5{,}6349\pu = 5{,}6349\ang{-90}\pu, \\*
+  |I_{f1}| &= 5{,}6349 \times 384{,}90 = 2168{,}88\text{ A} = 2{,}169\text{ kA}.
+\end{align*}
+Arus \textit{momentary} diperkirakan $I_{\text{mom}} = 1{,}6 \times 2{,}169 = 3{,}470\text{ kA}$, sedangkan daya hubung singkat tiga fasa adalah $S_{\text{sc}} = |I_{f1,\text{pu}}| \cdot S_{\text{base}} = 5{,}6349 \times 100 = 563{,}49\text{ MVA}$.
+
+\textbf{(c) Gangguan 3-fasa berimpedansi $Z_f = j0{,}023\pu$ pada Bus 1.}
+Impedansi total menjadi $Z_{11} + Z_f = j0{,}1775 + j0{,}0230 = j0{,}2005\pu$ sehingga:
+\[
+  I_{f1} = \frac{1{,}0}{j0{,}2005} = -j4{,}9884\pu.
+\]
+Tegangan bus pascagangguan menurut Persamaan~\eqref{eq:zbus_v_i}:
+\begin{align*}
+  V_1 &= 1{,}0 - Z_{11}\,I_{f1} = 1{,}0 - (j0{,}1775)(-j4{,}9884) = 1{,}0 - 0{,}8853 = 0{,}1147\pu, \\*
+  V_2 &= 1{,}0 - Z_{21}\,I_{f1} = 1{,}0 - (j0{,}1268)(-j4{,}9884) = 1{,}0 - 0{,}6323 = 0{,}3677\pu.
+\end{align*}
+Kontribusi arus dari masing-masing generator dan aliran pada saluran paralel:
+\begin{align*}
+  I_{G1} &= \frac{1{,}0 - V_1}{j0{,}36} = \frac{0{,}8853}{j0{,}36} = -j2{,}4591\pu, \\
+  I_{G2} &= \frac{1{,}0 - V_2}{j0{,}25} = \frac{0{,}6323}{j0{,}25} = -j2{,}5293\pu, \\
+  I_{21} &= \frac{V_2 - V_1}{j0{,}10} = \frac{0{,}3677 - 0{,}1147}{j0{,}10} = -j2{,}5293\pu \quad (-j1{,}2647\pu\text{ per saluran}).
+\end{align*}
+Pemeriksaan KCL di Bus 1 terpenuhi persis: $I_{G1} + I_{21} = -j2{,}4591 - j2{,}5293 = -j4{,}9884\pu = I_{f1}$.
+
+\textbf{(d) Evaluasi kapasitas CB kelas $170\text{ kV}$ pada Bus 1.}
+Batas bawah tegangan kerja CB adalah $V_{\min} = 170 / 1{,}15 = 147{,}83\text{ kV}$, dan kapasitas pemutusan simetris maksimum adalah $K \cdot I_{\text{sc,rated}} = 1{,}15 \times 20 = 23{,}00\text{ kA}$. Karena tegangan operasi $150\text{ kV}$ berada di dalam rentang $[147{,}83;\; 170]\text{ kV}$, kapasitas pemutusan simetris efektif CB pada $150\text{ kV}$ adalah:
+\[
+  I_{\text{sym,cap}}(150\text{ kV}) = 20 \times \frac{170}{150} = 22{,}67\text{ kA}.
+\]
+Karena arus hubung singkat solid di Bus 1 ($2{,}169\text{ kA}$) jauh di bawah $22{,}67\text{ kA}$, pemutus tenaga tersebut memiliki margin keamanan sangat memadai untuk beroperasi di Bus 1.
+\end{powerexample}
+
+\begin{powerexercise}{2.1}
+Menggunakan matriks $\Zbus$ dari Contoh~2.2, hitung arus hubung singkat tiga fasa solid ($Z_f = 0$) apabila gangguan terjadi pada \textbf{Bus 2} (dalam per-unit dan kA), tentukan tegangan pascagangguan $V_1$ dan $V_2$, serta arus total yang mengalir dari Bus 1 ke Bus 2 ($I_{12}$).
+\poweranswer{$I_{f2} = 1{,}0 / Z_{22} = 1{,}0 / (j0{,}1620) = -j6{,}1739\pu$ ($2{,}376\text{ kA}$); $V_1 = 1{,}0 - (j0{,}1268)(-j6{,}1739) = 0{,}2174\pu$; $V_2 = 0\pu$; dan $I_{12} = (0{,}2174 - 0)/(j0{,}10) = -j2{,}1739\pu$.}
+\end{powerexercise}
+
+% ==============================================================================
+% SEKSI 2.3: TRANSFORMASI KOMPONEN SIMETRIS (TEOREMA FORTESCUE)
+% ==============================================================================
+\section{Transformasi Komponen Simetris (Teorema Fortescue)}
+
+Gangguan satu fasa ke tanah, antarfasa, maupun dua fasa ke tanah merusak simetri tiga fasa sehingga analisis tidak lagi dapat disederhanakan menjadi satu rangkaian per fasa biasa. Pada tahun 1918, C.\ L.\ Fortescue membuktikan teorema fundamental bahwa \textbf{sembarang himpunan tiga fasor tak seimbang} $(V_a, V_b, V_c)$ dapat diuraikan secara unik menjadi penjumlahan tepat tiga himpunan fasor seimbang yang disebut \textbf{komponen simetris} (Gambar~\ref{fig:m02_sym_phasors}):
+\begin{enumerate}
+  \item \textbf{Komponen urutan positif} (indeks $1$): tiga fasor sama besar, terpisah $120^\circ$, dengan urutan fasa $a\text{--}b\text{--}c$ searah sistem pembangkitan normal.
+  \item \textbf{Komponen urutan negatif} (indeks $2$): tiga fasor sama besar, terpisah $120^\circ$, dengan urutan fasa terbalik $a\text{--}c\text{--}b$.
+  \item \textbf{Komponen urutan nol} (indeks $0$): tiga fasor sama besar dan sefasa (sudut pergeseran antarfasa $0^\circ$).
+\end{enumerate}
+
+\begin{powerfig}
+\includegraphics[width=0.92\linewidth]{m02_sym_comp_phasors.png}
+\caption{Representasi fasor himpunan komponen urutan positif ($V^{(1)}$), urutan negatif ($V^{(2)}$), dan urutan nol ($V^{(0)}$) beserta rekonstruksi grafis fasor tiga fasa tak seimbang $V_a, V_b, V_c$. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-08, hlm.\ 31).}
+\label{fig:m02_sym_phasors}
+\end{powerfig}
+
+\subsection{Operator Rotasi \texorpdfstring{$a$}{a}, Matriks Fortescue \texorpdfstring{$\bm{A}$}{A}, dan Invarian Daya}
+
+Untuk menyatakan pergeseran fasa $+120^\circ$ secara aljabar, didefinisikan operator kompleks satuan:
+\begin{equation}
+  a = 1\ang{120} = e^{j2\pi/3} = -0{,}5 + j\frac{\sqrt{3}}{2} \approx -0{,}5 + j0{,}8660.
+  \label{eq:op_a}
+\end{equation}
+Sifat aljabar penting operator $a$ yang wajib dikuasai untuk manipulasi analitis meliputi:
+\begin{align}
+  a^2 &= 1\ang{240} = 1\ang{-120} = -0{,}5 - j0{,}8660 = a^*, \qquad a^3 = 1\ang{360} = 1, \label{eq:op_a_pow} \\
+  1 + a + a^2 &= 0, \qquad a - a^2 = j\sqrt{3}, \qquad a^2 - a = -j\sqrt{3}. \label{eq:op_a_id}
+\end{align}
+
+Dengan memilih fasa $a$ sebagai acuan, fasor fasa $b$ dan $c$ pada tiap urutan dinyatakan terhadap fasa $a$: $V_b^{(0)} = V_c^{(0)} = V_a^{(0)}$, $V_b^{(1)} = a^2 V_a^{(1)}$, $V_c^{(1)} = a V_a^{(1)}$, $V_b^{(2)} = a V_a^{(2)}$, dan $V_c^{(2)} = a^2 V_a^{(2)}$. Menjumlahkan ketiga komponen pada setiap fasa menghasilkan transformasi sintesis ($\bm{V}_{abc} = \bm{A}\bm{V}_{012}$) dan transformasi analisis ($\bm{V}_{012} = \bm{A}^{-1}\bm{V}_{abc}$):
+\begin{equation}
+  \begin{bmatrix} V_a \\ V_b \\ V_c \end{bmatrix}
+  =
+  \underbrace{\begin{bmatrix} 1 & 1 & 1 \\ 1 & a^2 & a \\ 1 & a & a^2 \end{bmatrix}}_{\bm{A}}
+  \begin{bmatrix} V_a^{(0)} \\ V_a^{(1)} \\ V_a^{(2)} \end{bmatrix},
+  \qquad
+  \begin{bmatrix} V_a^{(0)} \\ V_a^{(1)} \\ V_a^{(2)} \end{bmatrix}
+  =
+  \underbrace{\frac{1}{3}\begin{bmatrix} 1 & 1 & 1 \\ 1 & a & a^2 \\ 1 & a^2 & a \end{bmatrix}}_{\bm{A}^{-1}}
+  \begin{bmatrix} V_a \\ V_b \\ V_c \end{bmatrix}.
+  \label{eq:fortescue_mat}
+\end{equation}
+Transformasi yang persis sama berlaku untuk fasor arus ($\bm{I}_{abc} = \bm{A}\bm{I}_{012}$ dan $\bm{I}_{012} = \bm{A}^{-1}\bm{I}_{abc}$). Perhatikan baris pertama $\bm{I}_{012}$: arus netral sistem tiga fasa empat kawat selalu tepat tiga kali arus urutan nol, yakni:
+\begin{equation}
+  I_n = I_a + I_b + I_c = 3\,I_a^{(0)}.
+  \label{eq:neutral_zero}
+\end{equation}
+Konsekuensi fisik Persamaan~\eqref{eq:neutral_zero} sangat krusial: pada sistem tiga fasa tiga kawat tanpa jalur balik tanah atau pada hubungan Y yang titik netralnya tidak ditanahkan, $I_n = 0$ sehingga arus urutan nol pasti nol ($I_a^{(0)} = 0$).
+
+Sementara itu, daya kompleks total tiga fasa $S_{3\phi} = \bm{V}_{abc}^T \bm{I}_{abc}^*$ dapat diubah ke domain komponen simetris memakai sifat $\bm{A}^T \bm{A}^* = 3\bm{I}_3$:
+\begin{equation}
+  S_{3\phi} = V_a I_a^* + V_b I_b^* + V_c I_c^*
+            = (\bm{A}\bm{V}_{012})^T (\bm{A}\bm{I}_{012})^*
+            = 3\left(V_a^{(0)} I_a^{(0)*} + V_a^{(1)} I_a^{(1)*} + V_a^{(2)} I_a^{(2)*}\right).
+  \label{eq:power_sym}
+\end{equation}
+Faktor $3$ pada Persamaan~\eqref{eq:power_sym} muncul karena matriks $\bm{A}$ klasik Fortescue tidak dinormalisasi dengan $1/\sqrt{3}$; keunggulan utamanya adalah ketiga komponen urutan tidak saling berkopling daya (tidak ada suku silang $V^{(1)}I^{(2)*}$).
+
+\begin{powerexample}{2.3}{Penguraian Fasor Arus Tiga Fasa Tak Seimbang dan Arus Netral}
+Pengukuran CT pada saluran tiga fasa empat kawat menunjukkan fasor arus tak seimbang $I_a = 10\ang{0}\text{ A}$, $I_b = 12\ang{-100}\text{ A}$, dan $I_c = 8\ang{130}\text{ A}$. Tentukan komponen simetris arus $(I_a^{(0)}, I_a^{(1)}, I_a^{(2)})$ dalam bentuk rektangular dan polar, serta arus yang mengalir pada penghantar netral $I_n$.
+
+\powersolution
+\textbf{Langkah 1: Ubah ketiga fasor arus ke bentuk rektangular.}
+\begin{align*}
+  I_a &= 10(\cos 0^\circ + j\sin 0^\circ) = 10{,}0000 + j0{,}0000\text{ A}, \\
+  I_b &= 12(\cos(-100^\circ) + j\sin(-100^\circ)) = -2{,}0838 - j11{,}8177\text{ A}, \\
+  I_c &= 8(\cos 130^\circ + j\sin 130^\circ) = -5{,}1423 + j6{,}1284\text{ A}.
+\end{align*}
+
+\textbf{Langkah 2: Hitung komponen urutan nol $I_a^{(0)}$ dan arus netral $I_n$.}
+\begin{align*}
+  I_a + I_b + I_c &= (10{,}0000 - 2{,}0838 - 5{,}1423) + j(0 - 11{,}8177 + 6{,}1284) = 2{,}7739 - j5{,}6893\text{ A}, \\*
+  I_a^{(0)} &= \frac{1}{3}(2{,}7739 - j5{,}6893) = 0{,}9246 - j1{,}8964 = 2{,}1098\ang{-64{,}01}\text{ A}.
+\end{align*}
+Arus netral adalah $I_n = 3\,I_a^{(0)} = 2{,}7739 - j5{,}6893 = 6{,}3295\ang{-64{,}01}\text{ A}$.
+
+\textbf{Langkah 3: Hitung komponen urutan positif $I_a^{(1)}$ dan urutan negatif $I_a^{(2)}$.}
+Rotasikan fasor $I_b$ dan $I_c$ menggunakan $a = 1\ang{120}$ dan $a^2 = 1\ang{240}$:
+\begin{align*}
+  a I_b &= 12\ang{(-100+120)} = 12\ang{20} = 11{,}2763 + j4{,}1042\text{ A}, \\
+  a^2 I_c &= 8\ang{(130+240)} = 8\ang{10} = 7{,}8785 + j1{,}3892\text{ A}, \\
+  I_a^{(1)} &= \frac{1}{3}\bigl[(10{,}0000 + 11{,}2763 + 7{,}8785) + j(0 + 4{,}1042 + 1{,}3892)\bigr] \\*
+            &= \frac{1}{3}(29{,}1548 + j5{,}4934) = 9{,}7183 + j1{,}8311 = 9{,}8893\ang{10{,}67}\text{ A}.
+\end{align*}
+Untuk urutan negatif, hitung $a^2 I_b = 12\ang{(-100+240)} = 12\ang{140} = -9{,}1925 + j7{,}7135\text{ A}$ dan $a I_c = 8\ang{(130+120)} = 8\ang{250} = -2{,}7362 - j7{,}5175\text{ A}$:
+\begin{align*}
+  I_a^{(2)} &= \frac{1}{3}\bigl[(10{,}0000 - 9{,}1925 - 2{,}7362) + j(0 + 7{,}7135 - 7{,}5175)\bigr] \\*
+            &= \frac{1}{3}(-1{,}9287 + j0{,}1959) = -0{,}6429 + j0{,}0653 = 0{,}6462\ang{174{,}20}\text{ A}.
+\end{align*}
+Verifikasi jumlah komponen fasa $a$: $I_a^{(0)} + I_a^{(1)} + I_a^{(2)} = (0{,}9246 + 9{,}7183 - 0{,}6429) + j(-1{,}8964 + 1{,}8311 + 0{,}0653) = 10{,}0000 + j0{,}0000\text{ A} = I_a$, tepat cocok.
+\end{powerexample}
+
+% ==============================================================================
+% SEKSI 2.4: JARINGAN URUTAN KOMPONEN SISTEM TENAGA
+% ==============================================================================
+\section{Jaringan Urutan Positif, Negatif, dan Nol Komponen Sistem Tenaga}
+
+Ketika suatu jaringan tiga fasa memiliki impedansi cabang yang simetris antarfasa, transformasi keserupaan $\bm{Z}_{012} = \bm{A}^{-1}\bm{Z}_{abc}\bm{A}$ mendiagonalisasi matriks impedansi menjadi tiga \textbf{jaringan urutan yang saling bebas} (\textit{decoupled}): jaringan urutan positif ($1$), urutan negatif ($2$), dan urutan nol ($0$).
+
+\subsection{Generator Sinkron dan Saluran Transmisi}
+
+\begin{enumerate}
+  \item \textbf{Generator sinkron}: Karena belitan stator dirancang simetris dan rotor hanya membangkitkan GGL seimbang berurutan $a\text{--}b\text{--}c$, sumber tegangan internal $E_a$ \textbf{hanya ada pada jaringan urutan positif}. Jaringan urutan negatif dan nol bersifat pasif.
+  \begin{itemize}
+    \item Impedansi urutan positif: $Z_g^{(1)} = jX''_d$ (subtransien) atau $jX'_d$.
+    \item Impedansi urutan negatif: $Z_g^{(2)} = jX_2$ (umumnya $X_2 \approx X''_d$ pada generator rotor silinder).
+    \item Impedansi urutan nol: arus netral $I_n = 3I_a^{(0)}$ mengalir melalui impedansi pentanahan netral $Z_n$ sehingga menimbulkan jatuh tegangan netral $V_n = -3Z_n I_a^{(0)}$. Dalam rangkaian per fasa urutan nol, impedansi total generator menjadi:
+    \begin{equation}
+      Z_{g,\text{eq}}^{(0)} = Z_g^{(0)} + 3Z_n,
+      \label{eq:gen_z0}
+    \end{equation}
+    dengan $Z_g^{(0)} = jX_0$ sangat kecil (umumnya $0{,}03\text{--}0{,}10\pu$). Jika netral generator tidak ditanahkan ($Z_n \to \infty$), cabang urutan nol generator terbuka.
+  \end{itemize}
+  \item \textbf{Saluran transmisi statis}: Saluran tidak bergantung pada arah putar urutan fasa sehingga $Z_L^{(1)} = Z_L^{(2)} = Z_s - Z_m$. Sebaliknya, pada urutan nol, ketiga arus fasa searah dan kembali melalui tanah serta kawat petir sehingga fluks magnetik saling menguatkan: $Z_L^{(0)} = Z_s + 2Z_m$. Akibatnya, reaktansi urutan nol saluran udara umumnya jauh lebih besar, yakni $X_L^{(0)} \approx 2{,}5\text{--}3{,}5\,X_L^{(1)}$.
+\end{enumerate}
+
+\subsection{Jaringan Urutan Nol Transformator Tiga Fasa (Model Sakelar)}
+
+Pada urutan positif dan negatif, transformator tiga fasa cukup dimodelkan sebagai impedansi bocor serinya $Z_T$ (mengabaikan pergeseran fasa $\pm 30^\circ$ pada $\text{Y-}\Delta$ saat hanya menghitung magnituda arus di bus gangguan, atau memperhitungkannya saat memetakan arus ke sisi lain trafo). Sebaliknya, pada \textbf{jaringan urutan nol}, hubungan belitan primer dan sekunder ($\text{Y}_g$, $\text{Y}$, atau $\Delta$) menentukan secara mutlak apakah arus urutan nol dapat masuk ke saluran, bersirkulasi di dalam belitan $\Delta$, atau terblokir total.
+
+Aturan topologi rangkaian urutan nol transformator dirangkum oleh \textbf{model dua pasang sakelar seri dan shunt} pada Gambar~\ref{fig:m02_xfmr_z0} dan Tabel~\ref{tab:xfmr_z0}:
+\begin{itemize}
+  \item \textbf{Sakelar seri} pada suatu sisi \textbf{tertutup} jika dan hanya jika sisi tersebut terhubung \textbf{bintang ditanahkan ($\text{Y}_g$)} (karena arus urutan nol hanya bisa masuk atau keluar saluran bila ada jalur balik ke tanah melalui netral; jika ditanahkan melalui $Z_n$, tambahkan $3Z_n$ seri di sisi tersebut).
+  \item \textbf{Sakelar shunt ke bus referensi} pada suatu sisi \textbf{tertutup} jika dan hanya jika sisi tersebut terhubung \textbf{delta ($\Delta$)} (karena arus urutan nol dapat bersirkulasi bebas di dalam loop tertutup belitan $\Delta$ untuk menyeimbangkan ampere-lilitan sisi seberangnya, tetapi tidak dapat mengalir keluar ke saluran luar).
+  \item Pada belitan \textbf{bintang tak ditanahkan ($\text{Y}$)}, kedua sakelar (seri maupun shunt) \textbf{terbuka} sehingga memutus total aliran arus urutan nol.
+\end{itemize}
+
+\begin{powerfig}
+\subcaptionbox{Model sakelar umum urutan nol (sisi P dan S).\label{fig:m02_z0_gen}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \draw (0,1.6) node[left, bus label]{P} to[ospst, l={$\text{Y}_g$}] (1.6,1.6) coordinate (a)
+        to[generic, l={$Z_T$}] (3.8,1.6) coordinate (b)
+        to[ospst, l={$\text{Y}_g$}] (5.4,1.6) node[right, bus label]{S};
+  \draw (a) to[ospst, l_={$\Delta$}] (1.6,0) node[bus dot]{};
+  \draw (b) to[ospst, l={$\Delta$}] (3.8,0) node[bus dot]{};
+  \draw[busbar, line width=1.6pt] (0,0) -- (5.4,0) node[right, slate label]{Ref ($0$)};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Contoh khusus: Transformator $\Delta\text{-Y}_g$ (sisi P di $\Delta$, sisi S di $\text{Y}_g$).\label{fig:m02_z0_dyg}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.80, transform shape]
+  \draw (0,1.6) node[left, bus label]{P ($\Delta$)} -- (0.7,1.6) node[term dot]{};
+  \draw (1.5,1.6) coordinate (a) to[generic, l={$Z_T + 3Z_n$}] (3.9,1.6) -- (5.4,1.6) node[right, bus label]{S ($\text{Y}_g$)};
+  \draw (a) -- (1.5,0) node[bus dot]{};
+  \draw[busbar, line width=1.6pt] (0,0) -- (5.4,0) node[right, slate label]{Ref ($0$)};
+\end{circuitikz}%
+}
+\caption{Model rangkaian ekivalen urutan nol transformator tiga fasa: (a) konfigurasi sakelar seri ($\text{Y}_g$) dan shunt ($\Delta$); (b) hasil penutupan sakelar untuk hubungan $\Delta\text{-Y}_g$ yang memutus jalur urutan nol ke sisi $\Delta$ sambil menyediakan jalur tanah rendah $Z_T$ bagi sisi $\text{Y}_g$.}
+\label{fig:m02_xfmr_z0}
+\end{powerfig}
+
+\begin{powertable}
+\caption{Ringkasan status sakelar dan jalur arus jaringan urutan nol untuk lima konfigurasi utama transformator tiga fasa.}
+\label{tab:xfmr_z0}
+\small
+\begin{tabularx}{\linewidth}{@{}c c c c c X@{}}
+\toprule
+\textbf{Hubungan} & \textbf{Seri P} & \textbf{Shunt P} & \textbf{Shunt S} & \textbf{Seri S} & \textbf{Perilaku Fisik Jaringan Urutan Nol} \\
+\midrule
+$\text{Y}_g\text{-Y}_g$ & Tutup & Buka & Buka & Tutup & Arus urutan nol mengalir langsung melewati $Z_T + 3Z_{nP} + 3Z_{nS}$ dari P ke S. \\
+$\text{Y}_g\text{-Y}$ & Tutup & Buka & Buka & Buka & Rangkaian terbuka total; impedansi urutan nol tak berhingga dari kedua sisi. \\
+$\text{Y}_g\text{-}\Delta$ & Tutup & Buka & Tutup & Buka & Sisi P terhubung ke referensi lewat $Z_T + 3Z_{nP}$; sisi S terisolasi dari P. \\
+$\text{Y-}\Delta$ & Buka & Buka & Tutup & Buka & Rangkaian terbuka dari kedua sisi eksternal; tidak ada arus urutan nol di saluran. \\
+$\Delta\text{-}\Delta$ & Buka & Tutup & Tutup & Buka & Kedua sisi saluran terisolasi; arus urutan nol hanya dapat bersirkulasi internal di $\Delta$. \\
+\bottomrule
+\end{tabularx}
+\end{powertable}
+
+\begin{powerexercise}{2.2}
+Sebuah generator berpentanahan solid ($X_{g0} = 0{,}06\pu$, $X_n = 0{,}03\pu$) terhubung ke Bus $F$ melalui transformator $T_1$ ($\Delta\text{-Y}_g$, sisi $\Delta$ di generator, $X_{T1} = 0{,}10\pu$) dan saluran transmisi ($X_{L0} = 0{,}45\pu$). Dari Bus $F$ ke kanan terhubung transformator $T_2$ ($\text{Y}_g\text{-Y}$, sisi Y tak ditanahkan di motor, $X_{T2} = 0{,}12\pu$) dan motor ($X_{m0} = 0{,}05\pu$). Tentukan impedansi urutan nol ekivalen $Z_{\text{th}}^{(0)}$ yang terlihat dari Bus $F$.
+\poweranswer{$Z_{\text{th}}^{(0)} = j0{,}5500\pu$. Cabang kanan terbuka akibat belitan Y tak ditanahkan pada $T_2$, sedangkan pada cabang kiri belitan $\Delta$ pada $T_1$ menutup ke bus referensi sehingga mengisolasi generator dan menyisakan $jX_{L0} + jX_{T1} = j0{,}45 + j0{,}10 = j0{,}5500\pu$.}
+\end{powerexercise}
+
+% ==============================================================================
+% SEKSI 2.5: ANALISIS GANGGUAN TIDAK SEIMBANG (SLG, LL, DLG)
+% ==============================================================================
+\section{Analisis Gangguan Tidak Seimbang: SLG, LL, dan DLG}
+
+Dengan menyederhanakan masing-masing jaringan urutan (positif, negatif, dan nol) pada bus gangguan $F$ ke bentuk ekivalen Thevenin berturut-turut $(V_f, Z^{(1)})$, $(0, Z^{(2)})$, dan $(0, Z^{(0)})$, hubungan tegangan dan arus komponen simetris pada titik gangguan selalu memenuhi:
+\begin{equation}
+  V_a^{(0)} = -Z^{(0)} I_a^{(0)}, \qquad
+  V_a^{(1)} = V_f - Z^{(1)} I_a^{(1)}, \qquad
+  V_a^{(2)} = -Z^{(2)} I_a^{(2)}.
+  \label{eq:seq_thevenin}
+\end{equation}
+Jenis gangguan tidak seimbang yang terjadi menentukan syarat batas fasa $(a,b,c)$ pada bus $F$, yang kemudian ditransformasikan lewat $\bm{A}^{-1}$ menjadi cara interkoneksi ketiga jaringan urutan (Gambar~\ref{fig:m02_seq_interconn}).
+
+\subsection{Gangguan Satu Fasa ke Tanah (SLG)}
+
+Tinjau gangguan satu fasa ke tanah pada fasa $a$ melalui impedansi gangguan $Z_f$. Syarat batas domain fasa adalah $I_b = 0$, $I_c = 0$, dan $V_a = Z_f I_a$. Substitusi $I_b = I_c = 0$ ke $\bm{I}_{012} = \bm{A}^{-1}\bm{I}_{abc}$ menghasilkan kesamaan seluruh arus urutan:
+\begin{equation}
+  I_a^{(0)} = I_a^{(1)} = I_a^{(2)} = \frac{1}{3} I_a.
+  \label{eq:slg_curr_eq}
+\end{equation}
+Syarat tegangan $V_a = V_a^{(0)} + V_a^{(1)} + V_a^{(2)} = Z_f I_a = 3Z_f I_a^{(1)}$ menunjukkan bahwa ketiga jaringan urutan dihubungkan \textbf{secara seri} bersama $3Z_f$ (Gambar~\ref{fig:m02_slg}). Penyubstitusian Persamaan~\eqref{eq:seq_thevenin} memberikan:
+\begin{equation}
+  I_a^{(0)} = I_a^{(1)} = I_a^{(2)} = \frac{V_f}{Z^{(1)} + Z^{(2)} + Z^{(0)} + 3Z_f}, \qquad
+  I_f = I_a = 3\,I_a^{(1)}.
+  \label{eq:slg_formula}
+\end{equation}
+
+\subsection{Gangguan Antarfasa (LL)}
+
+Tinjau gangguan antarfasa antara fasa $b$ dan fasa $c$ melalui impedansi $Z_f$ (terisolasi dari tanah). Syarat batas fasa adalah $I_a = 0$, $I_c = -I_b$, dan $V_b - V_c = Z_f I_b$. Substitusi arus ke $\bm{I}_{012} = \bm{A}^{-1}[0, I_b, -I_b]^T$ memberikan:
+\begin{align*}
+  I_a^{(0)} &= \frac{1}{3}(0 + I_b - I_b) = 0, \\
+  I_a^{(1)} &= \frac{1}{3}(a - a^2)I_b = \frac{j}{\sqrt{3}}\,I_b, \qquad
+  I_a^{(2)} = \frac{1}{3}(a^2 - a)I_b = -I_a^{(1)}.
+\end{align*}
+Dari syarat tegangan $V_b - V_c = (a^2 - a)V_a^{(1)} + (a - a^2)V_a^{(2)} = -j\sqrt{3}(V_a^{(1)} - V_a^{(2)}) = Z_f I_b = -j\sqrt{3}\,Z_f I_a^{(1)}$, diperoleh $V_a^{(1)} - V_a^{(2)} = Z_f I_a^{(1)}$. Artinya, jaringan urutan nol tidak terlibat ($I_a^{(0)} = 0$), sedangkan jaringan urutan positif dan negatif dihubungkan \textbf{paralel} melalui $Z_f$ (Gambar~\ref{fig:m02_ll}):
+\begin{equation}
+  I_a^{(1)} = -I_a^{(2)} = \frac{V_f}{Z^{(1)} + Z^{(2)} + Z_f}, \qquad
+  I_b = -I_c = -j\sqrt{3}\,I_a^{(1)}.
+  \label{eq:ll_formula}
+\end{equation}
+Perhatikan bahwa ketika $Z^{(1)} = Z^{(2)}$ dan $Z_f = 0$, magnituda arus gangguan LL selalu bernilai $\frac{\sqrt{3}}{2} \approx 86{,}6\%$ dari arus gangguan tiga fasa seimbang.
+
+\subsection{Gangguan Dua Fasa ke Tanah (DLG)}
+
+Tinjau gangguan fasa $b$ dan $c$ serempak ke tanah melalui impedansi tanah bersama $Z_f$. Syarat batas fasa adalah $I_a = 0$ dan $V_b = V_c = Z_f(I_b + I_c) = 3Z_f I_a^{(0)}$. Dari $V_b = V_c$, baris kedua dan ketiga $\bm{V}_{012} = \bm{A}^{-1}[V_a, V_b, V_b]^T$ menghasilkan $V_a^{(1)} = V_a^{(2)} = \frac{1}{3}(V_a - V_b)$, sedangkan baris pertama memberikan $V_a^{(0)} = \frac{1}{3}(V_a + 2V_b) = V_a^{(1)} + V_b = V_a^{(1)} + 3Z_f I_a^{(0)}$, atau:
+\[
+  V_a^{(1)} = V_a^{(2)} = V_a^{(0)} - 3Z_f I_a^{(0)}, \qquad I_a^{(0)} + I_a^{(1)} + I_a^{(2)} = I_a = 0.
+\]
+Kedua persamaan ini menyatakan bahwa jaringan urutan positif, negatif, dan nol (seri dengan $3Z_f$) dihubungkan \textbf{paralel ketiganya} (Gambar~\ref{fig:m02_dlg}). Impedansi ekivalen yang dilihat sumber $V_f$ dan ketiga arus urutan adalah:
+\begin{align}
+  Z_{\text{eq}} &= Z^{(1)} + \frac{Z^{(2)}(Z^{(0)} + 3Z_f)}{Z^{(2)} + Z^{(0)} + 3Z_f}, \qquad
+  I_a^{(1)} = \frac{V_f}{Z_{\text{eq}}}, \label{eq:dlg_ia1} \\
+  V_a^{(1)} &= V_f - Z^{(1)} I_a^{(1)}, \qquad
+  I_a^{(2)} = -\frac{V_a^{(1)}}{Z^{(2)}}, \qquad
+  I_a^{(0)} = -\frac{V_a^{(1)}}{Z^{(0)} + 3Z_f}. \label{eq:dlg_ia20}
+\end{align}
+Arus fasa $I_b, I_c$ dihitung kembali lewat $\bm{I}_{abc} = \bm{A}\bm{I}_{012}$, sedangkan arus total ke tanah adalah $I_g = I_b + I_c = 3\,I_a^{(0)}$.
+
+\begin{powerfig}
+\subcaptionbox{SLG (Seri $1\text{--}2\text{--}0$).\label{fig:m02_slg}}[0.32\linewidth]{%
+\begin{circuitikz}[scale=0.68, transform shape]
+  \draw (0,0) to[V, l=$V_f$] (0,2.2) to[generic, l_=$Z^{(1)}$] (2.6,2.2) coordinate (p1);
+  \draw (p1) -- (3.2,2.2) -- (3.2,0.5) to[generic, l=$Z^{(2)}$] (0.8,0.5) -- (0.8,-1.0)
+        to[generic, l={$Z^{(0)}+3Z_f$}] (3.2,-1.0) -- (3.2,-1.8) -- (0,-1.8) -- (0,0);
+  \node[acc label] at (1.7,2.85) {$I_a^{(1)} = I_a^{(2)} = I_a^{(0)}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{LL (Paralel $1\text{--}2$; $0$ terbuka).\label{fig:m02_ll}}[0.32\linewidth]{%
+\begin{circuitikz}[scale=0.68, transform shape]
+  \draw (0,0) to[V, l=$V_f$] (0,2.2) to[generic, l_=$Z^{(1)}$] (2.2,2.2)
+        to[generic, l_=$Z_f$] (3.6,2.2) to[generic, l=$Z^{(2)}$] (3.6,0) -- (0,0);
+  \node[slate label, align=center] at (1.8,-0.9) {Jaringan Urutan $0$:\\terbuka ($I_a^{(0)} = 0$)};
+  \node[acc label] at (1.9,2.85) {$I_a^{(1)} = -I_a^{(2)}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{DLG (Paralel $1\text{--}2\text{--}0$).\label{fig:m02_dlg}}[0.32\linewidth]{%
+\begin{circuitikz}[scale=0.68, transform shape]
+  \draw (0,0) to[V, l=$V_f$] (0,2.2) to[generic, l_=$Z^{(1)}$] (2.2,2.2) node[bus dot]{} coordinate (top)
+        -- (4.2,2.2) to[generic, l={$Z^{(0)}+3Z_f$}] (4.2,0) -- (0,0);
+  \draw (top) to[generic, l_=$Z^{(2)}$] (2.2,0) node[bus dot]{};
+  \node[acc label] at (2.2,2.85) {$V_a^{(1)} = V_a^{(2)} = V_a^{(0)} - 3Z_f I_a^{(0)}$};
+\end{circuitikz}%
+}
+\caption{Interkoneksi jaringan urutan positif ($1$), negatif ($2$), dan nol ($0$) untuk ketiga jenis gangguan tidak seimbang pada titik gangguan $F$.}
+\label{fig:m02_seq_interconn}
+\end{powerfig}
+
+\begin{powerexample}{2.4}{Analisis Lengkap Gangguan 3-Fasa, SLG, LL, dan DLG pada Sistem Transmisi $150\text{ kV}$}
+Sebuah sistem tenaga pada basis $100\text{ MVA}$ (tegangan transmisi $150\text{ kV}$) terdiri atas Generator $G$ ($\text{Y}_g$, $X''_1 = X_2 = 0{,}15$, $X_0 = 0{,}05$, $X_n = 0{,}04\pu$) -- Transformator $T_1$ ($\Delta\text{-Y}_g$, sisi $\Delta$ di $G$, $X_{T1} = 0{,}10\pu$) -- Saluran Transmisi ($X_1 = X_2 = 0{,}20$, $X_0 = 0{,}60\pu$) -- Bus $F$ -- Transformator $T_2$ ($\text{Y}_g\text{-}\Delta$, sisi $\text{Y}_g$ di Bus $F$, $X_{T2} = 0{,}10\pu$) -- Motor/Grid $M$ ($\text{Y}_g$, $X''_1 = X_2 = 0{,}20$, $X_0 = 0{,}08\pu$). Dengan tegangan pragangguan $V_f = 1{,}0\ang{0}\pu$, tentukan: (a) impedansi Thevenin urutan $Z^{(1)}, Z^{(2)}, Z^{(0)}$ di Bus $F$; (b) arus gangguan 3-fasa solid; (c) arus gangguan dan tegangan ketiga fasa pada gangguan SLG solid ($Z_f = 0$) serta arus SLG jika $Z_f = j0{,}05\pu$; (d) arus dan tegangan gangguan LL solid (fasa $b\text{--}c$); dan (e) arus fasa, arus tanah $I_g$, serta tegangan fasa sehat $V_a$ pada gangguan DLG solid (fasa $b\text{--}c\text{--}g$).
+
+\powersolution
+\textbf{(a) Impedansi Thevenin ketiga jaringan urutan di Bus $F$.}
+Arus dasar saluran $150\text{ kV}$ adalah $I_{\text{base}} = 100\text{ MVA}/(\sqrt{3}\times 150\text{ kV}) = 384{,}90\text{ A}$, dan tegangan dasar fasa-netral adalah $V_{\text{base},L\text{-}N} = 150/\sqrt{3} = 86{,}603\text{ kV}$.
+\begin{itemize}
+  \item \textit{Urutan positif dan negatif}: Cabang kiri (dari $G$ ke Bus $F$) bernilai $Z_L^{(1)} = j(0{,}15 + 0{,}10 + 0{,}20) = j0{,}45\pu$; cabang kanan (dari $M$ ke Bus $F$) bernilai $Z_R^{(1)} = j(0{,}10 + 0{,}20) = j0{,}30\pu$. Keduanya paralel:
+  \[
+    Z^{(1)} = Z^{(2)} = \frac{(j0{,}45)(j0{,}30)}{j0{,}45 + j0{,}30} = j\frac{0{,}135}{0{,}75} = j0{,}1800\pu.
+  \]
+  \item \textit{Urutan nol}: Karena $T_1$ ($\Delta\text{-Y}_g$) dan $T_2$ ($\text{Y}_g\text{-}\Delta$) masing-masing memiliki belitan $\Delta$ di sisi mesin dan $\text{Y}_g$ di sisi transmisi, kedua belitan $\Delta$ menutup sakelar shunt ke bus referensi sehingga mengisolasi $G$ dan $M$ dari jaringan urutan nol saluran. Cabang kiri menjadi $Z_L^{(0)} = j0{,}60 + j0{,}10 = j0{,}70\pu$ dan cabang kanan menjadi $Z_R^{(0)} = j0{,}10\pu$:
+  \[
+    Z^{(0)} = \frac{(j0{,}70)(j0{,}10)}{j0{,}70 + j0{,}10} = j\frac{0{,}070}{0{,}80} = j0{,}0875\pu.
+  \]
+\end{itemize}
+
+\textbf{(b) Gangguan 3-fasa solid ($Z_f = 0$).}
+\[
+  I_{a,3\phi} = \frac{1{,}0\ang{0}}{j0{,}1800} = -j5{,}5556\pu = 5{,}5556\ang{-90}\pu \implies |I_{a,3\phi}| = 5{,}5556 \times 384{,}90 = 2138{,}3\text{ A}.
+\]
+
+\textbf{(c) Gangguan SLG (fasa $a$ ke tanah).}
+Untuk $Z_f = 0$, jumlah impedansi urutan adalah $Z^{(1)} + Z^{(2)} + Z^{(0)} = j(0{,}1800 + 0{,}1800 + 0{,}0875) = j0{,}4475\pu$:
+\begin{align*}
+  I_a^{(0)} &= I_a^{(1)} = I_a^{(2)} = \frac{1{,}0}{j0{,}4475} = -j2{,}2346\pu, \\*
+  I_{f,\text{SLG}} &= 3\,I_a^{(1)} = -j6{,}7039\pu \implies |I_{f,\text{SLG}}| = 6{,}7039 \times 384{,}90 = 2580{,}3\text{ A}.
+\end{align*}
+Perhatikan bahwa arus SLG ($2580{,}3\text{ A}$) melampaui arus 3-fasa ($2138{,}3\text{ A}$) sebesar $20{,}67\%$ karena $Z^{(0)} < Z^{(1)}$. Tegangan komponen urutan pada Bus $F$:
+\begin{align*}
+  V_a^{(0)} &= -(j0{,}0875)(-j2{,}2346) = -0{,}1955\pu, \\
+  V_a^{(1)} &= 1{,}0 - (j0{,}1800)(-j2{,}2346) = 1{,}0 - 0{,}4022 = 0{,}5978\pu, \\
+  V_a^{(2)} &= -(j0{,}1800)(-j2{,}2346) = -0{,}4022\pu.
+\end{align*}
+Transformasi $\bm{V}_{abc} = \bm{A}\bm{V}_{012}$ menghasilkan tegangan fasa:
+\begin{align*}
+  V_a &= -0{,}1955 + 0{,}5978 - 0{,}4022 = 0{,}0000\pu, \\
+  V_b &= -0{,}1955 + (-0{,}5 - j0{,}8660)(0{,}5978) + (-0{,}5 + j0{,}8660)(-0{,}4022) \\*
+      &= -0{,}2933 - j0{,}8660 = 0{,}9143\ang{-108{,}71}\pu, \\
+  V_c &= -0{,}2933 + j0{,}8660 = 0{,}9143\ang{108{,}71}\pu.
+\end{align*}
+Jika terdapat impedansi gangguan $Z_f = j0{,}05\pu$, penyebut bertambah $3Z_f = j0{,}1500\pu$ menjadi $j0{,}5975\pu$ sehingga $I_a^{(1)} = -j1{,}6736\pu$ dan $I_{f,\text{SLG}} = -j5{,}0209\pu$ ($1932{,}6\text{ A}$).
+
+\textbf{(d) Gangguan LL solid (fasa $b\text{--}c$).}
+Dari Persamaan~\eqref{eq:ll_formula} dengan $Z^{(1)} + Z^{(2)} = j0{,}3600\pu$:
+\begin{align*}
+  I_a^{(1)} &= -I_a^{(2)} = \frac{1{,}0}{j0{,}3600} = -j2{,}7778\pu, \qquad I_a^{(0)} = 0, \\*
+  I_b &= -I_c = -j\sqrt{3}(-j2{,}7778) = -4{,}8113\pu = 4{,}8113\ang{180}\pu \quad (1851{,}9\text{ A}).
+\end{align*}
+Tegangan urutan bernilai $V_a^{(0)} = 0$ dan $V_a^{(1)} = V_a^{(2)} = 1{,}0 - (j0{,}1800)(-j2{,}7778) = 0{,}5000\pu$ sehingga $V_a = 1{,}0000\ang{0}\pu$ dan $V_b = V_c = (a^2 + a)(0{,}5000) = -0{,}5000 = 0{,}5000\ang{180}\pu$.
+
+\textbf{(e) Gangguan DLG solid (fasa $b\text{--}c\text{--}g$).}
+Hitung impedansi paralel $Z^{(2)} \parallel Z^{(0)}$ dan impedansi total $Z_{\text{eq}}$ menurut Persamaan~\eqref{eq:dlg_ia1}:
+\begin{align*}
+  Z^{(2)} \parallel Z^{(0)} &= \frac{(j0{,}1800)(j0{,}0875)}{j0{,}1800 + j0{,}0875} = j\frac{0{,}01575}{0{,}2675} = j0{,}0589\pu, \\*
+  Z_{\text{eq}} &= j0{,}1800 + j0{,}0589 = j0{,}2389\pu.
+\end{align*}
+Arus dan tegangan urutan menurut Persamaan~\eqref{eq:dlg_ia1}--\eqref{eq:dlg_ia20}:
+\begin{align*}
+  I_a^{(1)} &= \frac{1{,}0}{j0{,}2389} = -j4{,}1862\pu, \\
+  V_a^{(1)} &= V_a^{(2)} = V_a^{(0)} = 1{,}0 - (j0{,}1800)(-j4{,}1862) = 1{,}0 - 0{,}7535 = 0{,}2465\pu, \\
+  I_a^{(2)} &= -\frac{0{,}2465}{j0{,}1800} = +j1{,}3693\pu, \qquad
+  I_a^{(0)} = -\frac{0{,}2465}{j0{,}0875} = +j2{,}8169\pu.
+\end{align*}
+Cek KCL fasa $a$: $I_a^{(0)} + I_a^{(1)} + I_a^{(2)} = j(2{,}8169 - 4{,}1862 + 1{,}3693) = 0$. Transformasi $\bm{I}_{abc} = \bm{A}\bm{I}_{012}$ menghasilkan:
+\begin{align*}
+  I_b &= j2{,}8169 + (-0{,}5 - j0{,}8660)(-j4{,}1862) + (-0{,}5 + j0{,}8660)(j1{,}3693) \\*
+      &= -4{,}8113 + j4{,}2254 = 6{,}4033\ang{138{,}71}\pu \quad (2464{,}6\text{ A}), \\
+  I_c &= +4{,}8113 + j4{,}2254 = 6{,}4033\ang{41{,}29}\pu \quad (2464{,}6\text{ A}), \\
+  I_g &= I_b + I_c = 3\,I_a^{(0)} = +j8{,}4507 = 8{,}4507\ang{90}\pu \quad (3252{,}7\text{ A}).
+\end{align*}
+Tegangan fasa sehat $a$ menjadi $V_a = 3V_a^{(1)} = 0{,}7394\ang{0}\pu$ ($64{,}04\text{ kV}$), sedangkan $V_b = V_c = 0$. Rangkuman perbandingan keempat jenis gangguan diringkas pada Tabel~\ref{tab:fault_compare}.
+
+\begin{powertable}
+\caption{Perbandingan magnituda arus gangguan fasa, arus tanah, dan tegangan pada Bus $F$ ($150\text{ kV}$, $100\text{ MVA}$) untuk Contoh~2.4 ($Z_f = 0$).}
+\label{tab:fault_compare}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l c c c c >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Gangguan} & \textbf{$|I_{f,\text{pu}}|$} & \textbf{$|I_f|$ (A)} & \textbf{$|I_g|$ (A)} & \textbf{$|V_{\text{sehat}}|$} & \textbf{Catatan Kritis} \\
+\midrule
+3-Fasa Seimbang & $5{,}5556$ & $2138{,}3$ & $0$ & $0{,}0000$ & Hanya bergantung pada $Z^{(1)}$. \\
+SLG (Fasa $a$) & $6{,}7039$ & $2580{,}3$ & $2580{,}3$ & $0{,}9143$ & Tertinggi karena $Z^{(0)} < Z^{(1)}$. \\
+LL (Fasa $b\text{--}c$) & $4{,}8113$ & $1851{,}9$ & $0$ & $1{,}0000$ & Tepat $\frac{\sqrt{3}}{2}|I_{3\phi}|$ saat $Z^{(1)}=Z^{(2)}$. \\
+DLG (Fasa $b\text{--}c\text{--}g$) & $6{,}4033$ & $2464{,}6$ & $3252{,}7$ & $0{,}7394$ & Arus tanah $I_g$ terbesar di sistem. \\
+\bottomrule
+\end{tabularx}
+\end{powertable}
+\end{powerexample}
+
+\begin{powerexercise}{2.3}
+Untuk jaringan dengan $Z^{(1)} = Z^{(2)}$, buktikan secara aljabar kapan magnituda arus hubung singkat SLG solid melampaui arus hubung singkat tiga fasa solid ($|I_{\text{SLG}}| > |I_{3\phi}|$), dan hitung rasio $|I_{\text{SLG}}| / |I_{3\phi}|$ pada sistem Contoh~2.4.
+\poweranswer{Dari $\frac{3}{|2Z^{(1)} + Z^{(0)}|} > \frac{1}{|Z^{(1)}|}$ (untuk reaktansi murni sefasa), diperoleh $2X^{(1)} + X^{(0)} < 3X^{(1)} \iff X^{(0)} < X^{(1)}$. Pada Contoh~2.4, $X^{(0)} = 0{,}0875 < X^{(1)} = 0{,}1800$ sehingga rasio $|I_{\text{SLG}}|/|I_{3\phi}| = 6{,}7039/5{,}5556 = 1{,}2067$ (lebih besar $20{,}67\%$).}
+\end{powerexercise}
+
+\begin{powerexercise}{2.4}
+Pada sistem Contoh~2.4, hitung kembali arus komponen urutan $I_a^{(1)}$ dan arus gangguan fasa $I_b$ (dalam per-unit dan ampere) jika gangguan antarfasa (LL) terjadi melalui resistansi busur api $Z_f = 0{,}10\pu$.
+\poweranswer{$Z^{(1)} + Z^{(2)} + Z_f = 0{,}1000 + j0{,}3600 = 0{,}3736\ang{74{,}48}\pu$; $I_a^{(1)} = 2{,}6764\ang{-74{,}48}\pu$; dan $I_b = -j\sqrt{3}\,I_a^{(1)} = 4{,}6357\ang{-164{,}48}\pu$ ($1784{,}3\text{ A}$).}
+\end{powerexercise}
+
+\end{document}

@@ -1,0 +1,759 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage{el3017-power}
+\usepackage{el3017-circuits}
+
+\powersetchapter{2}
+
+\begin{document}
+
+\makepowerheader
+  {BANK SOAL 02}
+  {Soal Analitis Esai Standar Ujian ITB}
+  {Kumpulan Soal Analitis Esai UTS EL3017: Per-Unit, Transformator, Transmisi, dan Mesin Listrik}
+  {Mata Kuliah EL3017 Sistem Tenaga Elektrik $\cdot$ Teknik Elektro ITB $\cdot$ Kurasi Berstandar Chapman, Wildi, dan Saadat $\cdot$ Bagian I (Soal Bersih) dan Bagian II (Pembahasan Mandiri)}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL BERSIH
+% ==============================================================================
+\powerpartbanner{BAGIAN I $\cdot$ NASKAH SOAL BERSIH}{Enam soal uraian analitis multibagian berstandar ujian ITB mencakup seluruh pilar materi UTS EL3017. Selesaikan seluruh penurunan secara mandiri sebelum memeriksa Bagian II.}
+
+\section{Enam Soal Analitis Esai UTS EL3017}
+
+\begin{examproblem}{Soal 1}{Sistem Per-Unit 3-Zona Multitransformator, Aliran Beban, dan Gangguan Simetris}
+Suatu sistem tenaga listrik tiga fasa terdiri atas generator sinkron $G_1$, dua transformator daya $T_1$ dan $T_2$, satu saluran transmisi udara, serta motor sinkron $M_1$ yang terhubung paralel dengan beban statis pada Bus 3 sebagaimana ditunjukkan pada Gambar~\ref{fig:bs2-s1-sld}. Spesifikasi seluruh peralatan adalah sebagai berikut:
+\begin{itemize}
+  \item Generator $G_1$: $50\text{ MVA}$, $13{,}8\text{ kV}$, $X''_{G1} = 0{,}15\pu$.
+  \item Transformator $T_1$: $60\text{ MVA}$, $13{,}2\text{ kV}\,\Delta / 138\text{ kV}\,\text{Y}$, $X_{T1} = 0{,}10\pu$.
+  \item Saluran transmisi: $Z_{\text{line}} = 12 + j48\ \Omega$ per fasa.
+  \item Transformator $T_2$: $50\text{ MVA}$, $132\text{ kV}\,\text{Y} / 13{,}8\text{ kV}\,\Delta$, $X_{T2} = 0{,}08\pu$.
+  \item Motor sinkron $M_1$: $30\text{ MVA}$, $13{,}8\text{ kV}$, $X''_{M1} = 0{,}18\pu$.
+\end{itemize}
+Gunakan basis daya sistem $S_{\text{base}} = 100\text{ MVA}$ dan basis tegangan pada zona saluran transmisi (Zona 2) sebesar $V_{\text{base},2} = 138\text{ kV}$.
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.92, transform shape]
+    \node[gen node] (g1) at (0.5,0) {$G_1$};
+    \node[slate label, below=4pt, align=center] at (g1.south) {$50\text{ MVA}$\\$13{,}8\text{ kV}$\\$X''=0{,}15\pu$};
+    \vbusbar{b1}{2.1}{0}{2.0}{above=2pt}{Bus 1}
+    \draw[tx line] (g1.east) -- (2.1,0);
+
+    \powerxfmr{t1}{3.7}{0}{0.32}{$T_1$}{\shortstack{$60\text{ MVA}$\\$13{,}2\Delta/138\text{Y kV}$\\$X=0{,}10\pu$}}
+    \draw[tx line] (2.1,0) -- (t1-left);
+
+    \powerxfmr{t2}{8.1}{0}{0.32}{$T_2$}{\shortstack{$50\text{ MVA}$\\$132\text{Y}/13{,}8\Delta\text{ kV}$\\$X=0{,}08\pu$}}
+    \draw[tx line] (t1-right) -- node[above=2pt, line param] {$Z_{\text{line}} = 12 + j48\ \Omega$} node[below=2pt, slate label] {Zona 2 ($V_{b2}=138\text{ kV}$)} (t2-left);
+
+    \vbusbar{b3}{9.7}{0}{2.3}{above=2pt}{Bus 3}
+    \draw[tx line] (t2-right) -- (9.7,0);
+
+    \node[gen node] (m1) at (11.5,0.65) {$M_1$};
+    \node[slate label, right=3pt, align=left] at (m1.east) {$30\text{ MVA}$\\$13{,}8\text{ kV}$\\$X''=0{,}18\pu$};
+    \draw[tx line] (9.7,0.65) -- (m1.west);
+    \pqload{9.7}{-0.65}{1.4}{0}{right}{Beban Statis}
+
+    \draw[dashed, color=PowerRule] (3.7, 1.55) -- (3.7,-1.95);
+    \draw[dashed, color=PowerRule] (8.1, 1.55) -- (8.1,-1.95);
+    \node[slate label] at (1.5,-2.05) {Zona 1};
+    \node[slate label] at (10.7,-2.05) {Zona 3};
+  \end{tikzpicture}
+  \caption{Diagram segaris sistem tiga zona multitransformator untuk Soal 1.}
+  \label{fig:bs2-s1-sld}
+\end{powerfig}
+\begin{enumerate}[label=(\alph*)]
+  \item Tentukan basis tegangan ($V_{\text{base}}$), basis impedansi ($Z_{\text{base}}$), dan basis arus saluran ($I_{\text{base}}$) pada Zona 1, Zona 2, dan Zona 3.
+  \item Konversikan seluruh impedansi peralatan ke dalam sistem per-unit dan gambarkan diagram impedansi per-unit lengkap.
+  \item Apabila gabungan motor $M_1$ dan beban statis pada Bus 3 menyerap daya total $S_{\text{tot}} = 45\text{ MVA}$ pada faktor daya $0{,}85$ tertinggal (\textit{lagging}) dan tegangan terukur Bus 3 adalah $V_3 = 13{,}8\text{ kV}$ (antarfasa), hitung arus saluran (dalam per-unit dan Ampere aktual di Zona 2) serta tegangan terminal generator $V_1$ (dalam per-unit dan $\text{kV}$ aktual).
+  \item Apabila terjadi gangguan hubung singkat tiga fasa simetris tepat di Bus 3 pada kondisi awal tanpa beban dengan tegangan internal $E_{G1} = E_{M1} = 1{,}0\ang{0}\pu$, hitung impedansi Thevenin di titik gangguan, arus gangguan total (dalam per-unit dan $\text{kA}$ aktual), serta kontribusi arus dari sisi generator dan motor.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 2}{Ekstraksi Uji OC/SC Transformator 1-Fasa dan Bank 3-Fasa $\text{Y-}\Delta$}
+Tiga unit transformator satu fasa identik masing-masing memiliki rating $50\text{ kVA}$, $2400\text{ V}/240\text{ V}$, $50\text{ Hz}$. Hasil pengujian laboratorium pada satu unit transformator adalah sebagai berikut:
+\begin{itemize}
+  \item \textbf{Uji Rangkaian Terbuka (OC, diukur pada sisi tegangan rendah $240\text{ V}$):} $V_{oc} = 240\text{ V}$, $I_{oc} = 5{,}4\text{ A}$, $P_{oc} = 280\text{ W}$.
+  \item \textbf{Uji Hubung Singkat (SC, diukur pada sisi tegangan tinggi $2400\text{ V}$):} $V_{sc} = 96\text{ V}$, $I_{sc} = 20{,}83\text{ A}$, $P_{sc} = 760\text{ W}$.
+\end{itemize}
+\begin{enumerate}[label=(\alph*)]
+  \item Ekstrak seluruh parameter rangkaian ekivalen transformator ($R_c$, $X_m$, $R_{\text{eq}}$, dan $X_{\text{eq}}$) dirujuk ke sisi tegangan tinggi ($2400\text{ V}$) dan ke sisi tegangan rendah ($240\text{ V}$).
+  \item Ketiga unit dirangkai menjadi bank transformator 3-fasa hubungan \textbf{$\text{Y-}\Delta$} (sisi tegangan tinggi terhubung Wye, sisi tegangan rendah terhubung Delta). Tentukan rating daya 3-fasa total, rating tegangan antarfasa primer dan sekunder, serta arus saluran nominal primer dan sekunder.
+  \item Bank $\text{Y-}\Delta$ menyuplai beban 3-fasa seimbang $120\text{ kVA}$ pada tegangan nominal sekunder $240\text{ V}$ (antarfasa) dengan faktor daya $0{,}8$ tertinggal (\textit{lagging}). Hitung tegangan saluran primer yang diperlukan, regulasi tegangan ($\text{VR}\%$), dan efisiensi bank ($\eta\%$, menggunakan rugi inti nominal $P_{oc}$).
+  \item Tentukan faktor pembebanan optimal $x_{\text{opt}}$ (dan daya beban 3-fasa optimalnya) saat efisiensi bank mencapai maksimum pada $\text{PF} = 0{,}8$ \textit{lagging}, beserta nilai efisiensi maksimum $\eta_{\max}\%$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 3}{Saluran Transmisi 3-Fasa Konduktor Berkas GMD/GMR dan Model Nominal-$\pi$}
+Sebuah saluran transmisi udara tiga fasa $50\text{ Hz}$ sepanjang $\ell = 160\text{ km}$ mengalami transposisi penuh dengan konfigurasi datar horizontal sebagaimana pada Gambar~\ref{fig:bs2-s3-geom}. Jarak antarfasa adalah $D_{ab} = D_{bc} = 7{,}0\text{ m}$ dan $D_{ca} = 14{,}0\text{ m}$. Setiap fasa terdiri atas berkas dua subkonduktor (\textit{2-bundle}) dengan jarak antarsubkonduktor $d = 0{,}40\text{ m}$. Masing-masing subkonduktor ACSR memiliki diameter luar $2r = 28{,}0\text{ mm}$ ($r = 0{,}014\text{ m}$), radius geometris rata-rata $\text{GMR}_{\text{sub}} = 0{,}0112\text{ m}$, dan resistansi AC $R_{\text{sub}} = 0{,}096\ \Omega/\text{km}$ per subkonduktor.
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.92, transform shape]
+    % Phase A bundle
+    \fill[PowerNavy] (0,0) circle (2.6pt);
+    \fill[PowerNavy] (0.65,0) circle (2.6pt);
+    \draw[<->, color=PowerAccent, line width=0.6pt] (0,-0.42) -- (0.65,-0.42) node[midway, below=1pt, acc label] {$d=0{,}40\text{ m}$};
+    \node[bus label, above=6pt] at (0.325,0) {Fasa $a$};
+
+    % Phase B bundle
+    \fill[PowerNavy] (4.5,0) circle (2.6pt);
+    \fill[PowerNavy] (5.15,0) circle (2.6pt);
+    \node[bus label, above=6pt] at (4.825,0) {Fasa $b$};
+
+    % Phase C bundle
+    \fill[PowerNavy] (9.0,0) circle (2.6pt);
+    \fill[PowerNavy] (9.65,0) circle (2.6pt);
+    \node[bus label, above=6pt] at (9.325,0) {Fasa $c$};
+
+    % Distances
+    \draw[<->, color=PowerDarkNavy, line width=0.65pt] (0.325,0.85) -- (4.825,0.85) node[midway, above=1pt, line param] {$D_{ab} = 7{,}0\text{ m}$};
+    \draw[<->, color=PowerDarkNavy, line width=0.65pt] (4.825,0.85) -- (9.325,0.85) node[midway, above=1pt, line param] {$D_{bc} = 7{,}0\text{ m}$};
+    \draw[<->, color=PowerSlate, line width=0.65pt] (0.325,1.55) -- (9.325,1.55) node[midway, above=1pt, slate label] {$D_{ca} = 14{,}0\text{ m}$};
+  \end{tikzpicture}
+  \caption{Susunan geometri konduktor berkas dua subkonduktor (\textit{2-bundle}) konfigurasi datar horizontal untuk Soal 3.}
+  \label{fig:bs2-s3-geom}
+\end{powerfig}
+\begin{enumerate}[label=(\alph*)]
+  \item Hitung jarak geometris rata-rata antarfasa ($\text{GMD} = D_{\text{eq}}$), radius geometris rata-rata berkas induktif ($D_{sL}$), dan jari-jari ekivalen berkas kapasitif ($D_{sC}$).
+  \item Hitung induktansi per fasa $L$ ($\text{mH/km}$), kapasitansi per fasa ke netral $C$ ($\text{nF/km}$), impedansi seri total $Z = R + j\omega L$ ($\Omega$), dan admitansi shunt total $Y = j\omega C$ ($\text{S}$) untuk panjang $160\text{ km}$.
+  \item Susun parameter matriks transmisi $A, B, C, D$ berdasarkan model saluran menengah \textbf{Nominal-$\pi$} dan buktikan sifat simetris-resiprokal $AD - BC = 1$.
+  \item Apabila ujung terima menyuplai beban 3-fasa $120\text{ MVA}$ pada tegangan $V_R = 230\text{ kV}$ (antarfasa) dan faktor daya $0{,}85$ \textit{lagging}, hitung tegangan ujung kirim $V_S$ (antarfasa), arus ujung kirim $I_S$, faktor daya ujung kirim $\text{PF}_S$, efisiensi transmisi $\eta\%$, dan regulasi tegangan $\text{VR}\%$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 4}{Motor DC Shunt, Modifikasi Kompon Kumulatif, dan Desain Starter 3-Tahap}
+Sebuah motor DC penguatan \textit{shunt} $250\text{ V}$, $25\text{ hp}$ memiliki resistansi rangkaian jangkar $R_a = 0{,}25\ \Omega$ dan resistansi rangkaian medan \textit{shunt} total $R_f = 125\ \Omega$. Reaksi jangkar diabaikan dan rugi rotasional (inti plus gesek-angin) bernilai konstan $P_{\text{rot}} = 750\text{ W}$. Pada kondisi beban penuh, motor menarik arus saluran $I_{L,\text{FL}} = 82\text{ A}$ dan berputar pada kecepatan $n_{\text{FL}} = 1200\text{ rpm}$.
+\begin{enumerate}[label=(\alph*)]
+  \item Hitung arus medan $I_f$, arus jangkar $I_{a,\text{FL}}$, GGL balik $E_{a,\text{FL}}$, konstanta fluks-mesin $K\Phi$, torka induksi $\tau_{\text{ind}}$, torka poros $\tau_{\text{load}}$, daya keluaran poros (dalam $\text{W}$ dan $\text{hp}$), serta efisiensi beban penuh $\eta\%$.
+  \item Hitung kecepatan tanpa beban $n_{\text{NL}}$ (ketika torka beban poros nol sehingga $P_{\text{conv}} = P_{\text{rot}}$) dan regulasi kecepatan $\text{SR}\%$.
+  \item Apabila motor dimodifikasi menjadi motor DC \textbf{kompon kumulatif \textit{long-shunt}} dengan menambahkan belitan medan seri beresistansi $R_s = 0{,}10\ \Omega$ yang menaikkan fluks celah udara total sebesar $12\%$ pada arus jangkar $I_a = 80\text{ A}$, hitung kecepatan putar baru $n_{\text{comp}}$ dan torka induksi baru $\tau_{\text{ind,comp}}$ pada arus jangkar $80\text{ A}$.
+  \item Rancang \textbf{starter resistor manual 3-tahap} untuk motor DC \textit{shunt} awal agar arus jangkar saat penyalaan dibatasi maksimum $I_{a,\max} = 160\text{ A}$ ($2\times$ arus jangkar nominal) dan sakelar berpindah ke tahap berikutnya setiap kali arus turun ke $I_{a,\min} = 80\text{ A}$. Hitung resistansi total tiap tahap ($R_{\text{tot},1}, R_{\text{tot},2}, R_{\text{tot},3}$), nilai setiap segmen resistor starter ($R_1, R_2, R_3$), kecepatan transisi tiap tahap, dan arus puncak ketika sakelar dipindah ke posisi \textit{Run}.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 5}{Motor Induksi 3-Fasa: Ekivalen Thevenin IEEE, Aliran Daya, dan Torka Maksimum}
+Sebuah motor induksi tiga fasa rotor sangkar 4-kutub, $400\text{ V}$ (antarfasa), $50\text{ Hz}$, terhubung Wye ($\text{Y}$), memiliki parameter rangkaian ekivalen per fasa dirujuk ke stator sebagai berikut:
+\[
+  R_1 = 0{,}45\ \Omega, \quad X_1 = 0{,}90\ \Omega, \quad R'_2 = 0{,}35\ \Omega, \quad X'_2 = 0{,}90\ \Omega, \quad X_m = 28{,}0\ \Omega.
+\]
+Sesuai konvensi rangkaian ekivalen IEEE tanpa cabang $R_c$ paralel, rugi inti ($P_{\text{core}} = 350\text{ W}$) dan rugi gesek-angin ($P_{f+w} = 250\text{ W}$) digabungkan menjadi rugi rotasional konstan $P_{\text{rot}} = 600\text{ W}$ yang dikurangkan dari daya konversi mekanis (rugi \textit{stray} diabaikan). Motor beroperasi pada \textit{slip} $s = 0{,}04$ ($4\%$).
+\begin{enumerate}[label=(\alph*)]
+  \item Hitung kecepatan sinkron $n_s$, kecepatan rotor $n_m$, frekuensi arus rotor $f_r$, impedansi masukan per fasa $Z_{\text{in}}$, arus stator $I_1$, dan faktor daya masukan $\text{PF}$.
+  \item Susun seluruh neraca aliran daya motor: $P_{\text{in}}$, rugi tembaga stator $P_{\text{SCL}}$, daya celah udara $P_{\text{AG}}$, rugi tembaga rotor $P_{\text{RCL}}$, daya konversi $P_{\text{conv}}$, daya keluaran poros $P_{\text{out}}$, torka induksi $\tau_{\text{ind}}$, torka beban $\tau_{\text{load}}$, dan efisiensi $\eta\%$.
+  \item Turunkan parameter rangkaian ekivalen Thevenin dilihat dari terminal rotor ($V_{\text{TH}}, R_{\text{TH}}, X_{\text{TH}}$), lalu hitung \textit{slip} torka maksimum $s_{\max}$, kecepatan pada torka maksimum $n_{\tau\max}$, dan besar torka maksimum $\tau_{\max}$.
+  \item Hitung arus \textit{starting} stator $I_{1,\text{start}}$ dan torka \textit{starting} $\tau_{\text{start}}$ saat penyalaan langsung tegangan penuh ($s = 1$), serta tentukan rasio $\tau_{\text{start}}/\tau_{\text{ind}}(s=0{,}04)$ dan $\tau_{\max}/\tau_{\text{ind}}(s=0{,}04)$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Soal 6}{Generator Sinkron 3-Fasa: Fasor, Kurva Kapabilitas, dan \textit{Governor Droop}}
+\textbf{Bagian A (Operasi Tunggal dan Batas Kurva Kapabilitas):} Sebuah generator sinkron tiga fasa rotor silinder terhubung Wye ($\text{Y}$) memiliki rating $50\text{ MVA}$, $13{,}8\text{ kV}$ (antarfasa), $50\text{ Hz}$, 4-kutub, reaktansi sinkron $X_s = 3{,}2\ \Omega/\text{fasa}$, dan resistansi jangkar $R_a = 0{,}15\ \Omega/\text{fasa}$.
+\begin{enumerate}[label=(\alph*)]
+  \item Pada beban nominal $50\text{ MVA}$, tegangan terminal $13{,}8\text{ kV}$ (antarfasa), dan faktor daya $0{,}85$ \textit{lagging}, hitung tegangan fasa $V_\phi$, arus jangkar $I_a$, tegangan induksi internal $E_A$ (magnituda dan sudut daya $\delta$), regulasi tegangan $\text{VR}\%$, daya keluaran $P_{\text{out}}$, rugi tembaga stator $P_{\text{Cu}}$, daya konversi $P_{\text{conv}}$, serta torka induksi $\tau_{\text{ind}}$.
+  \item Gambarkan diagram fasor $V_\phi, I_a, I_a R_a, j I_a X_s, E_A, \delta$, dan $\theta$ secara proporsional.
+  \item Dengan pendekatan standar kurva kapabilitas ($R_a \approx 0$), batas arus jangkar membatasi $S \le 50\text{ MVA}$ dan batas arus medan membatasi $|E_A| \le |E_{A,\text{rated}}|$ (dari bagian (a)). Apabila generator menyuplai daya aktif $P = 35\text{ MW}$ pada $V_t = 13{,}8\text{ kV}$, hitung batas daya reaktif maksimum akibat arus jangkar ($Q_{\text{arm},\max}$) dan akibat arus medan ($Q_{\text{field},\max}$), serta tentukan batas yang mengikat (\textit{binding limit}).
+\end{enumerate}
+\textbf{Bagian B (Operasi Paralel Dua Generator dengan \textit{Governor Speed Droop}):} Dua generator sinkron bekerja paralel menyuplai jaringan terisolasi. Generator $G_1$ memiliki frekuensi tanpa beban $f_{\text{nl},1} = 51{,}0\text{ Hz}$ dan kemiringan karakteristik daya-frekuensi $s_{P1} = 2{,}0\text{ MW/Hz}$, sedangkan Generator $G_2$ memiliki $f_{\text{nl},2} = 50{,}8\text{ Hz}$ dan $s_{P2} = 2{,}5\text{ MW/Hz}$.
+\begin{enumerate}[label=(\alph*), start=4]
+  \item Ketika total beban sistem sebesar $P_{\text{load}} = 5{,}4\text{ MW}$, hitung frekuensi operasi sistem $f_{\text{sys}}$ serta pembagian daya $P_1$ dan $P_2$.
+  \item Apabila beban meningkat menjadi $7{,}2\text{ MW}$, hitung frekuensi baru sistem sebelum pengaturan sekunder, lalu tentukan besar kenaikan \textit{setpoint} frekuensi tanpa beban $\Delta f_{\text{nl},2}$ pada governor $G_2$ agar frekuensi kembali tepat $50{,}0\text{ Hz}$ tanpa mengubah \textit{setpoint} $G_1$.
+\end{enumerate}
+\end{examproblem}
+
+\clearpage
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN MANDIRI
+% ==============================================================================
+\powerpartbanner{BAGIAN II $\cdot$ PEMBAHASAN MANDIRI}{Setiap pembahasan dibuka oleh kotak strategi penyelesaian, dilengkapi skema rangkaian atau grafik vektor, serta memverifikasi setiap nilai antara secara numerik tanpa rujukan silang eksternal.}
+
+\section{Pembahasan Lengkap Enam Soal Analitis Esai}
+
+% ------------------------------------------------------------------------------
+% PEMBAHASAN SOAL 1
+% ------------------------------------------------------------------------------
+\begin{examproblem}{Pembahasan Soal 1}{Sistem Per-Unit 3-Zona, Aliran Beban, dan Gangguan Simetris}
+\strategypath{Kunci keberhasilan sistem per-unit multizona adalah merambatkan tegangan basis dari Zona 2 ($138\text{ kV}$) melintasi rasio lilitan eksak $T_1$ ($13{,}2/138$) dan $T_2$ ($132/13{,}8$) sehingga Zona 3 memperoleh $V_{b3} = 14{,}4273\text{ kV}$ (bukan $13{,}8\text{ kV}$). Setelah seluruh impedansi berada pada basis bersama $100\text{ MVA}$, selesaikan bagian (c) dengan konjugat arus $I = (S/V)^*$ dan bagian (d) dengan impedansi Thevenin paralel di Bus 3.}
+
+\textbf{(a) Basis Tegangan, Impedansi, dan Arus pada Tiga Zona.}
+Dengan $S_{\text{base}} = 100\text{ MVA}$ dan $V_{b2} = 138{,}0000\text{ kV}$:
+\begin{align*}
+  V_{b1} &= V_{b2}\left(\frac{13{,}2}{138}\right) = 13{,}2000\text{ kV}, \qquad
+  V_{b3} = V_{b2}\left(\frac{13{,}8}{132}\right) = 14{,}4273\text{ kV}, \\*
+  Z_{b1} &= \frac{V_{b1}^2}{S_{\text{base}}} = \frac{13{,}2^2}{100} = 1{,}7424\ \Omega, \qquad
+  Z_{b2} = \frac{138^2}{100} = 190{,}4400\ \Omega, \\*
+  Z_{b3} &= \frac{14{,}4273^2}{100} = 2{,}0815\ \Omega, \\*
+  I_{b2} &= \frac{S_{\text{base}}}{\sqrt{3}\,V_{b2}} = \frac{100 \times 10^6}{\sqrt{3}(138 \times 10^3)} = 418{,}37\text{ A}, \qquad
+  I_{b3} = \frac{100 \times 10^6}{\sqrt{3}(14{,}4273 \times 10^3)} = 4001{,}80\text{ A}.
+\end{align*}
+
+\textbf{(b) Konversi Impedansi Per-Unit dan Diagram Impedansi.}
+Menggunakan $X_{\text{baru}} = X_{\text{lama}}\left(\frac{V_{\text{lama}}}{V_{\text{baru}}}\right)^2\left(\frac{S_{\text{baru}}}{S_{\text{lama}}}\right)$ dan $Z_{\text{line,pu}} = Z_{\text{line}} / Z_{b2}$:
+\begin{align*}
+  X''_{G1,\text{pu}} &= j0{,}15\left(\frac{13{,}8}{13{,}2}\right)^2\left(\frac{100}{50}\right) = j0{,}3279\pu, \\*
+  X_{T1,\text{pu}} &= j0{,}10\left(\frac{138}{138}\right)^2\left(\frac{100}{60}\right) = j0{,}1667\pu, \\*
+  Z_{\text{line,pu}} &= \frac{12 + j48}{190{,}4400} = 0{,}0630 + j0{,}2520\pu, \\*
+  X_{T2,\text{pu}} &= j0{,}08\left(\frac{132}{138}\right)^2\left(\frac{100}{50}\right) = j0{,}1464\pu, \\*
+  X''_{M1,\text{pu}} &= j0{,}18\left(\frac{13{,}8}{14{,}4273}\right)^2\left(\frac{100}{30}\right) = j0{,}5490\pu.
+\end{align*}
+Impedansi seri total penghubung antara Bus 1 dan Bus 3 adalah:
+\begin{align*}
+  Z_{\text{link}} &= jX_{T1} + Z_{\text{line,pu}} + jX_{T2}
+  = 0{,}0630 + j(0{,}1667 + 0{,}2520 + 0{,}1464) \\*
+  &= 0{,}0630 + j0{,}5651 = 0{,}5686\ang{83{,}64}\pu.
+\end{align*}
+
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.88, transform shape]
+    \draw[line width=1.1pt, color=PowerDarkNavy] (0,-1.8) -- (13.4,-1.8) node[right, slate label] {Ref.};
+    \draw (0.9,-1.8) to[sV, l=$E_{G1}$] (0.9,-0.3) to[L, l=$j0{,}3279$] (0.9,1.1) -- (2.2,1.1);
+    \node[bus dot] (b1) at (2.2,1.1) {};
+    \node[bus label, below=6pt] at (b1) {Bus 1 ($V_1$)};
+
+    \draw (2.2,1.1) to[L, l=$j0{,}1667$, a=$T_1$] (4.4,1.1)
+                    to[R, l=$0{,}0630$] (6.4,1.1)
+                    to[L, l=$j0{,}2520$, a=Saluran] (8.5,1.1)
+                    to[L, l=$j0{,}1464$, a=$T_2$] (10.6,1.1);
+    \node[bus dot] (b3) at (10.6,1.1) {};
+    \node[bus label, above right=5pt] at (b3) {Bus 3 ($V_3$)};
+
+    \draw (10.6,1.1) -- (12.3,1.1) to[L, l=$j0{,}5490$] (12.3,-0.3) to[sV, l=$E_{M1}$] (12.3,-1.8);
+    \draw[load arrow] (10.6,1.1) -- (10.6,-0.5) node[below, acc label, align=center] {Beban\\$45\text{ MVA}$};
+  \end{tikzpicture}
+  \caption{Diagram impedansi per-unit lengkap sistem tiga zona pada basis $100\text{ MVA}$ (Soal 1).}
+  \label{fig:bs2-s1-imp}
+\end{powerfig}
+
+\textbf{(c) Arus Saluran dan Tegangan Terminal Generator $V_1$.}
+Dengan $V_3 = 13{,}8\text{ kV}$ dijadikan referensi sudut $0^\circ$:
+\begin{align*}
+  V_{3,\text{pu}} &= \frac{13{,}8}{14{,}4273}\ang{0} = 0{,}9565\ang{0}\pu, \\*
+  S_{3,\text{pu}} &= \frac{45}{100}\ang{\arccos(0{,}85)} = 0{,}4500\ang{31{,}79}\pu, \\*
+  I_{\text{line,pu}} &= \left(\frac{S_{3,\text{pu}}}{V_{3,\text{pu}}}\right)^*
+  = \left(\frac{0{,}4500\ang{31{,}79}}{0{,}9565\ang{0}}\right)^*
+  = 0{,}4705\ang{-31{,}79} = 0{,}3999 - j0{,}2478\pu.
+\end{align*}
+Arus saluran aktual di Zona 2 ($138\text{ kV}$):
+\[
+  |I_{\text{line}}| = |I_{\text{line,pu}}| \times I_{b2} = 0{,}4705 \times 418{,}37 = 196{,}82\text{ A}.
+\]
+Jatuh tegangan total melintasi $T_1$, saluran, dan $T_2$ beserta tegangan Bus 1:
+\begin{align*}
+  \Delta V_{\text{pu}} &= I_{\text{line,pu}} Z_{\text{link}}
+  = (0{,}3999 - j0{,}2478)(0{,}0630 + j0{,}5651) \\*
+  &= \big[0{,}3999(0{,}0630) + 0{,}2478(0{,}5651)\big] + j\big[0{,}3999(0{,}5651) - 0{,}2478(0{,}0630)\big] \\*
+  &= 0{,}1652 + j0{,}2104 = 0{,}2675\ang{51{,}85}\pu, \\*
+  V_{1,\text{pu}} &= V_{3,\text{pu}} + \Delta V_{\text{pu}}
+  = 0{,}9565 + (0{,}1652 + j0{,}2104) = 1{,}1218 + j0{,}2104 = 1{,}1413\ang{10{,}62}\pu, \\*
+  |V_1| &= 1{,}1413 \times V_{b1} = 1{,}1413 \times 13{,}2000 = 15{,}065\text{ kV}.
+\end{align*}
+
+\textbf{(d) Gangguan Hubung Singkat Tiga Fasa Simetris di Bus 3.}
+Pada kondisi tanpa beban dengan $E_{G1} = E_{M1} = 1{,}0\ang{0}\pu$, titik gangguan Bus 3 disuplai paralel oleh cabang kiri ($Z_{\text{kiri}}$) dan cabang motor ($Z_{\text{kanan}}$):
+\begin{align*}
+  Z_{\text{kiri}} &= jX''_{G1} + Z_{\text{link}} = 0{,}0630 + j(0{,}3279 + 0{,}5651) = 0{,}0630 + j0{,}8930 = 0{,}8952\ang{85{,}96}\pu, \\*
+  Z_{\text{kanan}} &= jX''_{M1} = j0{,}5490 = 0{,}5490\ang{90{,}00}\pu, \\*
+  Z_{\text{TH}} &= \frac{Z_{\text{kiri}}\, Z_{\text{kanan}}}{Z_{\text{kiri}} + Z_{\text{kanan}}}
+  = \frac{(0{,}0630 + j0{,}8930)(j0{,}5490)}{0{,}0630 + j1{,}4420}
+  = 0{,}0091 + j0{,}3404 = 0{,}3405\ang{88{,}47}\pu.
+\end{align*}
+Arus gangguan subtransien total dan kontribusi masing-masing mesin:
+\begin{align*}
+  I''_{f,\text{pu}} &= \frac{1{,}0\ang{0}}{Z_{\text{TH}}} = \frac{1{,}0\ang{0}}{0{,}3405\ang{88{,}47}} = 2{,}9370\ang{-88{,}47}\pu, \\*
+  |I''_f| &= 2{,}9370 \times I_{b3} = 2{,}9370 \times 4001{,}80\text{ A} = 11{,}753\text{ kA}, \\*
+  I''_{G1,\text{pu}} &= \frac{1{,}0\ang{0}}{0{,}8952\ang{85{,}96}} = 1{,}1170\ang{-85{,}96}\pu, \qquad
+  I''_{M1,\text{pu}} = \frac{1{,}0\ang{0}}{0{,}5490\ang{90{,}00}} = 1{,}8216\ang{-90{,}00}\pu.
+\end{align*}
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PEMBAHASAN SOAL 2
+% ------------------------------------------------------------------------------
+\begin{examproblem}{Pembahasan Soal 2}{Ekstraksi Uji OC/SC Transformator 1-Fasa dan Bank 3-Fasa $\text{Y-}\Delta$}
+\strategypath{Perhatikan sisi pengukuran tiap pengujian: uji OC dilakukan di sisi LV ($240\text{ V}$) sehingga menghasilkan $R_{c,\text{LV}}$ dan $X_{m,\text{LV}}$ yang wajib dikalikan $a^2 = 100$ untuk dirujuk ke sisi HV; uji SC langsung diukur di sisi HV ($2400\text{ V}$) sehingga menghasilkan $R_{\text{eq,HV}}$ dan $X_{\text{eq,HV}}$. Pada bank $\text{Y-}\Delta$, analisis regulasi dan efisiensi dilakukan paling bersih per fasa (satu unit transformator) dengan $S_{1\phi} = S_{3\phi}/3$.}
+
+\textbf{(a) Ekstraksi Parameter Rangkaian Ekivalen ($a = 2400 / 240 = 10$, $a^2 = 100$).}
+Dari uji OC pada sisi tegangan rendah ($V_{oc} = 240\text{ V}, I_{oc} = 5{,}4\text{ A}, P_{oc} = 280\text{ W}$):
+\begin{align*}
+  |Y_e|_{\text{LV}} &= \frac{I_{oc}}{V_{oc}} = \frac{5{,}4}{240} = 0{,}022500\text{ S}, \qquad
+  G_{c,\text{LV}} = \frac{P_{oc}}{V_{oc}^2} = \frac{280}{240^2} = 0{,}004861\text{ S}, \\*
+  B_{m,\text{LV}} &= \sqrt{|Y_e|_{\text{LV}}^2 - G_{c,\text{LV}}^2} = \sqrt{0{,}022500^2 - 0{,}004861^2} = 0{,}021969\text{ S}, \\*
+  R_{c,\text{LV}} &= \frac{1}{G_{c,\text{LV}}} = 205{,}71\ \Omega, \qquad
+  X_{m,\text{LV}} = \frac{1}{B_{m,\text{LV}}} = 45{,}52\ \Omega.
+\end{align*}
+Perujukan ke sisi tegangan tinggi ($2400\text{ V}$) dengan faktor $a^2 = 100$:
+\[
+  R_{c,\text{HV}} = 100(205{,}71) = 20{,}571\text{ k}\Omega, \qquad
+  X_{m,\text{HV}} = 100(45{,}52) = 4{,}552\text{ k}\Omega.
+\]
+Dari uji SC pada sisi tegangan tinggi ($V_{sc} = 96\text{ V}, I_{sc} = 20{,}83\text{ A}, P_{sc} = 760\text{ W}$):
+\begin{align*}
+  |Z_{\text{eq}}|_{\text{HV}} &= \frac{V_{sc}}{I_{sc}} = \frac{96}{20{,}83} = 4{,}6087\ \Omega, \qquad
+  R_{\text{eq,HV}} = \frac{P_{sc}}{I_{sc}^2} = \frac{760}{20{,}83^2} = 1{,}7516\ \Omega, \\*
+  X_{\text{eq,HV}} &= \sqrt{|Z_{\text{eq}}|_{\text{HV}}^2 - R_{\text{eq,HV}}^2} = \sqrt{4{,}6087^2 - 1{,}7516^2} = 4{,}2629\ \Omega.
+\end{align*}
+Perujukan impedansi seri ke sisi tegangan rendah ($/a^2 = /100$):
+\[
+  R_{\text{eq,LV}} = 0{,}01752\ \Omega, \qquad X_{\text{eq,LV}} = 0{,}04263\ \Omega.
+\]
+
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.88, transform shape]
+    \draw (0,0) to[short, o-] (2.6,0)
+          (0,2.4) to[short, o-] (2.6,2.4)
+          (0,2.4) to[open, v=$V_1$] (0,0);
+    \draw (2.6,2.4) to[short, *-] (4.4,2.4);
+    \draw (2.6,2.4) to[R, l_=$R_c{=}20{,}57\text{ k}\Omega$] (2.6,0);
+    \draw (4.4,2.4) to[L, l=$jX_m{=}j4{,}55\text{ k}\Omega$] (4.4,0);
+    \draw (2.6,0) to[short, *-*] (4.4,0) -- (11.4,0);
+    \draw (4.4,2.4) to[short, *-] (5.4,2.4)
+          to[R, l=$R_{\text{eq}}{=}1{,}7516\ \Omega$] (8.0,2.4)
+          to[L, l=$jX_{\text{eq}}{=}j4{,}2629\ \Omega$] (10.5,2.4)
+          to[short, i_=$I'_2$, -o] (11.4,2.4);
+    \draw (11.4,0) to[short, -o] (11.4,0)
+          (11.4,2.4) to[open, v^=$V'_2{=}2400\ang{0}\text{ V}$] (11.4,0);
+  \end{tikzpicture}
+  \caption{Rangkaian ekivalen pendekatan kantilever per unit transformator dirujuk ke sisi HV ($2400\text{ V}$) pada Soal 2.}
+  \label{fig:bs2-s2-eq}
+\end{powerfig}
+
+\textbf{(b) Rating Bank 3-Fasa $\text{Y-}\Delta$.}
+\begin{align*}
+  S_{3\phi} &= 3 \times 50\text{ kVA} = 150{,}0\text{ kVA}, \\*
+  V_{L1,\text{rated}} &= \sqrt{3}\,V_{\phi 1} = \sqrt{3}(2400) = 4156{,}92\text{ V} \quad (\text{primer Y}), \\*
+  V_{L2,\text{rated}} &= V_{\phi 2} = 240{,}0\text{ V} \quad (\text{sekunder }\Delta), \\*
+  I_{L1,\text{rated}} &= \frac{150{.}000}{\sqrt{3}(4156{,}92)} = 20{,}83\text{ A}, \qquad
+  I_{L2,\text{rated}} = \frac{150{.}000}{\sqrt{3}(240{,}0)} = 360{,}84\text{ A}.
+\end{align*}
+
+\textbf{(c) Tegangan Primer, Regulasi Tegangan, dan Efisiensi pada Beban $120\text{ kVA}$, $\text{PF} = 0{,}8$ \textit{lagging}.}
+Beban per unit transformator adalah $S_{1\phi} = 120 / 3 = 40{,}0\text{ kVA}$ pada $V'_2 = 2400\ang{0}\text{ V}$ dan $\theta = \arccos(0{,}8) = 36{,}87^\circ$:
+\begin{align*}
+  I'_2 &= \frac{40{.}000}{2400}\ang{-36{,}87} = 16{,}6667\ang{-36{,}87} = 13{,}3333 - j10{,}0000\text{ A}, \\*
+  \Delta V &= I'_2 (R_{\text{eq,HV}} + jX_{\text{eq,HV}}) = (13{,}3333 - j10{,}0000)(1{,}7516 + j4{,}2629) \\*
+  &= \big[13{,}3333(1{,}7516) + 10{,}0000(4{,}2629)\big] + j\big[13{,}3333(4{,}2629) - 10{,}0000(1{,}7516)\big] \\*
+  &= 65{,}9837 + j39{,}3227\text{ V}, \\*
+  V_{1\phi} &= 2400 + (65{,}9837 + j39{,}3227) = 2465{,}9837 + j39{,}3227 = 2466{,}30\ang{0{,}91}\text{ V}.
+\end{align*}
+Tegangan saluran primer yang diperlukan, regulasi tegangan, dan efisiensi:
+\begin{align*}
+  V_{L1,\text{req}} &= \sqrt{3}\,|V_{1\phi}| = \sqrt{3}(2466{,}30) = 4271{,}75\text{ V}, \\*
+  \text{VR}\% &= \frac{|V_{1\phi}| - |V'_2|}{|V'_2|} \times 100\% = \frac{2466{,}30 - 2400}{2400} \times 100\% = 2{,}76\%, \\*
+  P_{\text{out},1\phi} &= 40{.}000(0{,}8) = 32{.}000\text{ W} \quad (P_{\text{out},3\phi} = 96{,}0\text{ kW}), \\*
+  P_{\text{Cu},1\phi} &= |I'_2|^2 R_{\text{eq,HV}} = (16{,}6667)^2(1{,}7516) = 486{,}56\text{ W} \quad (P_{\text{Cu},3\phi} = 1459{,}67\text{ W}), \\*
+  \eta &= \frac{P_{\text{out},1\phi}}{P_{\text{out},1\phi} + P_{\text{Cu},1\phi} + P_{\text{core},1\phi}} \times 100\%
+  = \frac{32{.}000}{32{.}000 + 486{,}56 + 280{,}0} \times 100\% = 97{,}66\%.
+\end{align*}
+
+\textbf{(d) Faktor Beban Optimal dan Efisiensi Maksimum.}
+Efisiensi maksimum tercapai tepat ketika rugi tembaga sama dengan rugi inti ($x^2 P_{\text{Cu,FL}} = P_{\text{core}}$). Dengan arus nominal primer per unit $I_{\text{rated}} = 50{.}000 / 2400 = 20{,}8333\text{ A}$:
+\begin{align*}
+  P_{\text{Cu,FL}} &= (20{,}8333)^2(1{,}7516) = 760{,}24\text{ W}, \\*
+  x_{\text{opt}} &= \sqrt{\frac{P_{\text{core}}}{P_{\text{Cu,FL}}}} = \sqrt{\frac{280{,}0}{760{,}24}} = 0{,}6069 \quad (60{,}69\% \text{ beban nominal}), \\*
+  S_{\text{opt},3\phi} &= 0{,}6069 \times 150{,}0\text{ kVA} = 91{,}03\text{ kVA}, \\*
+  \eta_{\max} &= \frac{x_{\text{opt}} S_{1\phi,\text{rated}}\cos\theta}{x_{\text{opt}} S_{1\phi,\text{rated}}\cos\theta + 2 P_{\text{core}}} \times 100\%
+  = \frac{0{,}6069(50{.}000)(0{,}8)}{0{,}6069(50{.}000)(0{,}8) + 2(280{,}0)} \times 100\% = 97{,}75\%.
+\end{align*}
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PEMBAHASAN SOAL 3
+% ------------------------------------------------------------------------------
+\begin{examproblem}{Pembahasan Soal 3}{Saluran Transmisi 2-Berkas GMD/GMR dan Model Nominal-$\pi$}
+\strategypath{Bedakan radius induktif berkas $D_{sL} = \sqrt{\text{GMR}_{\text{sub}}\cdot d}$ terhadap radius kapasitif berkas $D_{sC} = \sqrt{r\cdot d}$ karena muatan listrik hanya berada di permukaan luar konduktor sedangkan fluks magnetik menembus interior konduktor. Jangan lupa membagi resistansi satu subkonduktor dengan jumlah subkonduktor paralel ($R = R_{\text{sub}}/2$) dan bekerja memakai tegangan fasa ke netral $V_{R\phi} = V_R/\sqrt{3}$ dalam persamaan matriks $ABCD$.}
+
+\textbf{(a) Perhitungan $\text{GMD}$, $D_{sL}$, dan $D_{sC}$.}
+\begin{align*}
+  D_{\text{eq}} &= \sqrt[3]{D_{ab} D_{bc} D_{ca}} = \sqrt[3]{7{,}0 \times 7{,}0 \times 14{,}0} = \sqrt[3]{686} = 8{,}8194\text{ m}, \\*
+  D_{sL} &= \sqrt{\text{GMR}_{\text{sub}} \cdot d} = \sqrt{0{,}0112 \times 0{,}40} = 0{,}06693\text{ m}, \\*
+  D_{sC} &= \sqrt{r \cdot d} = \sqrt{0{,}014 \times 0{,}40} = 0{,}07483\text{ m}.
+\end{align*}
+
+\textbf{(b) Parameter $L, C, R$ per Kilometer serta Impedansi $Z$ dan Admitansi $Y$ Total ($160\text{ km}$).}
+Dengan $\varepsilon_0 = 8{,}8542 \times 10^{-12}\text{ F/m}$ dan $\omega = 2\pi(50) = 100\pi\text{ rad/s}$:
+\begin{align*}
+  L &= 2 \times 10^{-4}\ln\left(\frac{D_{\text{eq}}}{D_{sL}}\right) = 2 \times 10^{-4}\ln\left(\frac{8{,}8194}{0{,}06693}\right)
+  = 2 \times 10^{-4}(4{,}8810) = 0{,}9762\text{ mH/km}, \\*
+  C &= \frac{2\pi\varepsilon_0 \times 10^3}{\ln(D_{\text{eq}} / D_{sC})}
+  = \frac{5{,}5632 \times 10^{-8}}{\ln(8{,}8194 / 0{,}07483)}
+  = \frac{5{,}5632 \times 10^{-8}}{4{,}7695} = 11{,}6643\text{ nF/km}, \\*
+  R_{\text{fasa}} &= \frac{R_{\text{sub}}}{2} = \frac{0{,}096}{2} = 0{,}0480\ \Omega/\text{km}.
+\end{align*}
+Untuk total panjang $\ell = 160\text{ km}$:
+\begin{align*}
+  R_{\text{tot}} &= 0{,}0480 \times 160 = 7{,}680\ \Omega, \\*
+  X_L &= 100\pi (0{,}9762 \times 10^{-3})(160) = 49{,}069\ \Omega, \\*
+  Z &= 7{,}680 + j49{,}069 = 49{,}667\ang{81{,}10}\ \Omega, \\*
+  Y &= j\,100\pi (11{,}6643 \times 10^{-9})(160) = j586{,}31\ \mu\text{S} = 0{,}000586\ang{90{,}0}\text{ S}.
+\end{align*}
+
+\textbf{(c) Konstanta Matriks Transmisi $A, B, C, D$ Model Nominal-$\pi$.}
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.90, transform shape]
+    \draw (0,0) to[short, o-] (10.6,0) to[short, -o] (10.6,0);
+    \draw (0,2.2) to[short, o-, i=$I_S$] (1.8,2.2)
+          to[R, l=$7{,}680\ \Omega$] (5.3,2.2)
+          to[L, l=$j49{,}069\ \Omega$] (8.8,2.2)
+          to[short, -o, i=$I_R$] (10.6,2.2);
+    \draw (1.8,2.2) to[C, l=$Y/2{=}j293{,}16\ \mu\text{S}$, *-*] (1.8,0);
+    \draw (8.8,2.2) to[C, l_=$Y/2{=}j293{,}16\ \mu\text{S}$, *-*] (8.8,0);
+    \draw (0,2.2) to[open, v=$V_{S\phi}$] (0,0);
+    \draw (10.6,2.2) to[open, v^=$V_{R\phi}$] (10.6,0);
+  \end{tikzpicture}
+  \caption{Rangkaian ekivalen per fasa model saluran menengah Nominal-$\pi$ untuk Soal 3.}
+  \label{fig:bs2-s3-pi}
+\end{powerfig}
+Hitung suku hasil kali $YZ/2$:
+\begin{align*}
+  \frac{YZ}{2} &= \frac{j0{,}00058631(7{,}680 + j49{,}069)}{2} = -0{,}01439 + j0{,}00225, \\*
+  A = D &= 1 + \frac{YZ}{2} = 0{,}98561 + j0{,}00225 = 0{,}9856\ang{0{,}13}, \\*
+  B &= Z = 7{,}680 + j49{,}069 = 49{,}667\ang{81{,}10}\ \Omega, \\*
+  C &= Y\left(1 + \frac{YZ}{4}\right) = j0{,}00058631(0{,}99281 + j0{,}00113) \\*
+    &= -0{,}000001 + j0{,}000582 = 0{,}000582\ang{90{,}06}\text{ S}.
+\end{align*}
+Verifikasi determinan: $AD - BC = \left(1 + \frac{YZ}{2}\right)^2 - Z\cdot Y\left(1 + \frac{YZ}{4}\right) = 1 + YZ + \frac{Y^2 Z^2}{4} - YZ - \frac{Y^2 Z^2}{4} = 1{,}000000$.
+
+\textbf{(d) Kinerja Ujung Kirim pada Beban $120\text{ MVA}$, $230\text{ kV}$, $\text{PF} = 0{,}85$ \textit{lagging}.}
+Tegangan fasa dan arus ujung terima (dengan $\theta_R = \arccos(0{,}85) = 31{,}79^\circ$):
+\begin{align*}
+  V_{R\phi} &= \frac{230\text{ kV}}{\sqrt{3}}\ang{0} = 132{,}791\ang{0}\text{ kV}, \\*
+  I_R &= \frac{120 \times 10^6}{\sqrt{3}(230 \times 10^3)}\ang{-31{,}79} = 301{,}23\ang{-31{,}79} = 256{,}04 - j158{,}68\text{ A}.
+\end{align*}
+Tegangan dan arus ujung kirim dengan menampilkan setiap suku antara:
+\begin{align*}
+  A V_{R\phi} &= (0{,}98561 + j0{,}00225)(132{,}791\text{ kV}) = 130{,}880 + j0{,}299\text{ kV}, \\*
+  B I_R &= (7{,}680 + j49{,}069)(256{,}04 - j158{,}68)\times 10^{-3}\text{ kV} = 9{,}753 + j11{,}345\text{ kV}, \\*
+  V_{S\phi} &= A V_{R\phi} + B I_R = 140{,}633 + j11{,}644 = 141{,}114\ang{4{,}73}\text{ kV}, \\*
+  V_{S,\text{LL}} &= \sqrt{3}(141{,}114) = 244{,}42\text{ kV}, \\*
+  C V_{R\phi} &= (-0{,}000001 + j0{,}000582)(132{.}791\text{ V}) = -0{,}09 + j77{,}30\text{ A}, \\*
+  D I_R &= (0{,}98561 + j0{,}00225)(256{,}04 - j158{,}68) = 252{,}72 - j155{,}82\text{ A}, \\*
+  I_S &= C V_{R\phi} + D I_R = 252{,}63 - j78{,}52 = 264{,}55\ang{-17{,}27}\text{ A}.
+\end{align*}
+Faktor daya ujung kirim, efisiensi transmisi, dan regulasi tegangan:
+\begin{align*}
+  \theta_S &= \angle V_{S\phi} - \angle I_S = 4{,}73^\circ - (-17{,}27^\circ) = 22{,}00^\circ \implies \text{PF}_S = \cos(22{,}00^\circ) = 0{,}9272 \text{ \textit{lagging}}, \\*
+  P_R &= 120(0{,}85) = 102{,}00\text{ MW}, \qquad
+  P_S = 3(141{,}114)(264{,}55)(0{,}9272)\times 10^{-3} = 103{,}84\text{ MW}, \\*
+  \eta &= \frac{P_R}{P_S}\times 100\% = \frac{102{,}00}{103{,}84}\times 100\% = 98{,}23\%, \\*
+  V_{R,\text{NL,LL}} &= \frac{V_{S,\text{LL}}}{|A|} = \frac{244{,}42}{0{,}9856} = 247{,}98\text{ kV}, \qquad
+  \text{VR}\% = \frac{247{,}98 - 230{,}00}{230{,}00}\times 100\% = 7{,}82\%.
+\end{align*}
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PEMBAHASAN SOAL 4
+% ------------------------------------------------------------------------------
+\begin{examproblem}{Pembahasan Soal 4}{Motor DC Shunt, Kompon Kumulatif, dan Desain Starter 3-Tahap}
+\strategypath{Pada motor DC \textit{shunt}, pisahkan arus jangkar $I_a = I_L - I_f$ sebelum menghitung GGL balik $E_a = V_T - I_a R_a$. Saat tanpa beban, hindari asumsi $I_{a,\text{NL}} = 0$ apabila rugi rotasional $P_{\text{rot}} = 750\text{ W}$ diketahui; selesaikan $(V_T - I_a R_a)I_a = P_{\text{rot}}$. Pada desain starter bertingkat, turunkan $R_{\text{tot},k}$ secara berurutan dari kondisi batas $I_{a,\max} = 160\text{ A}$ dan $I_{a,\min} = 80\text{ A}$ lalu verifikasi lonjakan arus saat berpindah ke posisi \textit{Run}.}
+
+\textbf{(a) Operasi Beban Penuh Motor DC Shunt.}
+Dengan $V_T = 250\text{ V}$, $R_a = 0{,}25\ \Omega$, $R_f = 125\ \Omega$, $I_{L,\text{FL}} = 82\text{ A}$, dan $n_{\text{FL}} = 1200\text{ rpm}$:
+\begin{align*}
+  I_f &= \frac{V_T}{R_f} = \frac{250}{125} = 2{,}00\text{ A}, \qquad
+  I_{a,\text{FL}} = I_{L,\text{FL}} - I_f = 82 - 2{,}00 = 80{,}00\text{ A}, \\*
+  E_{a,\text{FL}} &= V_T - I_{a,\text{FL}} R_a = 250 - 80{,}00(0{,}25) = 230{,}00\text{ V}, \\*
+  \omega_{\text{FL}} &= \frac{2\pi(1200)}{60} = 40\pi = 125{,}6637\text{ rad/s}, \qquad
+  K\Phi = \frac{E_{a,\text{FL}}}{\omega_{\text{FL}}} = \frac{230{,}00}{125{,}6637} = 1{,}8303\text{ V}\cdot\text{s/rad}, \\*
+  P_{\text{conv}} &= E_{a,\text{FL}} I_{a,\text{FL}} = 230{,}00 \times 80{,}00 = 18{.}400\text{ W}, \qquad
+  \tau_{\text{ind}} = \frac{P_{\text{conv}}}{\omega_{\text{FL}}} = 146{,}42\text{ N}\cdot\text{m}, \\*
+  P_{\text{out}} &= P_{\text{conv}} - P_{\text{rot}} = 18{.}400 - 750 = 17{.}650\text{ W} = 23{,}66\text{ hp}, \qquad
+  \tau_{\text{load}} = \frac{17{.}650}{125{,}6637} = 140{,}45\text{ N}\cdot\text{m}, \\*
+  P_{\text{in}} &= V_T I_{L,\text{FL}} = 250 \times 82 = 20{.}500\text{ W}, \qquad
+  \eta = \frac{17{.}650}{20{.}500}\times 100\% = 86{,}10\%.
+\end{align*}
+
+\textbf{(b) Kecepatan Tanpa Beban dan Regulasi Kecepatan.}
+Pada tanpa beban ($\tau_{\text{load}} = 0$), daya konversi tepat mengimbangi rugi rotasional: $E_{a,\text{NL}} I_{a,\text{NL}} = (250 - 0{,}25 I_{a,\text{NL}}) I_{a,\text{NL}} = 750\text{ W}$, atau $0{,}25 I_{a,\text{NL}}^2 - 250 I_{a,\text{NL}} + 750 = 0$:
+\begin{align*}
+  I_{a,\text{NL}} &= \frac{250 - \sqrt{250^2 - 4(0{,}25)(750)}}{2(0{,}25)} = 3{,}0091\text{ A}, \\*
+  E_{a,\text{NL}} &= 250 - 3{,}0091(0{,}25) = 249{,}248\text{ V}, \\*
+  n_{\text{NL}} &= \frac{E_{a,\text{NL}}}{K\Phi}\cdot\frac{60}{2\pi} = \frac{249{,}248}{1{,}8303}\cdot\frac{60}{2\pi} = 1300{,}42\text{ rpm}, \\*
+  \text{SR}\% &= \frac{n_{\text{NL}} - n_{\text{FL}}}{n_{\text{FL}}}\times 100\% = \frac{1300{,}42 - 1200}{1200}\times 100\% = 8{,}37\%.
+\end{align*}
+
+\textbf{(c) Modifikasi Motor DC Kompon Kumulatif \textit{Long-Shunt}.}
+Dengan tambahan kumparan medan seri $R_s = 0{,}10\ \Omega$ (Gambar~\ref{fig:bs2-s4-comp}) dan kenaikan fluks $+12\%$ pada $I_a = 80\text{ A}$:
+\begin{align*}
+  E_{a,\text{comp}} &= V_T - I_a (R_a + R_s) = 250 - 80(0{,}25 + 0{,}10) = 222{,}00\text{ V}, \\*
+  (K\Phi)_{\text{comp}} &= 1{,}12 \times 1{,}8303 = 2{,}0499\text{ V}\cdot\text{s/rad}, \\*
+  n_{\text{comp}} &= \frac{E_{a,\text{comp}}}{(K\Phi)_{\text{comp}}}\cdot\frac{60}{2\pi} = \frac{222{,}00}{2{,}0499}\cdot\frac{60}{2\pi} = 1034{,}16\text{ rpm}, \\*
+  \tau_{\text{ind,comp}} &= (K\Phi)_{\text{comp}}\, I_a = 2{,}0499 \times 80 = 163{,}99\text{ N}\cdot\text{m}.
+\end{align*}
+Penambahan belitan medan seri kumulatif menghasilkan torka lebih besar ($+12\%$) pada arus jangkar yang sama dengan konsekuensi penurunan kecepatan yang lebih curam.
+
+\begin{powerfig}
+  \begin{minipage}[b]{0.49\linewidth}\centering
+    \includegraphics[width=\linewidth]{uts_ex_dc_compound.png}
+    \subcaption{Rangkaian ekivalen motor DC kompon.}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.47\linewidth}\centering
+    \includegraphics[width=\linewidth]{uts_ex_dc_starter.png}
+    \subcaption{Skema starter resistor manual bertingkat.}
+  \end{minipage}
+  \caption{Arsitektur rangkaian ekivalen motor DC kompon dan starter resistor bertingkat pada Soal 4. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (4a Mesin DC, hlm.\ 66--67).}
+  \label{fig:bs2-s4-comp}
+\end{powerfig}
+
+\textbf{(d) Desain Starter Resistor 3-Tahap ($I_{a,\max} = 160\text{ A}$, $I_{a,\min} = 80\text{ A}$).}
+Rasio penurunan arus tiap tahap adalah $\gamma = I_{a,\min}/I_{a,\max} = 80/160 = 0{,}5$:
+\begin{align*}
+  \text{Tahap 1 (saat } n=0,\ E_a=0\text{):}\quad R_{\text{tot},1} &= \frac{V_T}{I_{a,\max}} = \frac{250}{160} = 1{,}5625\ \Omega, \\*
+  \text{Transisi } 1\to 2\ (I_a = 80\text{ A}):\quad E_{a,1} &= 250 - 80(1{,}5625) = 125{,}00\text{ V} \implies n_1 = 652{,}2\text{ rpm}, \\*
+  \text{Tahap 2:}\quad R_{\text{tot},2} &= \frac{250 - 125{,}00}{160} = 0{,}78125\ \Omega, \\*
+  \text{Transisi } 2\to 3\ (I_a = 80\text{ A}):\quad E_{a,2} &= 250 - 80(0{,}78125) = 187{,}50\text{ V} \implies n_2 = 978{,}3\text{ rpm}, \\*
+  \text{Tahap 3:}\quad R_{\text{tot},3} &= \frac{250 - 187{,}50}{160} = 0{,}390625\ \Omega, \\*
+  \text{Transisi } 3\to\text{\textit{Run}}\ (I_a = 80\text{ A}):\quad E_{a,3} &= 250 - 80(0{,}390625) = 218{,}750\text{ V} \implies n_3 = 1141{,}3\text{ rpm}.
+\end{align*}
+Nilai segmen resistor eksternal ($R_{\text{ext,tot}} = R_{\text{tot},1} - R_a = 1{,}3125\ \Omega$):
+\begin{align*}
+  R_1 &= R_{\text{tot},1} - R_{\text{tot},2} = 0{,}78125\ \Omega, \qquad
+  R_2 = R_{\text{tot},2} - R_{\text{tot},3} = 0{,}390625\ \Omega, \\*
+  R_3 &= R_{\text{tot},3} - R_a = 0{,}390625 - 0{,}25 = 0{,}140625\ \Omega.
+\end{align*}
+Verifikasi arus puncak saat berpindah ke posisi \textit{Run} ($R_{\text{tot}} = R_a = 0{,}25\ \Omega$):
+\[
+  I_{a,\text{run,peak}} = \frac{V_T - E_{a,3}}{R_a} = \frac{250 - 218{,}750}{0{,}25} = 125{,}00\text{ A} \le 160\text{ A} \quad (\text{aman}).
+\]
+
+\begin{powerfig}
+  \begin{tikzpicture}
+    \begin{axis}[
+      power plot,
+      width=0.80\textwidth, height=5.4cm,
+      xlabel={Torka Induksi $\tau_{\text{ind}}\ (\text{N}\cdot\text{m})$},
+      ylabel={Kecepatan Putar $n\ (\text{rpm})$},
+      xmin=0, xmax=180, ymin=900, ymax=1400,
+      legend style={at={(0.5,1.04)}, anchor=south, legend columns=2}
+    ]
+      % Shunt: n = (250 - (tau/1.8303)*0.25)/1.8303 * 60/(2pi) = 1304.35 - 0.7126*tau
+      \addplot[curve primary, domain=0:175, samples=40] {1304.35 - 0.7126*x};
+      \addlegendentry{Motor DC Shunt}
+      % Cumulative compound (linearized around rated flux rise)
+      \addplot[curve accent, domain=0:175, samples=40] {1304.35 - 1.6476*x};
+      \addlegendentry{Kompon Kumulatif (\textit{Long-Shunt})}
+      \addplot[only marks, mark=*, mark size=2.2pt, color=PowerNavy] coordinates {(146.42, 1200)};
+      \addplot[only marks, mark=square*, mark size=2.2pt, color=PowerAccent] coordinates {(163.99, 1034.16)};
+      \node[slate label, above right] at (axis cs:115,1212) {Shunt FL ($146{,}4\text{ N}\cdot\text{m}, 1200\text{ rpm}$)};
+      \node[acc label, below left] at (axis cs:162,1028) {Kompon ($164{,}0\text{ N}\cdot\text{m}, 1034\text{ rpm}$)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Perbandingan karakteristik kecepatan terhadap torka antara motor DC \textit{shunt} dan kompon kumulatif pada Soal 4.}
+  \label{fig:bs2-s4-plot}
+\end{powerfig}
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PEMBAHASAN SOAL 5
+% ------------------------------------------------------------------------------
+\begin{examproblem}{Pembahasan Soal 5}{Motor Induksi 3-Fasa: Ekivalen Thevenin IEEE, Aliran Daya, dan Torka Maksimum}
+\strategypath{Ubah tegangan antarfasa menjadi tegangan fasa $V_\phi = 400/\sqrt{3} = 230{,}94\text{ V}$ karena motor terhubung Wye. Hitung impedansi cabang rotor $Z_2 = R'_2/s + jX'_2$, paralelkan dengan $jX_m$ untuk memperoleh arus stator dan aliran daya berjenjang ($P_{\text{in}} \to P_{\text{AG}} \to P_{\text{conv}} \to P_{\text{out}}$), lalu terapkan teorema Thevenin untuk mendapatkan $s_{\max}$ dan $\tau_{\max}$ secara analitik.}
+
+\textbf{(a) Kecepatan, Frekuensi Rotor, Impedansi Masukan, dan Arus Stator ($s = 0{,}04$).}
+\begin{align*}
+  V_\phi &= \frac{400}{\sqrt{3}} = 230{,}94\text{ V}, \qquad
+  n_s = \frac{120(50)}{4} = 1500{,}0\text{ rpm} \implies \omega_s = \frac{2\pi(1500)}{60} = 157{,}0796\text{ rad/s}, \\*
+  n_m &= (1 - 0{,}04)(1500) = 1440{,}0\text{ rpm} \implies \omega_m = 150{,}7964\text{ rad/s}, \qquad
+  f_r = s f_s = 0{,}04(50) = 2{,}00\text{ Hz}.
+\end{align*}
+Impedansi rotor, impedansi celah udara $Z_f = jX_m \parallel Z_2$, dan impedansi masukan:
+\begin{align*}
+  Z_2 &= \frac{0{,}35}{0{,}04} + j0{,}90 = 8{,}750 + j0{,}900\ \Omega, \\*
+  Z_f &= \frac{(j28{,}0)(8{,}750 + j0{,}900)}{8{,}750 + j28{,}900} = 7{,}5238 + j3{,}1499\ \Omega, \\*
+  Z_{\text{in}} &= (0{,}45 + j0{,}90) + (7{,}5238 + j3{,}1499) = 7{,}9738 + j4{,}0499 = 8{,}9434\ang{26{,}93}\ \Omega, \\*
+  I_1 &= \frac{230{,}94\ang{0}}{8{,}9434\ang{26{,}93}} = 25{,}823\ang{-26{,}93}\text{ A}, \qquad
+  \text{PF} = \cos(26{,}93^\circ) = 0{,}8916 \text{ \textit{lagging}}.
+\end{align*}
+
+\textbf{(b) Pohon Aliran Daya dan Torka pada $s = 0{,}04$.}
+\begin{align*}
+  P_{\text{in}} &= 3 V_\phi |I_1| \cos\theta = 3(230{,}94)(25{,}823)(0{,}8916) = 15{.}950{,}88\text{ W}, \\*
+  P_{\text{SCL}} &= 3 |I_1|^2 R_1 = 3(25{,}823)^2(0{,}45) = 900{,}18\text{ W}, \\*
+  P_{\text{AG}} &= P_{\text{in}} - P_{\text{SCL}} = 3 |I_1|^2 \operatorname{Re}(Z_f) = 15{.}050{,}70\text{ W}, \\*
+  P_{\text{RCL}} &= s P_{\text{AG}} = 0{,}04(15{.}050{,}70) = 602{,}03\text{ W}, \\*
+  P_{\text{conv}} &= (1 - s) P_{\text{AG}} = 0{,}96(15{.}050{,}70) = 14{.}448{,}67\text{ W}, \\*
+  P_{\text{out}} &= P_{\text{conv}} - P_{\text{rot}} = 14{.}448{,}67 - 600{,}0 = 13{.}848{,}67\text{ W}, \\*
+  \tau_{\text{ind}} &= \frac{P_{\text{AG}}}{\omega_s} = \frac{15{.}050{,}70}{157{,}0796} = 95{,}82\text{ N}\cdot\text{m}, \qquad
+  \tau_{\text{load}} = \frac{P_{\text{out}}}{\omega_m} = \frac{13{.}848{,}67}{150{,}7964} = 91{,}84\text{ N}\cdot\text{m}, \\*
+  \eta &= \frac{P_{\text{out}}}{P_{\text{in}}}\times 100\% = \frac{13{.}848{,}67}{15{.}950{,}88}\times 100\% = 86{,}82\%.
+\end{align*}
+
+\textbf{(c) Ekivalen Thevenin IEEE dan Torka Maksimum.}
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.92, transform shape]
+    \draw (0,0) to[sV, l=$V_{\text{TH}}{=}223{,}72\ang{0{,}89}\text{ V}$] (0,2.2)
+          to[R, l=$R_{\text{TH}}{=}0{,}4223\ \Omega$] (3.3,2.2)
+          to[L, l=$jX_{\text{TH}}{=}j0{,}8785\ \Omega$, i_=$I'_2$] (6.6,2.2)
+          to[L, l=$jX'_2{=}j0{,}90\ \Omega$] (9.4,2.2)
+          to[R, l=$R'_2/s$] (9.4,0) -- (0,0);
+  \end{tikzpicture}
+  \caption{Rangkaian ekivalen Thevenin per fasa motor induksi 3-fasa untuk analisis torka pada Soal 5.}
+  \label{fig:bs2-s5-th}
+\end{powerfig}
+\begin{align*}
+  V_{\text{TH}} &= V_\phi \frac{jX_m}{R_1 + j(X_1 + X_m)} = 230{,}94 \frac{j28{,}0}{0{,}45 + j28{,}90} = 223{,}721\ang{0{,}89}\text{ V}, \\*
+  Z_{\text{TH}} &= \frac{(0{,}45 + j0{,}90)(j28{,}0)}{0{,}45 + j28{,}90} = 0{,}4223 + j0{,}8785 = 0{,}9748\ang{64{,}33}\ \Omega.
+\end{align*}
+Verifikasi silang pada $s = 0{,}04$: $|I'_2| = 223{,}721 / \sqrt{(0{,}4223 + 8{,}750)^2 + (0{,}8785 + 0{,}900)^2} = 23{,}945\text{ A} \implies P_{\text{AG}} = 3(23{,}945)^2(8{,}750) = 15{.}050{,}70\text{ W}$ (tepat sama). Selanjutnya:
+\begin{align*}
+  s_{\max} &= \frac{R'_2}{\sqrt{R_{\text{TH}}^2 + (X_{\text{TH}} + X'_2)^2}}
+  = \frac{0{,}35}{\sqrt{0{,}4223^2 + (0{,}8785 + 0{,}90)^2}} = \frac{0{,}35}{1{,}8279} = 0{,}1915 \quad (19{,}15\%), \\*
+  n_{\tau\max} &= (1 - 0{,}1915)(1500) = 1212{,}8\text{ rpm}, \\*
+  \tau_{\max} &= \frac{3 |V_{\text{TH}}|^2}{2 \omega_s \big[R_{\text{TH}} + \sqrt{R_{\text{TH}}^2 + (X_{\text{TH}} + X'_2)^2}\big]}
+  = \frac{3(223{,}721)^2}{2(157{,}0796)(0{,}4223 + 1{,}8279)} = 212{,}39\text{ N}\cdot\text{m}.
+\end{align*}
+
+\textbf{(d) Kondisi \textit{Starting} Tegangan Penuh ($s = 1$).}
+\begin{align*}
+  Z_{\text{in,start}} &= (0{,}45 + j0{,}90) + \big[j28{,}0 \parallel (0{,}35 + j0{,}90)\big] = 0{,}7785 + j1{,}7760 = 1{,}9391\ang{66{,}33}\ \Omega, \\*
+  |I_{1,\text{start}}| &= \frac{230{,}94}{1{,}9391} = 119{,}10\text{ A} \quad (4{,}61\times |I_{1,\text{FL}}|), \\*
+  |I'_{2,\text{start}}| &= \frac{223{,}721}{\sqrt{(0{,}4223 + 0{,}35)^2 + (0{,}8785 + 0{,}90)^2}} = 115{,}38\text{ A}, \\*
+  \tau_{\text{start}} &= \frac{3 |I'_{2,\text{start}}|^2 R'_2}{\omega_s} = \frac{3(115{,}38)^2(0{,}35)}{157{,}0796} = 88{,}99\text{ N}\cdot\text{m}, \\*
+  \frac{\tau_{\text{start}}}{\tau_{\text{ind}}(0{,}04)} &= \frac{88{,}99}{95{,}82} = 0{,}929, \qquad
+  \frac{\tau_{\max}}{\tau_{\text{ind}}(0{,}04)} = \frac{212{,}39}{95{,}82} = 2{,}217.
+\end{align*}
+
+\begin{powerfig}
+  \begin{tikzpicture}
+    \begin{axis}[
+      power plot,
+      width=0.82\textwidth, height=5.5cm,
+      xlabel={Kecepatan Rotor $n_m\ (\text{rpm})$},
+      ylabel={Torka Induksi $\tau_{\text{ind}}\ (\text{N}\cdot\text{m})$},
+      xmin=0, xmax=1550, ymin=0, ymax=260,
+      legend style={at={(0.5,1.04)}, anchor=south, legend columns=2, /tikz/every even column/.append style={column sep=6pt}}
+    ]
+      % tau(n) = 3*223.721^2*(0.35/s) / (157.0796 * ((0.4223+0.35/s)^2 + 1.7785^2)), s = (1500-x)/1500
+      \addplot[curve primary, domain=0:1498, samples=120]
+        { (3 * 223.721^2 * (0.35 / ((1500-x)/1500))) / (157.0796 * ( (0.4223 + 0.35 / ((1500-x)/1500))^2 + 1.7785^2 )) };
+      \addlegendentry{Kurva $\tau_{\text{ind}}(n_m)$ ($R'_2 = 0{,}35\ \Omega$)}
+      \addplot[only marks, mark=*, mark size=2.3pt, color=PowerAccent] coordinates {(0,88.99) (1212.8,212.39) (1440,95.82)};
+      \addlegendentry{Titik Operasi Utama}
+      \node[acc label, below right] at (axis cs:20,82) {$\tau_{\text{start}} = 88{,}99\text{ N}\cdot\text{m}$};
+      \node[acc label, above] at (axis cs:1180,218) {$\tau_{\max} = 212{,}39$ ($1212{,}8\text{ rpm}$)};
+      \node[slate label, left] at (axis cs:1425,95.82) {$s=0{,}04$: $95{,}82\text{ N}\cdot\text{m}$};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Karakteristik torka terhadap kecepatan motor induksi 3-fasa 4-kutub $50\text{ Hz}$ pada Soal 5.}
+  \label{fig:bs2-s5-plot}
+\end{powerfig}
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PEMBAHASAN SOAL 6
+% ------------------------------------------------------------------------------
+\begin{examproblem}{Pembahasan Soal 6}{Generator Sinkron: Fasor, Kurva Kapabilitas, dan \textit{Governor Droop}}
+\strategypath{Pada Bagian A, tuliskan KVL fasa generator $E_A = V_\phi + I_a R_a + j I_a X_s$ dengan $V_\phi = 13{,}8/\sqrt{3} = 7967{,}43\ang{0}\text{ V}$ dan arus tertinggal $\theta = 31{,}79^\circ$; untuk kurva kapabilitas ($R_a \approx 0$), bandingkan lingkaran batas stator ($P^2+Q^2=S_{\text{rated}}^2$) terhadap lingkaran batas rotor berpusat di $(0, -3V_\phi^2/X_s)$. Pada Bagian B, gunakan relasi linear $P_i = s_{Pi}(f_{\text{nl},i} - f_{\text{sys}})$ bersama syarat keseimbangan $P_1 + P_2 = P_{\text{load}}$.}
+
+\textbf{(a) Diagram Fasor Numerik, Regulasi Tegangan, dan Torka Induksi.}
+\begin{align*}
+  V_\phi &= \frac{13{.}800}{\sqrt{3}}\ang{0} = 7967{,}43\ang{0}\text{ V}, \qquad
+  |I_a| = \frac{50 \times 10^6}{\sqrt{3}(13{.}800)} = 2091{,}85\text{ A}, \\*
+  I_a &= 2091{,}85\ang{-31{,}79} = 1778{,}07 - j1101{,}95\text{ A}, \\*
+  I_a R_a &= (1778{,}07 - j1101{,}95)(0{,}15) = 266{,}71 - j165{,}29\text{ V}, \\*
+  j I_a X_s &= (1778{,}07 - j1101{,}95)(j3{,}2) = 3526{,}24 + j5689{,}83\text{ V}, \\*
+  E_A &= (7967{,}43 + 266{,}71 + 3526{,}24) + j(-165{,}29 + 5689{,}83) = 11{.}760{,}38 + j5524{,}54\text{ V}, \\*
+  E_A &= 12{.}993{,}35\ang{25{,}16}\text{ V} \quad (E_{A,\text{LL}} = 22{,}505\text{ kV}), \\*
+  \text{VR}\% &= \frac{|E_A| - V_\phi}{V_\phi}\times 100\% = \frac{12{.}993{,}35 - 7967{,}43}{7967{,}43}\times 100\% = 63{,}08\%.
+\end{align*}
+Daya keluaran, rugi tembaga, daya konversi, dan torka induksi ($\omega_s = 2\pi(1500)/60 = 157{,}0796\text{ rad/s}$):
+\begin{align*}
+  P_{\text{out}} &= 50(0{,}85) = 42{,}500\text{ MW}, \qquad
+  P_{\text{Cu}} = 3(2091{,}85)^2(0{,}15) = 1969{,}12\text{ kW} = 1{,}9691\text{ MW}, \\*
+  P_{\text{conv}} &= P_{\text{out}} + P_{\text{Cu}} = 44{,}4691\text{ MW}, \qquad
+  \tau_{\text{ind}} = \frac{44{,}4691 \times 10^6}{157{,}0796} = 283{,}099\text{ kN}\cdot\text{m}.
+\end{align*}
+
+\textbf{(b) Diagram Fasor Generator Sinkron.}
+\begin{powerfig}
+  \begin{tikzpicture}[scale=0.62, transform shape]
+    % Scale: 1 unit = 1200 V; Vphi = 6.64, Ia*Ra = (0.222, -0.138), jIaXs = (2.939, 4.742), EA = (9.800, 4.604)
+    \coordinate (O) at (0,0);
+    \coordinate (V) at (6.64,0);
+    \coordinate (VR) at (6.86,-0.14);
+    \coordinate (EA) at (9.80,4.60);
+    \coordinate (Iend) at (4.45,-2.76);
+
+    \draw[->, color=PowerRule] (-0.5,0) -- (11.2,0) node[right, slate label] {Re};
+    \draw[->, color=PowerRule] (0,-3.3) -- (0,5.4) node[above, slate label] {Im};
+
+    \draw[phasor arrow] (O) -- (V) node[pos=0.68, below=4pt, power label] {$V_\phi = 7967\ang{0}\text{ V}$};
+    \draw[phasor acc] (O) -- (Iend) node[below right, acc label] {$I_a = 2092\ang{-31{,}79}\text{ A}$};
+    \draw[phasor drop] (V) -- (VR) node[below right, slate label] {$I_a R_a$};
+    \draw[phasor drop] (VR) -- (EA) node[midway, right=4pt, line param] {$j I_a X_s$};
+    \draw[phasor arrow, color=PowerDarkNavy, line width=1.25pt] (O) -- (EA) node[midway, above left, bus label] {$E_A = 12{.}993\ang{25{,}16}\text{ V}$};
+
+    \draw[color=PowerNavy] (1.6,0) arc (0:25.16:1.6) node[midway, right=2pt, line param] {$\delta=25{,}16^\circ$};
+    \draw[color=PowerAccent] (1.5,0) arc (0:-31.79:1.5);
+    \node[acc label, below right] at (1.35,-0.55) {$\theta=31{,}79^\circ$};
+  \end{tikzpicture}
+  \caption{Diagram fasor proporsional generator sinkron $50\text{ MVA}$ pada beban nominal $\text{PF} = 0{,}85$ \textit{lagging} (Soal 6).}
+  \label{fig:bs2-s6-phasor}
+\end{powerfig}
+
+\textbf{(c) Analisis Batas Kurva Kapabilitas pada $P = 35\text{ MW}$ ($R_a \approx 0$).}
+\begin{powerfig}
+  \includegraphics[width=0.58\textwidth]{uts_ex_capability_curve.png}
+  \caption{Kurva kapabilitas generator sinkron menunjukkan perpotongan batas arus medan (\textit{Field Current Limit}), batas arus jangkar (\textit{Armature Current Limit}), dan batas pemanasan ujung inti (\textit{End Region Heating Limit}). Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-07, hlm.\ 11).}
+  \label{fig:bs2-s6-cap}
+\end{powerfig}
+\begin{align*}
+  \text{Batas Arus Jangkar:}\quad Q_{\text{arm},\max} &= \sqrt{S_{\text{rated}}^2 - P^2} = \sqrt{50^2 - 35^2} = \sqrt{1275} = 35{,}707\text{ Mvar}, \\*
+  \text{Pusat Lingkaran Medan:}\quad Q_c &= -\frac{3 V_\phi^2}{X_s} = -\frac{13{,}8^2}{3{,}2} = -59{,}513\text{ Mvar}, \\*
+  \text{Jari-jari Lingkaran Medan:}\quad R_E &= \frac{3 V_\phi |E_A|}{X_s} = \frac{3(7967{,}43)(12{.}993{,}35)}{3{,}2}\times 10^{-6} = 97{,}053\text{ Mvar}, \\*
+  \text{Batas Arus Medan:}\quad Q_{\text{field},\max} &= Q_c + \sqrt{R_E^2 - P^2} = -59{,}513 + \sqrt{97{,}053^2 - 35^2} = 31{,}010\text{ Mvar}.
+\end{align*}
+Karena $Q_{\text{field},\max} = 31{,}010\text{ Mvar} < Q_{\text{arm},\max} = 35{,}707\text{ Mvar}$, \textbf{batas arus medan (\textit{Field Current Limit}) mengikat} pada titik operasi $P = 35\text{ MW}$ sehingga daya reaktif maksimum yang aman disuplai adalah $Q_{\max} = 31{,}010\text{ Mvar}$.
+
+\textbf{(d) Operasi Paralel pada $P_{\text{load}} = 5{,}4\text{ MW}$.}
+Dari $P_1 + P_2 = s_{P1}(f_{\text{nl},1} - f_{\text{sys}}) + s_{P2}(f_{\text{nl},2} - f_{\text{sys}}) = P_{\text{load}}$:
+\begin{align*}
+  f_{\text{sys}} &= \frac{s_{P1} f_{\text{nl},1} + s_{P2} f_{\text{nl},2} - P_{\text{load}}}{s_{P1} + s_{P2}}
+  = \frac{2{,}0(51{,}0) + 2{,}5(50{,}8) - 5{,}4}{2{,}0 + 2{,}5} = \frac{223{,}6}{4{,}5} = 49{,}6889\text{ Hz}, \\*
+  P_1 &= 2{,}0(51{,}0 - 49{,}6889) = 2{,}622\text{ MW}, \\*
+  P_2 &= 2{,}5(50{,}8 - 49{,}6889) = 2{,}778\text{ MW} \quad (\text{verifikasi: } 2{,}622 + 2{,}778 = 5{,}400\text{ MW}).
+\end{align*}
+
+\textbf{(e) Kenaikan Beban ke $7{,}2\text{ MW}$ dan Pemulihan Frekuensi $50{,}0\text{ Hz}$.}
+Sebelum pengaturan sekunder:
+\begin{align*}
+  f_{\text{baru}} &= \frac{2{,}0(51{,}0) + 2{,}5(50{,}8) - 7{,}2}{4{,}5} = \frac{221{,}8}{4{,}5} = 49{,}2889\text{ Hz}, \\*
+  P_{1,\text{awal}} &= 2{,}0(51{,}0 - 49{,}2889) = 3{,}422\text{ MW}, \qquad
+  P_{2,\text{awal}} = 2{,}5(50{,}8 - 49{,}2889) = 3{,}778\text{ MW}.
+\end{align*}
+Untuk memulihkan $f_{\text{sys}} = 50{,}0\text{ Hz}$ dengan $f_{\text{nl},1} = 51{,}0\text{ Hz}$ tetap:
+\begin{align*}
+  P_{1,\text{akhir}} &= 2{,}0(51{,}0 - 50{,}0) = 2{,}000\text{ MW}, \qquad
+  P_{2,\text{akhir}} = 7{,}2 - 2{,}000 = 5{,}200\text{ MW}, \\*
+  f_{\text{nl},2,\text{baru}} &= 50{,}0 + \frac{P_{2,\text{akhir}}}{s_{P2}} = 50{,}0 + \frac{5{,}200}{2{,}5} = 52{,}080\text{ Hz}
+  \implies \Delta f_{\text{nl},2} = 52{,}080 - 50{,}8 = +1{,}280\text{ Hz}.
+\end{align*}
+
+\begin{powerfig}
+  \begin{tikzpicture}
+    \begin{axis}[
+      power plot,
+      width=0.82\textwidth, height=5.3cm,
+      xlabel={Daya Aktif Generator ($P_1$ ke kiri, $P_2$ ke kanan, $\text{MW}$)},
+      ylabel={Frekuensi Sistem $f\ (\text{Hz})$},
+      xmin=-4.5, xmax=6.0, ymin=48.8, ymax=52.3,
+      xtick={-4,-2,0,2,4,6},
+      xticklabels={$4$,$2$,$0$,$2$,$4$,$6$},
+      legend style={at={(0.5,1.04)}, anchor=south, legend columns=3}
+    ]
+      % G1 (left side, x = -P1): f = 51.0 - P1/2.0 = 51.0 + 0.5*x
+      \addplot[curve primary, domain=-4.2:0] {51.0 + 0.5*x};
+      \addlegendentry{Karakteristik $G_1$}
+      % G2 initial (right side, x = P2): f = 50.8 - P2/2.5 = 50.8 - 0.4*x
+      \addplot[curve accent, domain=0:5.0] {50.8 - 0.4*x};
+      \addlegendentry{$G_2$ Awal ($50{,}8\text{ Hz}$)}
+      % G2 shifted: f = 52.08 - 0.4*x
+      \addplot[curve dark, domain=0:5.8] {52.08 - 0.4*x};
+      \addlegendentry{$G_2$ Baru ($52{,}08\text{ Hz}$)}
+      % Operating lines
+      \draw[PowerSlate, dotted, line width=0.8pt] (axis cs:-2.622,49.6889) -- (axis cs:2.778,49.6889);
+      \draw[PowerNavy, dashed, line width=0.85pt] (axis cs:-2.0,50.0) -- (axis cs:5.2,50.0);
+      \addplot[only marks, mark=*, mark size=2pt, color=PowerNavy] coordinates {(-2.0,50.0) (5.2,50.0)};
+      \node[slate label, below] at (axis cs:1.2,49.65) {$5{,}4\text{ MW}$ ($49{,}69\text{ Hz}$)};
+      \node[line param, font=\scriptsize, above] at (axis cs:2.85,50.06) {$7{,}2\text{ MW}$ ($50{,}00\text{ Hz}$)};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Diagram rumah (\textit{house diagram}) karakteristik \textit{governor droop} paralel $G_1$ dan $G_2$ sebelum serta sesudah pemulihan frekuensi pada Soal 6.}
+  \label{fig:bs2-s6-droop}
+\end{powerfig}
+\end{examproblem}
+
+\end{document}
