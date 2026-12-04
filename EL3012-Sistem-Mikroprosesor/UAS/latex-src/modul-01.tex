@@ -1,0 +1,1198 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3012-esp32}
+\usepackage{el3012-circuits}
+\sismiksetchapterseq{1}
+
+\begin{document}
+
+\makesismikheader{MOD-01}{Bab 7 $\cdot$ Komunikasi Data Serial}{Komunikasi Data Serial: UART, I2C, SPI, dan RS-485}{Referensi Utama: Materi Kuliah EL3012 ITB, B.\ A.\ Forouzan (\textit{Data Communications and Networking}), Datasheet ATmega328P / ESP32 / BSS138 / MAX485, dan Arsip UAS EL3012 2016--2025}
+
+% ==============================================================================
+% SEKSI 1: PRINSIP DASAR KOMUNIKASI DATA SERIAL
+% ==============================================================================
+\section{Prinsip Dasar Komunikasi Data Serial}
+
+Pertukaran informasi antara mikrokontroler dan perangkat luar seperti sensor, memori, atau tampilan LCD menuntut mekanisme pengiriman bit yang andal melintasi lintasan fisik berjarak beberapa sentimeter hingga lebih dari satu kilometer. Di dalam prosesor sendiri, data diproses dalam bentuk kata paralel selebar 8, 16, atau 32 bit pada bus internal. Namun, mengekspor seluruh jalur paralel ke luar cip memunculkan kendala fisik berupa borosnya pin I/O, mahal dan beratnya kabel multi-konduktor, serta pergeseran waktu tiba antarjalur (\textit{clock skew}) yang merusak integritas data ketika panjang kabel meningkat atau frekuensi dinaikkan.
+
+\subsection{Komunikasi Paralel versus Serial dan Mode Transmisi}
+
+Pada komunikasi paralel, seperti antarmuka bus data-alamat mikrokontroler AVR ke SRAM eksternal pada Gambar~\ref{fig:par_vs_ser}(a), delapan jalur data $D_0$ hingga $D_7$ dikirim serempak dalam satu siklus waktu bersama jalur kontrol sinkronisasi seperti \textit{Strobe}, \textit{Address Latch Enable} (ALE), \activlow{RD}, dan \activlow{WR}. Pendekatan ini menawarkan laju bit sesaat yang tinggi pada jarak sangat pendek di dalam papan sirkuit tercetak (PCB). Akan tetapi, perbedaan panjang lintasan tembaga atau kapasitansi parasitik antarjalur menyebabkan sebagian bit tiba lebih lambat daripada bit lainnya (\textit{clock skew}) sehingga frekuensi clock tidak dapat dinaikkan sembarangan.
+
+\begin{sismikfig}
+\subcaptionbox{Komunikasi paralel 8-bit: butuh $8 + k$ jalur I/O dan rentan terhadap \textit{clock skew}.\label{fig:par_arch}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.86, transform shape]
+  \node[ic body, minimum width=2.15cm, minimum height=2.65cm] (txp) at (-0.25,0) {};
+  \node[ic title] at (-0.52,0.55) {MCU A};
+  \node[ic sub] at (-0.52,0.18) {Paralel};
+  \node[ic body, minimum width=2.25cm, minimum height=2.65cm] (rxp) at (4.85,0) {};
+  \node[ic title] at (4.85,0.55) {Perangkat B};
+  \node[ic sub] at (4.85,0.18) {Latch D$\to$Q};
+  \foreach \idx/\lbl/\yy in {7/D7/0.95, 6/D6/0.62, 5/D5/0.29, 1/D1/-0.25, 0/D0/-0.58} {
+    \draw[sig arrow] (0.83,\yy) -- (3.72,\yy);
+    \node[ic pin, anchor=east] at (0.80,\yy) {\lbl};
+  }
+  \node[font=\footnotesize, text=SismikSlate] at (2.28,0.02) {$\vdots$};
+  \draw[acc arrow] (0.83,-0.98) -- (3.72,-0.98) node[midway, below=1.5pt, acc label] {STROBE / CLK};
+  \draw[bus wire] (-0.25,-1.33) -- (-0.25,-1.65) -- (4.85,-1.65) -- (4.85,-1.33);
+  \node[ic pin, fill=white, inner sep=1.5pt] at (2.30,-1.65) {GND bersama};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Komunikasi serial: bit digeser berurutan lewat \textit{shift register} pada jalur tunggal.\label{fig:ser_arch}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.86, transform shape]
+  \node[ic body, minimum width=1.95cm, minimum height=2.65cm] (txs) at (0,0) {};
+  \node[ic title] at (0,0.88) {MCU A};
+  \node[draw=SismikIndigo, fill=white, font=\scriptsize\sffamily, minimum width=1.55cm, minimum height=0.60cm, align=center] (piso) at (0,0.05) {PISO\\Shift Reg};
+  \node[ic body, minimum width=1.95cm, minimum height=2.65cm] (rxs) at (4.85,0) {};
+  \node[ic title] at (4.85,0.88) {MCU B};
+  \node[draw=SismikIndigo, fill=white, font=\scriptsize\sffamily, minimum width=1.55cm, minimum height=0.60cm, align=center] (sipo) at (4.85,0.05) {SIPO\\Shift Reg};
+  \draw[sig arrow] (piso.east) -- (sipo.west) node[midway, above=2pt, sig label] {\texttt{TXD} $\to$ \texttt{RXD}};
+  \draw[acc arrow] (sipo.south west) ++(0,-0.25) -- ($(piso.south east)+(0,-0.25)$) node[midway, below=2pt, acc label] {atau \texttt{CLK} / \texttt{RXD}};
+  \node[ic sub] at (0,-0.88) {8-bit paralel};
+  \node[ic sub] at (4.85,-0.88) {8-bit paralel};
+  \draw[bus wire] (0,-1.33) -- (0,-1.65) -- (4.85,-1.65) -- (4.85,-1.33);
+  \node[ic pin, fill=white, inner sep=1.5pt] at (2.42,-1.65) {GND bersama};
+\end{tikzpicture}%
+}
+\caption{Perbandingan arsitektur transmisi data: (a) komunikasi paralel mengirimkan seluruh bit serempak pada banyak kabel; (b) komunikasi serial menserialisasi kata paralel menggunakan \textit{Parallel-In Serial-Out} (PISO) di pengirim dan menyusunnya kembali dengan \textit{Serial-In Parallel-Out} (SIPO) di penerima.}
+\label{fig:par_vs_ser}
+\end{sismikfig}
+
+Komunikasi serial pada Gambar~\ref{fig:par_vs_ser}(b) mengatasi batas fisik tersebut dengan mengirimkan bit satu demi satu secara berurutan pada satu jalur data (atau sepasang kabel diferensial). Komponen inti pada sisi pengirim adalah \textit{shift register} \textit{Parallel-In Serial-Out} (PISO) yang menggeser register 8-bit keluar satu bit setiap pulsa clock, sementara penerima memakai \textit{Serial-In Parallel-Out} (SIPO) untuk merangkainya kembali menjadi byte utuh. Bila lintasan fisik berupa media analog berjarak jauh atau saluran telepon, sinyal digital dari \textit{shift register} terlebih dahulu dimodulasi oleh modem. Dengan mekanisme ini, sistem memperoleh empat keunggulan utama: jarak jangkauan jauh lebih panjang, sinkronisasi bebas \textit{clock skew} antarjalur data, kebutuhan pin I/O mikrokontroler jauh lebih hemat, serta biaya kabel dan konektor lebih rendah.
+
+Berdasarkan cara pewaktuan antarunit data, transmisi serial terbagi menjadi tiga mode baku (mengacu B.\ A.\ Forouzan, Bab 4.3):
+\begin{enumerate}
+  \item \textbf{Asinkron (\textit{Asynchronous}):} Pengiriman dapat dimulai kapan saja dengan jeda waktu sembarang di antara dua unit data yang berurutan. Setiap karakter dibungkus penanda awal (\textit{Start bit}) dan penanda akhir (\textit{Stop bit}) agar penerima dapat menyelaraskan kembali pembacaan pada tiap karakter, seperti pada port UART ATmega328 dan ESP32.
+  \item \textbf{Sinkron (\textit{Synchronous}):} Aliran bit dikirim terus-menerus tanpa celah antarbyte dalam satu bingkai besar. Penerima memperoleh sinkronisasi dari jalur clock bersama (seperti bus SPI dan I2C pada tingkat PCB) atau dari sinyal clock yang disisipkan ke dalam pengkodean sinyal (seperti Ethernet dan Wi-Fi).
+  \item \textbf{Isokron (\textit{Isochronous}):} Transmisi berlangsung pada selang waktu teratur dengan jeda tetap di antara unit data, dibutuhkan oleh aliran audio dan video \textit{real-time} yang sensitif terhadap variasi tunda (\textit{jitter}).
+\end{enumerate}
+
+\subsection{Model Lapisan Datalink, Teknik \textit{Framing}, dan \textit{Byte Stuffing}}
+
+Dalam arsitektur jaringan lima lapisan (\textit{Physical}, \textit{Datalink}, \textit{Network}, \textit{Transport}, dan \textit{Application}), lapisan fisik hanya bertugas mengirimkan bit mentah melalui kabel tembaga, gelombang radio, atau serat optik. Satu byte tunggal berkapasitas 8 bit sering tidak memadai untuk mewakili besaran teknik seperti hasil konversi ADC 12-bit, pasangan nilai suhu dan kelembapan dua byte, atau perintah kendali multi-parameter. Oleh karena itu, lapisan \textit{datalink} menjalankan tiga fungsi utama: \textit{framing} untuk mengelompokkan byte menjadi paket terstruktur dengan batas awal dan akhir yang tegas, \textit{flow control} untuk mencegah penerima yang lambat kebanjiran data, serta \textit{error control} untuk mendeteksi dan membuang bingkai yang rusak akibat gangguan fisik.
+
+Pemilihan panjang bingkai (\textit{frame size}) melibatkan kompromi rekayasa. Jika bingkai dibuat terlalu besar, satu kesalahan bit tunggal di saluran fisik memaksa penerima membuang seluruh blok data berukuran besar sehingga \textit{bandwidth} terbuang dan beban komputasi deteksi error meningkat. Sebaliknya, jika bingkai dibuat terlalu kecil, porsi \textit{overhead} berupa pembatas awal, \textit{header}, \textit{checksum}, dan pembatas akhir menjadi dominan terhadap muatan informasi. Dari empat teknik \textit{framing} pada lapisan \textit{datalink} (\textit{byte count}, \textit{flag bytes with byte stuffing}, \textit{flag bits with bit stuffing}, dan \textit{physical layer coding violations}), metode \textit{byte count} yang menaruh angka panjang paket pada byte pertama sangat rentan di saluran ber-noise: apabila satu bit pada byte hitungan berubah (misalnya panjang $5$ terbaca $7$), penerima kehilangan sinkronisasi batas seluruh bingkai berikutnya.
+
+Untuk sistem mikroprosesor berbasis UART maupun RS-485, teknik yang paling praktis adalah protokol berorientasi karakter dengan \textit{flag bytes} dan \textbf{\textit{byte stuffing}}. Setiap bingkai dibungkus oleh karakter khusus \texttt{FLAG} di awal dan akhir, misalnya \texttt{0x7E}. Masalah muncul ketika nilai byte di dalam muatan data kebetulan bernilai sama dengan \texttt{FLAG} sehingga dapat menipu penerima seolah bingkai sudah berakhir. Solusinya ialah menyisipkan karakter pelepas khusus \texttt{ESC} (misalnya \texttt{0x7D}) tepat di depan setiap byte \texttt{FLAG} maupun \texttt{ESC} asli yang muncul di dalam muatan data, seperti diperlihatkan pada Gambar~\ref{fig:byte_stuffing}.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.94, transform shape]
+  % Baris 1: Payload asli mengandung FLAG dan ESC
+  \node[font=\sffamily\bfseries\footnotesize, text=SismikDarkIndigo, anchor=east] at (-0.15, 2.35) {Data asli};
+  \framecell{0.0}{2.0}{1.4}{0.68}{SismikSubtle}{\texttt{A}}
+  \framecell{1.4}{2.0}{1.5}{0.68}{SismikAccent!18}{\texttt{ESC}}
+  \framecell{2.9}{2.0}{1.5}{0.68}{SismikIndigo!14}{\texttt{FLAG}}
+  \framecell{4.4}{2.0}{1.4}{0.68}{SismikSubtle}{\texttt{B}}
+
+  % Panah stuffing
+  \draw[acc arrow] (2.9, 1.92) -- (2.9, 1.32) node[midway, right=4pt, acc label] {Proses \textit{Byte Stuffing} di pengirim};
+
+  % Baris 2: Frame terkirim
+  \node[font=\sffamily\bfseries\footnotesize, text=SismikDarkIndigo, anchor=east] at (-0.15, 0.90) {Frame dikirim};
+  \framecell{0.0}{0.55}{1.35}{0.68}{SismikIndigo!22}{\textbf{\texttt{FLAG}}}
+  \framecell{1.35}{0.55}{1.10}{0.68}{SismikSubtle}{\texttt{HDR}}
+  \framecell{2.45}{0.55}{0.90}{0.68}{SismikSubtle}{\texttt{A}}
+  \framecell{3.35}{0.55}{1.30}{0.68}{SismikAccent!28}{\textbf{\texttt{ESC}}}
+  \framecell{4.65}{0.55}{1.30}{0.68}{SismikAccent!15}{\texttt{ESC}}
+  \framecell{5.95}{0.55}{1.30}{0.68}{SismikAccent!28}{\textbf{\texttt{ESC}}}
+  \framecell{7.25}{0.55}{1.35}{0.68}{SismikIndigo!14}{\texttt{FLAG}}
+  \framecell{8.60}{0.55}{0.90}{0.68}{SismikSubtle}{\texttt{B}}
+  \framecell{9.50}{0.55}{1.10}{0.68}{SismikSubtle}{\texttt{TRL}}
+  \framecell{10.60}{0.55}{1.35}{0.68}{SismikIndigo!22}{\textbf{\texttt{FLAG}}}
+
+  % Penjelasan unstuffing di bawah (dua baris rapi tanpa tabrakan)
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, color=SismikAccent, line width=0.7pt]
+    (3.38,0.45) -- (5.92,0.45);
+  \node[font=\scriptsize\sffamily, text=SismikInk, align=center, anchor=north] at (4.65, 0.30) {Buang \texttt{ESC} ke-1,\\simpan \texttt{ESC} data};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, color=SismikIndigo, line width=0.7pt]
+    (5.98,0.45) -- (8.56,0.45);
+  \node[font=\scriptsize\sffamily, text=SismikInk, align=center, anchor=north] at (7.27, 0.30) {Buang \texttt{ESC},\\simpan \texttt{FLAG} data};
+\end{tikzpicture}
+\caption{Mekanisme \textit{byte stuffing} pada bingkai protokol berorientasi karakter: setiap kemunculan \texttt{ESC} dan \texttt{FLAG} di dalam payload diawali satu byte \texttt{ESC} tambahan sehingga penerima dapat membedakan data mentah dari pembatas akhir bingkai.}
+\label{fig:byte_stuffing}
+\end{sismikfig}
+
+Pada studi kasus pengiriman dua variabel sensor integer 16-bit (misalnya suhu dan kelembapan, masing-masing 2 byte), perancang dapat memilih antara representasi teks ASCII yang diakhiri karakter baris baru \code{'\textbackslash n'} atau paket biner 4 byte (\code{Data0[1:0]} dan \code{Data1[1:0]}) yang diapit byte \texttt{FLAG} dengan aturan \textit{byte stuffing}. Format ASCII mudah dibaca langsung pada monitor terminal, tetapi memakan lebih banyak byte (sebuah integer 16-bit hingga lima digit memerlukan lima karakter teks ditambah pemisah), sedangkan format biner menjaga panjang paket tetap ringkas dan seragam.
+
+\subsection{Taksonomi Lapisan Fisik Antarmuka Serial}
+
+Standar protokol logika seperti UART dapat menumpuk di atas berbagai lapisan fisik bergantung pada jarak lintasan dan tingkat gangguan elektromagnetik lingkungan:
+\begin{itemize}
+  \item \textbf{TTL/CMOS \textit{Single-Ended} ($3{,}3\text{ V}$ atau $5\text{ V}$):} Tegangan sinyal diukur terhadap jalur referensi \texttt{GND} bersama. Metode ini sangat sederhana untuk komunikasi antar-IC pada PCB yang sama atau kabel pendek di bawah $0{,}5\text{ m}$ (UART TTL, I2C, dan SPI).
+  \item \textbf{RS-232C (\textit{Single-Ended} Bipolar):} Menggunakan ayunan tegangan $\pm 3\text{ V}$ hingga $\pm 15\text{ V}$ terhadap \texttt{GND} sehingga tahan terhadap atenuasi dan gangguan lebih jauh daripada TTL, mencapai $15\text{ m}$ secara resmi pada $20\text{ kbps}$ (atau hingga $30\text{ m}$ dengan kabel berpelindung).
+  \item \textbf{RS-422 dan RS-485 (\textit{Balanced Differential}):} Mengirimkan sinyal sebagai selisih tegangan antara dua konduktor kabel terpilin (\textit{twisted pair}). RS-422 ditujukan bagi transmisi searah \textit{point-to-multipoint} atau \textit{full-duplex} empat kabel, sedangkan RS-485 mendukung bus dua arah bersama (\textit{half-duplex multipoint}) melintasi jarak hingga $1{,}2\text{ km}$.
+\end{itemize}
+
+% ==============================================================================
+% SEKSI 2: KOMUNIKASI SERIAL ASINKRON (UART / USART)
+% ==============================================================================
+\section{Komunikasi Serial Asinkron (UART)}
+
+\textit{Universal Asynchronous Receiver-Transmitter} (UART) merupakan antarmuka serial asinkron standar pada mikrokontroler seperti ATmega328P maupun ESP32. Tanpa kabel clock terpisah, kedua perangkat hanya membutuhkan dua jalur sinyal bersilang (\texttt{TXD} $\to$ \texttt{RXD} dan \texttt{RXD} $\leftarrow$ \texttt{TXD}) serta referensi \texttt{GND} bersama, ditambah jalur kendali aliran opsional seperti \texttt{RTS} dan \texttt{CTS}. Agar penerima tetap mampu membaca setiap bit pada posisi waktu yang tepat meskipun kedua osilator memiliki sedikit selisih frekuensi, bingkai UART dirancang dengan penanda awal serta aturan pembacaan tepat di tengah bit.
+
+\subsection{Format Frame UART, Aturan Waveform, dan Pengiriman LSB-First}
+
+Pada keadaan menganggur (\textit{idle}), jalur UART selalu bertahan pada level logika \textbf{HIGH} ($1$, yakni $+3{,}3\text{ V}$ pada ESP32 atau $+5\text{ V}$ pada ATmega328). Transfer satu karakter diawali oleh transisi jatuh ke logika \textbf{LOW} ($0$) selama tepat satu periode bit sebagai \textit{Start bit} (\texttt{St}). Setelah \textit{Start bit}, pengirim menempatkan $5$ hingga $8$ bit data (umumnya $8$ bit) secara berurutan dengan aturan \textbf{LSB-first} (\textit{Least Significant Bit}, bit $b_0$, dikirim paling awal hingga $b_7$ paling akhir). Opsional, satu bit paritas (\textit{Parity bit}, \texttt{P}) ditambahkan untuk memeriksa apakah jumlah bit $1$ bernilai genap (\textit{even}) atau ganjil (\textit{odd}). Bingkai selalu ditutup oleh satu atau dua \textit{Stop bit} (\texttt{Sp}) berlogika \textbf{HIGH} ($1$) sebelum jalur kembali ke kondisi \textit{idle} atau langsung menyambung ke \textit{Start bit} karakter berikutnya.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.94, transform shape]
+  % Grid 11 slot (Idle + Start + D0..D7 + Stop + Idle)
+  \def\bw{1.02}
+  \timinggrid{0}{\bw}{12}{2.45}{0.0}
+  \timinglabel{-0.2}{0.45}{1.35}{TXD}
+  \node[font=\scriptsize\sffamily, text=SismikSlate, anchor=east] at (-0.2, 1.75) {HIGH ($V_{CC}$)};
+  \node[font=\scriptsize\sffamily, text=SismikSlate, anchor=east] at (-0.2, 0.50) {LOW ($0\text{ V}$)};
+
+  % Waveform for 'A' = 65 = 01000001_2 -> LSB first: 1,0,0,0,0,0,1,0
+  % x=0..1: IDLE (1)
+  % x=1..2: Start (0)
+  % x=2..3: b0 = 1
+  % x=3..4: b1 = 0
+  % x=4..5: b2 = 0
+  % x=5..6: b3 = 0
+  % x=6..7: b4 = 0
+  % x=7..8: b5 = 0
+  % x=8..9: b6 = 1
+  % x=9..10: b7 = 0
+  % x=10..11: Stop (1)
+  % x=11..12: IDLE (1)
+  \draw[line width=1.15pt, color=SismikIndigo]
+    (0,1.75) -- (1*\bw,1.75) -- (1*\bw,0.45) -- (2*\bw,0.45) --
+    (2*\bw,1.75) -- (3*\bw,1.75) -- (3*\bw,0.45) -- (8*\bw,0.45) --
+    (8*\bw,1.75) -- (9*\bw,1.75) -- (9*\bw,0.45) -- (10*\bw,0.45) --
+    (10*\bw,1.75) -- (12*\bw,1.75);
+
+  % Label bit di atas slot
+  \foreach \k/\txt in {
+    0/IDLE, 1/Start, 2/$b_0$, 3/$b_1$, 4/$b_2$, 5/$b_3$, 6/$b_4$, 7/$b_5$, 8/$b_6$, 9/$b_7$, 10/Stop, 11/IDLE
+  } {
+    \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at ({(\k+0.5)*\bw}, 2.15) {\txt};
+  }
+  % Nilai bit di bawah
+  \foreach \k/\val in {0/1, 1/0, 2/1, 3/0, 4/0, 5/0, 6/0, 7/0, 8/1, 9/0, 10/1, 11/1} {
+    \node[font=\ttfamily\scriptsize, text=SismikInk] at ({(\k+0.5)*\bw}, 0.15) {\val};
+  }
+
+  % Penanda middle-bit sampling pada t = (k + 0.5) T_bit
+  \foreach \k/\yh in {1/0.45, 2/1.75, 3/0.45, 4/0.45, 5/0.45, 6/0.45, 7/0.45, 8/1.75, 9/0.45, 10/1.75} {
+    \samplemarker{{(\k+0.5)*\bw}}{2.00}{\yh}
+  }
+  \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, color=SismikAccent, line width=0.68pt] (1.02,-0.20) -- (2.04,-0.20);
+  \node[acc label, anchor=west] at (2.15,-0.20) {$T_{\text{bit}} = 1/\text{Baud}$};
+  \draw[{Stealth[length=4pt]}-{Stealth[length=4pt]}, color=SismikIndigo, line width=0.68pt] (1.02,-0.55) -- (11.22,-0.55);
+  \node[sig label, anchor=north] at (6.12,-0.58) {$T_{\text{char}} = 10\,T_{\text{bit}}$ (8N1)};
+\end{tikzpicture}
+\caption{Diagram tegangan terhadap waktu bingkai UART 8N1 saat mengirimkan karakter \texttt{'A'} ($\text{ASCII } 65 = 01000001_2$): bit data dikirim \textit{LSB-first} ($1,0,0,0,0,0,1,0$), sementara titik tembaga menunjukkan posisi \textit{middle-bit sampling} oleh penerima.}
+\label{fig:uart_waveform_A}
+\end{sismikfig}
+
+Gambar~\ref{fig:uart_waveform_A} menggambarkan bentuk gelombang nyata pengiriman karakter \texttt{'A'} (kode ASCII desimal $65$, heksadesimal \texttt{0x41}, biner $01000001_2$) pada konfigurasi baku \textbf{8N1} (8 bit data, tanpa paritas, 1 \textit{Stop bit}). Karena bit paling kanan ($b_0 = 1$) keluar paling awal, urutan level tegangan data setelah \textit{Start bit} bernilai \texttt{1, 0, 0, 0, 0, 0, 1, 0}. Perhatikan bahwa pada sistem pengirim biner murni seperti pengiriman angka $100_{10} = \texttt{0x64} = 01100100_2$, urutan bit \textit{LSB-first} menjadi \texttt{0, 0, 1, 0, 0, 1, 1, 0} dalam satu bingkai, sedangkan apabila dikirim sebagai string teks ASCII tiga karakter \texttt{'1'}, \texttt{'0'}, \texttt{'0'} (\texttt{0x31}, \texttt{0x30}, \texttt{0x30}), jalur serial mengirimkan tiga bingkai berturut-turut.
+
+\subsection{Laju Transfer, Pembangkit Baud Rate, dan Toleransi \textit{Drift} Clock}
+
+Pada pensinyalan biner UART jenis \textit{Non-Return-to-Zero} (NRZ), satu perubahan simbol mewakili tepat satu bit sehingga laju baud (\textit{baud rate}, $B$) bernilai sama secara numerik dengan laju bit per detik (bps). Periode satu bit $T_{\text{bit}}$, panjang total bingkai $N_{\text{frame}}$, waktu pengiriman satu karakter $T_{\text{char}}$, dan laju byte efektif (\textit{effective byte throughput}) $R_{\text{byte}}$ diberikan oleh:
+\begin{equation}
+  T_{\text{bit}} = \frac{1}{B}, \qquad N_{\text{frame}} = N_{\text{start}} + N_{\text{data}} + N_{\text{parity}} + N_{\text{stop}}, \qquad T_{\text{char}} = N_{\text{frame}}\,T_{\text{bit}} = \frac{N_{\text{frame}}}{B}, \qquad R_{\text{byte}} = \frac{B}{N_{\text{frame}}}. \label{eq:uart_basic}
+\end{equation}
+Untuk format baku 8N1 ($1 + 8 + 0 + 1 = 10\text{ bit/byte}$), efisiensi muatan data mencapai $8/10 = 80\%$ dengan \textit{overhead} sebesar $20\%$. Penambahan satu bit paritas (8E1 atau 8O1) menaikkan $N_{\text{frame}}$ menjadi $11\text{ bit/byte}$, menurunkan efisiensi menjadi $8/11 \approx 72{,}73\%$ dan menaikkan \textit{overhead} menjadi $27{,}27\%$.
+
+Di sisi perangkat keras, modul USART mikrokontroler menurunkan frekuensi osilator kristal $f_{\text{osc}}$ menjadi \textit{baud rate} melalui pembagi frekuensi terprogram. Pada ATmega328P dengan pembagi $S = 16$ untuk mode normal (\code{U2X = 0}) atau $S = 8$ untuk mode cepat (\code{U2X = 1}), nilai register \textit{USART Baud Rate Register} (\code{UBRR}) dan error frekuensi aktualnya memenuhi:
+\begin{equation}
+  \text{UBRR} = \operatorname{round}\!\left(\frac{f_{\text{osc}}}{S \cdot B_{\text{target}}} - 1\right), \qquad B_{\text{aktual}} = \frac{f_{\text{osc}}}{S \cdot (\text{UBRR} + 1)}, \qquad \text{Error}(\%) = \left(\frac{B_{\text{aktual}}}{B_{\text{target}}} - 1\right)\times 100\%. \label{eq:ubrr}
+\end{equation}
+Kristal $16{,}0000\text{ MHz}$ standar Arduino UNO menghasilkan $\text{UBRR} = 103$ untuk $9600\text{ bps}$ (\code{U2X = 0}) dengan error sangat kecil $+0{,}16\%$. Namun, untuk $115200\text{ bps}$ pada \code{U2X = 0}, $\text{UBRR} = 8$ memberi $B_{\text{aktual}} = 111111{,}11\text{ bps}$ (error $-3{,}55\%$), sedangkan \code{U2X = 1} memberi $\text{UBRR} = 16$ ($+2{,}12\%$, yang masih melampaui batas rekomendasi $\pm 1{,}5\%$ untuk mode cepat \code{U2X = 1}). Sebaliknya, kristal khusus serial seperti $11{,}0592\text{ MHz}$, $14{,}7456\text{ MHz}$, dan $18{,}4320\text{ MHz}$ merupakan kelipatan bulat $16 \times 115200\text{ Hz}$ sehingga menghasilkan error tepat $0{,}00\%$ di seluruh laju standar. Pada ESP32 dengan clock periferal $f_{\text{APB}} = 80\text{ MHz}$, register pembagi \code{UART\_CLKDIV} menyertakan 4 bit bagian fraksional (resolusi $1/16$ siklus APB) sehingga error pembangkitan baud rate tetap di bawah $0{,}05\%$ bahkan pada $921600\text{ bps}$.
+
+Pertanyaan mendasar dalam desain UART adalah seberapa besar selisih periode clock antara pemancar ($T_{\text{tx}}$) dan penerima ($T_{\text{rx}}$) sebelum bit di ujung bingkai terbaca salah. Seperti digambarkan pada Gambar~\ref{fig:uart_drift}, penerima UART melakukan sinkronisasi ulang pada tepi jatuh \textit{Start bit} di $t = 0$. Penerima kemudian mengambil sampel setiap bit ke-$k$ ($k = 0, 1, \dots, N_{\text{frame}}-1$) di tengah interval bit menurut jam internal penerima sendiri:
+\begin{equation}
+  t_{\text{samp}}(k) = (k + 0{,}5)\,T_{\text{rx}}. \label{eq:uart_mid_samp}
+\end{equation}
+Pada bingkai 8N1 ($N_{\text{frame}} = 10$), bit terakhir yang harus terbaca sah agar tidak memicu kesalahan bingkai (\textit{framing error}) adalah \textit{Stop bit} pada indeks $k = N_{\text{frame}} - 1 = 9$, yang dipancarkan oleh pengirim selama selang $[9\,T_{\text{tx}},\ 10\,T_{\text{tx}}]$. Dengan menyubstitusikan $k = 9$ ke Persamaan~\eqref{eq:uart_mid_samp}, waktu sampling penerima berada di $t_{\text{samp}}(9) = 9{,}5\,T_{\text{rx}}$. Agar titik sampling tersebut tidak bergeser keluar melintasi tepi kiri ($9\,T_{\text{tx}}$) maupun tepi kanan ($10\,T_{\text{tx}}$) dari \textit{Stop bit}, deviasi akumulatif sepanjang $9{,}5$ bit harus lebih kecil daripada setengah lebar satu bit pengirim:
+\begin{equation}
+  9\,T_{\text{tx}} < 9{,}5\,T_{\text{rx}} < 10\,T_{\text{tx}} \quad \Longleftrightarrow \quad 9{,}5\,\left|T_{\text{rx}} - T_{\text{tx}}\right| < 0{,}5\,T_{\text{tx}}. \label{eq:uart_drift_step1}
+\end{equation}
+Membagi kedua ruas dengan $9{,}5\,T_{\text{tx}}$ menghasilkan batas toleransi selisih periode clock total maksimum untuk panjang bingkai umum $N_{\text{frame}}$:
+\begin{equation}
+  \left|\frac{T_{\text{rx}} - T_{\text{tx}}}{T_{\text{tx}}}\right|_{\max} = \frac{0{,}5}{N_{\text{frame}} - 0{,}5} \xrightarrow{\text{8N1 }(N_{\text{frame}}=10)} \frac{0{,}5}{9{,}5} = \frac{1}{19} \approx 5{,}26\%. \label{eq:uart_drift_max}
+\end{equation}
+Karena pemancar dan penerima masing-masing dapat menyimpang ke arah berlawanan, anggaran $\pm 5{,}26\%$ dibagi merata menjadi $\pm 2{,}63\%$ per simpul. Apabila penerima mendeteksi tepi jatuh \textit{Start bit} memakai jam \textit{oversampling} $16\times$ yang memunculkan ketidakpastian kuantisasi awal hingga $1/16\,T_{\text{rx}}$, sisa margin di tengah \textit{Stop bit} menyusut menjadi $(0{,}5 - 1/16)T_{\text{tx}} = \frac{7}{16}T_{\text{tx}}$ sehingga batas totalnya menjadi $\frac{7/16}{9{,}5} \approx 4{,}61\%$.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.95, transform shape]
+  % Baris atas: pengirim T_tx
+  \node[font=\sffamily\bfseries\footnotesize, text=SismikDarkIndigo, anchor=east] at (-0.15, 1.55) {Pemancar ($T_{\text{tx}}$)};
+  \foreach \k/\lbl/\fc in {0/Start/SismikTint, 1/$D_0$/white, 2/$D_1$/white, 3/$\cdots$/white, 4/$D_7$/white, 5/Stop/SismikIndigo!18} {
+    \fill[\fc] (\k*1.65, 1.20) rectangle (\k*1.65+1.65, 1.88);
+    \draw[line width=0.7pt, color=SismikDarkIndigo] (\k*1.65, 1.20) rectangle (\k*1.65+1.65, 1.88);
+    \node[font=\sffamily\footnotesize, text=SismikInk] at (\k*1.65+0.825, 1.54) {\lbl};
+  }
+  \node[font=\scriptsize\sffamily, text=SismikSlate] at (0, 2.10) {$t=0$};
+  \node[font=\scriptsize\sffamily, text=SismikSlate] at (8.25, 2.10) {$9\,T_{\text{tx}}$};
+  \node[font=\scriptsize\sffamily, text=SismikSlate] at (9.90, 2.10) {$10\,T_{\text{tx}}$};
+
+  % Baris bawah: sampling penerima T_rx lebih lambat (+drift)
+  \node[font=\sffamily\bfseries\footnotesize, text=SismikAccent, anchor=east] at (-0.15, 0.35) {Penerima ($T_{\text{rx}} > T_{\text{tx}}$)};
+  \draw[line width=0.65pt, color=SismikSlate] (0, 0.35) -- (10.1, 0.35);
+  \foreach \xs/\lbl in {0.86/$0{,}5T_{\text{rx}}$, 2.58/$1{,}5T_{\text{rx}}$, 4.30/$2{,}5T_{\text{rx}}$, 7.80/$8{,}5T_{\text{rx}}$, 9.65/$9{,}5T_{\text{rx}}$} {
+    \draw[dashed, color=SismikAccent, line width=0.75pt] (\xs, 1.20) -- (\xs, 0.42);
+    \fill[SismikAccent] (\xs, 0.35) circle (1.6pt);
+    \node[font=\scriptsize, text=SismikAccent, below=2pt] at (\xs, 0.32) {\lbl};
+  }
+  \draw[bidi arrow] (9.075, 0.85) -- (9.65, 0.85);
+  \node[font=\scriptsize\sffamily, text=SismikAccent, fill=white, inner sep=1pt] at (9.36, 1.02) {$\Delta t_{\text{acc}} < 0{,}5\,T_{\text{tx}}$};
+\end{tikzpicture}
+\caption{Akumulasi pergeseran fasa sampling akibat selisih periode $T_{\text{rx}} > T_{\text{tx}}$: meskipun awal \textit{Start bit} sinkron di $t=0$, kesalahan periode terakumulasi linear hingga mencapai $9{,}5\,(T_{\text{rx}} - T_{\text{tx}})$ pada bit \textit{Stop} di akhir bingkai.}
+\label{fig:uart_drift}
+\end{sismikfig}
+
+Pada perangkat keras ATmega328P, penerima mengambil tiga sampel mayoritas di sekitar tengah bit (sampel ke-$8$, $9$, dan $10$ dari $S=16$ pada mode normal, atau sampel ke-$4$, $5$, dan $6$ dari $S=8$ pada mode cepat). Berdasarkan datasheet ATmega328P, rasio kecepatan data masuk paling lambat ($R_{\text{slow}}$) dan paling cepat ($R_{\text{fast}}$) terhadap baud rate penerima memenuhi:
+\begin{equation}
+  R_{\text{slow}} = \frac{(D + 1)S}{S - 1 + D\cdot S + S_F}, \qquad R_{\text{fast}} = \frac{(D + 2)S}{(D + 1)S + S_M}, \label{eq:atmega_tol}
+\end{equation}
+dengan $D$ menyatakan jumlah bit data ditambah paritas ($8$ untuk 8N1, $9$ untuk 8E1), $S_F = 8$ (\code{U2X = 0}) atau $S_F = 4$ (\code{U2X = 1}), dan $S_M = 9$ (\code{U2X = 0}) atau $S_M = 5$ (\code{U2X = 1}). Substitusi $D = 8$ dan $S = 16$ menghasilkan $R_{\text{slow}} = 95{,}36\%$ ($-4{,}64\%$) dan $R_{\text{fast}} = 104{,}58\%$ ($+4{,}58\%$), dengan rekomendasi desain per simpul maksimal $\pm 2{,}0\%$ untuk 8N1 serta $\pm 1{,}5\%$ untuk 8E1 atau \code{U2X = 1}.
+
+\begin{sismikexample}{1.1}{Throughput UART, Format Bingkai Khusus, dan Kelayakan Kristal ATmega328P}
+Suatu tautan serial asinkron beroperasi pada $1200\text{ bps}$. Bandingkan laju byte efektif serta waktu pengiriman $1000$ karakter antara format standar 8N1 ($10\text{ bit/karakter}$) dan format khusus $2\text{ Start} + 8\text{ Data} + 1\text{ Parity} + 1\text{ Stop}$. Selanjutnya, periksa apakah ATmega328P berkristal $16\text{ MHz}$ memenuhi batas error rekomendasi $\pm 2{,}0\%$ saat mengirim bingkai 8N1 pada $9600\text{ bps}$ dan $115200\text{ bps}$ (\code{U2X = 0}).
+\sismiksolution
+\textbf{Langkah 1 (Perbandingan Laju Byte dan Waktu Pengiriman):}
+Pada format 8N1, setiap karakter memerlukan $N_{\text{frame},1} = 1 + 8 + 0 + 1 = 10\text{ bit}$ sehingga laju byte efektif dan waktu pengiriman $1000$ karakter pada $B = 1200\text{ bps}$ adalah:
+\[
+  R_{\text{byte},1} = \frac{1200}{10} = 120\text{ byte/detik}, \qquad T_{1000,1} = \frac{1000 \times 10}{1200} = 8{,}333\text{ detik}.
+\]
+Pada format khusus dengan $2\text{ Start}$, $8\text{ Data}$, $1\text{ Parity}$, dan $1\text{ Stop}$, panjang bingkai menjadi $N_{\text{frame},2} = 2 + 8 + 1 + 1 = 12\text{ bit/byte}$ sehingga:
+\[
+  R_{\text{byte},2} = \frac{1200}{12} = 100\text{ byte/detik}, \qquad T_{1000,2} = \frac{1000 \times 12}{1200} = 10{,}00\text{ detik}.
+\]
+Penambahan 1 \textit{Start bit} ekstra dan 1 \textit{Parity bit} menurunkan efisiensi muatan data dari $80\%$ menjadi $8/12 = 66{,}67\%$.
+
+\noindent\textbf{Langkah 2 (Pengecekan \code{UBRR} pada $f_{\text{osc}} = 16\text{ MHz}$, \code{U2X = 0}, $S = 16$):}
+Dengan Persamaan~\eqref{eq:ubrr} pada $B = 9600\text{ bps}$:
+\[
+  \text{UBRR}_{9600} = \operatorname{round}\!\left(\frac{16\times 10^6}{16 \times 9600} - 1\right) = \operatorname{round}(103{,}17) = 103 \implies B_{\text{aktual}} = \frac{16\times 10^6}{16 \times 104} = 9615{,}38\text{ bps}.
+\]
+Error frekuensi relatif bernilai $(9615{,}38/9600 - 1)\times 100\% = +0{,}16\%$, jauh lebih kecil daripada batas $\pm 2{,}0\%$ sehingga komunikasi berjalan stabil.
+
+Untuk $B = 115200\text{ bps}$ pada mode normal (\code{U2X = 0}, $S = 16$):
+\[
+  \text{UBRR}_{115200} = \operatorname{round}\!\left(\frac{16\times 10^6}{16 \times 115200} - 1\right) = \operatorname{round}(7{,}68) = 8 \implies B_{\text{aktual}} = \frac{16\times 10^6}{16 \times 9} = 111111{,}11\text{ bps}.
+\]
+Error aktualnya sebesar $(111111{,}11/115200 - 1)\times 100\% = -3{,}55\%$, melampaui batas rekomendasi $\pm 2{,}0\%$ dari Persamaan~\eqref{eq:atmega_tol} dan sangat rentan memicu \textit{framing error}. Mengganti kristal menjadi $11{,}0592\text{ MHz}$ menghasilkan $\text{UBRR} = \frac{11{,}0592\times 10^6}{16 \times 115200} - 1 = 5$ bulat dengan error tepat $0{,}00\%$.
+\end{sismikexample}
+
+\subsection{Antarmuka RS-232E, Kabel \textit{Null-Modem}, dan Rangkaian MAX232}
+
+Komunikasi UART antarboard atau dari mikrokontroler menuju port serial klasik komputer pribadi tidak dapat menggunakan sinyal TTL $0\text{--}5\text{ V}$ secara langsung karena standar \textbf{RS-232E} mendefinisikan tingkat tegangan bipolar yang terbalik terhadap logika TTL. Pada RS-232E, logika \textbf{1 (Mark / Idle)} diwakili oleh rentang tegangan negatif $[-15\text{ V},\ -3\text{ V}]$, sedangkan logika \textbf{0 (Space / Start)} diwakili oleh tegangan positif $[+3\text{ V},\ +15\text{ V}]$, dengan daerah $[-3\text{ V},\ +3\text{ V}]$ sebagai zona transisi terlarang. Standar RS-232E mencakup empat aspek (elektrik, fungsional, mekanis konektor DB9/DB25, dan prosedural \textit{handshaking}) serta mendukung kecepatan resmi hingga $20\text{ kbps}$ sejauh $15\text{ m}$ (atau hingga $30\text{ m}$ dengan kabel berpelindung).
+
+Saat menghubungkan dua peralatan terminal data (\textit{Data Terminal Equipment}, DTE) seperti mikrokontroler dan PC tanpa perantara modem (\textit{Data Communication Equipment}, DCE), diperlukan kabel \textbf{\textit{Null-Modem}} yang menyilangkan jalur keluar-masuk: pin 3 (\texttt{TXD}) DTE pertama menuju pin 2 (\texttt{RXD}) DTE kedua, pin 2 (\texttt{RXD}) DTE pertama menerima dari pin 3 (\texttt{TXD}) DTE kedua, dan pin 5 (\texttt{GND}) tersambung bersama.
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.86, transform shape]
+  % ATmega328P block on left
+  \sismikic{avr}{0}{0}{2.7}{3.4}{ATmega328P}{TTL 0--5 V}
+  \icpinR{avr}{0.25}{TXD}{PD1 / TXD (3)}
+  \icpinR{avr}{-0.55}{RXD}{PD0 / RXD (2)}
+  \draw (avr.south) -- ++(0,-0.48) node[ground]{};
+
+  % MAX232 block in center (taller so subtitle clears all pins)
+  \sismikic{max}{5.6}{0}{3.7}{4.8}{MAX232}{Charge Pump $\pm 10\text{ V}$}
+  \icpinL{max}{1.15}{C1P}{(1) C1+}
+  \icpinL{max}{0.75}{C1M}{(3) C1-}
+  \icpinL{max}{0.25}{T1IN}{(11) T1IN}
+  \icpinL{max}{-0.55}{R1OUT}{(12) R1OUT}
+  \icpinL{max}{-1.15}{C2P}{(4) C2+}
+  \icpinL{max}{-1.65}{C2M}{(5) C2-}
+  \icpinR{max}{1.05}{VP}{V+ (2)}
+  \icpinR{max}{0.25}{T1OUT}{T1OUT (14)}
+  \icpinR{max}{-0.55}{R1IN}{R1IN (13)}
+  \icpinR{max}{-1.35}{VM}{V- (6)}
+
+  % VCC & decoupling C5 MAX232 clear of box top
+  \draw (max.north) -- ++(0,0.65) coordinate (maxvcc) node[vcc, font=\footnotesize]{$+5\text{ V}$ (16)};
+  \draw (maxvcc) -- ++(-2.15,0) to[C, l_={\scriptsize$C_5\ 1\mu\text{F}$}] ++(0,-0.90) node[ground]{};
+  \draw (max.south) -- ++(0,-0.48) coordinate (maxgnd) node[ground]{};
+  \node[font=\scriptsize, text=SismikSlate, anchor=west] at ($(maxgnd)+(0.15,0.22)$) {Pin 15: GND};
+
+  % Charge pump caps C1 and C2 on left
+  \draw (max-C1P) -- ++(-0.55,0) to[C, l_={\scriptsize$C_1\ 1\mu\text{F}$}] ($(max-C1M)+(-0.55,0)$) -- (max-C1M);
+  \draw (max-C2P) -- ++(-0.55,0) to[C, l_={\scriptsize$C_2\ 1\mu\text{F}$}] ($(max-C2M)+(-0.55,0)$) -- (max-C2M);
+
+  % Charge pump storage caps C3 (up to +5V) and C4 (down to GND)
+  \draw (max-VP) -- ++(0.70,0) to[C, l_={\scriptsize$C_3\ 1\mu\text{F}$}] ++(0,1.05) node[vcc, font=\footnotesize]{$+5\text{ V}$};
+  \draw (max-VM) -- ++(0.70,0) to[C, l={\scriptsize$C_4\ 1\mu\text{F}$}] ++(0,-0.75) node[ground]{};
+
+  % TX/RX connections ATmega <-> MAX232
+  \draw[sig arrow] (avr-TXD) -- (max-T1IN);
+  \draw[acc arrow] (max-R1OUT) -- (avr-RXD);
+
+  % DB9 connector on right
+  \sismikic{db9}{11.3}{0}{2.7}{3.4}{DB9 (PC/DTE)}{RS-232 $\pm 10\text{ V}$}
+  \icpinL{db9}{0.25}{RX}{Pin 2 (RXD)}
+  \icpinL{db9}{-0.55}{TX}{Pin 3 (TXD)}
+  \draw (db9.south) -- ++(0,-0.48) coordinate (db9gnd) node[ground]{};
+  \node[font=\scriptsize, text=SismikSlate, anchor=west] at ($(db9gnd)+(0.15,0.22)$) {Pin 5: GND};
+
+  \draw[sig arrow] (max-T1OUT) -- (db9-RX);
+  \draw[acc arrow] (db9-TX) -- (max-R1IN);
+\end{circuitikz}
+\caption{Skematik antarmuka UART TTL ke port RS-232 PC menggunakan IC MAX232: empat kapasitor $1\ \mu\text{F}$ ($C_1$--$C_4$) membentuk pompa muatan pengganda tegangan $+5\text{ V}\to +10\text{ V}$ dan pembalik $+10\text{ V}\to -10\text{ V}$, disertai pembalikan fasa logika internal di antara \texttt{T1IN}/\texttt{T1OUT} dan \texttt{R1IN}/\texttt{R1OUT}.}
+\label{fig:max232_schematic}
+\end{sismikfig}
+
+Untuk menjembatani level TTL ($0\text{--}5\text{ V}$) dan RS-232 ($\pm 10\text{ V}$) hanya dari catu tunggal $+5\text{ V}$, digunakan IC \textbf{MAX232} seperti tampak pada Gambar~\ref{fig:max232_schematic}. Di dalam MAX232 terdapat dua rangkaian pompa muatan (\textit{charge pump}): kapasitor terbang $C_1$ menggandakan $+5\text{ V}$ menjadi $+10\text{ V}$ pada kapasitor penyimpan $C_3$ (pin 2, \texttt{V+}), kemudian $C_2$ membalik $+10\text{ V}$ menjadi $-10\text{ V}$ pada kapasitor penyimpan $C_4$ (pin 6, \texttt{V-}), ditambah kapasitor \textit{decoupling} $C_5 = 1\ \mu\text{F}$ pada pin 16 (\texttt{VCC}). Setiap jalur driver (\texttt{T1IN} pin 11 $\to$ \texttt{T1OUT} pin 14) dan penerima (\texttt{R1IN} pin 13 $\to$ \texttt{R1OUT} pin 12) sekaligus melakukan pembalikan logika agar kompatibel penuh dengan polaritas terbalik standar RS-232E.
+
+\subsection{Arsitektur Perangkat Lunak Non-Blocking dan Implementasi ESP32}
+
+Kesalahan umum dalam pemrograman serial adalah memakai \textit{wait loop} (menunggu blok per karakter di dalam loop utama, di dalam \textit{Interrupt Service Routine} [ISR], atau di dalam \textit{thread} RTOS hingga bit selesai dikirim). Pada $1200\text{ bps}$ dengan bingkai $11\text{ bit}$, pengiriman 1 karakter menyita CPU selama $11/1200 = 9{,}166\text{ ms}$; bahkan pada $115200\text{ bps}$, satu karakter masih mengunci eksekusi selama $11/115200 = 95{,}49\ \mu\text{s}$. Apabila \textit{wait loop} diletakkan di dalam ISR atau \textit{thread} berprioritas tinggi, respons interupsi lain dan penjadwalan sistem waktu nyata menjadi terlambat.
+
+Solusi baku arsitektur perangkat lunak mikrokontroler adalah memisahkan penyusunan data dari penantian perangkat keras memakai \textbf{antrean FIFO} (\textit{First-In First-Out}) dan mekanisme interupsi seperti diperlihatkan pada Gambar~\ref{fig:uart_isr_flow}. Pada sisi kirim, apabila FIFO semula kosong dan USART tidak sedang sibuk, pengisian byte pertama melakukan \textit{kick-start} pemanggilan rutin \texttt{SendData} ke register data USART; byte-byte berikutnya dikeluarkan otomatis oleh \textbf{USART UDRE/TX ISR} setiap kali register kirim siap (\textit{Output Ready}), lalu ISR langsung keluar (\texttt{RETI}) dalam hitungan mikrodetik. Pada ATmega328P, mekanisme ini memanfaatkan tiga vektor interupsi: \texttt{0x012 USART, RX} saat byte masuk selesai diterima, \texttt{0x013 USART, UDRE} saat register buffer \texttt{UDR0} kosong siap diisi byte berikut, dan \texttt{0x014 USART, TX} saat seluruh bingkai selesai digeser keluar dari \textit{shift register}.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.77, transform shape, node distance=0.50cm and 0.85cm]
+  % Kolom 1 (Kiri): Main Loop / RTOS Thread
+  \node[fc start] (m_start) at (0,0) {Main Loop / Task};
+  \node[fc process, below=0.48cm of m_start] (m_prod) {Hasilkan pesan,\\tulis ke TX FIFO};
+  \node[fc decision, below=0.48cm of m_prod] (m_busy) {UART sedang\\mengirim?};
+  \node[fc process, below=0.52cm of m_busy] (m_kick) {Ambil 1 byte FIFO,\\tulis ke register TX};
+  \node[fc process, below=0.48cm of m_kick] (m_work) {Kerjakan tugas\\kendali lain};
+
+  \draw[fc arrow] (m_start) -- (m_prod);
+  \draw[fc arrow] (m_prod) -- (m_busy);
+  \draw[fc arrow] (m_busy) -- node[fc no, left=2pt]{Tidak} (m_kick);
+  \draw[fc arrow] (m_kick) -- (m_work);
+  \draw[fc arrow] (m_busy.east) -- ++(0.65,0) |- node[fc yes, above=2pt, pos=0.2]{Ya} (m_work.east);
+
+  % Kolom 2 (Tengah): ISR TX / UDRE
+  \node[fc isr] (isr_tx) at (5.4,0) {\textbf{ISR TX / UDRE}\\(Register TX kosong)};
+  \node[fc decision, below=0.48cm of isr_tx] (isr_empty) {TX FIFO\\masih ada isi?};
+  \node[fc process, below=0.52cm of isr_empty] (isr_send) {Ambil byte FIFO,\\tulis ke register TX};
+  \node[fc process, right=0.60cm of isr_empty] (isr_dis) {Matikan interupsi\\TX Empty};
+  \node[fc start, below=0.48cm of isr_send] (isr_reti) {\texttt{RETI}};
+
+  \draw[fc acc arrow] (isr_tx) -- (isr_empty);
+  \draw[fc arrow] (isr_empty) -- node[fc yes, left=2pt]{Ya} (isr_send);
+  \draw[fc arrow] (isr_empty.east) -- node[fc no, above=2pt]{Tidak} (isr_dis.west);
+  \draw[fc arrow] (isr_send) -- (isr_reti);
+  \draw[fc arrow] (isr_dis.south) |- (isr_reti.east);
+
+  % Kolom 3 (Kanan): ISR RX Complete terpisah jelas tanpa bentrok
+  \node[fc isr] (isr_rx) at (12.9,0) {\textbf{ISR RX Complete}\\(Byte diterima)};
+  \node[fc process, below=0.48cm of isr_rx] (isr_rx_buf) {Simpan ke RX FIFO,\\set flag bila \texttt{'\textbackslash n'}};
+  \node[fc start, below=0.48cm of isr_rx_buf] (isr_rx_reti) {\texttt{RETI}};
+  \draw[fc acc arrow] (isr_rx) -- (isr_rx_buf);
+  \draw[fc arrow] (isr_rx_buf) -- (isr_rx_reti);
+\end{tikzpicture}
+\caption{Arsitektur serial \textit{non-blocking} berbasis FIFO dan interupsi: \textit{main loop} hanya mengisi FIFO dan memicu pengiriman pertama (\textit{kick-start}), sedangkan transfer lanjutan serta penerimaan berlangsung di dalam blok ISR putus-putus tanpa memblokir CPU.}
+\label{fig:uart_isr_flow}
+\end{sismikfig}
+
+Pada mikrokontroler \textbf{ESP32}, subsistem UART menyediakan tiga pengendali perangkat keras (\code{UART0}, \code{UART1}, dan \code{UART2}) bertegangan logika \textbf{$3{,}3\text{ V}$} (tidak toleran $5\text{ V}$) yang masing-masing sudah dilengkapi FIFO perangkat keras 128 byte serta kendali driver ISR otomatis di balik pustaka Arduino-ESP32 (\code{HardwareSerial}) maupun ESP-IDF (\code{driver/uart.h}). Namun, pemetaan pin fisik pada papan pengembangan sangat bergantung pada modul yang dipakai: pada ESP32 DevKit standar, \code{UART0} memakai \code{GPIO1} (\code{TX0}) dan \code{GPIO3} (\code{RX0}) menuju cip jembatan USB-UART, sedangkan \code{UART2} memakai \code{GPIO16} (\code{RX2}) dan \code{GPIO17} (\code{TX2}). Pada papan \textbf{ESP32 Lolin32 Lite} yang menjadi rujukan ujian EL3012, pin \code{GPIO16} dan \code{GPIO17} tersedia langsung di deretan header kanan, sementara \code{GPIO1} dan \code{GPIO3} tidak dikeluarkan ke pin header.
+
+\begin{auditnote}{Catatan Pemetaan Pin ESP32 Lolin32 Lite (Lembar Referensi UAS 2024 Gambar 3)}
+Pada tabel pinout Lolin32 Lite resmi di lembar ujian, header 2$\times$13 hanya mengekspor sebagian GPIO (\code{GPIO16/17} tersedia untuk \code{UART2}; \code{GPIO18/19/23/5} untuk \code{VSPI}; \code{GPIO22} untuk \code{SCL}), sedangkan \code{GPIO1/3} dan \code{GPIO21} tidak keluar pada header. Selain itu, baris paling bawah kolom kanan pada gambar soal berlabel pin fisik \texttt{13} tercatat salah ketik sebagai \texttt{GPIO0} padahal di ESP32 merupakan \texttt{GPIO13} (\code{HSPI MOSI / ADC2:4 / TOUCH4}). Melalui fitur \textit{GPIO Matrix} ESP32, seluruh sinyal UART, I2C, maupun SPI dapat dipetakan ulang lewat perangkat lunak ke pin GPIO bebas mana pun yang tersedia pada header.
+\end{auditnote}
+
+Kode berikut memperlihatkan implementasi penerimaan perintah string \textit{non-blocking} pada \code{UART2} ESP32 (seperti pengubahan parameter kendali secara waktu nyata tanpa memblokir loop kontrol):
+\begin{lstlisting}[style=esp32c, caption={Penerimaan baris serial \textit{non-blocking} pada \texttt{UART2} ESP32 Lolin32 Lite.}]
+#include <Arduino.h>
+
+static const int UART2_RX_PIN = 16;  // Pin fisik 16 pada header kanan Lolin32 Lite
+static const int UART2_TX_PIN = 17;  // Pin fisik 17 pada header kanan Lolin32 Lite
+static char rxBuf[64];
+static uint8_t rxIdx = 0;
+
+void setup() {
+  Serial.begin(115200);
+  Serial2.begin(115200, SERIAL_8N1, UART2_RX_PIN, UART2_TX_PIN);
+}
+
+void pollUartCommand() {
+  while (Serial2.available() > 0) {           // Baca hanya selama FIFO RX berisi data
+    char c = (char)Serial2.read();            // Ambil 1 byte tanpa menunggu
+    if (c == '\n') {                          // Pembatas akhir frame baris terdeteksi
+      rxBuf[rxIdx] = '\0';                    // Tutup sebagai C-string valid
+      Serial.printf("Perintah: %s\n", rxBuf); // Olah paket lengkap di main loop
+      rxIdx = 0;                              // Reset indeks untuk frame berikutnya
+    } else if (rxIdx < sizeof(rxBuf) - 1) {   // Cegah buffer overflow
+      rxBuf[rxIdx++] = c;                     // Simpan karakter ke buffer lokal
+    }
+  }
+}
+
+void loop() {
+  pollUartCommand();                          // Eksekusi non-blocking tiap iterasi
+  // Tugas akuisisi atau kendali berjalan langsung tanpa jeda serial
+}
+\end{lstlisting}
+Pada baris 10, fungsi \code{Serial2.begin(115200, SERIAL\_8N1, UART2\_RX\_PIN, UART2\_TX\_PIN)} mengaktifkan driver interupsi internal dan mengarahkan \code{RX2} ke \code{GPIO16} serta \code{TX2} ke \code{GPIO17} melalui \textit{GPIO Matrix}. Fungsi \code{pollUartCommand()} (dimulai pada baris 13) hanya membaca isi FIFO perangkat keras melalui perulangan \code{while} di baris 14 selama \code{Serial2.available() > 0} dan langsung mengembalikan kendali CPU bila belum ada data masuk. Apabila karakter penutup baris \code{\textbackslash n} terbaca (baris 16), buffer ditutup dengan terminator nol (\code{'\textbackslash 0'}) agar aman diproses fungsi parsing string seperti \code{sscanf} tanpa risiko melampaui batas array \code{rxBuf} (dijaga oleh syarat \code{rxIdx < sizeof(rxBuf) - 1} pada baris 20).
+
+% ==============================================================================
+% SEKSI 3: BUS I2C DAN BIDIRECTIONAL LEVEL CONVERTER
+% ==============================================================================
+\section{Bus I2C dan \textit{Bidirectional Level Converter}}
+
+Ketika satu mikrokontroler perlu berkomunikasi dengan banyak sensor jarak dekat pada papan yang sama, pemakaian UART titik-ke-titik habis oleh keterbatasan jumlah port, sedangkan SPI memerlukan satu jalur chip-select tersendiri bagi tiap perangkat. Bus \textbf{I2C} (\textit{Inter-Integrated Circuit}, disebut pula \textit{Two-Wire Interface} atau TWI pada mikrokontroler AVR) menyelesaikan masalah efisiensi pin dengan menghubungkan hingga puluhan IC hanya memakai dua jalur bersama: \textbf{SDA} (\textit{Serial Data}) dan \textbf{SCL} (\textit{Serial Clock}) ditambah referensi \textbf{GND}.
+
+\subsection{Arsitektur \textit{Open-Drain}, Pengalamatan 7-Bit, dan Protokol Paket}
+
+Berbeda dengan jalur UART yang mendorong tegangan ke HIGH dan LOW secara aktif (\textit{push-pull}), pin SDA dan SCL pada seluruh perangkat I2C menggunakan tahap keluaran \textbf{\textit{open-collector}} atau \textbf{\textit{open-drain}}. Transistor keluaran hanya mampu menarik jalur ke LOW (hubung singkat ke GND) atau melepaskannya ke keadaan impedansi tinggi (Hi-Z). Kondisi logika HIGH dihasilkan secara pasif oleh dua resistor \textit{pull-up} eksternal $R_p$ yang terhubung ke rel catu $V_{CC}$. Topologi \textit{wired-AND} ini mencegah hubungan singkat destruktif apabila dua perangkat aktif bersamaan dan memungkinkan \textit{slave} memperlambat clock master dengan menahan SCL di LOW (\textit{clock stretching}).
+
+Ruang alamat baku I2C menggunakan 7 bit alamat sehingga menyediakan $2^7 = 128$ slot alamat unik (16 alamat dicadangkan standar sehingga 112 alamat tersedia bagi perangkat). Seluruh transaksi I2C mengikuti urutan protokol yang diperlihatkan pada Gambar~\ref{fig:i2c_protocol}:
+\begin{itemize}
+  \item \textbf{Kondisi \texttt{START} (\code{S}) dan \texttt{STOP} (\code{P}):} Selama transfer data normal, SDA hanya diperbolehkan berubah saat SCL berada pada posisi LOW, dan dibaca saat SCL HIGH. Kondisi \texttt{START} terjadi secara unik ketika \textbf{SDA turun dari HIGH ke LOW saat SCL HIGH}, sedangkan \texttt{STOP} terjadi ketika \textbf{SDA naik dari LOW ke HIGH saat SCL HIGH}. Perintah \textit{Repeated Start} (\code{Sr}) memicu \code{S} baru tanpa didahului \code{P} agar master dapat berganti mode tulis menjadi baca tanpa melepas penguasaan bus.
+  \item \textbf{Paket Alamat (9 Pulsa Clock):} Setelah \code{S}, master mengirimkan 7 bit alamat (\code{A6} MSB hingga \code{A0} LSB), diikuti bit ke-8 arah operasi \texttt{R/\activlow{W}} ($0 = \text{Write}$, $1 = \text{Read}$). Pada pulsa clock ke-9, master melepas SDA ke Hi-Z dan \textit{slave} yang alamatnya cocok menarik SDA ke LOW sebagai sinyal \textbf{ACK} (\textit{Acknowledge}); jika dibiarkan HIGH, terbaca \textbf{NACK} (\textit{Not Acknowledge}).
+  \item \textbf{Paket Data (9 Pulsa Clock):} Pengirim (master saat tulis, \textit{slave} saat baca) mengirimkan 8 bit data berurutan \textbf{MSB-first} (\code{D7} ke \code{D0}), diikuti pulsa clock ke-9 tempat pihak penerima menarik SDA ke LOW untuk mengirim ACK sebagai konfirmasi penerimaan byte.
+\end{itemize}
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  % 9 pulsa penuh paket alamat + jeda LOW + 9 pulsa penuh paket data -> 1-to-1 tanpa pulsa nyasar
+  \timinglabel{-0.28}{1.65}{0.65}{SCL}
+  \timinglabel{-0.28}{0.40}{0.65}{SDA}
+
+  % SCL waveform: IDLE(0..0.95), START drop, Paket 1 (9 pulsa: x=1.30+i*0.56), jeda, Paket 2 (9 pulsa: x=6.60+j*0.56), STOP rise
+  \draw[line width=1.05pt, color=SismikIndigo]
+    (0,2.25) -- (0.95,2.25) -- (1.00,1.65) -- (1.30,1.65)
+    \foreach \k in {0,...,8} {
+      -- ({1.30+\k*0.56},1.65) -- ({1.34+\k*0.56},2.25) -- ({1.60+\k*0.56},2.25) -- ({1.64+\k*0.56},1.65)
+    }
+    -- (6.60,1.65)
+    \foreach \j in {0,...,8} {
+      -- ({6.60+\j*0.56},1.65) -- ({6.64+\j*0.56},2.25) -- ({6.90+\j*0.56},2.25) -- ({6.94+\j*0.56},1.65)
+    }
+    -- (11.90,1.65) -- (11.95,2.25) -- (12.90,2.25);
+
+  % Clock numbers centered over each of the 9 + 9 SCL HIGH plateaus
+  \foreach \k [count=\idx from 0] in {1,2,3,4,5,6,7,8} {
+    \node[font=\tiny\sffamily, text=SismikSlate] at ({1.47+\idx*0.56}, 2.45) {\k};
+  }
+  \node[font=\tiny\sffamily\bfseries, text=SismikAccent] at ({1.47+8*0.56}, 2.45) {9};
+  \foreach \k [count=\idx from 0] in {1,2,3,4,5,6,7,8} {
+    \node[font=\tiny\sffamily, text=SismikSlate] at ({6.77+\idx*0.56}, 2.45) {\k};
+  }
+  \node[font=\tiny\sffamily\bfseries, text=SismikAccent] at ({6.77+8*0.56}, 2.45) {9};
+
+  % SDA waveform: transisi terjadi di tengah fasa SCL LOW (tidak memotong tepi naik/turun clock)
+  \draw[line width=1.05pt, color=SismikAccent]
+    (0,1.05) -- (0.56,1.05) -- (0.64,0.40) -- (1.20,0.40);
+  % Paket Alamat: clock 1..7 (1.20..5.12), R/W clock 8 (5.12..5.68), ACK clock 9 (5.68..6.50)
+  \framecell{1.20}{0.38}{3.92}{0.68}{SismikTint}{\scriptsize Addr 7-bit (\texttt{A6..A0})}
+  \framecell{5.12}{0.38}{0.56}{0.68}{SismikSubtle}{\tiny\texttt{R/\activlow{W}}}
+  \draw[line width=1.05pt, color=SismikAccent] (5.68,0.40) -- (6.50,0.40);
+  \node[font=\sffamily\bfseries\tiny, text=SismikAccent] at (6.09, 0.65) {ACK=0};
+  % Paket Data: clock 1..8 (6.50..10.98), ACK/NACK clock 9 (10.98..12.35), STOP rise di 12.38
+  \framecell{6.50}{0.38}{4.48}{0.68}{SismikTint}{\scriptsize Data 8-bit (\texttt{D7..D0})}
+  \draw[line width=1.05pt, color=SismikAccent] (10.98,0.40) -- (12.34,0.40) -- (12.42,1.05) -- (12.90,1.05);
+  \node[font=\sffamily\bfseries\tiny, text=SismikAccent] at (11.66, 0.65) {ACK/NACK};
+
+  % Highlight START & STOP transitions
+  \draw[dashed, color=SismikDarkIndigo, line width=0.7pt] (0.60, 2.35) -- (0.60, 0.12);
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, anchor=north] at (0.60, 0.08) {\texttt{START} ($S$)};
+  \draw[dashed, color=SismikDarkIndigo, line width=0.7pt] (12.38, 2.35) -- (12.38, 0.12);
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, anchor=north] at (12.38, 0.08) {\texttt{STOP} ($P$)};
+\end{tikzpicture}
+\caption{Diagram waktu paket protokol I2C: transisi \texttt{START} dan \texttt{STOP} terjadi ketika SDA berubah saat SCL HIGH, sedangkan paket alamat maupun data terdiri dari 8 bit muatan ditambah 1 bit \texttt{ACK/NACK} pada pulsa clock ke-9.}
+\label{fig:i2c_protocol}
+\end{sismikfig}
+
+Contoh perangkat I2C yang lazim dipakai bersama mikrokontroler mencakup jam waktu nyata \textbf{DS1307} (menggunakan kristal $32{,}768\text{ kHz}$ pada pin \texttt{X1/X2} serta resistor \textit{pull-up} pada SDA/SCL), sensor temperatur digital \textbf{DS1621} (memiliki pin alamat perangkat keras \texttt{A0, A1, A2} untuk menampung hingga delapan sensor identik pada satu bus), serta DAC 12-bit \textbf{MCP4725}. Perlu dibedakan dari perangkat serial \textit{proprietary} lain seperti \textbf{DS1620} dan \textbf{DS1302} yang memakai antarmuka 3-kabel (\texttt{CLK, DQ, RST}) maupun sensor \textbf{DS18S20} yang memakai protokol 1-Wire (jalur \texttt{DQ} tunggal dengan resistor \textit{pull-up} $4{,}7\text{ k}\Omega$ sekaligus penyedia daya parasit).
+
+\subsection{Penurunan Matematis Batas Resistor \textit{Pull-Up} I2C \texorpdfstring{($R_{p,\min}$ dan $R_{p,\max}$)}{(Rp,min dan Rp,max)}}
+
+Pemilihan nilai resistor \textit{pull-up} $R_p$ menentukan keberhasilan sinyal I2C pada sisi naik maupun sisi turun. Ketika suatu perangkat menarik jalur ke LOW, arus dari rel $V_{CC}$ mengalir melewati $R_p$ masuk ke transistor \textit{open-drain} yang memiliki kemampuan arus tenggelam maksimum $I_{OL,\max}$ (baku spesifikasi NXP UM10204: $I_{OL,\max} = 3\text{ mA}$) dengan batas tegangan logika rendah maksimum $V_{OL,\max} = 0{,}4\text{ V}$. Jika $R_p$ terlalu kecil, arus melebihi $I_{OL,\max}$ sehingga tegangan LOW terangkat melewati $V_{OL,\max}$ dan gagal terbaca sebagai logika $0$. Dari hukum Ohm, batas bawah resistor adalah:
+\begin{equation}
+  R_{p,\min} = \frac{V_{CC} - V_{OL,\max}}{I_{OL,\max}}. \label{eq:i2c_rpmin}
+\end{equation}
+
+Sebaliknya, ketika seluruh transistor \textit{open-drain} melepas jalur menuju Hi-Z, tegangan bus $v_C(t)$ naik mengisi kapasitansi total jalur $C_{\text{bus}}$ (gabungan kapasitansi PCB, kabel, dan seluruh pin IC) melalui $R_p$. Dengan menyederhanakan transien pengisian mulai dari $0\text{ V}$ menuju $V_{CC}$, respons tegangan rangkaian RC adalah:
+\begin{equation}
+  v_C(t) = V_{CC}\left(1 - e^{-t/(R_p C_{\text{bus}})}\right). \label{eq:i2c_rc_charge}
+\end{equation}
+Standar I2C mendefinisikan waktu naik (\textit{rise time}) $t_r$ sebagai selang waktu dari $t_1$ saat $v_C(t_1) = 0{,}3\,V_{CC}$ hingga $t_2$ saat $v_C(t_2) = 0{,}7\,V_{CC}$. Menyubstitusikan kedua ambang tersebut ke Persamaan~\eqref{eq:i2c_rc_charge} secara berurutan memberikan:
+\begin{align}
+  0{,}3\,V_{CC} &= V_{CC}\left(1 - e^{-t_1/(R_p C_{\text{bus}})}\right) \implies e^{-t_1/(R_p C_{\text{bus}})} = 0{,}7 \implies t_1 = R_p C_{\text{bus}}\ln\!\left(\frac{1}{0{,}7}\right), \label{eq:i2c_t1} \\
+  0{,}7\,V_{CC} &= V_{CC}\left(1 - e^{-t_2/(R_p C_{\text{bus}})}\right) \implies e^{-t_2/(R_p C_{\text{bus}})} = 0{,}3 \implies t_2 = R_p C_{\text{bus}}\ln\!\left(\frac{1}{0{,}3}\right). \label{eq:i2c_t2}
+\end{align}
+Mengurangkan Persamaan~\eqref{eq:i2c_t1} dari Persamaan~\eqref{eq:i2c_t2} menghilangkan suku $V_{CC}$ dan menghasilkan bentuk tertutup eksak untuk waktu naik:
+\begin{equation}
+  t_r = t_2 - t_1 = R_p C_{\text{bus}}\left[\ln\!\left(\frac{1}{0{,}3}\right) - \ln\!\left(\frac{1}{0{,}7}\right)\right] = R_p C_{\text{bus}}\ln\!\left(\frac{7}{3}\right) \approx 0{,}8473\,R_p C_{\text{bus}}. \label{eq:i2c_tr_exact}
+\end{equation}
+Dengan menuntut $t_r \le t_{r,\max}$ sesuai batas mode I2C ($t_{r,\max} = 1000\text{ ns}$ untuk \textit{Standard Mode} $100\text{ kHz}$ dan $t_{r,\max} = 300\text{ ns}$ untuk \textit{Fast Mode} $400\text{ kHz}$), diperoleh batas atas resistor \textit{pull-up}:
+\begin{equation}
+  R_{p,\max} = \frac{t_{r,\max}}{0{,}8473\,C_{\text{bus}}}. \label{eq:i2c_rpmax}
+\end{equation}
+Pada beberapa lembar data ringkas (termasuk DS1307), batas atas sering dihampiri secara konservatif sebagai $R_{PU} \approx t_{r,\max}/C_b$ yang berselisih sekitar $15\%$ terhadap faktor eksak $\ln(7/3) = 0{,}8473$. Gambar~\ref{fig:i2c_rc_plot} membandingkan kurva pengisian RC untuk nilai $R_p$ di dalam rentang aman versus $R_p$ yang terlalu besar.
+
+\begin{sismikfig}
+\begin{tikzpicture}
+  \begin{axis}[
+    sismik plot,
+    width=0.86\linewidth, height=4.7cm,
+    xmin=0, xmax=500, ymin=0, ymax=1.05,
+    xlabel={Waktu $t$ (ns) untuk $C_{\text{bus}} = 150\text{ pF}$},
+    ylabel={Tegangan ternormalisasi $v_C(t)/V_{CC}$},
+    legend pos=south east
+  ]
+    % Rp = 2.2 kOhm -> tau = 330 ns (Fast Mode valid: tr = 279.6 ns)
+    \addplot[curve primary, domain=0:500, samples=100] {1 - exp(-x/330.0)};
+    \addlegendentry{$R_p = 2{,}2\text{ k}\Omega$ ($t_r = 279{,}6\text{ ns} < 300\text{ ns}$)}
+    % Rp = 4.7 kOhm -> tau = 705 ns (Exceeds Fast Mode 300 ns: tr = 597.3 ns)
+    \addplot[curve accent, domain=0:500, samples=100] {1 - exp(-x/705.0)};
+    \addlegendentry{$R_p = 4{,}7\text{ k}\Omega$ ($t_r = 597{,}3\text{ ns} > 300\text{ ns}$)}
+    % Horizontal lines at 0.3 and 0.7
+    \draw[dashed, color=SismikSlate, line width=0.55pt] (axis cs:0,0.3) -- (axis cs:500,0.3) node[pos=0.92, above=1pt, font=\scriptsize, text=SismikSlate]{$0{,}3\,V_{CC}$};
+    \draw[dashed, color=SismikSlate, line width=0.55pt] (axis cs:0,0.7) -- (axis cs:500,0.7) node[pos=0.92, above=1pt, font=\scriptsize, text=SismikSlate]{$0{,}7\,V_{CC}$};
+    % Mark t1=117.7ns and t2=397.3ns on 2.2k curve
+    \fill[SismikIndigo] (axis cs:117.7,0.3) circle (2pt) node[below right, font=\scriptsize, text=SismikIndigo]{$t_1$};
+    \fill[SismikIndigo] (axis cs:397.3,0.7) circle (2pt) node[above left, font=\scriptsize, text=SismikIndigo]{$t_2$};
+  \end{axis}
+\end{tikzpicture}
+\caption{Kurva pengisian RC kapasitansi bus $C_{\text{bus}} = 150\text{ pF}$ pada I2C \textit{Fast Mode} ($400\text{ kHz}$, $t_{r,\max} = 300\text{ ns}$): resistor $R_p = 2{,}2\text{ k}\Omega$ naik dari $0{,}3\,V_{CC}$ ke $0{,}7\,V_{CC}$ dalam $279{,}6\text{ ns}$ sehingga memenuhi syarat, sedangkan $R_p = 4{,}7\text{ k}\Omega$ gagal mencapai $0{,}7\,V_{CC}$ sebelum batas waktu habis.}
+\label{fig:i2c_rc_plot}
+\end{sismikfig}
+
+\begin{sismikexample}{1.2}{Perancangan Resistor \textit{Pull-Up} Bus I2C ESP32 pada 100 kHz dan 400 kHz}
+Sebuah bus I2C ESP32 ($V_{CC} = 3{,}3\text{ V}$) menghubungkan empat modul sensor dengan total kapasitansi jalur dan pin $C_{\text{bus}} = 150\text{ pF}$. Spesifikasi driver menetapkan $V_{OL,\max} = 0{,}4\text{ V}$ dan $I_{OL,\max} = 3\text{ mA}$. Tentukan jendela resistor \textit{pull-up} $[R_{p,\min},\ R_{p,\max}]$ serta pilih nilai standar E24 untuk mode $400\text{ kHz}$ ($t_{r,\max} = 300\text{ ns}$) dan mode $100\text{ kHz}$ ($t_{r,\max} = 1000\text{ ns}$), lalu uji apakah resistor bawaan modul $10\text{ k}\Omega$ aman digunakan.
+\sismiksolution
+\textbf{Langkah 1 (Batas Bawah $R_{p,\min}$):}
+Menggunakan Persamaan~\eqref{eq:i2c_rpmin}:
+\[
+  R_{p,\min} = \frac{V_{CC} - V_{OL,\max}}{I_{OL,\max}} = \frac{3{,}3 - 0{,}4}{3\times 10^{-3}} = 966{,}7\ \Omega.
+\]
+
+\noindent\textbf{Langkah 2 (Batas Atas $R_{p,\max}$ untuk Fast Mode $400\text{ kHz}$):}
+Menggunakan Persamaan~\eqref{eq:i2c_rpmax} dengan $t_{r,\max} = 300\text{ ns}$ dan $C_{\text{bus}} = 150\text{ pF}$:
+\[
+  R_{p,\max}^{(400)} = \frac{300\times 10^{-9}}{0{,}8473 \times 150\times 10^{-12}} = 2360{,}4\ \Omega \approx 2{,}36\text{ k}\Omega.
+\]
+Nilai resistor standar E24 yang berada di dalam selang $[0{,}97\text{ k}\Omega,\ 2{,}36\text{ k}\Omega]$ adalah \textbf{$2{,}2\text{ k}\Omega$}. Verifikasi balik: $t_r = 0{,}8473 \times 2200 \times 150\times 10^{-12} = 279{,}6\text{ ns} < 300\text{ ns}$ dan arus tenggelamnya $(3{,}3 - 0{,}4)/2200 = 1{,}32\text{ mA} < 3\text{ mA}$.
+
+\noindent\textbf{Langkah 3 (Batas Atas $R_{p,\max}$ untuk Standard Mode $100\text{ kHz}$ dan Uji $10\text{ k}\Omega$):}
+Dengan $t_{r,\max} = 1000\text{ ns}$:
+\[
+  R_{p,\max}^{(100)} = \frac{1000\times 10^{-9}}{0{,}8473 \times 150\times 10^{-12}} = 7868{,}1\ \Omega \approx 7{,}87\text{ k}\Omega.
+\]
+Nilai \textbf{$4{,}7\text{ k}\Omega$} memenuhi batas dengan $t_r = 597{,}3\text{ ns} < 1000\text{ ns}$. Sebaliknya, nilai $10\text{ k}\Omega$ yang sering terpasang bawaan di modul sensor melampaui $R_{p,\max}$ dengan $t_r = 1271\text{ ns} > 1000\text{ ns}$ sehingga pada kapasitansi bus $150\text{ pF}$ dapat memicu kegagalan pembacaan tepi naik atau kesalahan komunikasi.
+\end{sismikexample}
+
+\subsection{\textit{Bidirectional MOSFET Level Converter} \texorpdfstring{($3{,}3\text{ V} \leftrightarrow 5\text{ V}$)}{(3,3 V <-> 5 V)}}
+
+Menggabungkan mikrokontroler $3{,}3\text{ V}$ (seperti ESP32) dengan IC I2C $5\text{ V}$ (seperti ATmega328 atau modul RTC DS1307 yang memiliki batas minimum logika tinggi $V_{IH,\min} = 0{,}7 V_{CC} = 3{,}5\text{ V}$) tidak dapat diselesaikan dengan pembagi tegangan resistor ($10\text{ k}\Omega$ dan $20\text{ k}\Omega$ menghasilkan $5\text{ V}\times\frac{20}{30} = 3{,}33\text{ V}$). Pembagi tegangan resistor bersifat satu arah (\textit{unidirectional}) hanya menurunkan $5\text{ V}$ ke $3{,}3\text{ V}$, tidak mampu mengangkat $3{,}3\text{ V}$ menjadi $5\text{ V}$, dan merusak sinyal I2C yang mengalir dua arah.
+
+Solusi standar industri (catatan aplikasi NXP AN10441) menggunakan satu MOSFET kanal-N diskrit tipe \textbf{BSS138} beserta dua resistor \textit{pull-up} ($R_3 = 10\text{ k}\Omega$ pada sisi tegangan rendah \texttt{LV} dan $R_4 = 10\text{ k}\Omega$ pada sisi tegangan tinggi \texttt{HV}) untuk tiap jalur \texttt{SDA} dan \texttt{SCL}, seperti terlihat pada Gambar~\ref{fig:mosfet_blc}. Perhatikan orientasi terminal yang mutlak benar: \textbf{Gate} (\texttt{G}) diikat langsung ke rel $V_L = 3{,}3\text{ V}$, \textbf{Source} (\texttt{S}) menuju jalur bus tegangan rendah (\texttt{LV\_SDA/SCL}), dan \textbf{Drain} (\texttt{D}) menuju jalur bus tegangan tinggi (\texttt{HV\_SDA/SCL}). Orientasi ini menempatkan anoda dioda parasitik internal (\textit{body diode} $D_{\text{body}}$) pada sisi Source (\texttt{LV}) dan katodanya pada sisi Drain (\texttt{HV}). Berdasarkan datasheet BSS138, komponen memiliki $I_{D,\max} = 0{,}22\text{ A}$, $V_{DS,\max} = 50\text{ V}$, tegangan ambang $V_{GS(\text{th})} = 0{,}8\text{--}1{,}5\text{ V}$ (tipikal $1{,}3\text{ V}$), $R_{DS(\text{on})} = 3{,}5\text{--}6{,}0\ \Omega$, serta tegangan jatuh maju \textit{body diode} $V_{SD} = 0{,}8\text{--}1{,}4\text{ V}$.
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.88, transform shape]
+  \mosfetlevelshifter{0}{3.6}{\texttt{LV\_SDA} ($3{,}3\text{ V}$)}{$+3{,}3\text{ V}$}{\texttt{HV\_SDA} ($5\text{ V}$)}{$+5\text{ V}$}{$R_3 = 10\text{ k}\Omega$}{$R_4 = 10\text{ k}\Omega$}{Q1}
+  \mosfetlevelshifter{0}{-1.4}{\texttt{LV\_SCL} ($3{,}3\text{ V}$)}{$+3{,}3\text{ V}$}{\texttt{HV\_SCL} ($5\text{ V}$)}{$+5\text{ V}$}{$R_5 = 10\text{ k}\Omega$}{$R_6 = 10\text{ k}\Omega$}{Q2}
+\end{circuitikz}
+\caption{Rangkaian \textit{bidirectional level converter} dua kanal untuk \texttt{SDA} dan \texttt{SCL} ($3{,}3\text{ V} \leftrightarrow 5\text{ V}$) menggunakan MOSFET kanal-N BSS138 (\texttt{Q1}, \texttt{Q2}): Gate terikat tetap ke rel $+3{,}3\text{ V}$, Source pada sisi LV, dan Drain pada sisi HV sehingga \textit{body diode} $D_{\text{body}}$ mengarah dari sisi LV ke sisi HV.}
+\label{fig:mosfet_blc}
+\end{sismikfig}
+
+Analisis rinci rangkaian pada Gambar~\ref{fig:mosfet_blc} terbagi ke dalam tiga keadaan operasi (dirangkum secara kuantitatif pada Tabel~\ref{tab:mosfet_states}):
+\begin{enumerate}
+  \item \textbf{Keadaan 1: Bus \textit{Idle} / Kedua Sisi HIGH:} Kedua perangkat melepaskan bus ke kondisi Hi-Z. Resistor $R_3$ menarik Source (\texttt{LV\_SDA}) ke $3{,}3\text{ V}$ sehingga $V_{GS} = V_G - V_S = 3{,}3 - 3{,}3 = 0\text{ V} < V_{GS(\text{th})}$. Kanal MOSFET mati (\textbf{OFF}). Pada saat bersamaan, \textit{body diode} memperoleh bias balik karena $V_{AK} = V_S - V_D = 3{,}3 - 5{,}0 = -1{,}7\text{ V} < 0$. Kedua sisi terisolasi penuh pada rel catu masing-masing ($3{,}3\text{ V}$ di sisi LV dan $5{,}0\text{ V}$ di sisi HV oleh $R_4$).
+  \item \textbf{Keadaan 2: Sisi LV Menarik Bus ke LOW ($\approx 0\text{ V}$):} Perangkat $3{,}3\text{ V}$ (misalnya ESP32) menarik Source ke $0\text{ V}$. Karena Gate tetap pada $3{,}3\text{ V}$, tegangan gerbang-sumber melompat menjadi $V_{GS} = 3{,}3 - 0 = +3{,}3\text{ V} > V_{GS(\text{th}),\max}$ ($1{,}5\text{ V}$). MOSFET aktif penuh (\textbf{ON}) dengan resistansi kanal kecil $R_{DS(\text{on})} \le 6{,}0\ \Omega$, mengalirkan arus dari $R_4 = 10\text{ k}\Omega$ sebesar $I_{R4} = 5{,}0 / (10000 + 6) \approx 0{,}50\text{ mA}$ dan menjatuhkan sisi HV menjadi $V_{HV} = I_{R4} R_{DS(\text{on})} \approx 3{,}00\text{ mV}$, terbaca sah sebagai logika $0$.
+  \item \textbf{Keadaan 3: Sisi HV Menarik Bus ke LOW ($\approx 0\text{ V}$):} Perangkat $5\text{ V}$ menarik Drain (\texttt{HV\_SDA}) ke $0\text{ V}$. Sesaat pada awal transisi, sisi Source masih berada di $3{,}3\text{ V}$ sehingga \textit{body diode} $D_{\text{body}}$ terbias maju dan langsung mengalirkan arus dari sisi LV menuju sisi HV, menurunkan tegangan Source menjadi sekitar $V_S \approx V_{SD} \approx 0{,}8\text{ V}$. Penurunan $V_S$ tersebut langsung menaikkan $V_{GS} = 3{,}3 - 0{,}8 = +2{,}5\text{ V} > V_{GS(\text{th}),\max}$ ($1{,}5\text{ V}$) sehingga kanal MOSFET ikut menyala (\textbf{ON}) dan mem-\textit{bypass} \textit{body diode}. Arus $R_3 = 10\text{ k}\Omega$ ($I_{R3} \approx 0{,}33\text{ mA}$) melewati kanal resistif $6{,}0\ \Omega$ menghasilkan tegangan akhir sisi LV sebesar $V_{LV} \approx 1{,}98\text{ mV}$ (bukan $0{,}8\text{ V}$ tertahan dioda) sehingga perangkat $3{,}3\text{ V}$ membacanya sebagai logika $0$ yang bersih. Saat sisi HV melepas bus, $R_3$ mengisi sisi LV naik hingga $V_{GS} < V_{GS(\text{th})}$, MOSFET mati, dan $R_4$ menarik sisi HV kembali ke $5{,}0\text{ V}$.
+\end{enumerate}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Ringkasan tegangan simpul pada \textit{bidirectional MOSFET level converter} BSS138 ($V_L = 3{,}3\text{ V}$, $V_H = 5{,}0\text{ V}$, $R_3 = R_4 = 10\text{ k}\Omega$, $R_{DS(\text{on})} = 6{,}0\ \Omega$).}
+  \label{tab:mosfet_states}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.75cm}ccc>{\raggedright\arraybackslash}p{2.95cm}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Keadaan Operasi} & \textbf{$V_{LV}$ ($V_S$)} & \textbf{$V_{HV}$ ($V_D$)} & \textbf{$V_{GS}$} & \textbf{Status MOSFET \& Dioda} & \textbf{Mekanisme Listrik} \\
+    \midrule
+    1. Bus \textit{Idle} (HIGH) & $3{,}30\text{ V}$ & $5{,}00\text{ V}$ & $0{,}0\text{ V}$ & OFF, $D_{\text{body}}$ bias balik & Kedua bus ditarik naik mandiri oleh $R_3$ dan $R_4$. \\
+    2. Sisi LV tarik LOW & $\approx 0\text{ V}$ & $3{,}00\text{ mV}$ & $+3{,}3\text{ V}$ & ON penuh ($I_{R4} = 0{,}50\text{ mA}$) & Kanal langsung menghubungkan sisi HV ke LOW. \\
+    3. Sisi HV tarik LOW & $1{,}98\text{ mV}$ & $\approx 0\text{ V}$ & $+2{,}5 \to +3{,}3\text{ V}$ & $D_{\text{body}}$ awal $\to$ ON penuh & Dioda tarik $V_S$ ke $0{,}8\text{ V}$, lalu kanal mem-\textit{bypass} dioda. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Sebagai catatan rancangan, untuk sistem bertegangan rendah seperti $1{,}8\text{ V} \leftrightarrow 5\text{ V}$, MOSFET BSS138 tidak cocok karena saat sisi HV menarik LOW dan dioda menahan $V_S \approx 0{,}8\text{ V}$, nilai $V_{GS} = 1{,}8 - 0{,}8 = 1{,}0\text{ V}$ lebih kecil daripada $V_{GS(\text{th}),\max} = 1{,}5\text{ V}$. Kasus $1{,}8\text{ V} \leftrightarrow 5\text{ V}$ diselesaikan memakai MOSFET berambang rendah atau topologi alternatif BJT NPN (\texttt{2N3904} / \texttt{MMBT3904}) ditambah dioda Schottky (\texttt{BAS40}, $V_F \approx 0{,}3\text{ V}$) seperti pada catatan aplikasi Silicon Labs AN883.
+
+\subsection{Implementasi I2C pada ESP32 Lolin32 Lite}
+
+Berbeda dengan papan ESP32 DevKit yang menyediakan \code{SDA = GPIO21} dan \code{SCL = GPIO22}, header papan \textbf{ESP32 Lolin32 Lite} tidak menyediakan pin \code{GPIO21}. Oleh karena itu, inisialisasi pustaka \code{Wire.h} wajib memetakan pin \code{SDA} ke GPIO lain yang bebas (misalnya \code{GPIO4} jika \code{VSPI} sedang memakai \code{GPIO19}) melalui argumen \code{Wire.begin(sdaPin, sclPin, freqHz)}:
+\begin{lstlisting}[style=esp32c, caption={Inisialisasi dan pembacaan register sensor I2C pada ESP32 Lolin32 Lite.}]
+#include <Wire.h>
+
+static const int I2C_SDA_PIN = 4;    // GPIO4 pada header kanan (GPIO21 absen di Lolin32 Lite)
+static const int I2C_SCL_PIN = 22;   // GPIO22 standar SCL pada header kanan
+static const uint8_t SENSOR_ADDR = 0x48; // Alamat 7-bit sensor suhu DS1621 (A2..A0 = 000)
+
+uint16_t readDs1621Raw() {
+  Wire.beginTransmission(SENSOR_ADDR); // Kirim START + alamat 7-bit + bit Write (0)
+  Wire.write(0xAA);                    // Perintah baca suhu terakhir DS1621
+  Wire.endTransmission(false);         // Pertahankan bus dengan Repeated Start (Sr)
+  Wire.requestFrom(SENSOR_ADDR, (uint8_t)2); // Minta 2 byte data dalam mode Read (1)
+  uint8_t msb = Wire.read();           // Byte pertama: suhu bulat (2's complement)
+  uint8_t lsb = Wire.read();           // Byte kedua: pecahan 0,5 derajat pada bit 7
+  return ((uint16_t)msb << 8) | lsb;   // Gabungkan kedua byte menjadi nilai 16-bit
+}
+
+void setup() {
+  Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN, 100000); // Mulai I2C 100 kHz via GPIO Matrix
+}
+\end{lstlisting}
+Pada baris 10, pemanggilan \code{Wire.endTransmission(false)} membangkitkan kondisi \textit{Repeated Start} (\code{Sr}) alih-alih \code{STOP} agar kontrol bus tetap dipegang sebelum meminta dua byte jawaban pada baris 11 melalui \code{Wire.requestFrom(...)}. Hal ini mencegah master lain menyela di antara perintah pemilihan register dan pembacaan hasilnya.
+
+% ==============================================================================
+% SEKSI 4: BUS SPI (SHIFT REGISTER, MODE 0-3, MULTI-SLAVE)
+% ==============================================================================
+\section{Bus SPI (\textit{Shift Register}, Mode 0--3, dan Multi-Slave)}
+
+Meskipun I2C hemat pin, kecepatan komunikasinya dibatasi oleh resistor \textit{pull-up} pasif dan \textit{overhead} bit pengalamatan di setiap paket. Ketika mikrokontroler perlu mengalirkan data dalam jumlah besar atau berkecepatan tinggi, seperti pembacaan ADC berkecepatan tinggi (\code{MCP3008}), penulisan layar grafis TFT (\code{ST7789}), atau penyimpanan kartu SD, diperlukan antarmuka dorong-tarik (\textit{push-pull}) \textit{full-duplex} berkecepatan megahertz, yaitu \textbf{SPI} (\textit{Serial Peripheral Interface}).
+
+\subsection{Arsitektur \textit{Shift Register Full-Duplex} dan Topologi Multi-Slave}
+
+Inti perangkat keras SPI pada Gambar~\ref{fig:spi_shift_reg}(a) berupa dua buah \textit{8-bit shift register} (satu di dalam Master dan satu di dalam Slave) yang terhubung melingkar melalui dua jalur data terpisah. Jalur \textbf{MOSI} (\textit{Master Out Slave In}, atau \texttt{SDO} di sisi Master) mengalirkan bit keluar dari Master ke Slave, sedangkan \textbf{MISO} (\textit{Master In Slave Out}, atau \texttt{SDI} di sisi Master) secara serempak menggeser bit dari Slave kembali ke Master pada setiap pulsa clock \textbf{SCK} (\textit{Serial Clock}) yang dibangkitkan oleh Master. Karena pertukaran berlangsung simultan, setiap delapan pulsa clock menukar tepat 1 byte isi register Master dengan 1 byte isi register Slave.
+
+\begin{sismikfig}
+\subcaptionbox{Pertukaran melingkar dua \textit{8-bit shift register} Master--Slave secara \textit{full-duplex}.\label{fig:spi_ring}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.84, transform shape]
+  % Master box
+  \node[ic body, minimum width=2.45cm, minimum height=2.95cm] (mst) at (0,-0.15) {};
+  \node[ic title] at (0,1.06) {SPI Master};
+  \node[draw=SismikIndigo, fill=white, font=\ttfamily\scriptsize, minimum width=1.95cm, minimum height=0.52cm] (mreg) at (0,0.50) {8-bit Shift Reg};
+  \node[draw=SismikSlate, fill=SismikTint, font=\sffamily\scriptsize, minimum width=1.65cm, minimum height=0.44cm] (mclk) at (0,-0.58) {Clock Gen};
+  \draw[sig arrow] (0,-0.36) -- (mreg.south);
+
+  % Slave box
+  \node[ic body, minimum width=2.45cm, minimum height=2.95cm] (slv) at (5.0,-0.15) {};
+  \node[ic title] at (5.0,1.06) {SPI Slave};
+  \node[draw=SismikIndigo, fill=white, font=\ttfamily\scriptsize, minimum width=1.95cm, minimum height=0.52cm] (sreg) at (5.0,0.50) {8-bit Shift Reg};
+  \node[ic pin] (sss) at (5.0,-1.08) {\activlow{SS} (Enable)};
+
+  % Empat jalur horizontal sejajar bebas persilangan dan label tidak bertumpuk
+  \draw[sig arrow] (1.23, 0.66) -- (3.77, 0.66) node[midway, above=2pt, sig label] {\texttt{MOSI}};
+  \draw[acc arrow] (3.77, 0.30) -- (1.23, 0.30) node[midway, below=2pt, acc label] {\texttt{MISO}};
+  \draw[sig arrow] (0.83,-0.58) -- (3.77,-0.58) node[pos=0.58, below=2pt, sig label] {\texttt{SCK}};
+  \draw[bus wire] (3.77,-0.58) -| (sreg.south);
+  \draw[ctrl line, -{Stealth[length=4pt]}] (1.23,-1.08) -- (3.77,-1.08) node[midway, below=2pt, font=\scriptsize\sffamily, text=SismikSlate] {\activlow{CS} / \activlow{SS} = LOW};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Topologi \textit{Regular} (atas, \activlow{CS} mandiri) vs \textit{Daisy Chain} (bawah, \activlow{CS} bersama).\label{fig:spi_topo}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  % Regular Multi-CS (top half) - planar tanpa persilangan kawat!
+  \node[ic body, minimum width=1.45cm, minimum height=1.65cm] (m1) at (0, 1.38) {};
+  \node[ic title, font=\sffamily\bfseries\scriptsize] at (0,1.58) {Master};
+  \node[ic sub, font=\sffamily\tiny] at (0,1.22) {\activlow{CS1}, \activlow{CS2}};
+  \node[ic body, minimum width=1.40cm, minimum height=0.72cm] (s1) at (3.55, 1.88) {\sffamily\scriptsize Slave 1};
+  \node[ic body, minimum width=1.40cm, minimum height=0.72cm] (s2) at (3.55, 0.88) {\sffamily\scriptsize Slave 2};
+  % CS1 di sisi atas (0.725,2.04) -> s1 pin atas (2.85,2.04)
+  \draw[acc arrow] (0.725, 2.04) -- (2.85, 2.04) node[pos=0.45, above=0pt, font=\tiny\sffamily, text=SismikAccent]{\activlow{CS1}};
+  % Bus bersama (SCK/MOSI/MISO) keluar tengah (0.725,1.38) -> cabangkan ke pin bawah s1 & pin atas s2
+  \draw[bus wire] (0.725, 1.38) -- (2.30, 1.38);
+  \draw[bus wire] (2.30, 1.38) |- (2.85, 1.72);
+  \draw[bus wire] (2.30, 1.38) |- (2.85, 1.04);
+  \fill[SismikDarkIndigo] (2.30, 1.38) circle (1.2pt);
+  \node[font=\ttfamily\tiny, text=SismikIndigo, anchor=south] at (1.50, 1.40) {SCK/MOSI/MISO};
+  % CS2 di sisi bawah (0.725,0.72) -> s2 pin bawah (2.85,0.72)
+  \draw[acc arrow] (0.725, 0.72) -- (2.85, 0.72) node[pos=0.45, below=0pt, font=\tiny\sffamily, text=SismikAccent]{\activlow{CS2}};
+
+  % Separator
+  \draw[dashed, color=SismikRule] (-0.8, 0.30) -- (5.05, 0.30);
+
+  % Daisy Chain (bottom half) - SCK bersama di atas, MOSI di tengah, CS bersama berlabel di bawah
+  \node[ic body, minimum width=1.45cm, minimum height=1.55cm] (m2) at (0, -0.78) {};
+  \node[ic title, font=\sffamily\bfseries\scriptsize] at (0,-0.58) {Master};
+  \node[ic sub, font=\sffamily\tiny] at (0,-0.92) {1 \activlow{CS} bersama};
+  \node[ic body, minimum width=1.20cm, minimum height=0.68cm] (d1) at (2.25, -0.58) {\sffamily\scriptsize Slv 1};
+  \node[ic body, minimum width=1.20cm, minimum height=0.68cm] (d2) at (4.05, -0.58) {\sffamily\scriptsize Slv 2};
+  % SCK bersama di jalur atas masuk puncak masing-masing Slave
+  \draw[bus wire] (0.725, -0.10) -- (4.05, -0.10) -- (4.05, -0.24);
+  \draw[bus wire] (2.25, -0.10) -- (2.25, -0.24);
+  \fill[SismikDarkIndigo] (2.25, -0.10) circle (1.2pt);
+  \node[font=\ttfamily\tiny, text=SismikIndigo, anchor=south] at (1.42, -0.10) {SCK};
+  % Rantai MOSI -> SDO/SDI -> MISO
+  \draw[sig arrow] (0.725,-0.54) -- (1.65,-0.54) node[midway, above=1pt, font=\tiny]{MOSI};
+  \draw[sig arrow] (2.85,-0.54) -- (3.45,-0.54);
+  \draw[acc arrow] (4.65,-0.58) -- (4.95,-0.58) -- (4.95,-1.50) -- (0.725,-1.50) -- (0.725,-1.18);
+  \node[font=\tiny\sffamily, text=SismikAccent, anchor=north] at (2.80,-1.52) {SDO $\to$ MISO};
+  % CS bersama putus-putus berlabel masuk bagian bawah Slv 1 & Slv 2
+  \draw[ctrl line] (0.725,-1.10) -- (4.05,-1.10) -- (4.05,-0.92);
+  \draw[ctrl line] (2.25,-1.10) -- (2.25,-0.92);
+  \node[font=\tiny\sffamily, text=SismikSlate, anchor=south] at (1.35,-1.10) {\activlow{CS}};
+\end{tikzpicture}%
+}
+\caption{Arsitektur internal dan perluasan bus SPI: (a) transfer \textit{full-duplex} menukar isi dua \textit{shift register} 8-bit serempak; (b) konfigurasi \textit{Regular Multi-CS} (atas) menghubungkan seluruh bus paralel dengan jalur pilih terpisah, sedangkan \textit{Daisy Chain} (bawah) merangkai seluruh \textit{shift register} secara seri.}
+\label{fig:spi_shift_reg}
+\end{sismikfig}
+
+Untuk mengatur lebih dari satu perangkat pada satu bus SPI, tersedia dua topologi seperti pada Gambar~\ref{fig:spi_shift_reg}(b). Pada topologi \textbf{\textit{Regular SPI}}, jalur \code{SCK}, \code{MOSI}, dan \code{MISO} disambungkan paralel ke seluruh \textit{slave}, sementara Master menyediakan jalur pilih independen (\activlow{CS1}, \activlow{CS2}, $\dots$) yang hanya mengaktifkan satu \textit{slave} dalam satu waktu (\code{LOW}); \textit{slave} lain yang jalur pilihnya \code{HIGH} wajib melepas pin \code{MISO}-nya ke keadaan Hi-Z (\textit{tri-state}) agar tidak saling bertabrakan. Sebagai alternatif yang lebih hemat pin, topologi \textbf{\textit{Daisy Chain}} menghubungkan semua \textit{slave} ke satu sinyal \code{SCK} dan satu sinyal \activlow{CS} bersama, lalu merangkai keluaran \code{SDO} Slave 1 masuk ke \code{SDI} Slave 2 hingga keluar kembali ke \code{MISO} Master sehingga seluruh \textit{shift register} bergabung menjadi satu rantai panjang.
+
+\subsection{Empat Mode SPI (\texttt{CPOL} dan \texttt{CPHA}) serta Waktu Transfer \textit{Burst}}
+
+Agar Master dan Slave tidak saling salah membaca saat transisi bit berlangsung, keduanya harus menyepakati dua parameter pewaktuan clock: polaritas idle \textbf{\code{CPOL}} (\textit{Clock Polarity}, \code{0} = \code{SCK} diam di LOW, \code{1} = \code{SCK} diam di HIGH) dan fasa sampling \textbf{\code{CPHA}} (\textit{Clock Phase}, \code{0} = data dibaca pada tepi clock pertama, \code{1} = data dibaca pada tepi clock kedua). Kombinasi kedua bit tersebut membentuk empat mode baku SPI pada Tabel~\ref{tab:spi_modes} dan diagram gelombang Gambar~\ref{fig:spi_modes}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Definisi tepi sampling dan penggeseran data untuk keempat mode SPI (\texttt{CPOL} dan \texttt{CPHA}).}
+  \label{tab:spi_modes}
+  \small
+  \begin{tabularx}{\linewidth}{@{}cccclX@{}}
+    \toprule
+    \textbf{Mode SPI} & \textbf{\texttt{CPOL}} & \textbf{\texttt{CPHA}} & \textbf{Idle \texttt{SCK}} & \textbf{Tepi \textit{Sample} (Baca Data)} & \textbf{Tepi \textit{Shift} (Ubah Data)} \\
+    \midrule
+    Mode 0 & 0 & 0 & LOW & \textit{Rising edge} (tepi ke-1) & \textit{Falling edge} (tepi ke-2) \\
+    Mode 1 & 0 & 1 & LOW & \textit{Falling edge} (tepi ke-2) & \textit{Rising edge} (tepi ke-1) \\
+    Mode 2 & 1 & 0 & HIGH & \textit{Falling edge} (tepi ke-1) & \textit{Rising edge} (tepi ke-2) \\
+    Mode 3 & 1 & 1 & HIGH & \textit{Rising edge} (tepi ke-2) & \textit{Falling edge} (tepi ke-1) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.87, transform shape]
+  % CS bar across 6 bit cycles (berakhir bersih di x=9.85 sebelum label kanan)
+  \timinggrid{0.8}{0.65}{13}{4.85}{-0.05}
+  \timinglabel{0.6}{4.15}{0.50}{\activlow{CS}}
+  \draw[line width=1.05pt, color=SismikDarkIndigo] (0.2,4.62) -- (0.78,4.62) -- (0.82,4.18) -- (9.42,4.18) -- (9.47,4.62) -- (9.85,4.62);
+
+  % SCK Mode 0/1 (CPOL=0: idle LOW, y=3.25..3.75)
+  \timinglabel{0.6}{3.25}{0.50}{SCK (CPOL=0)}
+  \draw[line width=1.05pt, color=SismikIndigo]
+    (0.2,3.25) -- (1.45,3.25)
+    \foreach \k in {0,...,5} {
+      -- ({1.45+\k*1.30},3.75) -- ({2.10+\k*1.30},3.75) -- ({2.10+\k*1.30},3.25) -- ({2.75+\k*1.30},3.25)
+    }
+    -- (9.85,3.25);
+
+  % Mode 0 sample markers (berhenti bersih di bawah SCK CPOL=0, tidak menyentuh CPOL=1)
+  \foreach \k in {0,...,5} {
+    \samplemarker{1.45+\k*1.30}{3.86}{3.00}
+  }
+  \node[font=\sffamily\scriptsize\bfseries, text=SismikAccent, anchor=west] at (10.05, 3.50) {Mode 0: baca $\uparrow$};
+
+  % SCK Mode 2/3 (CPOL=1: idle HIGH, y=2.05..2.55)
+  \timinglabel{0.6}{2.05}{0.50}{SCK (CPOL=1)}
+  \draw[line width=1.05pt, color=SismikIndigo]
+    (0.2,2.55) -- (1.45,2.55)
+    \foreach \k in {0,...,5} {
+      -- ({1.45+\k*1.30},2.05) -- ({2.10+\k*1.30},2.05) -- ({2.10+\k*1.30},2.55) -- ({2.75+\k*1.30},2.55)
+    }
+    -- (9.85,2.55);
+  % Mode 3 sample markers (berhenti bersih di y=1.80, jauh di atas batas atas MOSI CPHA=0 di y=1.37)
+  \foreach \k in {0,...,5} {
+    \samplemarker{2.10+\k*1.30}{2.66}{1.80}
+  }
+  \node[font=\sffamily\scriptsize\bfseries, text=SismikAccent, anchor=west] at (10.05, 2.30) {Mode 3: baca $\uparrow$};
+
+  % Data bus representation (MOSI/MISO) for CPHA=0 (y=0.85..1.37)
+  \timinglabel{0.6}{0.85}{0.52}{MOSI (CPHA=0)}
+  \foreach \k/\bname in {0/b7, 1/b6, 2/b5, 3/b4, 4/b3, 5/b2} {
+    \framecell{0.80+\k*1.30}{0.85}{1.30}{0.52}{SismikTint}{\texttt{\bname}}
+  }
+  \node[font=\sffamily\scriptsize, text=SismikSlate, anchor=west] at (10.05, 1.11) {stabil saat tepi ke-1};
+
+  % Data bus representation for CPHA=1 (y=0.10..0.62)
+  \timinglabel{0.6}{0.10}{0.52}{MOSI (CPHA=1)}
+  \foreach \k/\bname in {0/b7, 1/b6, 2/b5, 3/b4, 4/b3, 5/b2} {
+    \framecell{1.45+\k*1.30}{0.10}{1.30}{0.52}{SismikSubtle}{\texttt{\bname}}
+  }
+  \node[font=\sffamily\scriptsize, text=SismikSlate, anchor=west] at (10.05, 0.36) {geser tepi ke-1, baca ke-2};
+\end{tikzpicture}
+\caption{Diagram waktu empat mode SPI: titik tembaga menandai tepi sampling (\textit{rising edge} pada Mode 0 dan Mode 3; bila digeser setengah siklus menjadi Mode 1 dan Mode 2 dengan pembacaan pada \textit{falling edge}). Pada \texttt{CPHA = 0}, bit pertama \texttt{b7} harus sudah valid sebelum tepi clock pertama.}
+\label{fig:spi_modes}
+\end{sismikfig}
+
+Apabila clock SPI berfrekuensi $f_{\text{SCK}}$, periode satu bit adalah $T_{\text{SCK}} = 1/f_{\text{SCK}}$ dan waktu perpindahan 1 byte adalah $8\,T_{\text{SCK}}$. Untuk transaksi pembacaan sekelompok data (\textit{burst read}) yang terdiri atas $N_{\text{cmd}}$ byte perintah atau alamat register diikuti $N_{\text{data}}$ byte muatan dengan tambahan selang penyiapan serta pelepasan chip-select ($t_{\text{cs}} = t_{\text{cs,setup}} + t_{\text{cs,hold}}$), waktu total transaksi dan laju muatan efektif bernilai:
+\begin{equation}
+  T_{\text{SCK}} = \frac{1}{f_{\text{SCK}}}, \qquad T_{\text{total}} = 8\,(N_{\text{cmd}} + N_{\text{data}})\,T_{\text{SCK}} + t_{\text{cs}}, \qquad R_{\text{payload}} = \frac{N_{\text{data}}}{T_{\text{total}}}. \label{eq:spi_timing}
+\end{equation}
+
+\subsection{Antarmuka Perangkat SPI Nyata dan Implementasi ESP32}
+
+Di luar dua bus memori internal (\code{SPI0/SPI1}), ESP32 menyediakan dua pengontrol SPI pengguna bebas: \textbf{VSPI (\code{SPI3})} pada \code{CLK = GPIO18}, \code{MISO = GPIO19}, \code{MOSI = GPIO23}, dan \code{CS0 = GPIO5} (seluruhnya tersedia langsung pada header Lolin32 Lite) serta \textbf{HSPI (\code{SPI2})} pada \code{CLK = GPIO14}, \code{MISO = GPIO12}, \code{MOSI = GPIO13}, dan \code{CS0 = GPIO15}. Contoh periferal SPI yang lazim dijumpai pada sistem tertanam mencakup ADC 10-bit \textbf{MCP3008} (mode 0, transaksi tiga byte), ADC 12-bit SAR \textbf{ADS7822} (\code{DCLK, DOUT}, \activlow{CS}), layar \textbf{E-Ink HelTec}, serta layar warna \textbf{ST7789 TFT}.
+
+Untuk menggerakkan perangkat SPI $3{,}3\text{ V}$ searah (seperti sinyal output-only \code{SCK}, \code{MOSI}, \code{RES}, dan \code{DC} menuju modul layar \code{ST7789 TFT}) dari mikrokontroler $5\text{ V}$ seperti Arduino UNO, sinyal cukup diturunkan memakai empat pembagi tegangan resistor seri $2{,}2\text{ k}\Omega$ dan $3{,}3\text{ k}\Omega$ ke ground:
+\begin{equation}
+  V_{\text{TFT}} = 5\text{ V}\times\frac{3{,}3\text{ k}\Omega}{2{,}2\text{ k}\Omega + 3{,}3\text{ k}\Omega} = 5\text{ V}\times 0{,}6 = 3{,}0\text{ V}. \label{eq:st7789_div}
+\end{equation}
+Tegangan $3{,}0\text{ V}$ aman di bawah batas maksimum $3{,}6\text{ V}$ pin masukan TFT sekaligus melampaui ambang $V_{IH,\min}$ logika $3{,}3\text{ V}$.
+
+\begin{sismikexample}{1.3}{Waktu Transfer \textit{Burst Read} SPI dan Pembacaan ADC MCP3008}
+Sebuah sensor inersia terhubung melalui bus \texttt{VSPI} ESP32 pada $f_{\text{SCK}} = 4\text{ MHz}$ (\texttt{SPI\_MODE0}). Setiap pembacaan menyertakan $1\text{ byte}$ alamat register awal diikuti $6\text{ byte}$ data akselerometer ($X, Y, Z$ masing-masing 16-bit), dengan selang jeda penyiapan dan pelepasan $\overline{\text{CS}}$ masing-masing $100\text{ ns}$. Hitung waktu transaksi total $T_{\text{total}}$ dan laju muatan data efektif $R_{\text{payload}}$.
+\sismiksolution
+\textbf{Langkah 1 (Periode Clock dan Total Bit):}
+Frekuensi clock $4\text{ MHz}$ memberikan periode satu bit $T_{\text{SCK}} = 1 / (4\times 10^6) = 0{,}25\ \mu\text{s} = 250\text{ ns}$. Jumlah byte yang ditransfer dalam satu siklus $\overline{\text{CS}}$ adalah $1 + 6 = 7\text{ byte} = 56\text{ bit}$.
+
+\noindent\textbf{Langkah 2 (Waktu Transaksi Total dan Throughput Efektif):}
+Dengan overhead $t_{\text{cs}} = 100\text{ ns} + 100\text{ ns} = 200\text{ ns} = 0{,}20\ \mu\text{s}$, Persamaan~\eqref{eq:spi_timing} menghasilkan:
+\[
+  T_{\text{total}} = 56 \times 0{,}25\ \mu\text{s} + 0{,}20\ \mu\text{s} = 14{,}00\ \mu\text{s} + 0{,}20\ \mu\text{s} = 14{,}20\ \mu\text{s}.
+\]
+Laju penyaluran muatan 6 byte akselerometer dihitung sebagai:
+\[
+  R_{\text{payload}} = \frac{6\text{ byte}}{14{,}20\times 10^{-6}\text{ s}} \approx 422{,}5\text{ kB/detik}.
+\]
+Sebagai perbandingan, transaksi serupa pada I2C $400\text{ kHz}$ membutuhkan sedikitnya 9 pulsa clock per byte (plus START, alamat, Repeated Start, dan STOP) sehingga memerlukan di atas $200\ \mu\text{s}$, sekitar 14 kali lebih lambat daripada SPI $4\text{ MHz}$.
+\end{sismikexample}
+
+Implementasi pembacaan ADC 10-bit \code{MCP3008} pada \code{VSPI} ESP32 Lolin32 Lite ditunjukkan pada listing berikut:
+\begin{lstlisting}[style=esp32c, caption={Pembacaan kanal 0 ADC 10-bit \texttt{MCP3008} via \texttt{VSPI} ESP32.}]
+#include <SPI.h>
+
+static const int VSPI_CS = 5;   // GPIO5 (VSPICS0) pada Lolin32 Lite
+SPISettings mcpCfg(2000000, MSBFIRST, SPI_MODE0); // 2 MHz, MSB dulu, Mode 0
+
+uint16_t readMcp3008(uint8_t channel) {
+  SPI.beginTransaction(mcpCfg);           // Kunci bus dan atur mode serta frekuensi
+  digitalWrite(VSPI_CS, LOW);             // Aktifkan slave dengan menarik CS ke LOW
+  SPI.transfer(0x01);                     // Byte 1: kirim Start bit (00000001)
+  uint8_t hi = SPI.transfer(0x80 | ((channel & 0x07) << 4)); // Byte 2: single-ended + ch
+  uint8_t lo = SPI.transfer(0x00);        // Byte 3: clock dummy untuk 8 bit sisa ADC
+  digitalWrite(VSPI_CS, HIGH);            // Lepas slave ke mode tri-state (CS = HIGH)
+  SPI.endTransaction();                   // Bebaskan bus SPI untuk task lain
+  return (((uint16_t)(hi & 0x03)) << 8) | lo; // Susun 2 bit atas + 8 bit bawah = 10 bit
+}
+
+void setup() {
+  pinMode(VSPI_CS, OUTPUT);
+  digitalWrite(VSPI_CS, HIGH);            // Kondisi awal bus idle
+  SPI.begin(18, 19, 23, VSPI_CS);         // SCK=18, MISO=19, MOSI=23, SS=5
+}
+\end{lstlisting}
+Pada baris 7, \code{SPI.beginTransaction(mcpCfg)} mengamankan eksklusivitas bus sebelum pin \code{VSPI\_CS} diturunkan ke \code{LOW} (baris 8). Karena \code{MCP3008} memakai protokol 3 byte, \code{SPI.transfer(0x01)} mengirimkan bit Start, lalu byte kedua mengirimkan konfigurasi \textit{single-ended} sekaligus menangkap dua bit paling signifikan hasil ADC (\code{hi \& 0x03}), dan byte ketiga mengirimkan \code{0x00} sekadar untuk membangkitkan 8 pulsa clock agar delapan bit sisanya (\code{lo}) bergeser masuk ke Master.
+
+% ==============================================================================
+% SEKSI 5: KOMUNIKASI DIFERENSIAL RS-485 DAN DESAIN SISTEM KABEL 1 KM
+% ==============================================================================
+\section{Komunikasi Diferensial RS-485 dan Desain Sistem Kabel 1 km}
+
+Pada aplikasi pemantauan industri atau kendali gedung, jarak antara simpul sensor dan simpul tampilan LCD sering mencapai ratusan meter hingga lebih dari $1\text{ km}$. Apabila tautan $1\text{ km}$ dipaksakan memakai UART TTL atau SPI, kapasitansi kabel panjang merusak kemiringan pulsa hingga tidak terbaca, resistansi kabel melemahkan amplitudo sinyal, interferensi elektromagnetik dari mesin menginduksi lonjakan tegangan di sepanjang kabel, dan perbedaan potensial tanah (\textit{ground potential difference}) antargedung menimbulkan kesalahan logika hingga kerusakan port. Standar RS-232E juga hanya efektif di kisaran $15\text{--}30\text{ m}$. Untuk mengatasi seluruh batasan tersebut pada kabel tembaga jarak jauh, sistem mikroprosesor menggunakan lapisan fisik diferensial \textbf{RS-485}.
+
+\subsection{Pensinyalan Diferensial Seimbang dan Perbedaan RS-422 dengan RS-485}
+
+Berbeda dari antarmuka \textit{single-ended} yang mengukur tegangan sinyal terhadap kabel \texttt{GND} bersama, pemancar RS-485 menggerakkan dua kabel terpilin (\textit{twisted pair}, berlabel \textbf{A} non-inverting dan \textbf{B} inverting) secara komplementer dengan fasa berlawanan. Di sisi penerima, penguat diferensial hanya mengukur selisih tegangan $V_{\text{diff}} = V_A - V_B$:
+\begin{itemize}
+  \item Logika \textbf{1 (Mark / Idle)} dikirim ketika $V_A - V_B \ge +200\text{ mV}$ (baku driver memberikan $V_{OD} \ge 1{,}5\text{ V}$).
+  \item Logika \textbf{0 (Space / Start)} dikirim ketika $V_A - V_B \le -200\text{ mV}$.
+\end{itemize}
+Karena kedua kawat \texttt{A} dan \texttt{B} dipilin rapat, medan elektromagnetik luar menginduksi tegangan gangguan \textit{common-mode} $v_{\text{noise}}(t)$ dengan polaritas dan besar yang hampir identik pada kedua kabel. Saat penerima menghitung selisih $(V_A + v_{\text{noise}}) - (V_B + v_{\text{noise}}) = V_A - V_B$, gangguan \textit{common-mode} tersebut saling meniadakan. Standar TIA/EIA-485 menjamin penerima tetap bekerja normal selama tegangan \textit{common-mode} $V_{CM} = (V_A + V_B)/2$ masih berada di dalam rentang \textbf{$-7\text{ V}$ hingga $+12\text{ V}$} sehingga aman menghadapi beda potensial ground antargedung hingga $\pm 7\text{ V}$.
+
+Meski sama-sama diferensial, \textbf{RS-422} membatasi jalur untuk satu pemancar searah menuju satu atau beberapa penerima (\textit{point-to-multipoint} atau \textit{full-duplex} 4-kabel dengan terminasi $100\ \Omega$), karena drivernya tidak dirancang melepas bus ke mode \textit{tri-state}. Sebaliknya, \textbf{RS-485} melengkapi tiap driver dengan pin kendali aktif (\textit{Driver Enable}, \texttt{DE}) agar banyak \textit{transceiver} dapat berbagi sepasang kabel yang sama secara \textit{half-duplex multipoint} (2 kabel \texttt{A, B} + referensi \texttt{GND}) maupun \textit{full-duplex} (4 kabel \texttt{A, B, Y, Z} + \texttt{GND}).
+
+\subsection{Impedansi Karakteristik, Terminasi \texorpdfstring{$120\ \Omega$}{120 Ohm}, dan Tunda Propagasi 1 km}
+
+Pada kabel sepanjang $L = 1000\text{ m}$, kecepatan rambat sinyal listrik di dalam kabel \textit{twisted pair} berkisar pada faktor kecepatan $v_p \approx 0{,}66\,c \approx 2\times 10^8\text{ m/s}$ ($\tau_{\text{prop}} \approx 5\text{ ns/m}$). Dengan demikian, waktu tunda propagasi satu arah dan pulang-pergi (\textit{round-trip}) pada kabel 1 km bernilai:
+\begin{equation}
+  t_{\text{prop}} = \frac{L}{v_p} \approx \frac{1000\text{ m}}{2\times 10^8\text{ m/s}} = 5{,}0\ \mu\text{s}, \qquad t_{\text{RTT}} = 2\,t_{\text{prop}} = 10{,}0\ \mu\text{s}. \label{eq:rs485_prop}
+\end{equation}
+Karena waktu naik driver MAX485 ($t_r \approx 10\text{--}15\text{ ns}$) jauh lebih singkat daripada $2\,t_{\text{prop}} = 10\ \mu\text{s}$, kabel 1 km berperilaku sebagai saluran transmisi berimpedansi karakteristik $Z_0 = 120\ \Omega$. Apabila kedua ujung kabel dibiarkan terbuka (\textit{unterminated}), atau apabila resistor terminasi dipasang di posisi yang salah (misalnya di tengah kabel), gelombang tegangan yang tiba di ujung kabel memantul balik penuh dan menimbulkan osilasi \textit{ringing} yang merusak bit data. Pengujian osiloskop menunjukkan bahwa terminasi yang tidak cocok ($54\ \Omega$) tetap menyisakan pantulan, sedangkan pemasangan tepat \textbf{$R_T = Z_0 = 120\ \Omega$ di kedua ujung terjauh bus} menghasilkan sinyal persegi yang bersih. Percabangan dari kabel utama ke simpul tengah (\textit{stub}) harus dijaga sependek mungkin.
+
+Ketika kedua ujung bus dipasangi $R_T = 120\ \Omega$, driver melihat beban paralel DC efektif sebesar $R_{\text{eq}} = 120\ \Omega \parallel 120\ \Omega = 60\ \Omega$ (atau sekitar $54\ \Omega$ bila memperhitungkan beban paralel hingga 32 unit load penerima). Untuk menghasilkan tegangan diferensial minimum baku $V_{OD,\min} = 1{,}5\text{ V}$, arus terminasi minimum yang dipasok driver bernilai:
+\begin{equation}
+  I_{T,\min} = \frac{V_{OD,\min}}{R_{\text{eq}}} = \frac{1{,}5\text{ V}}{60\ \Omega} = 25{,}0\text{ mA}, \label{eq:rs485_iterm}
+\end{equation}
+dan dapat mencapai $55\text{ mA}$ pada driver $5\text{ V}$ dengan $V_{OD} \approx 3{,}3\text{ V}$. Pada kabel \textit{twisted pair} 24 AWG sejauh 1 km, resistansi kawat pergi-pulang bernilai $R_{\text{loop}} \approx 2 \times 84{,}2 = 168{,}4\ \Omega$. Pembagian tegangan antara $R_{\text{loop}}$ dan terminasi ujung jauh $R_T = 120\ \Omega$ menyisakan rasio tegangan ujung jauh sebesar $\frac{120}{168{,}4 + 120} = 0{,}416$: bahkan dengan tegangan keluaran driver terbeban $2{,}5\text{ V}$, penerima di ujung 1 km masih menerima $V_{\text{far}} = 2{,}5 \times 0{,}416 = 1{,}04\text{ V}$, lebih dari lima kali ambang deteksi $\pm 200\text{ mV}$.
+
+\subsection{Desain Lengkap Sistem Sensor-ke-LCD Jarak 1 km}
+
+Tinjau persoalan klasik desain jaringan kabel 1 km: sebuah sensor analog ditempatkan berdekatan dengan \textbf{Mikrokontroler \#1} (simpul sensor), terpisah jarak \textbf{1 km} oleh kabel dari \textbf{Mikrokontroler \#2} yang mengendalikan \textbf{Display LCD} (simpul tampilan). Gambar~\ref{fig:rs485_1km_sch} menyajikan skematik lengkap arsitektur perangkat keras menggunakan dua \textit{transceiver} \textbf{MAX485} dan kabel \textit{twisted pair} 1 km berterminasi $120\ \Omega$ di kedua ujungnya.
+
+\begin{sismikfig}
+\begin{circuitikz}[scale=0.66, transform shape]
+  % Sensor + Signal Conditioner -> MCU #1
+  \node[ic body, minimum width=1.60cm, minimum height=1.50cm, align=center] (sens) at (-6.0, -0.25) {\sffamily\scriptsize Sensor\\Analog\\+ LPF};
+  \sismikic{mcu1}{-2.8}{0.0}{3.15}{3.5}{MCU \#1}{Sensor Node}
+  \icpinL{mcu1}{-0.25}{ADC}{ADC}
+  \icpinR{mcu1}{0.45}{TX1}{TXD}
+  \icpinR{mcu1}{-0.25}{DIR1}{GPIO (DIR)}
+  \icpinR{mcu1}{-0.95}{RX1}{RXD}
+  \draw[sig arrow] (sens.east) -- (mcu1-ADC);
+  \draw (mcu1.south) -- ++(0,-0.38) node[ground]{};
+
+  % MAX485 #1
+  \sismikic{m485a}{1.85}{0.0}{2.7}{3.7}{MAX485 \#1}{5 V Transceiver}
+  \icpinL{m485a}{0.45}{DI}{(4) DI}
+  \icpinL{m485a}{0.00}{DE}{(3) DE}
+  \icpinL{m485a}{-0.45}{RE}{(2) \activlow{RE}}
+  \icpinL{m485a}{-0.95}{RO}{(1) RO}
+  \icpinR{m485a}{0.35}{A}{(6) A}
+  \icpinR{m485a}{-0.85}{B}{(7) B}
+  \draw (m485a.north) -- ++(0,0.40) node[vcc, font=\scriptsize]{$+5\text{ V}$ (8)};
+  \draw (m485a.south) -- ++(0,-0.38) coordinate (g485a) node[ground]{};
+  \node[font=\tiny, text=SismikSlate, anchor=west] at ($(g485a)+(0.12,0.18)$) {Pin 5: GND};
+
+  % Wiring MCU1 <-> MAX485 #1
+  \draw[sig arrow] (mcu1-TX1) -- (m485a-DI);
+  \draw[acc arrow] (m485a-RO) -- (mcu1-RX1);
+  \draw[bus wire] (mcu1-DIR1) -- ++(0.38,0) coordinate (dir1j);
+  \draw[ctrl line] (dir1j) |- (m485a-DE);
+  \draw[ctrl line] (dir1j) |- (m485a-RE);
+  \fill[SismikSlate] (dir1j) circle (1.3pt);
+
+  % 1 km Twisted Pair: kantong lebar untuk label R_T1 (kiri) dan R_T2 (kanan) bebas tabrakan zigzag
+  \draw[bus wire] (m485a-A) -- (4.65, 0.35) node[node dot]{} coordinate (ta1) -- (5.45, 0.35) coordinate (midAL);
+  \draw[bus wire] (m485a-B) -- (4.65, -0.85) node[node dot]{} coordinate (tb1) -- (5.45, -0.85) coordinate (midBL);
+  \draw (ta1) to[R] (tb1);
+  \node[font=\scriptsize, text=SismikInk, align=right, anchor=east] at (4.42, -0.25) {$R_{T1}=$\\$120\,\Omega$};
+
+  % Twisted pair break symbol + clean 2-line top label
+  \draw[bus wire, SismikIndigo] (midAL) -- (6.20, 0.35);
+  \draw[bus wire, SismikAccent] (midBL) -- (6.20, -0.85);
+  \draw[dashed, SismikSlate] (5.55, 0.78) -- (6.10, -1.20);
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, align=center] at (5.825, 1.48) {Kabel \textit{Twisted Pair} 1 km\\($Z_0 = 120\ \Omega$)};
+
+  % MAX485 #2 (digeser ke x=9.80 agar kantong kanan R_T2 lega)
+  \sismikic{m485b}{9.80}{0.0}{2.7}{3.7}{MAX485 \#2}{5 V Transceiver}
+  \icpinL{m485b}{0.35}{A}{A (6)}
+  \icpinL{m485b}{-0.85}{B}{B (7)}
+  \icpinR{m485b}{0.45}{RO}{RO (1)}
+  \icpinR{m485b}{0.00}{RE}{\activlow{RE} (2)}
+  \icpinR{m485b}{-0.45}{DE}{DE (3)}
+  \icpinR{m485b}{-0.95}{DI}{DI (4)}
+  \draw (m485b.north) -- ++(0,0.40) node[vcc, font=\scriptsize]{$+5\text{ V}$ (8)};
+  \draw (m485b.south) -- ++(0,-0.38) coordinate (g485b) node[ground]{};
+  \node[font=\tiny, text=SismikSlate, anchor=west] at ($(g485b)+(0.12,0.18)$) {Pin 5: GND};
+
+  \draw[bus wire] (6.20, 0.35) -- (7.00, 0.35) node[node dot]{} coordinate (ta2) -- (m485b-A);
+  \draw[bus wire] (6.20, -0.85) -- (7.00, -0.85) node[node dot]{} coordinate (tb2) -- (m485b-B);
+  \draw (ta2) to[R] (tb2);
+  \node[font=\scriptsize, text=SismikInk, align=left, anchor=west] at (7.23, -0.25) {$R_{T2}=$\\$120\,\Omega$};
+
+  % MCU #2 -> LCD
+  \sismikic{mcu2}{14.45}{0.0}{3.15}{3.5}{MCU \#2}{Display Node}
+  \icpinL{mcu2}{0.45}{RX2}{RXD}
+  \icpinL{mcu2}{-0.25}{DIR2}{GPIO (DIR)}
+  \icpinL{mcu2}{-0.95}{TX2}{TXD}
+  \icpinR{mcu2}{-0.25}{LCD}{I2C / SPI}
+  \draw (mcu2.south) -- ++(0,-0.38) node[ground]{};
+  \node[ic body, minimum width=1.40cm, minimum height=1.50cm, align=center] (lcd) at (17.40, -0.25) {\sffamily\scriptsize Display\\LCD};
+  \draw[sig arrow] (mcu2-LCD) -- (lcd.west);
+
+  % Wiring MAX485 #2 <-> MCU2 (RO -> RXD, TXD -> DI)
+  \draw[acc arrow] (m485b-RO) -- (mcu2-RX2);
+  \draw[sig arrow] (mcu2-TX2) -- (m485b-DI);
+  \draw[bus wire] (mcu2-DIR2) -- ++(-0.38,0) coordinate (dir2j);
+  \draw[ctrl line] (dir2j) |- (m485b-DE);
+  \draw[ctrl line] (dir2j) |- (m485b-RE);
+  \fill[SismikSlate] (dir2j) circle (1.3pt);
+\end{circuitikz}
+\caption{Skematik sistem akuisisi sensor-ke-LCD jarak 1 km memakai antarmuka RS-485 \textit{half-duplex}: pin kendali arah \texttt{DIR} menghubungkan \texttt{DE} (aktif HIGH) dan \activlow{RE} (aktif LOW) secara bersamaan, sedangkan resistor terminasi $R_{T1} = R_{T2} = 120\ \Omega$ terpasang tepat di kedua ujung kabel \textit{twisted pair}. (Untuk MCU $3{,}3\text{ V}$ seperti ESP32, gunakan IC \texttt{MAX3485} $3{,}3\text{ V}$ atau pasang pembagi tegangan pada jalur \texttt{RO} $\to$ \texttt{RXD}).}
+\label{fig:rs485_1km_sch}
+\end{sismikfig}
+
+Pada skematik Gambar~\ref{fig:rs485_1km_sch}, ke-8 pin IC \textbf{MAX485} menjalankan peran baku: pin 1 (\code{RO}, \textit{Receiver Output}) ke \code{RXD}, pin 2 (\activlow{RE}, aktif LOW) dan pin 3 (\code{DE}, aktif HIGH) diikat bersama ke satu pin GPIO arah \code{DIR} (\code{DIR = HIGH} untuk mode kirim, \code{DIR = LOW} untuk mode dengar), pin 4 (\code{DI}, \textit{Driver Input}) dari \code{TXD}, pin 5 (\code{GND}), pin 6 (\code{A}), pin 7 (\code{B}), serta pin 8 (\code{VCC}). Apabila menggunakan modul biru siap pakai seperti \code{C25B} di laboratorium yang sudah menyertakan resistor $120\ \Omega$ bawaan (\code{R7}) pada PCB, resistor terminasi pada modul node tengah (bila jaringan diperluas menjadi lebih dari dua simpul) wajib dilepas agar hanya dua ujung terjauh kabel yang terterminasi. Selanjutnya, jika mikrokontroler beroperasi pada $3{,}3\text{ V}$ (ESP32), gunakan transceiver $3{,}3\text{ V}$ kompatibel pin seperti \textbf{MAX3485} / \textbf{SP3485} atau turunkan tegangan keluaran \code{RO} $5\text{ V}$ MAX485 sebelum masuk ke pin \code{RXD} ESP32.
+
+Karena saluran kabel $1\text{ km}$ rawan terhadap gangguan impuls, data sensor tidak boleh dikirim sebagai angka mentah tanpa pengaman. Gambar~\ref{fig:rs485_pkt} mendefinisikan format bingkai paket 7 byte yang ringkas dilengkapi verifikasi \textbf{\textit{Checksum} XOR} agar MCU \#2 langsung membuang paket rusak tanpa menampilkan nilai keliru pada LCD.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.95, transform shape]
+  \framecell{0.0}{0.0}{1.55}{0.75}{SismikIndigo!22}{\textbf{\texttt{SOF}}\\\scriptsize\texttt{0xAA}}
+  \framecell{1.55}{0.0}{1.55}{0.75}{SismikTint}{\textbf{\texttt{NODE ID}}\\\scriptsize\texttt{0x01}}
+  \framecell{3.10}{0.0}{1.65}{0.75}{SismikSubtle}{\textbf{\texttt{CMD / LEN}}\\\scriptsize\texttt{0x02}}
+  \framecell{4.75}{0.0}{1.85}{0.75}{SismikTint}{\textbf{\texttt{DATA\_HI}}\\\scriptsize MSB ADC}
+  \framecell{6.60}{0.0}{1.85}{0.75}{SismikTint}{\textbf{\texttt{DATA\_LO}}\\\scriptsize LSB ADC}
+  \framecell{8.45}{0.0}{2.45}{0.75}{SismikAccent!22}{\textbf{\texttt{CHECKSUM}}\\\scriptsize\texttt{ID\,\textasciicircum\,LEN\,\textasciicircum\,HI\,\textasciicircum\,LO}}
+  \framecell{10.90}{0.0}{1.55}{0.75}{SismikIndigo!22}{\textbf{\texttt{EOF}}\\\scriptsize\texttt{0x55}}
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, color=SismikDarkIndigo, line width=0.7pt]
+    (0.02,-0.12) -- (12.43,-0.12) node[midway, below=5pt, font=\sffamily\footnotesize, text=SismikDarkIndigo] {Total $7\text{ byte} = 70\text{ bit}$ pada UART 8N1 ($7{,}29\text{ ms}$ pada $9600\text{ bps}$)};
+\end{tikzpicture}
+\caption{Format paket komunikasi RS-485 yang tahan kesalahan: pembatas \texttt{SOF/EOF} menandai batas bingkai (didukung \textit{byte stuffing} bila nilai \texttt{0xAA}/\texttt{0x55} muncul di payload), sedangkan \texttt{CHECKSUM} memvalidasi keutuhan seluruh byte identitas, panjang, dan nilai sensor.}
+\label{fig:rs485_pkt}
+\end{sismikfig}
+
+Urutan kendali perangkat lunak kedua mikrokontroler dirangkum pada diagram alir Gambar~\ref{fig:rs485_flow}. Pada \textbf{MCU \#1 (Node Sensor)}, interupsi Timer periodik (kotak putus-putus) memicu pembacaan ADC dan menyusun paket ke dalam buffer kirim. Sebelum mengirim, pin \code{DIR} dinaikkan ke \code{HIGH}; selesai menuliskan byte ke buffer UART, program \textbf{wajib} menunggu sampai \textit{shift register} selesai menggeser seluruh bit terakhir ke kabel (\code{Serial2.flush()} pada Arduino-ESP32 atau flag \code{TXC0} pada ATmega328P) sebelum menurunkan kembali \code{DIR = LOW}. Jika \code{DIR} diturunkan sebelum bit \textit{Stop} selesai keluar, akhir paket terpotong di udara. Pada \textbf{MCU \#2 (Node LCD)}, \textit{UART RX ISR} memindahkan setiap byte masuk ke FIFO dan menandai flag apabila satu bingkai utuh diterima; loop utama kemudian memverifikasi \textit{checksum} sebelum memperbarui layar LCD.
+
+\begin{sismikfig}
+\begin{tikzpicture}[scale=0.73, transform shape, node distance=0.45cm and 0.8cm]
+  % Panel Kiri: MCU #1 (Sensor) - ISR terpisah asinkron di samping loop utama
+  \node[font=\sffamily\bfseries\small, text=SismikIndigo] at (1.55, 0.72) {MCU \#1 (Node Sensor)};
+  \node[fc start] (m1_init) at (0,0) {Inisialisasi ADC,\\UART, Timer, \texttt{DIR=0}};
+  \node[fc decision] (m1_chk) at (0,-1.80) {Sampel baru\\siap kirim?};
+  \node[fc process] (m1_pkt) at (0,-3.55) {Susun paket +\\hitung \texttt{CHECKSUM}};
+  \node[fc process] (m1_tx) at (0,-5.10) {Set \texttt{DIR=1}, kirim,\\tunggu \texttt{TX} selesai,\\set \texttt{DIR=0}};
+
+  % Blok ISR asinkron terpisah dengan celah panah flag lebar
+  \node[fc isr, minimum width=2.45cm] (m1_isr) at (3.85, -1.80) {\textbf{ISR Timer Periodik}\\Baca ADC, set flag\\sampel baru};
+  \node[fc start, minimum width=1.65cm] (m1_reti) at (3.85, -3.18) {\texttt{RETI}};
+
+  \draw[fc arrow] (m1_init) -- (m1_chk);
+  \draw[fc arrow] (m1_chk) -- node[fc yes, left=2pt]{Ya} (m1_pkt);
+  \draw[fc arrow] (m1_pkt) -- (m1_tx);
+  \draw[fc arrow] (m1_isr) -- (m1_reti);
+  \draw[fc acc arrow, dashed] (m1_isr.west) -- node[above=2pt, font=\scriptsize\sffamily, text=SismikAccent]{flag} (m1_chk.east);
+  \coordinate (chkL1) at ($(m1_chk.west)+(-0.82,0)$);
+  \coordinate (txL1) at ($(m1_chk.west)+(-1.18,0)$);
+  \draw[fc arrow] (m1_chk.west) -- node[fc no, above=1pt, pos=0.45]{Tidak} (chkL1) |- ($(m1_chk.north)+(0,0.34)$);
+  \draw[fc arrow] (m1_tx.west) -- (txL1 |- m1_tx.west) |- ($(m1_chk.north)+(0,0.34)$);
+
+  % Separator vertical line
+  \draw[dashed, color=SismikRule, line width=0.8pt] (5.55, 0.9) -- (5.55, -6.2);
+
+  % Panel Kanan: MCU #2 (Display LCD) - ISR UART RX terpisah asinkron dari loop utama
+  \node[font=\sffamily\bfseries\small, text=SismikIndigo] at (10.75, 0.72) {MCU \#2 (Node LCD)};
+  \node[fc start] (m2_init) at (8.90,0) {Inisialisasi LCD,\\UART, FIFO, \texttt{DIR=0}};
+  \node[fc decision] (m2_pkt) at (8.90,-1.80) {Paket utuh\\di FIFO?};
+  \node[fc decision] (m2_cs) at (8.90,-3.55) {\texttt{CHECKSUM}\\cocok?};
+  \node[fc process] (m2_lcd) at (8.90,-5.15) {Ekstrak data 16-bit,\\perbarui tampilan LCD};
+
+  % Blok ISR UART RX asinkron + blok Buang Paket di kolom kanan panel kedua
+  \node[fc isr, minimum width=2.60cm] (m2_isr) at (13.05, -1.80) {\textbf{ISR UART RX}\\Simpan byte ke RX FIFO,\\deteksi \texttt{SOF..EOF}};
+  \node[fc start, minimum width=1.65cm] (m2_reti) at (13.05, -3.10) {\texttt{RETI}};
+  \node[fc process, minimum width=2.45cm] (m2_drop) at (13.05, -4.45) {Buang paket,\\tunggu frame baru};
+
+  \draw[fc arrow] (m2_init) -- (m2_pkt);
+  \draw[fc arrow] (m2_pkt) -- node[fc yes, left=2pt]{Ya} (m2_cs);
+  \draw[fc arrow] (m2_cs) -- node[fc yes, left=2pt]{Ya} (m2_lcd);
+  \draw[fc arrow] (m2_isr) -- (m2_reti);
+  \draw[fc acc arrow, dashed] (m2_isr.west) -- node[above=2pt, font=\scriptsize\sffamily, text=SismikAccent]{FIFO} (m2_pkt.east);
+  \draw[fc arrow] (m2_cs.east) -- node[fc no, above=2pt, pos=0.55]{Tidak} (11.15, -3.55) |- (m2_drop.west);
+  \coordinate (pktL2) at ($(m2_pkt.west)+(-0.82,0)$);
+  \coordinate (lcdL2) at ($(m2_pkt.west)+(-1.18,0)$);
+  \draw[fc arrow] (m2_pkt.west) -- node[fc no, above=1pt, pos=0.45]{Tidak} (pktL2) |- ($(m2_pkt.north)+(0,0.34)$);
+  \draw[fc arrow] (m2_lcd.west) -- (lcdL2 |- m2_lcd.west) |- ($(m2_pkt.north)+(0,0.34)$);
+  \draw[fc arrow] (m2_drop.south) -- (13.05,-5.92) -| (lcdL2 |- m2_lcd.west);
+\end{tikzpicture}
+\caption{Diagram alir perangkat lunak MCU \#1 (kiri) dan MCU \#2 (kanan) untuk sistem sensor-ke-LCD jarak 1 km: fungsi inisialisasi langsung menuju loop utama, sedangkan sampling waktu nyata dan penangkapan byte serial dijalankan oleh blok ISR putus-putus secara asinkron dengan panah \textit{flag}/FIFO menuju loop utama.}
+\label{fig:rs485_flow}
+\end{sismikfig}
+
+Kode program di bawah ini memperlihatkan implementasi fungsi pengiriman paket RS-485 \textit{half-duplex} pada ESP32 yang memastikan kendali arah \code{DE}/\activlow{RE} tidak dimatikan terlalu dini:
+\begin{lstlisting}[style=esp32c, caption={Pengiriman paket ber-\textit{checksum} pada transceiver RS-485 \textit{half-duplex} ESP32.}]
+#include <Arduino.h>
+
+static const int RS485_DIR_PIN = 4;   // Terhubung ke pin DE dan /RE MAX3485
+
+void sendSensorFrame(uint8_t nodeId, uint16_t adcVal) {
+  uint8_t hi = (uint8_t)(adcVal >> 8);        // Ambil 8 bit atas pembacaan ADC
+  uint8_t lo = (uint8_t)(adcVal & 0xFF);      // Ambil 8 bit bawah pembacaan ADC
+  uint8_t len = 2;                            // Muatan 2 byte data sensor
+  uint8_t csum = nodeId ^ len ^ hi ^ lo;      // Hitung checksum XOR 4 byte utama
+  uint8_t frame[7] = {0xAA, nodeId, len, hi, lo, csum, 0x55};
+
+  digitalWrite(RS485_DIR_PIN, HIGH);          // Aktifkan driver bus (DE=1, /RE=1)
+  delayMicroseconds(5);                       // Tunggu driver stabil (sekitar 1x t_prop)
+  Serial2.write(frame, sizeof(frame));        // Masukkan 7 byte ke FIFO TX UART2
+  Serial2.flush();                            // Tunggu hingga bit Stop terakhir keluar
+  digitalWrite(RS485_DIR_PIN, LOW);           // Kembalikan ke mode dengar (DE=0, /RE=0)
+}
+\end{lstlisting}
+Baris 15 (\code{Serial2.flush()}) menahan eksekusi fungsi secara presisi hingga perangkat keras UART mengosongkan \textit{shift register} TX sepenuhnya, alih-alih langsung kembali saat byte baru memasuki FIFO perangkat lunak. Tanpa baris ini, \code{digitalWrite(RS485\_DIR\_PIN, LOW)} pada baris 16 langsung memutus pemancar ketika byte-byte terakhir masih berada di antrean FIFO. Fungsi \code{sendSensorFrame} tersebut menggunakan panjang paket tetap 7 byte apabila nilai pembacaan dibatasi agar tidak memunculkan byte \code{0xAA} atau \code{0x55}; untuk rentang nilai biner bebas penuh \code{0x00}--\code{0xFF}, tambahkan lapisan \textit{byte stuffing} sesuai prinsip Subbab 1.1.2 sebelum memanggil \code{Serial2.write}.
+
+\begin{sismikexample}{1.4}{Anggaran Waktu Siklus \textit{Polling} dan Margin Tegangan RS-485 1 km}
+Pada sistem sensor-ke-LCD jarak $L = 1\text{ km}$ memakai RS-485 \textit{half-duplex} di $9600\text{ bps}$ (format 8N1), MCU \#2 bertindak sebagai master yang melakukan \textit{polling} ke MCU \#1 sebanyak $10\text{ kali per detik}$ ($T_{\text{poll}} = 100\text{ ms}$). Paket permintaan berpanjang $6\text{ byte}$ dan paket jawaban berpanjang $10\text{ byte}$, dengan jeda balik arah (\textit{turnaround}) masing-masing $t_{\text{turn}} = 1{,}0\text{ ms}$ dan kecepatan rambat kabel \textit{twisted pair} 24 AWG ($R_{\text{loop}} = 168{,}4\ \Omega$) sebesar $v_p = 0{,}66\,c$. Hitung total waktu satu siklus \textit{polling}, persentase utilisasi bus, serta tegangan diferensial yang tiba di ujung $1\text{ km}$ apabila pemancar mengeluarkan $V_{OD} = 2{,}5\text{ V}$.
+\sismiksolution
+\textbf{Langkah 1 (Waktu Propagasi Kabel dan Pengiriman Paket):}
+Kecepatan rambat $v_p = 0{,}66 \times 2{,}9979\times 10^8 \approx 1{,}979\times 10^8\text{ m/s}$ memberikan tunda propagasi satu arah:
+\[
+  t_{\text{prop}} = \frac{1000}{1{,}979\times 10^8} = 5{,}05\ \mu\text{s} \approx 0{,}005\text{ ms}.
+\]
+Pada $9600\text{ bps}$ (8N1 $= 10\text{ bit/byte}$), waktu pengiriman satu byte adalah $T_{\text{byte}} = 10/9600 = 1{,}0417\text{ ms}$. Maka durasi paket permintaan (6 byte) dan jawaban (10 byte) adalah:
+\[
+  T_{\text{req}} = 6 \times 1{,}0417 = 6{,}250\text{ ms}, \qquad T_{\text{resp}} = 10 \times 1{,}0417 = 10{,}417\text{ ms}.
+\]
+
+\noindent\textbf{Langkah 2 (Total Waktu Siklus dan Utilisasi Bus):}
+Satu siklus penuh mencakup pengiriman permintaan, dua kali propagasi kabel, dua kali jeda \textit{turnaround}, serta pengiriman jawaban:
+\[
+  T_{\text{cycle}} = 6{,}250 + 10{,}417 + 2(1{,}0) + 2(0{,}005) = 18{,}68\text{ ms}.
+\]
+Dengan periode \textit{polling} $T_{\text{poll}} = 100\text{ ms}$, utilisasi bus hanya sebesar $18{,}68 / 100 = 18{,}68\%$ (laju \textit{polling} maksimum teoretis mencapai $1000 / 18{,}68 \approx 53{,}5\text{ Hz}$).
+
+\noindent\textbf{Langkah 3 (Tegangan Ujung Jauh dan Arus Terminasi):}
+Dengan dua terminasi $120\ \Omega$, pembagi tegangan antara resistansi kabel pergi-pulang ($168{,}4\ \Omega$) dan terminasi jauh ($120\ \Omega$) menghasilkan tegangan diferensial di penerima ujung $1\text{ km}$:
+\[
+  V_{\text{far}} = V_{OD}\times\frac{120}{168{,}4 + 120} = 2{,}5 \times 0{,}4161 = 1{,}04\text{ V}.
+\]
+Nilai $1{,}04\text{ V}$ masih melampaui ambang kepekaan penerima RS-485 ($\pm 0{,}20\text{ V}$) dengan margin lebih dari lima kali lipat, sementara arus total driver memenuhi syarat standar $\ge 25{,}0\text{ mA}$ pada beban $60\ \Omega$.
+\end{sismikexample}
+
+% ==============================================================================
+% SEKSI 6: MATRIKS PEMILIHAN PROTOKOL, RANGKUMAN RUMUS, CONTOH & LATIHAN
+% ==============================================================================
+\section{Matriks Pemilihan Protokol, Rangkuman Rumus, serta Contoh dan \mbox{Latihan}}
+
+Perancangan sistem tertanam hampir selalu memadukan lebih dari satu protokol serial sekaligus, misalnya memakai SPI untuk layar atau ADC cepat, I2C untuk sensor lingkungan dan RTC, serta UART atau RS-485 untuk berkomunikasi dengan komputer atau simpul lapangan yang jauh. Tabel~\ref{tab:protocol_matrix} merangkum kriteria perbandingan seluruh protokol serial yang telah dibahas, diikuti Tabel~\ref{tab:formula_summary} berisi daftar persamaan inti untuk perhitungan rancangan dan analisis ujian.
+
+\begin{sismiktable}
+  \caption{Matriks perbandingan protokol komunikasi serial untuk sistem mikroprosesor.}
+  \label{tab:protocol_matrix}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.05cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Aspek} & \textbf{UART (TTL)} & \textbf{RS-232E} & \textbf{I2C (TWI)} & \textbf{SPI} & \textbf{RS-485} \\
+    \midrule
+    Sinkronisasi & Asinkron & Asinkron & Sinkron (\texttt{SCL}) & Sinkron (\texttt{SCK}) & Asinkron (umumnya) \\
+    Jalur Sinyal & \texttt{TX, RX, GND} & \texttt{TXD, RXD, GND} & \texttt{SDA, SCL, GND} & \texttt{MOSI, MISO, SCK}, \activlow{CS} & \texttt{A, B, GND} (2-kawat) \\
+    Dupleks & \textit{Full-duplex} & \textit{Full-duplex} & \textit{Half-duplex} & \textit{Full-duplex} & \textit{Half} (2k) / \textit{Full} (4k) \\
+    Topologi & \textit{Point-to-point} & \textit{Point-to-point} & \textit{Multi-master/slave} & \textit{Master--multi-slave} & \textit{Multipoint} bus linear \\
+    Level Tegangan & $0\text{--}3{,}3\text{ V}$ / $5\text{ V}$ & $\pm 3\text{ s.d. }\pm 15\text{ V}$ & \textit{Open-drain} + $R_p$ & \textit{Push-pull} $3{,}3\text{ V}$/$5\text{ V}$ & Diferensial ($-7\text{ s.d. }+12\text{ V}$) \\
+    Kecepatan Khas & $9{,}6\text{k--}921{,}6\text{ kbps}$ & $\le 20\text{--}56\text{ kbps}$ & $100$ / $400\text{ kHz}$ & $1\text{--}20+\text{ MHz}$ & $9{,}6\text{ kbps--}10\text{ Mbps}$ \\
+    Jarak Maksimum & $< 0{,}5\text{--}1\text{ m}$ & $15\text{--}30\text{ m}$ & $< 0{,}5\text{--}1\text{ m}$ (PCB) & $< 0{,}3\text{ m}$ (PCB) & Hingga $1{,}2\text{ km}$ \\
+    Aplikasi Utama & Debug PC, modul GPS & Antarmuka PC klasik & Sensor suhu, RTC, EEPROM & ADC cepat, SD card, TFT & Sensor industri jarak jauh \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\begin{sismiktable}
+  \caption{Rangkuman persamaan inti rancangan komunikasi serial (terverifikasi numerik).}
+  \label{tab:formula_summary}
+  \small
+  \renewcommand{\arraystretch}{1.38}
+  \begin{tabularx}{\linewidth}{@{}llX@{}}
+    \toprule
+    \textbf{Topik} & \textbf{Persamaan Kunci} & \textbf{Keterangan Parameter dan Batas Baku} \\
+    \midrule
+    UART Timing & $T_{\text{bit}} = \dfrac{1}{B},\quad R_{\text{byte}} = \dfrac{B}{N_{\text{frame}}}$ & $N_{\text{frame}} = N_{\text{start}} + N_{\text{data}} + N_{\text{parity}} + N_{\text{stop}}$ ($10$ untuk 8N1). \\
+    UART Clock Drift & $\left|\dfrac{\Delta T}{T}\right|_{\max} = \dfrac{0{,}5}{N_{\text{frame}} - 0{,}5}$ & 8N1 ideal: $5{,}26\%$ total ($\pm 2{,}63\%$/sisi); ATmega328P: $\pm 2{,}0\%$ rek. \\
+    UART ATmega UBRR & $\text{UBRR} = \operatorname{round}\!\left(\dfrac{f_{\text{osc}}}{S\cdot B} - 1\right)$ & $S = 16$ (\code{U2X=0}) atau $S = 8$ (\code{U2X=1}). \\
+    I2C Pull-Up Min & $R_{p,\min} = \dfrac{V_{CC} - V_{OL,\max}}{I_{OL,\max}}$ & Baku UM10204: $V_{OL,\max} = 0{,}4\text{ V}$, $I_{OL,\max} = 3\text{ mA}$. \\
+    I2C Pull-Up Max & $R_{p,\max} = \dfrac{t_{r,\max}}{\ln(7/3)\,C_{\text{bus}}} \approx \dfrac{t_{r,\max}}{0{,}8473\,C_{\text{bus}}}$ & $t_{r,\max} = 1000\text{ ns}$ ($100\text{ kHz}$); $300\text{ ns}$ ($400\text{ kHz}$). \\
+    SPI Transfer & $T_{\text{total}} = 8(N_{\text{cmd}} + N_{\text{data}})T_{\text{SCK}} + t_{\text{cs}}$ & $T_{\text{SCK}} = 1/f_{\text{SCK}}$; Mode 0--3 ditentukan (\texttt{CPOL, CPHA}). \\
+    RS-485 1 km & $t_{\text{prop}} = \dfrac{L}{v_p},\quad I_{T,\min} = \dfrac{V_{OD,\min}}{R_T \parallel R_T}$ & $v_p \approx 0{,}66\,c$ ($5\ \mu\text{s/km}$), $R_T = 120\ \Omega$ di kedua ujung ($R_{\text{eq}} = 60\ \Omega$). \\
+    \bottomrule
+  \end{tabularx}
+\end{sismiktable}
+
+\begin{sismikexample}{1.5}{Integrasi Sistem Akuisisi Multi-Protokol pada ESP32 Lolin32 Lite}
+Sebuah node kendali berbasis \textbf{ESP32 Lolin32 Lite} ($3{,}3\text{ V}$) harus membaca ADC cepat \code{MCP3008} melalui \textbf{VSPI}, membaca sensor suhu $5\text{ V}$ \code{DS1621} melalui \textbf{I2C} ($100\text{ kHz}$, $C_{\text{bus}} = 80\text{ pF}$, memakai modul level converter BSS138 dengan $R_3 = R_4 = 4{,}7\text{ k}\Omega$), serta mengirimkan data rekapitulasi melalui \textbf{RS-485} ke ruang kontrol sejauh $1\text{ km}$ memakai \code{UART2} dan transceiver \code{MAX3485} $3{,}3\text{ V}$. Rancang pemetaan pin tanpa bentrok dan verifikasi waktu naik I2C pada sisi $3{,}3\text{ V}$.
+\sismiksolution
+\textbf{Langkah 1 (Pemetaan Pin Bebas Konflik pada Header Lolin32 Lite):}
+Pada papan Lolin32 Lite, bus \code{VSPI} memakai pin tetap bawaan \code{GPIO18} (\code{SCK}), \code{GPIO19} (\code{MISO}), \code{GPIO23} (\code{MOSI}), dan \code{GPIO5} (\activlow{CS}). Bus \code{UART2} memakai \code{GPIO16} (\code{RX2}) dan \code{GPIO17} (\code{TX2}), ditambah \code{GPIO2} untuk kendali arah \code{RS485\_DIR}. Karena \code{GPIO21} tidak tersedia di header dan \code{GPIO19} sudah terpakai sebagai \code{VSPI MISO}, jalur I2C wajib diremap melalui \textit{GPIO Matrix} memakai \code{Wire.begin(4, 22, 100000)} (\code{SDA = GPIO4}, \code{SCL = GPIO22}).
+
+\noindent\textbf{Langkah 2 (Verifikasi Rangkaian Konverter Level I2C $3{,}3\text{ V} \leftrightarrow 5\text{ V}$):}
+Untuk $V_{CC} = 3{,}3\text{ V}$, $C_{\text{bus}} = 80\text{ pF}$, dan $t_{r,\max} = 1000\text{ ns}$ ($100\text{ kHz}$), batas atas dan bawah resistor \textit{pull-up} bernilai:
+\[
+  R_{p,\min} = \frac{3{,}3 - 0{,}4}{0{,}003} = 966{,}7\ \Omega, \qquad R_{p,\max} = \frac{1000\times 10^{-9}}{0{,}8473 \times 80\times 10^{-12}} = 14{,}75\text{ k}\Omega.
+\]
+Pemilihan $R_3 = R_4 = 4{,}7\text{ k}\Omega$ menghasilkan waktu naik $t_r = 0{,}8473 \times 4700 \times 80\times 10^{-12} = 318{,}6\text{ ns} < 1000\text{ ns}$, memenuhi spesifikasi I2C sekaligus memberi pengaman level $3{,}3\text{ V} \leftrightarrow 5\text{ V}$ lewat BSS138.
+\end{sismikexample}
+
+% ------------------------------------------------------------------------------
+% LATIHAN MANDIRI TERKALIBRASI
+% ------------------------------------------------------------------------------
+\subsection*{Latihan Mandiri}
+
+\begin{sismikexercise}{1.1 (UART: Waveform, Throughput, dan Clock Drift)}
+Sebuah mikrokontroler mengirimkan blok data berukuran $500\text{ byte}$ pada laju $19200\text{ bps}$ menggunakan format bingkai \textbf{8O1} ($1\text{ Start}$, $8\text{ Data}$, $1\text{ Odd Parity}$, $1\text{ Stop}$). Hitung: (a) periode satu bit $T_{\text{bit}}$, (b) total waktu pengiriman $500\text{ byte}$, (c) toleransi drift periode clock total maksimum $|\Delta T/T|_{\max}$ menggunakan aturan \textit{middle-bit sampling}, serta (d) urutan bit pada kabel (dari \textit{Start} hingga \textit{Stop}) bila byte pertama bernilai $100_{10} = \texttt{0x64}$.
+\sismikanswer{(a) $T_{\text{bit}} = 52{,}08\ \mu\text{s}$; (b) $N_{\text{frame}} = 11\text{ bit}$, $T_{500} = 500\times 11/19200 = 286{,}46\text{ ms}$; (c) $|\Delta T/T|_{\max} = 0{,}5/10{,}5 = 4{,}76\%$ ($\pm 2{,}38\%$ per sisi); (d) $01100100_2$ memiliki 3 bit \texttt{1} (sudah ganjil sehingga bit paritas ganjil \texttt{P = 0}), maka urutan bit di kabel dari Start ke Stop adalah \texttt{0 (Start), 0, 0, 1, 0, 0, 1, 1, 0 (LSB-first), 0 (P), 1 (Stop)}.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{1.2 (I2C: Batas Resistor Pull-Up pada Bus $5\text{ V}$ Berkapasitansi Tinggi)}
+Sebuah bus I2C $5{,}0\text{ V}$ beroperasi pada \textit{Fast Mode} ($400\text{ kHz}$, $t_{r,\max} = 300\text{ ns}$) dengan total kapasitansi jalur $C_{\text{bus}} = 200\text{ pF}$. Jika spesifikasi driver menetapkan $V_{OL,\max} = 0{,}4\text{ V}$ dan $I_{OL,\max} = 3\text{ mA}$, tentukan batas $R_{p,\min}$ dan $R_{p,\max}$, lalu evaluasi mengapa jendela pemilihan resistor menjadi sempit pada kondisi ini.
+\sismikanswer{$R_{p,\min} = (5{,}0 - 0{,}4)/0{,}003 = 1{,}53\text{ k}\Omega$ dan $R_{p,\max} = 300\text{ ns}/(0{,}8473\times 200\text{ pF}) = 1{,}77\text{ k}\Omega$. Jendela desain $[1{,}53\text{ k}\Omega,\ 1{,}77\text{ k}\Omega]$ sangat sempit (hanya tersedia $1{,}6\text{ k}\Omega$) karena $V_{CC}$ tinggi menaikkan $R_{p,\min}$ sedangkan $C_{\text{bus}}$ besar menurunkan $R_{p,\max}$.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{1.3 (MOSFET Level Converter pada Domain Tegangan Sangat Rendah)}
+Uji apakah rangkaian konverter level MOSFET kanal-N BSS138 ($V_{GS(\text{th}),\max} = 1{,}5\text{ V}$, $V_{SD} \approx 0{,}8\text{ V}$) dapat dipakai untuk menjembatani bus I2C $1{,}8\text{ V}$ (\texttt{LV}) dengan $5{,}0\text{ V}$ (\texttt{HV}) ketika sisi HV menarik jalur ke LOW ($0\text{ V}$).
+\sismikanswer{Tidak andal: saat sisi HV menarik Drain ke $0\text{ V}$, \textit{body diode} menurunkan Source ke $V_S \approx V_{SD} = 0{,}8\text{ V}$ sehingga $V_{GS} = 1{,}8 - 0{,}8 = 1{,}0\text{ V} < V_{GS(\text{th}),\max} = 1{,}5\text{ V}$. Kanal MOSFET gagal menyala penuh sehingga diperlukan MOSFET \textit{ultra-low threshold} ($V_{GS(\text{th})} \le 0{,}7\text{ V}$) atau konverter BJT dengan dioda Schottky \texttt{BAS40}.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{1.4 (SPI: Mode 3 dan Waktu Transfer Burst Memori)}
+Sebuah IC memori flash dihubungkan dengan ESP32 menggunakan \textbf{SPI Mode 3} ($\text{CPOL} = 1,\ \text{CPHA} = 1$) pada $f_{\text{SCK}} = 8\text{ MHz}$. Jika transaksi pembacaan mengirimkan $1\text{ byte}$ perintah baca diikuti $16\text{ byte}$ data dengan overhead setup dan hold $\overline{\text{CS}}$ total $200\text{ ns}$, tentukan: (a) keadaan idle \texttt{SCK} dan tepi clock tempat data dibaca, serta (b) total waktu transaksi dan laju muatan efektifnya.
+\sismikanswer{(a) Pada Mode 3, \texttt{SCK} idle pada logika HIGH, data digeser pada \textit{falling edge}, dan dibaca pada \textit{rising edge}; (b) $T_{\text{SCK}} = 125\text{ ns}$, total $17\times 8 = 136\text{ bit}$ sehingga $T_{\text{total}} = 136\times 0{,}125\ \mu\text{s} + 0{,}2\ \mu\text{s} = 17{,}20\ \mu\text{s}$ dan laju payload $= 16\text{ B} / 17{,}20\ \mu\text{s} = 930{,}2\text{ kB/detik}$.}
+\end{sismikexercise}
+
+\begin{sismikexercise}{1.5 (RS-485: Transmisi Cepat 115200 bps pada Kabel 1 km)}
+Suatu sistem RS-485 \textit{half-duplex} di pabrik menggunakan kabel \textit{twisted pair} $1\text{ km}$ ($t_{\text{prop}} = 5\ \mu\text{s}$) pada laju $115200\text{ bps}$ (format 8N1) dengan transceiver berwaktu naik $t_r = 15\text{ ns}$. Jika setiap detik dikirim $100$ bingkai berpanjang $12\text{ byte}$ dengan jeda \textit{turnaround} $0{,}5\text{ ms}$ per bingkai, hitung: (a) perbandingan waktu naik driver $t_r$ terhadap $2\,t_{\text{prop}}$ untuk membuktikan perlunya terminasi $120\ \Omega$, dan (b) total waktu sibuk bus dalam satu detik.
+\sismikanswer{(a) $2\,t_{\text{prop}} = 10\ \mu\text{s} \gg t_r = 15\text{ ns}$ (rasio $\approx 667:1$) sehingga kabel 1 km mutlak bertindak sebagai saluran transmisi yang wajib diberi $R_T = 120\ \Omega$ di kedua ujung; (b) waktu satu bingkai $= 12\times 10/115200 = 1{,}0417\text{ ms}$, ditambah jeda $0{,}5\text{ ms}$ dan propagasi $0{,}005\text{ ms}$ memberi $1{,}5467\text{ ms/slot}$ sehingga 100 bingkai memakai $154{,}67\text{ ms}$ dari setiap $1\text{ detik}$ ($15{,}47\%$ utilisasi bus).}
+\end{sismikexercise}
+
+\end{document}

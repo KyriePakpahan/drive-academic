@@ -1,0 +1,194 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{el3012-circuits}[2026/12/04 v1.0 EL3012 CircuiTikZ, Timing, & Flowchart Macros]
+
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric, patterns}
+\RequirePackage[american, cute inductors]{circuitikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ------------------------------------------------------------------------------
+% 1. Global CircuiTikZ Proportions (uniform scale, matching NewTX 10.5pt text)
+% ------------------------------------------------------------------------------
+\ctikzset{
+  bipoles/length=1.12cm,
+  bipoles/thickness=1.25,
+  resistors/scale=0.82,
+  capacitors/scale=0.80,
+  inductors/scale=0.85,
+  diodes/scale=0.78,
+  sources/scale=0.82,
+  csources/scale=0.84,
+  transistors/scale=0.92,
+  tripoles/mos style/arrows,
+  transistors/arrow pos=end,
+  grounds/scale=0.85,
+  grounds/thickness=1.2,
+  monopoles/vcc/arrow={Triangle[width=4pt,length=4.5pt]},
+  monopoles/vee/arrow={Triangle[width=4pt,length=4.5pt]},
+  current/distance=0.62,
+  voltage/distance from node=0.20,
+  line width=0.58pt
+}
+
+% ------------------------------------------------------------------------------
+% 2. Wire, Signal, & IC / ESP32 Pinout Block Styles
+% ------------------------------------------------------------------------------
+\tikzset{
+  >=Stealth,
+  sismik label/.style={font=\small, text=SismikInk},
+  sig label/.style={font=\footnotesize, text=SismikIndigo},
+  acc label/.style={font=\footnotesize, text=SismikAccent},
+  sig arrow/.style={-{Stealth[length=4.5pt,width=3.2pt]}, color=SismikIndigo, line width=0.68pt},
+  acc arrow/.style={-{Stealth[length=4.5pt,width=3.2pt]}, color=SismikAccent, line width=0.68pt},
+  bidi arrow/.style={{Stealth[length=4.2pt,width=3.0pt]}-{Stealth[length=4.2pt,width=3.0pt]}, color=SismikIndigo, line width=0.68pt},
+  bus wire/.style={line width=0.72pt, color=SismikInk},
+  ctrl line/.style={dashed, line width=0.60pt, color=SismikSlate},
+  term dot/.style={circle, draw=SismikInk, fill=white, inner sep=1.25pt, line width=0.55pt},
+  node dot/.style={circle, fill=SismikInk, inner sep=1.15pt},
+  indigo dot/.style={circle, fill=SismikIndigo, inner sep=1.25pt},
+  acc dot/.style={circle, fill=SismikAccent, inner sep=1.25pt},
+  % ESP32 / Peripheral IC block styles
+  ic body/.style={rectangle, draw=SismikDarkIndigo, fill=SismikSubtle, line width=0.85pt, rounded corners=1.2pt},
+  ic title/.style={font=\sffamily\bfseries\small, text=SismikDarkIndigo},
+  ic sub/.style={font=\sffamily\scriptsize, text=SismikSlate},
+  ic pin/.style={font=\ttfamily\scriptsize, text=SismikInk, inner sep=1.5pt},
+  % Software Flowchart Node Styles
+  fc start/.style={rectangle, rounded corners=8pt, draw=SismikDarkIndigo, fill=SismikIndigo,
+                    text=white, font=\sffamily\bfseries\footnotesize, minimum width=2.5cm,
+                    minimum height=0.66cm, inner sep=4pt, align=center},
+  fc process/.style={rectangle, draw=SismikIndigo, fill=SismikSubtle, line width=0.75pt,
+                      text=SismikInk, font=\sffamily\footnotesize, minimum width=2.8cm,
+                      minimum height=0.70cm, inner sep=4pt, align=center},
+  fc io/.style={trapezium, trapezium left angle=74, trapezium right angle=106,
+                draw=SismikIndigo, fill=SismikTint, line width=0.75pt,
+                text=SismikInk, font=\sffamily\footnotesize, minimum height=0.66cm,
+                inner sep=3.5pt, align=center},
+  fc decision/.style={diamond, aspect=2.15, draw=SismikAccent, fill=white, line width=0.85pt,
+                      text=SismikInk, font=\sffamily\footnotesize, inner sep=2pt, align=center},
+  fc isr/.style={rectangle, dashed, dash pattern=on 4pt off 2.5pt, draw=SismikAccent,
+                  fill=SismikTint!65!white, line width=0.95pt, text=SismikDarkIndigo,
+                  font=\sffamily\footnotesize, minimum width=2.9cm, minimum height=0.72cm,
+                  inner sep=4.5pt, align=center},
+  fc arrow/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.70pt, color=SismikInk},
+  fc acc arrow/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.70pt, color=SismikAccent},
+  fc yes/.style={font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, fill=white, inner sep=1pt},
+  fc no/.style={font=\sffamily\bfseries\scriptsize, text=SismikAccent, fill=white, inner sep=1pt}
+}
+
+% Reusable IC / ESP32 block & pin anchor macros
+% \sismikic{name}{cx}{cy}{width}{height}{title}{subtitle}
+\newcommand{\sismikic}[7]{%
+  \node[ic body, minimum width=#4cm, minimum height=#5cm] (#1) at (#2,#3) {};
+  \node[ic title, anchor=north] at (#1.north) [yshift=-3pt] {#6};
+  \node[ic sub, anchor=north] at (#1.north) [yshift=-14pt] {#7};
+}
+
+% Left/Right pin stubs with clean inside labels and outer connection anchor (#1-#3)
+% \icpinL{icname}{yoffset_cm}{port_id}{pin_label}
+\newcommand{\icpinL}[4]{%
+  \draw[bus wire] ($(#1.west)+(0,#2)$) -- ++(-0.32,0) coordinate (#1-#3);
+  \node[ic pin, anchor=west] at ($(#1.west)+(0.08,#2)$) {#4};
+}
+\newcommand{\icpinR}[4]{%
+  \draw[bus wire] ($(#1.east)+(0,#2)$) -- ++(0.32,0) coordinate (#1-#3);
+  \node[ic pin, anchor=east] at ($(#1.east)+(-0.08,#2)$) {#4};
+}
+
+% ------------------------------------------------------------------------------
+% 3. Discrete MOSFET Bidirectional Level-Shifter Macro (Philips AN97055 / NXP AN10441)
+%    Zero wire-label collisions: Gate tied cleanly above, Body diode explicit.
+%    Usage: \mosfetlevelshifter{x0}{y0}{LV_sig}{V_L}{HV_sig}{V_H}{R_L}{R_H}{Qid}
+% ------------------------------------------------------------------------------
+\newcommand{\mosfetlevelshifter}[9]{%
+  % Coordinates: bus line at y = #2, Source tap at x0+1.95, Drain tap at x0+4.15
+  \coordinate (#9-LV) at (#1,#2);
+  \coordinate (#9-HV) at (#1+7.0,#2);
+  % Left pull-up to V_L rail
+  \draw (#1,#2) node[term dot]{} node[left=3pt, ic pin]{#3}
+    -- (#1+1.25,#2) node[node dot]{} coordinate (#9-LVtap);
+  \draw (#9-LVtap) to[R, l={#7}] (#1+1.25,#2+2.35)
+    -- (#1+3.45,#2+2.35) node[vcc, font=\footnotesize]{#4};
+  % N-channel MOSFET oriented horizontally: Source (left) -> Drain (right), Gate (up)
+  \node[nfet, rotate=-90, anchor=S] (#9) at (#1+2.65,#2) {};
+  \draw (#9-LVtap) -- (#9.S);
+  % Explicit Gate connection upward to V_L rail
+  \draw (#9.G) -- (#9.G |- #1+3.45,#2+2.35) node[node dot]{};
+  % Terminal labels S, G, D in subtle slate without colliding with wires
+  \node[font=\sffamily\scriptsize, text=SismikSlate, anchor=south east] at ($(#9.S)+(-0.04,0.04)$) {S};
+  \node[font=\sffamily\scriptsize, text=SismikSlate, anchor=south west] at ($(#9.D)+(0.04,0.04)$) {D};
+  \node[font=\sffamily\scriptsize, text=SismikSlate, anchor=east] at ($(#9.G)+(-0.05,0.28)$) {G};
+  % Explicit substrate/body diode centered cleanly under MOSFET (Anode at Source, Cathode at Drain)
+  \coordinate (#9-dL) at ($(#9.S)+(-0.22,0)$);
+  \coordinate (#9-dR) at ($(#9.D)+(0.22,0)$);
+  \draw (#9-dL) node[node dot]{} -- ++(0,-0.88)
+    to[diode, l_={\scriptsize$D_{\text{body}}$}] ($(#9-dR)+(0,-0.88)$)
+    -- (#9-dR) node[node dot]{};
+  % MOSFET designator label clear of wires
+  \node[sig label, anchor=west] at ($(#9.G)+(0.16,0.28)$) {\sffamily\footnotesize #9};
+  % Right pull-up to V_H rail
+  \draw (#9.D) -- (#1+5.75,#2) node[node dot]{} coordinate (#9-HVtap)
+    -- (#1+7.0,#2) node[term dot]{} node[right=3pt, ic pin]{#5};
+  \draw (#9-HVtap) to[R, l_={#8}] (#1+5.75,#2+2.35) node[vcc, font=\footnotesize]{#6};
+}
+
+% ------------------------------------------------------------------------------
+% 4. Digital Timing Diagram & Waveform Helpers
+% ------------------------------------------------------------------------------
+% Vertical bit-clock dashed grid lines
+% \timinggrid{x_start}{x_step}{n_cols}{y_top}{y_bot}
+\newcommand{\timinggrid}[5]{%
+  \foreach \k in {0,...,#3} {
+    \pgfmathsetmacro{\xg}{#1 + \k * #2}
+    \draw[dashed, color=SismikRule, line width=0.45pt] (\xg,#4) -- (\xg,#5);
+  }
+}
+
+% Signal name label at left of waveform row
+% \timinglabel{x}{y_base}{height}{text}
+\newcommand{\timinglabel}[4]{%
+  \node[font=\ttfamily\footnotesize\bfseries, text=SismikDarkIndigo, anchor=east]
+    at (#1, #2 + 0.5*#3) {#4};
+}
+
+% Framed bit/field eye cell for protocol frames (UART/I2C/SPI/RS485)
+% \framecell{x}{y}{w}{h}{fill_color}{text}
+\newcommand{\framecell}[6]{%
+  \pgfmathsetmacro{\fcx}{#1}%
+  \pgfmathsetmacro{\fcy}{#2}%
+  \pgfmathsetmacro{\fcw}{#3}%
+  \pgfmathsetmacro{\fch}{#4}%
+  \fill[#5] (\fcx,\fcy) rectangle ({\fcx+\fcw},{\fcy+\fch});
+  \draw[line width=0.68pt, color=SismikDarkIndigo] (\fcx,\fcy) rectangle ({\fcx+\fcw},{\fcy+\fch});
+  \node[font=\sffamily\footnotesize, text=SismikInk, align=center]
+    at ({\fcx+0.5*\fcw}, {\fcy+0.5*\fch}) {#6};
+}
+
+% Sampling edge marker (copper dashed arrow pointing at sampling instant)
+% \samplemarker{x}{y_top}{y_bot}
+\newcommand{\samplemarker}[3]{%
+  \pgfmathsetmacro{\smx}{#1}%
+  \draw[dashed, color=SismikAccent, line width=0.75pt] (\smx,#2) -- (\smx,#3);
+  \fill[SismikAccent] (\smx,#3) circle (1.35pt);
+}
+
+% ------------------------------------------------------------------------------
+% 5. Global PGFPlots EL3012 Style
+% ------------------------------------------------------------------------------
+\pgfplotsset{
+  sismik plot/.style={
+    tick label style={font=\footnotesize, color=SismikInk},
+    label style={font=\small, color=SismikInk},
+    legend style={font=\footnotesize, draw=SismikRule, fill=white, fill opacity=0.92, text opacity=1},
+    title style={font=\sffamily\bfseries\small, text=SismikDarkIndigo},
+    axis line style={line width=0.6pt, color=SismikInk},
+    grid=major,
+    major grid style={dotted, color=SismikRule, line width=0.45pt},
+    every axis plot/.append style={line width=1.05pt}
+  },
+  curve primary/.style={color=SismikIndigo, line width=1.15pt},
+  curve accent/.style={color=SismikAccent, dashed, line width=1.05pt},
+  curve ref/.style={color=SismikSlate, dotted, line width=0.9pt}
+}
+
+\endinput
