@@ -1,0 +1,135 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{el3017-circuits}[2026/12/04 v1.0 EL3017 Single-Line Diagram, CircuiTikZ, & PGFPlots Macros]
+
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric, patterns, angles, quotes}
+\RequirePackage[american, cute inductors]{circuitikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ------------------------------------------------------------------------------
+% 1. Global CircuiTikZ Proportions (uniform scale, matching NewTX 10.5pt text)
+% ------------------------------------------------------------------------------
+\ctikzset{
+  bipoles/length=1.12cm,
+  bipoles/thickness=1.25,
+  resistors/scale=0.82,
+  capacitors/scale=0.80,
+  inductors/scale=0.85,
+  sources/scale=0.82,
+  grounds/scale=0.85,
+  grounds/thickness=1.2,
+  current/distance=0.62,
+  voltage/distance from node=0.20,
+  line width=0.60pt
+}
+
+% ------------------------------------------------------------------------------
+% 2. Power System Single-Line Diagram (SLD) & Phasor Styles
+% ------------------------------------------------------------------------------
+\tikzset{
+  >=Stealth,
+  power label/.style={font=\small, text=PowerInk},
+  bus label/.style={font=\sffamily\bfseries\footnotesize, text=PowerDarkNavy},
+  line param/.style={font=\footnotesize, text=PowerNavy},
+  acc label/.style={font=\footnotesize, text=PowerAccent},
+  slate label/.style={font=\scriptsize, text=PowerSlate},
+  % Thick busbar line
+  busbar/.style={line width=2.8pt, color=PowerDarkNavy, line cap=rect},
+  % Transmission line & feeder wires
+  tx line/.style={line width=0.85pt, color=PowerInk},
+  shunt wire/.style={line width=0.65pt, color=PowerSlate},
+  % Power flow & load arrows
+  load arrow/.style={-{Stealth[length=5.5pt,width=4.0pt]}, line width=0.90pt, color=PowerAccent},
+  flow arrow/.style={-{Stealth[length=4.8pt,width=3.4pt]}, line width=0.78pt, color=PowerNavy},
+  phasor arrow/.style={-{Stealth[length=5.2pt,width=3.6pt]}, line width=1.05pt, color=PowerNavy},
+  phasor acc/.style={-{Stealth[length=5.2pt,width=3.6pt]}, line width=1.05pt, color=PowerAccent},
+  phasor drop/.style={-{Stealth[length=4.8pt,width=3.4pt]}, line width=0.92pt, color=PowerDarkNavy, dashed},
+  % Symbols & nodes
+  gen node/.style={circle, draw=PowerDarkNavy, fill=PowerTint, line width=0.95pt,
+                   minimum size=0.72cm, inner sep=0pt, font=\sffamily\bfseries\small, text=PowerDarkNavy},
+  bus dot/.style={circle, fill=PowerDarkNavy, inner sep=1.35pt},
+  term dot/.style={circle, draw=PowerInk, fill=white, inner sep=1.25pt, line width=0.6pt},
+  % Flowchart / algorithm styles
+  fc start/.style={rectangle, rounded corners=8pt, draw=PowerDarkNavy, fill=PowerNavy,
+                   text=white, font=\sffamily\bfseries\footnotesize, minimum width=2.5cm,
+                   minimum height=0.66cm, inner sep=4pt, align=center},
+  fc process/.style={rectangle, draw=PowerNavy, fill=PowerSubtle, line width=0.75pt,
+                     text=PowerInk, font=\sffamily\footnotesize, minimum width=2.8cm,
+                     minimum height=0.70cm, inner sep=4pt, align=center},
+  fc decision/.style={diamond, aspect=2.2, draw=PowerAccent, fill=white, line width=0.85pt,
+                      text=PowerInk, font=\sffamily\footnotesize, inner sep=2pt, align=center},
+  fc arrow/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.72pt, color=PowerInk}
+}
+
+% ------------------------------------------------------------------------------
+% 3. Reusable Power System SLD Macros
+% ------------------------------------------------------------------------------
+% Vertical busbar centered at (x, y) with height h:
+% \vbusbar{name}{x}{y}{height}{label_pos}{label_text}
+\newcommand{\vbusbar}[6]{%
+  \coordinate (#1) at (#2,#3);
+  \coordinate (#1-top) at (#2, {#3 + 0.5*#4});
+  \coordinate (#1-bot) at (#2, {#3 - 0.5*#4});
+  \draw[busbar] (#1-bot) -- (#1-top);
+  \node[bus label, #5] at (#1-top) {#6};
+}
+
+% Horizontal busbar centered at (x, y) with width w:
+% \hbusbar{name}{x}{y}{width}{label_pos}{label_text}
+\newcommand{\hbusbar}[6]{%
+  \coordinate (#1) at (#2,#3);
+  \coordinate (#1-left) at ({#2 - 0.5*#4}, #3);
+  \coordinate (#1-right) at ({#2 + 0.5*#4}, #3);
+  \draw[busbar] (#1-left) -- (#1-right);
+  \node[bus label, #5] at (#1) {#6};
+}
+
+% Synchronous Generator symbol at (x, y) with label:
+% \syncgen{name}{x}{y}{label_pos}{label_text}
+\newcommand{\syncgen}[5]{%
+  \node[gen node] (#1) at (#2,#3) {G};
+  \node[power label, #4] at (#1) {#5};
+}
+
+% Two-winding Power Transformer symbol (two overlapping circles) centered at (x, y):
+% Horizontal orientation; anchors (#1-left) and (#1-right)
+% \powerxfmr{name}{x}{y}{radius}{label_above}{label_below}
+\newcommand{\powerxfmr}[6]{%
+  \coordinate (#1) at (#2,#3);
+  \draw[draw=PowerDarkNavy, fill=white, line width=0.88pt] ({#2 - 0.55*#4}, #3) circle (#4);
+  \draw[draw=PowerDarkNavy, line width=0.88pt] ({#2 + 0.55*#4}, #3) circle (#4);
+  \coordinate (#1-left) at ({#2 - 1.55*#4}, #3);
+  \coordinate (#1-right) at ({#2 + 1.55*#4}, #3);
+  \node[line param, above=2pt] at (#2, {#3 + #4}) {#5};
+  \node[slate label, below=2pt] at (#2, {#3 - #4}) {#6};
+}
+
+% PQ Load arrow emerging from coordinate (x, y) by vector (dx, dy):
+% \pqload{x}{y}{dx}{dy}{label_pos}{label_text}
+\newcommand{\pqload}[6]{%
+  \draw[load arrow] (#1,#2) -- ++(#3,#4) node[#5, acc label, align=left] {#6};
+}
+
+% ------------------------------------------------------------------------------
+% 4. Global PGFPlots EL3017 Style
+% ------------------------------------------------------------------------------
+\pgfplotsset{
+  power plot/.style={
+    tick label style={font=\footnotesize, color=PowerInk},
+    label style={font=\small, color=PowerInk},
+    legend style={font=\footnotesize, draw=PowerRule, fill=white, fill opacity=0.94, text opacity=1},
+    title style={font=\sffamily\bfseries\small, text=PowerDarkNavy},
+    axis line style={line width=0.65pt, color=PowerInk},
+    grid=major,
+    major grid style={dotted, color=PowerRule, line width=0.50pt},
+    every axis plot/.append style={line width=1.15pt}
+  },
+  curve primary/.style={color=PowerNavy, line width=1.20pt},
+  curve accent/.style={color=PowerAccent, dashed, line width=1.15pt},
+  curve dark/.style={color=PowerDarkNavy, dashdotted, line width=1.10pt},
+  curve ref/.style={color=PowerSlate, dotted, line width=0.95pt}
+}
+
+\endinput

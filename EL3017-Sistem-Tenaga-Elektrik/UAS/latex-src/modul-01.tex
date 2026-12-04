@@ -1,0 +1,1017 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3017-power}
+\usepackage{el3017-circuits}
+\powersetchapter{1}
+
+\begin{document}
+
+\makepowerheader{MOD-01}{Bab 1 $\cdot$ Analisis Aliran Daya}{Matriks Jaringan dan Analisis Aliran Daya (\textit{Power Flow})}{Referensi Utama: Slide Kuliah EL3017 ITB Dr.\ Fathin Saifur Rahman, S.T., M.T.\ (STE-07), H.\ Saadat (\textit{Power System Analysis}), J.\ J.\ Grainger \& W.\ D.\ Stevenson (\textit{Power System Analysis}), dan J.\ D.\ Glover, T.\ J.\ Overbye, \& M.\ S.\ Sarma (\textit{Power System Analysis and Design})}
+
+% ==============================================================================
+% SEKSI 1.1: REPRESENTASI SISTEM TENAGA DAN MATRIKS JARINGAN
+% ==============================================================================
+\section{Representasi Sistem Tenaga dan Matriks Jaringan (\texorpdfstring{$\Ybus$}{Ybus} dan \texorpdfstring{$\Zbus$}{Zbus})}
+
+Operasi sistem tenaga listrik berskala besar menuntut keseimbangan daya aktif dan daya reaktif secara serempak pada ratusan hingga ribuan gardu induk (\textit{bus}) dalam keadaan \textit{steady-state} sinusoidal. Sebelum insinyur merencanakan pembangunan saluran transmisi baru, menetapkan posisi \textit{tap} transformator, merancang koordinasi rele proteksi, atau menguji ketahanan jaringan saat satu saluran padam (analisis kontingensi $N-1$), langkah pertama yang selalu dijalankan adalah \textbf{analisis aliran daya} (\textit{power flow} atau \textit{load flow analysis}). Tujuan utama analisis ini adalah menghitung magnituda tegangan $|V_i|$ dan sudut fasa $\delta_i$ pada setiap bus untuk kondisi beban dan pembangkitan tertentu, lalu menentukan aliran daya kompleks $S_{ik}$, arus cabang, serta rugi-rugi jaringan di seluruh saluran dan transformator.
+
+\subsection{Diagram Satu Garis (\textit{Single-Line Diagram}) dan Sistem Per-Unit}
+
+Sistem tenaga transmisi dioperasikan sebagai jaringan tiga fasa seimbang pada frekuensi nominal $50\text{ Hz}$ (di Indonesia) atau $60\text{ Hz}$. Karena ketiga fasa bersifat simetris, jaringan tiga fasa cukup direpresentasikan menggunakan satu rangkaian ekivalen per fasa yang diringkas dalam bentuk \textbf{diagram satu garis} (\textit{single-line diagram}, SLD). Diagram ini memetakan topologi bus, generator sinkron, transformator daya, pemutus tenaga (\textit{circuit breaker}), saluran transmisi, serta beban dengan simbol baku sebagaimana ditunjukkan pada Gambar~\ref{fig:sld_symbols}.
+
+\begin{powerfig}
+\includegraphics[width=0.86\linewidth]{m01_sld_symbols.png}
+\caption{Simbol baku diagram satu garis (\textit{single-line diagram}) untuk mesin berputar, transformator dua dan tiga belitan, pemutus tenaga, trafo arus dan tegangan, serta konfigurasi hubungan tiga fasa. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-07, hlm.\ 6).}
+\label{fig:sld_symbols}
+\end{powerfig}
+
+Agar perhitungan jaringan yang melintasi berbagai tingkat tegangan (misalnya $13{,}8\text{ kV}$ pada generator, $150\text{ kV}$ dan $500\text{ kV}$ pada transmisi, hingga $20\text{ kV}$ pada distribusi) tidak terbebani konversi rasio transformator berulang kali, hampir seluruh perangkat lunak aliran daya bekerja dalam \textbf{sistem per-unit} (pu). Nilai dasar daya tiga fasa $S_{\text{base}}$ (umumnya $100\text{ MVA}$) dipilih seragam untuk seluruh sistem, sementara tegangan dasar antarfasa $V_{\text{base},L\text{-}L}$ pada setiap zona mengikuti rasio nominal transformator. Impedansi dan arus dasar pada setiap zona tegangan didefinisikan sebagai:
+\begin{equation}
+  Z_{\text{base}} = \frac{V_{\text{base},L\text{-}L}^2}{S_{\text{base}}}, \qquad
+  I_{\text{base}} = \frac{S_{\text{base}}}{\sqrt{3}\,V_{\text{base},L\text{-}L}}, \qquad
+  X_{\text{pu}} = \frac{X_{\text{aktual}}}{X_{\text{base}}}.
+  \label{eq:per_unit_def}
+\end{equation}
+Pada Persamaan~\eqref{eq:per_unit_def}, $S_{\text{base}}$ adalah daya semu dasar tiga fasa (MVA), $V_{\text{base},L\text{-}L}$ adalah tegangan dasar antarfasa (kV), $Z_{\text{base}}$ adalah impedansi dasar ($\Omega$), $I_{\text{base}}$ adalah arus dasar (kA), dan $X_{\text{pu}}$ adalah besaran tak berdimensi (pu). Dalam sistem per-unit, tegangan normal bus berada di sekitar $0{,}95\text{--}1{,}05\pu$ dan hubungan daya tiga fasa menjadi ringkas tanpa faktor $\sqrt{3}$, yakni $S_{\text{pu}} = V_{\text{pu}} I_{\text{pu}}^*$.
+
+\subsection{Klasifikasi Tipe Bus dan Batas Daya Reaktif Generator}
+
+Setiap bus ke-$i$ pada jaringan tenaga listrik dicirikan oleh empat besaran utama: daya aktif injeksi neto $P_i$ (pu atau MW), daya reaktif injeksi neto $Q_i$ (pu atau Mvar), magnituda tegangan $|V_i|$ (pu), dan sudut fasa tegangan $\delta_i$ (rad atau derajat). Karena setiap bus hanya menyediakan dua persamaan keseimbangan daya (untuk $P_i$ dan $Q_i$), tepat dua dari empat besaran tersebut harus ditetapkan di awal (\textit{specified}), sedangkan dua besaran sisanya menjadi variabel yang dicari. Berdasarkan pasangan besaran yang diketahui, bus dikelompokkan menjadi tiga tipe (Tabel~\ref{tab:bus_types}):
+
+\begin{powertable}
+\caption{Klasifikasi tipe bus, besaran yang ditetapkan, dan jumlah variabel keadaan pada sistem $N$-bus dengan $1$ \textit{slack bus} dan $N_g$ bus PV.}
+\label{tab:bus_types}
+\small
+\begin{tabularx}{\linewidth}{@{}p{3.1cm} c c c X@{}}
+\toprule
+\textbf{Tipe Bus} & \textbf{Jumlah} & \textbf{Diketahui} & \textbf{Dicari} & \textbf{Peran Fisik dalam Jaringan} \\
+\midrule
+\textit{Slack / Swing} ($i=1$) & $1$ & $|V_1|,\;\delta_1$ & $P_1,\;Q_1$ & Referensi sudut fasa ($\delta_1 = 0^\circ$) dan penyerap rugi-rugi jaringan ($P_L, Q_L$) yang belum diketahui sebelum iterasi. \\
+\addlinespace[3pt]
+Generator / PV\newline ($i=2,\dots,N_g+1$) & $N_g$ & $P_i,\;|V_i|$ & $Q_i,\;\delta_i$ & Generator atau kondensor sinkron menjaga $|V_i|$ lewat AVR selama $Q_{Gi,\min} \le Q_{Gi} \le Q_{Gi,\max}$. \\
+\addlinespace[3pt]
+Beban / PQ\newline ($i=N_g+2,\dots,N$) & $N - N_g - 1$ & $P_i,\;Q_i$ & $|V_i|,\;\delta_i$ & Gardu beban dengan konsumsi aktif $P_{Di}$ dan reaktif $Q_{Di}$ tertentu ($P_i = -P_{Di}$, $Q_i = -Q_{Di}$ bila tanpa pembangkit). \\
+\midrule
+\textbf{Total} & $N$ & $2N$ & \multicolumn{2}{l}{$2N - N_g - 2$ variabel ($N-1$ sudut $\delta_i$; $N-N_g-1$ magnituda $|V_i|$).} \\
+\bottomrule
+\end{tabularx}
+\end{powertable}
+
+Keberadaan minimal satu \textit{slack bus} bersifat mutlak secara fisika. Sebelum seluruh tegangan bus dihitung, besar rugi-rugi daya aktif saluran $\sum I_{ik}^2 R_{ik}$ belum diketahui sehingga daya aktif seluruh generator tidak mungkin ditetapkan serempak. Generator referensi pada \textit{slack bus} bertugas menyeimbangkan selisih antara total beban ditambah rugi-rugi jaringan terhadap total daya generator PV.
+
+Sementara itu, kemampuan generator pada bus PV untuk menjaga magnituda tegangan $|V_i|$ tidaklah tak terbatas. Sebagaimana tampak pada kurva kapabilitas generator sinkron di Gambar~\ref{fig:capability_curve}, operasi pembangkitan daya reaktif $Q_G$ (eksitasi lebih atau \textit{overexcited}) dibatasi oleh arus medan rotor maksimum (\textit{Field Current Limit}) dan arus jangkar stator maksimum (\textit{Armature Current Limit}), sedangkan penyerapan daya reaktif (eksitasi kurang atau \textit{underexcited}) dibatasi oleh pemanasan ujung inti stator (\textit{End Region Heating Limit}). Apabila hasil iterasi aliran daya menghasilkan kebutuhan $Q_{Gi} > Q_{Gi,\max}$ atau $Q_{Gi} < Q_{Gi,\min}$, generator gagal mempertahankan tegangan acuan: nilai $Q_{Gi}$ dikunci pada batas yang dilanggar dan bus tersebut berubah tipe sementara dari \textbf{bus PV menjadi bus PQ} sehingga $|V_i|$ bebas turun (saat batas atas tercapai) atau naik (saat batas bawah tercapai).
+
+\begin{powerfig}
+\includegraphics[width=0.66\linewidth]{m01_capability_curve.png}
+\caption{Kurva kapabilitas generator sinkron pada bidang $P\text{--}Q$ per-unit yang menentukan batas daya reaktif atas ($Q_{\max}$) dan bawah ($Q_{\min}$) bagi bus PV pada berbagai tekanan pendingin hidrogen (15, 30, dan 45 PSIG). Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-07, hlm.\ 11).}
+\label{fig:capability_curve}
+\end{powerfig}
+
+\subsection{Model \texorpdfstring{$\pi$}{pi} Saluran Transmisi dan Transformator \textit{Off-Nominal Tap}}
+
+Untuk merakit matriks admitansi jaringan, setiap cabang di antara bus $i$ dan bus $k$ dimodelkan sebagai rangkaian ekivalen $\pi$ per fasa (Gambar~\ref{fig:pi_models}). Pada saluran transmisi menengah hingga panjang, impedansi seri $z_{ik} = r_{ik} + jx_{ik}$ diubah menjadi admitansi seri $y_{ik} = 1/z_{ik} = g_{ik} + jb_{ik}$, sedangkan kapasitansi fasa-ke-netral saluran dinyatakan sebagai suseptansi pengisian total $jB_{c,ik}$ yang dibagi rata sebesar $jB_{c,ik}/2$ di kedua ujung bus (Gambar~\ref{fig:pi_line}). Suseptansi kapasitif ini menghasilkan arus pengisian (\textit{line charging current}) yang menyuntikkan daya reaktif kapasitif ke jaringan.
+
+\begin{powerfig}
+\subcaptionbox{Model $\pi$ saluran transmisi dengan admitansi seri $y_{ik}$ dan separuh suseptansi pengisian $jB_{c,ik}/2$ di tiap ujung.\label{fig:pi_line}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.86, transform shape]
+  \draw (0,0) node[bus dot]{} node[above=4pt, bus label] {Bus $i$} node[left=4pt, slate label] {$V_i$}
+    -- (0.95,0) node[bus dot]{} coordinate (nL)
+    to[generic, l={$y_{ik} = 1/(r_{ik}+jx_{ik})$}] (4.25,0) node[bus dot]{} coordinate (nR)
+    -- (5.2,0) node[bus dot]{} node[above=4pt, bus label] {Bus $k$} node[right=4pt, slate label] {$V_k$};
+  \draw (nL) to[C, l_={$jB_{c,ik}/2$}] (0.95,-1.75) node[ground]{};
+  \draw (nR) to[C, l={$jB_{c,ik}/2$}] (4.25,-1.75) node[ground]{};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Model $\pi$ ekivalen transformator rasio \textit{tap} \textit{off-nominal} $a:1$ (sisi \textit{tap} di bus $i$, admitansi bocor $y_t$).\label{fig:pi_xfmr}}[0.48\linewidth]{%
+\begin{circuitikz}[scale=0.86, transform shape]
+  \draw (0,0) node[bus dot]{} node[above=4pt, bus label] {Bus $i$ (tap $a$)} node[left=4pt, slate label] {$V_i$}
+    -- (1.05,0) node[bus dot]{} coordinate (tL)
+    to[generic, l=$y_t / a$] (4.15,0) node[bus dot]{} coordinate (tR)
+    -- (5.2,0) node[bus dot]{} node[above=4pt, bus label] {Bus $k$ ($1$)} node[right=4pt, slate label] {$V_k$};
+  \draw (tL) to[generic, l_={$\frac{1-a}{a^2}\,y_t$}] (1.05,-1.85) node[ground]{};
+  \draw (tR) to[generic, l={$\frac{a-1}{a}\,y_t$}] (4.15,-1.85) node[ground]{};
+\end{circuitikz}%
+}
+\caption{Model rangkaian ekivalen $\pi$ per-unit untuk komponen cabang jaringan: (a) saluran transmisi dengan efek pengisian kapasitif; (b) transformator pengubah \textit{tap} pada rasio \textit{off-nominal} $a:1$.}
+\label{fig:pi_models}
+\end{powerfig}
+
+Pada transformator pengubah \textit{tap} berbeban (\textit{on-load tap changer}, OLTC) dengan rasio \textit{off-nominal} $a : 1$ (sisi \textit{tap} terhubung ke bus $i$, sisi nominal $1$ di bus $k$, dan admitansi seri bocor $y_t = 1/z_t$), tegangan pada sisi sekunder ideal adalah $V_i/a$. Arus yang mengalir dari sisi nominal bus $k$ memenuhi $I_k = (V_k - V_i/a)y_t$, sedangkan arus sisi primer bus $i$ memenuhi $I_i = -I_k / a = (V_i/a^2 - V_k/a)y_t$. Kedua persamaan arus ini tepat setara dengan matriks admitansi $2\times 2$ rangkaian $\pi$ pada Gambar~\ref{fig:pi_xfmr}:
+\begin{equation}
+  \begin{bmatrix} I_i \\ I_k \end{bmatrix}
+  =
+  \begin{bmatrix}
+    y_t / a^2 & -y_t / a \\
+    -y_t / a  & y_t
+  \end{bmatrix}
+  \begin{bmatrix} V_i \\ V_k \end{bmatrix},
+  \label{eq:xfmr_pi}
+\end{equation}
+dengan admitansi seri cabang $y_t/a$, admitansi shunt di sisi \textit{tap} (bus $i$) sebesar $(1-a)y_t/a^2$, dan admitansi shunt di sisi nominal (bus $k$) sebesar $(a-1)y_t/a$. Perhatikan bahwa saat $a = 1$, kedua cabang shunt lenyap dan model kembali ke admitansi seri murni $y_t$.
+
+\subsection{Perakitan Matriks Admitansi Bus (\texorpdfstring{$\Ybus$}{Ybus}) dan Matriks Impedansi Bus (\texorpdfstring{$\Zbus$}{Zbus})}
+
+Penerapan Hukum Arus Kirchhoff (KCL) pada setiap bus $i \in \{1, 2, \dots, N\}$ menyatakan bahwa arus injeksi neto $I_i$ yang masuk ke jaringan dari bus $i$ sama dengan jumlah seluruh arus yang meninggalkan bus tersebut menuju tanah melalui admitansi shunt $y_{i0}$ maupun menuju bus tetangga $k$ melalui admitansi seri $y_{ik}$:
+\begin{equation}
+  I_i = y_{i0} V_i + \sum_{\substack{k=1 \\ k \neq i}}^{N} y_{ik}(V_i - V_k)
+      = \left(y_{i0} + \sum_{\substack{k=1 \\ k \neq i}}^{N} y_{ik}\right) V_i
+        - \sum_{\substack{k=1 \\ k \neq i}}^{N} y_{ik} V_k.
+  \label{eq:kcl_node}
+\end{equation}
+Dengan mengelompokkan koefisien tegangan tiap bus ke dalam bentuk matriks $\bm{I} = \Ybus \bm{V}$, diperoleh aturan inspeksi langsung perakitan \textbf{matriks admitansi bus} $\Ybus \in \mathbb{C}^{N \times N}$:
+\begin{equation}
+  Y_{ii} = y_{i0} + \sum_{\substack{k=1 \\ k \neq i}}^{N} y_{ik} \quad \text{(elemen diagonal)}, \qquad
+  Y_{ik} = Y_{ki} = -y_{ik} \quad (k \neq i,\;\text{elemen luar diagonal}),
+  \label{eq:ybus_rules}
+\end{equation}
+dengan $Y_{ii}$ adalah admitansi diri (\textit{self-admittance}) bus $i$ (pu), $Y_{ik}$ adalah admitansi timbal balik (\textit{mutual admittance}) antara bus $i$ dan bus $k$ (pu), $y_{i0}$ adalah jumlah seluruh admitansi shunt pada bus $i$ (mencakup separuh suseptansi pengisian saluran $jB_{c,ik}/2$, kapasitor/reaktor shunt, dan komponen shunt transformator \textit{off-nominal}), serta $y_{ik}$ adalah admitansi seri cabang di antara bus $i$ dan bus $k$ (pu). Jika tidak ada cabang fisik langsung antara bus $i$ dan bus $k$, maka $Y_{ik} = 0$. Pada jaringan transmisi nyata yang rata-rata tiap bus hanya terhubung ke 2--4 bus tetangga, lebih dari $95\%$ entri $\Ybus$ bernilai nol (\textbf{matriks jarang} atau \textit{sparse matrix}) sehingga komputasi skala besar sangat efisien.
+
+Kebalikan dari $\Ybus$ (bila minimal satu jalur ke referensi/tanah ada sehingga $\Ybus$ tidak singular) adalah \textbf{matriks impedansi bus} $\Zbus = \Ybus^{-1}$ yang memenuhi $\bm{V} = \Zbus \bm{I}$. Berbeda dengan $\Ybus$ yang jarang, $\Zbus$ umumnya penuh (\textit{dense}): elemen diagonal $Z_{ii}$ menyatakan impedansi titik dorong (\textit{driving-point impedance}) atau impedansi Thevenin yang terlihat dari bus $i$ ketika seluruh sumber arus lain dibuka, sedangkan elemen luar diagonal $Z_{ik}$ menyatakan impedansi transfer yang menentukan perubahan tegangan pada bus $i$ akibat injeksi arus pada bus $k$. Sifat $\Zbus$ ini kelak menjadi fondasi langsung analisis hubung singkat.
+
+\begin{powerexample}{1.1}{Perakitan Matriks $\Ybus$ dan $\Zbus$ Sistem 4-Bus dengan \textit{Line Charging} dan \textit{Tap} Transformator}
+Tinjau sistem tenaga 4-bus pada Gambar~\ref{fig:ex11_4bus} dengan seluruh parameter dalam per-unit pada basis $100\text{ MVA}$. Tiga saluran transmisi dimodelkan dengan rangkaian $\pi$: saluran 1--2 ($z_{12} = 0{,}02 + j0{,}08\pu$, $B_{c,12} = 0{,}04\pu$), saluran 1--3 ($z_{13} = 0{,}03 + j0{,}12\pu$, $B_{c,13} = 0{,}03\pu$), dan saluran 2--3 ($z_{23} = 0{,}025 + j0{,}10\pu$, $B_{c,23} = 0{,}03\pu$). Antara bus 3 dan bus 4 terpasang transformator berimpedansi bocor $z_t = j0{,}08\pu$ dengan rasio \textit{tap} $a = 1{,}05$ di sisi bus 3 ($a:1$). Sebuah reaktor shunt induktif beradmitansi $y_{40,\text{reak}} = -j0{,}50\pu$ terhubung ke tanah pada bus 4 untuk meredam tegangan lebih. Susun matriks $\Ybus$ lengkap dan tentukan elemen diagonal $\Zbus = \Ybus^{-1}$ beserta impedansi transfer $Z_{14}$.
+
+\begin{powerfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  % Busbars
+  \vbusbar{b1}{0.0}{1.5}{1.8}{above=3pt}{Bus 1}
+  \vbusbar{b2}{0.0}{-1.5}{1.8}{above=3pt}{Bus 2}
+  \vbusbar{b3}{5.2}{0.0}{2.4}{above=3pt}{Bus 3}
+  \vbusbar{b4}{9.8}{0.0}{1.8}{above=3pt}{Bus 4}
+
+  % Generator at Bus 1
+  \syncgen{g1}{-1.5}{1.5}{left=12pt}{$G_1$}
+  \draw[tx line] (g1.east) -- (0.0,1.5);
+
+  % Load at Bus 2
+  \pqload{0.0}{-1.9}{-1.15}{0.0}{left=2pt}{Beban 2}
+
+  % Lines 1-2, 1-3, 2-3
+  \draw[tx line] (0.0,1.0) -- (1.1,1.0) -- (1.1,-1.0) -- (0.0,-1.0);
+  \node[line param, align=left, anchor=west] at (1.25,0.0) {$z_{12}=0{,}02+j0{,}08$\\$jB_{c,12}=j0{,}04$};
+
+  \draw[tx line] (0.0,1.8) -- (2.5,1.8) -- (4.0,0.75) -- (5.2,0.75);
+  \node[line param, above=2pt] at (2.6,1.82) {$z_{13}=0{,}03+j0{,}12,\;jB_{c,13}=j0{,}03$};
+
+  \draw[tx line] (0.0,-1.8) -- (2.5,-1.8) -- (4.0,-0.75) -- (5.2,-0.75);
+  \node[line param, below=2pt] at (2.6,-1.82) {$z_{23}=0{,}025+j0{,}10,\;jB_{c,23}=j0{,}03$};
+
+  % Transformer between Bus 3 and Bus 4
+  \powerxfmr{T1}{7.5}{0.0}{0.34}{$z_t = j0{,}08\pu$}{tap $1{,}05 : 1$}
+  \draw[tx line] (5.2,0.0) -- (T1-left);
+  \draw[tx line] (T1-right) -- (9.8,0.0);
+
+  % Shunt reactor at Bus 4
+  \draw[shunt wire] (9.8,-0.55) -- (10.75,-0.55) -- (10.75,-1.05);
+  \draw[draw=PowerNavy, line width=0.8pt] (10.75,-1.05) rectangle ++(0.0,0.0);
+  \draw[shunt wire] (10.75,-1.05) node[draw=PowerNavy, fill=PowerSubtle, rectangle, minimum width=0.52cm, minimum height=0.68cm, anchor=north, font=\scriptsize, text=PowerNavy] {$y_{40}$} ++(0,-0.68) -- ++(0,-0.25) node[ground, scale=0.72]{};
+  \node[slate label, right=10pt, align=left] at (10.75,-1.38) {Reaktor\\$-j0{,}50\pu$};
+\end{tikzpicture}
+\caption{Diagram satu garis sistem 4-bus untuk Contoh~1.1 yang memuat tiga saluran transmisi model $\pi$, satu transformator \textit{off-nominal tap} $1{,}05:1$, dan satu reaktor shunt pada bus 4.}
+\label{fig:ex11_4bus}
+\end{powerfig}
+
+\powersolution
+\textbf{Langkah 1: Konversi impedansi seri saluran menjadi admitansi seri.}
+Gunakan identitas kompleks $1/(r+jx) = (r - jx)/(r^2 + x^2)$:
+\begin{align*}
+  y_{12} &= \frac{1}{0{,}02 + j0{,}08} = \frac{0{,}02 - j0{,}08}{0{,}02^2 + 0{,}08^2} = \frac{0{,}02 - j0{,}08}{0{,}0068} = 2{,}9412 - j11{,}7647\pu, \\
+  y_{13} &= \frac{1}{0{,}03 + j0{,}12} = \frac{0{,}03 - j0{,}12}{0{,}0153} = 1{,}9608 - j7{,}8431\pu, \\
+  y_{23} &= \frac{1}{0{,}025 + j0{,}10} = \frac{0{,}025 - j0{,}10}{0{,}010625} = 2{,}3529 - j9{,}4118\pu.
+\end{align*}
+Separuh suseptansi pengisian saluran di setiap ujung masing-masing adalah $jB_{c,12}/2 = j0{,}0200\pu$, $jB_{c,13}/2 = j0{,}0150\pu$, dan $jB_{c,23}/2 = j0{,}0150\pu$.
+
+\textbf{Langkah 2: Hitung model $\pi$ transformator \textit{off-nominal tap} ($a = 1{,}05$).}
+Admitansi bocor transformator adalah $y_t = 1/(j0{,}08) = -j12{,}5000\pu$. Sesuai Persamaan~\eqref{eq:xfmr_pi}:
+\begin{align*}
+  y_{34,\text{seri}} &= \frac{y_t}{a} = \frac{-j12{,}5000}{1{,}05} = -j11{,}9048\pu, \\
+  \text{Kontribusi diagonal bus 3} &= \frac{y_t}{a^2} = \frac{-j12{,}5000}{1{,}05^2} = \frac{-j12{,}5000}{1{,}1025} = -j11{,}3379\pu, \\
+  \text{Kontribusi diagonal bus 4} &= y_t = -j12{,}5000\pu.
+\end{align*}
+(Sebagai pemeriksaan, admitansi shunt cabang $\pi$ di bus 3 adalah $(1-1{,}05)(-j12{,}5)/1{,}1025 = +j0{,}5669\pu$ sehingga $y_{34,\text{seri}} + y_{\text{sh},3} = -j11{,}9048 + j0{,}5669 = -j11{,}3379\pu$, tepat sama dengan $y_t/a^2$.)
+
+\textbf{Langkah 3: Rakit elemen diagonal dan luar diagonal $\Ybus$.}
+Elemen luar diagonal mengikuti $Y_{ik} = -y_{ik}$ (dengan $Y_{14} = Y_{24} = 0$ karena tidak ada cabang langsung ke bus 4 dari bus 1 atau bus 2):
+\begin{align*}
+  Y_{12} &= Y_{21} = -2{,}9412 + j11{,}7647\pu, & Y_{13} &= Y_{31} = -1{,}9608 + j7{,}8431\pu, \\
+  Y_{23} &= Y_{32} = -2{,}3529 + j9{,}4118\pu, & Y_{34} &= Y_{43} = -(-j11{,}9048) = +j11{,}9048\pu.
+\end{align*}
+Elemen diagonal menjumlahkan seluruh admitansi seri dan shunt yang terhubung ke tiap bus:
+\begin{align*}
+  Y_{11} &= y_{12} + y_{13} + j\tfrac{B_{c,12}}{2} + j\tfrac{B_{c,13}}{2} \\*
+         &= (2{,}9412 - j11{,}7647) + (1{,}9608 - j7{,}8431) + j0{,}0200 + j0{,}0150 = 4{,}9020 - j19{,}5728\pu, \\
+  Y_{22} &= y_{12} + y_{23} + j\tfrac{B_{c,12}}{2} + j\tfrac{B_{c,23}}{2} \\*
+         &= (2{,}9412 - j11{,}7647) + (2{,}3529 - j9{,}4118) + j0{,}0200 + j0{,}0150 = 5{,}2941 - j21{,}1415\pu, \\
+  Y_{33} &= y_{13} + y_{23} + j\tfrac{B_{c,13}}{2} + j\tfrac{B_{c,23}}{2} + \frac{y_t}{a^2} \\*
+         &= (1{,}9608 - j7{,}8431) + (2{,}3529 - j9{,}4118) + j0{,}0300 - j11{,}3379 = 4{,}3137 - j28{,}5628\pu, \\
+  Y_{44} &= y_t + y_{40,\text{reak}} = -j12{,}5000 - j0{,}5000 = -j13{,}0000\pu.
+\end{align*}
+Dengan demikian, matriks $\Ybus$ (pu) sistem 4-bus ini adalah:
+\[
+  \Ybus =
+  \begin{bmatrix}
+     4{,}9020 - j19{,}5728 & -2{,}9412 + j11{,}7647 & -1{,}9608 + j7{,}8431 & 0 \\
+    -2{,}9412 + j11{,}7647 &  5{,}2941 - j21{,}1415 & -2{,}3529 + j9{,}4118 & 0 \\
+    -1{,}9608 + j7{,}8431  & -2{,}3529 + j9{,}4118  &  4{,}3137 - j28{,}5628 & j11{,}9048 \\
+     0                     &  0                     &  j11{,}9048            & -j13{,}0000
+  \end{bmatrix}.
+\]
+
+\textbf{Langkah 4: Inversi matriks untuk memperoleh $\Zbus = \Ybus^{-1}$.}
+Karena reaktor shunt $y_{40,\text{reak}} = -j0{,}50\pu$ menyediakan lintasan induktif dominan ke tanah, $\Ybus$ bersifat tidak singular dan inversnya menghasilkan impedansi titik dorong induktif pada seluruh bus:
+\begin{align*}
+  Z_{11} &= 0{,}0246 + j3{,}0736\pu, & Z_{22} &= 0{,}0230 + j3{,}0672\pu, \\
+  Z_{33} &= 0{,}0006 + j2{,}9779\pu, & Z_{44} &= 0{,}0005 + j2{,}5742\pu,
+\end{align*}
+dengan impedansi transfer antara bus 1 dan bus 4 sebesar $Z_{14} = 0{,}0032 + j2{,}7378\pu$ (meskipun $Y_{14} = 0$, $Z_{14} \neq 0$ karena bus 1 dan bus 4 tetap terkopel secara elektrik melalui bus 3).
+\end{powerexample}
+
+\begin{powerexercise}{1.1}
+Tinjau subjaringan 3-bus yang terdiri atas bus 1, 2, dan 3 dari Contoh~1.1 (tanpa transformator ke bus 4), dengan nilai awal $Y_{22} = 5{,}2941 - j21{,}1415\pu$ dan $Y_{23} = -2{,}3529 + j9{,}4118\pu$. Jika ditambahkan bank kapasitor shunt $25\text{ Mvar}$ pada tegangan nominal $1{,}0\pu$ ($y_{\text{cap}} = +j0{,}25\pu$ pada basis $100\text{ MVA}$) di bus 2 sekaligus dibangun satu saluran paralel identik di antara bus 2 dan bus 3 ($z = 0{,}025 + j0{,}10\pu$, $B_c = 0{,}03\pu$), hitung nilai baru $Y_{22}^{\text{baru}}$ dan $Y_{23}^{\text{baru}}$.
+\poweranswer{$Y_{22}^{\text{baru}} = 7{,}6471 - j30{,}2882\pu$ dan $Y_{23}^{\text{baru}} = -4{,}7059 + j18{,}8235\pu$.}
+\end{powerexercise}
+
+% ==============================================================================
+% SEKSI 1.2: FISIKA ALIRAN DAYA DAN PERSAMAAN DAYA BUS
+% ==============================================================================
+\section{Fisika Aliran Daya pada Saluran Transmisi dan Persamaan Daya Bus}
+
+Sebelum membangun algoritma iteratif untuk jaringan $N$-bus, pemahaman mendalam mengenai fisika transfer daya pada satu saluran transmisi dua-bus memberikan intuisi penting bagi seluruh metode aliran daya modern. Pertanyaan utamanya sederhana: besaran listrik apa yang mengendalikan aliran daya aktif $P$, dan besaran apa yang mengendalikan aliran daya reaktif $Q$ pada jaringan tegangan tinggi?
+
+\subsection{Transfer Daya Aktif dan Reaktif pada Saluran Dua-Bus (\texorpdfstring{$R \ll X$}{R << X})}
+
+Tinjau dua bus yang dihubungkan oleh sebuah saluran transmisi berimpedansi seri $Z = R + jX = |Z|\angle\gamma$ tanpa cabang shunt, dengan fasor tegangan bus pengirim $V_1 = |V_1|\angle\delta_1$ dan bus penerima $V_2 = |V_2|\angle\delta_2$ (Gambar~\ref{fig:phasor_2bus}). Arus yang mengalir dari bus 1 ke bus 2 adalah:
+\begin{equation}
+  I_{12} = \frac{V_1 - V_2}{Z} = \frac{|V_1|\angle\delta_1 - |V_2|\angle\delta_2}{|Z|\angle\gamma}
+         = \frac{|V_1|}{|Z|}\angle(\delta_1 - \gamma) - \frac{|V_2|}{|Z|}\angle(\delta_2 - \gamma).
+  \label{eq:i12_general}
+\end{equation}
+Daya kompleks yang dikirim dari bus 1 menuju saluran adalah $S_{12} = P_{12} + jQ_{12} = V_1 I_{12}^*$. Dengan mengambil konjugat kompleks dari Persamaan~\eqref{eq:i12_general} (yakni membalik tanda sudut), diperoleh:
+\begin{align}
+  S_{12} &= |V_1|\angle\delta_1 \left[ \frac{|V_1|}{|Z|}\angle(\gamma - \delta_1) - \frac{|V_2|}{|Z|}\angle(\gamma - \delta_2) \right] \nonumber \\
+         &= \frac{|V_1|^2}{|Z|}\angle\gamma - \frac{|V_1||V_2|}{|Z|}\angle(\gamma + \delta_1 - \delta_2).
+  \label{eq:s12_general}
+\end{align}
+Dengan menguraikan bentuk polar $A\angle\phi = A\cos\phi + jA\sin\phi$ ke komponen real dan imajiner serta mendefinisikan selisih sudut daya $\delta_{12} = \delta_1 - \delta_2$, didapat persamaan eksak transfer daya untuk saluran berimpedansi umum:
+\begin{align}
+  P_{12} &= \frac{|V_1|^2}{|Z|}\cos\gamma - \frac{|V_1||V_2|}{|Z|}\cos(\gamma + \delta_{12}), \label{eq:p12_lossy} \\
+  Q_{12} &= \frac{|V_1|^2}{|Z|}\sin\gamma - \frac{|V_1||V_2|}{|Z|}\sin(\gamma + \delta_{12}). \label{eq:q12_lossy}
+\end{align}
+
+Pada jaringan transmisi tegangan tinggi ($150\text{--}500\text{ kV}$), reaktansi induktif jauh lebih besar daripada resistansi konduktor ($X \gg R$, umumnya $X/R \approx 4\text{--}15$). Jika resistansi diabaikan ($R = 0$), maka $|Z| = X$ dan sudut impedansi $\gamma = 90^\circ$. Penerapan identitas trigonometri $\cos(90^\circ + \delta_{12}) = -\sin\delta_{12}$, $\sin(90^\circ + \delta_{12}) = \cos\delta_{12}$, $\cos 90^\circ = 0$, dan $\sin 90^\circ = 1$ secara langsung menyederhanakan Persamaan~\eqref{eq:p12_lossy}--\eqref{eq:q12_lossy} menjadi:
+\begin{equation}
+  P_{12} = \frac{|V_1||V_2|}{X}\sin(\delta_1 - \delta_2), \qquad
+  Q_{12} = \frac{|V_1|}{X}\bigl(|V_1| - |V_2|\cos(\delta_1 - \delta_2)\bigr).
+  \label{eq:pq_lossless}
+\end{equation}
+Pada Persamaan~\eqref{eq:pq_lossless}, $P_{12}$ adalah daya aktif dari bus 1 ke bus 2 (pu atau MW), $Q_{12}$ adalah daya reaktif dari bus 1 ke bus 2 (pu atau Mvar), $|V_1|, |V_2|$ adalah magnituda tegangan bus (pu atau kV antarfasa), $X$ adalah reaktansi seri saluran (pu atau $\Omega$ per fasa), serta $\delta_1, \delta_2$ adalah sudut fasa tegangan bus (rad atau derajat).
+
+\begin{powerfig}
+\subcaptionbox{Rangkaian ekivalen saluran dua-bus tanpa rugi ($Z = jX$).\label{fig:2bus_ckt}}[0.44\linewidth]{%
+\begin{circuitikz}[scale=0.88, transform shape]
+  \draw[busbar] (0,-0.85) -- (0,0.85);
+  \node[bus label, above=2pt] at (0,0.85) {Bus 1};
+  \node[slate label, below=2pt] at (0,-0.85) {$|V_1|\angle\delta_1$};
+
+  \draw[busbar] (4.8,-0.85) -- (4.8,0.85);
+  \node[bus label, above=2pt] at (4.8,0.85) {Bus 2};
+  \node[slate label, below=2pt] at (4.8,-0.85) {$|V_2|\angle\delta_2$};
+
+  \draw (0,0) to[L, l={$jX$}, i={$I_{12}$}] (4.8,0);
+  \draw[flow arrow] (0.55,-0.55) -- (1.85,-0.55) node[midway, below=1pt, line param] {$P_{12}+jQ_{12}$};
+  \draw[flow arrow] (4.25,-0.55) -- (2.95,-0.55) node[midway, below=1pt, line param] {$P_{21}+jQ_{21}$};
+\end{circuitikz}%
+}\hfill
+\subcaptionbox{Diagram fasor menunjukkan kopling $P \leftrightarrow \delta_{12}$ dan $Q \leftrightarrow |V_1| - |V_2|$.\label{fig:2bus_phasor}}[0.52\linewidth]{%
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \coordinate (O) at (0,0);
+  \coordinate (V2) at (4.1,0);
+  \coordinate (V1) at (4.35,1.65);
+  \coordinate (Iend) at (1.75,-0.68);
+
+  % Reference axis
+  \draw[dashed, color=PowerRule, line width=0.55pt] (O) -- (5.05,0);
+
+  % Phasors
+  \draw[phasor arrow] (O) -- (V2) node[pos=0.72, below=3pt, line param] {$V_2 = |V_2|\angle 0^\circ$};
+  \draw[phasor arrow, color=PowerDarkNavy] (O) -- (V1) node[midway, above left=1pt, bus label] {$V_1 = |V_1|\angle\delta_{12}$};
+  \draw[phasor drop] (V2) -- (V1) node[midway, left=3pt, slate label] {$jX I_{12}$};
+  \draw[phasor acc] (O) -- (Iend) node[below right=0pt, acc label] {$I_{12}$};
+
+  % Angle arc delta12
+  \pic[draw=PowerAccent, -{Stealth[length=3.5pt]}, angle radius=1.25cm, "$\delta_{12}$" {font=\footnotesize, text=PowerAccent, shift={(0.12,0.04)}}] {angle = V2--O--V1};
+  % Vertical projection |V1| sin delta12
+  \draw[dotted, color=PowerSlate, line width=0.65pt] (V1) -- (4.35,0);
+  \node[slate label, anchor=west] at (4.42,0.75) {$|V_1|\sin\delta_{12}$};
+\end{tikzpicture}%
+}
+\caption{Fisika transfer daya pada saluran transmisi reaktif ($R \ll X$): (a) arah aliran daya dua ujung; (b) diagram fasor yang memperlihatkan bahwa komponen tegak lurus $jX I_{12}$ ditentukan oleh $\delta_{12}$ (mengendalikan $P$), sedangkan komponen sejajar ditentukan oleh selisih $|V_1|-|V_2|$ (mengendalikan $Q$).}
+\label{fig:phasor_2bus}
+\end{powerfig}
+
+Persamaan~\eqref{eq:pq_lossless} mengungkap dua prinsip fundamental rekayasa sistem tenaga:
+\begin{enumerate}
+  \item \textbf{Kopling kuat $P \leftrightarrow \delta$:} Daya aktif selalu mengalir dari bus bersudut fasa lebih besar (mendahului) menuju bus bersudut fasa lebih kecil (tertinggal). Batas transfer daya aktif \textit{steady-state} maksimum terjadi pada $\delta_{12} = 90^\circ$, yakni $P_{\max} = |V_1||V_2|/X$. Dalam praktik operasi, sudut antarbus transmisi dijaga kecil (umumnya di bawah $30^\circ$) demi mempertahankan margin kestabilan dinamis.
+  \item \textbf{Kopling kuat $Q \leftrightarrow |V|$:} Untuk sudut $\delta_{12}$ kecil ($\cos\delta_{12} \approx 1$), persamaan daya reaktif tereduksi menjadi $Q_{12} \approx \frac{|V_1|}{X}(|V_1| - |V_2|)$. Daya reaktif mengalir dari bus bermagnituda tegangan lebih tinggi menuju bus bermagnituda lebih rendah. Itulah sebabnya defisit daya reaktif lokal langsung menyebabkan jatuh tegangan pada bus beban.
+\end{enumerate}
+
+\begin{powerexample}{1.2}{Analisis Transfer Daya Dua-Bus dan Dampak Resistansi Saluran ($R/X$)}
+Dua bus terhubung oleh saluran transmisi pada basis $S_{\text{base}} = 100\text{ MVA}$ dengan tegangan operasi $|V_1| = 1{,}05\pu$, $\delta_1 = 15^\circ$, $|V_2| = 1{,}00\pu$, dan $\delta_2 = 0^\circ$. Bandingkan aliran daya ujung pengirim $S_{12}$, ujung penerima $S_{21}$, serta rugi-rugi saluran $S_L = S_{12} + S_{21}$ untuk dua kasus: (a) saluran tanpa rugi $Z_a = j0{,}10\pu$; (b) saluran nyata dengan rasio $R/X = 0{,}20$, yakni $Z_b = 0{,}02 + j0{,}10\pu$.
+
+\powersolution
+\textbf{(a) Saluran tanpa rugi ($Z_a = j0{,}10\pu$).}
+Dengan $\delta_{12} = 15^\circ - 0^\circ = 15^\circ$ ($\sin 15^\circ = 0{,}25882$, $\cos 15^\circ = 0{,}96593$), substitusi langsung ke Persamaan~\eqref{eq:pq_lossless} menghasilkan:
+\begin{align*}
+  P_{12} &= \frac{1{,}05 \times 1{,}00}{0{,}10}\sin 15^\circ = 10{,}5 \times 0{,}25882 = 2{,}7176\pu = 271{,}76\text{ MW}, \\
+  Q_{12} &= \frac{1{,}05}{0{,}10}\bigl(1{,}05 - 1{,}00\cos 15^\circ\bigr) = 10{,}5 \times (1{,}05 - 0{,}96593) = 0{,}8828\pu = 88{,}28\text{ Mvar}.
+\end{align*}
+Di sisi bus 2, arah referensi ke dalam saluran memberi $P_{21} = -P_{12} = -2{,}7176\pu$ (artinya bus 2 menerima $271{,}76\text{ MW}$) dan $Q_{21} = \frac{1{,}00}{0{,}10}(1{,}00 - 1{,}05\cos 15^\circ) = -0{,}1422\pu$ (bus 2 menerima $14{,}22\text{ Mvar}$). Rugi-rugi saluran adalah:
+\[
+  S_{L,a} = S_{12} + S_{21} = (2{,}7176 - 2{,}7176) + j(0{,}8828 - 0{,}1422) = 0 + j0{,}7406\pu \quad (0\text{ MW},\; 74{,}06\text{ Mvar}).
+\]
+Saluran tanpa rugi tidak mendisipasi daya aktif, tetapi reaktansi induktifnya tetap menyerap daya reaktif $|I_{12}|^2 X = (2{,}7213)^2(0{,}10) = 0{,}7406\pu$.
+
+\textbf{(b) Saluran dengan resistansi ($Z_b = 0{,}02 + j0{,}10\pu$).}
+Ubah impedansi ke bentuk polar:
+\[
+  |Z_b| = \sqrt{0{,}02^2 + 0{,}10^2} = 0{,}10198\pu, \qquad \gamma = \arctan\!\left(\frac{0{,}10}{0{,}02}\right) = 78{,}69^\circ.
+\]
+Substitusikan ke Persamaan~\eqref{eq:p12_lossy}--\eqref{eq:q12_lossy} dengan $\gamma + \delta_{12} = 78{,}69^\circ + 15^\circ = 93{,}69^\circ$:
+\begin{align*}
+  P_{12} &= \frac{1{,}05^2}{0{,}10198}\cos 78{,}69^\circ - \frac{1{,}05(1{,}00)}{0{,}10198}\cos 93{,}69^\circ = 2{,}1202 - (-0{,}6626) = 2{,}7828\pu = 278{,}28\text{ MW}, \\
+  Q_{12} &= \frac{1{,}05^2}{0{,}10198}\sin 78{,}69^\circ - \frac{1{,}05(1{,}00)}{0{,}10198}\sin 93{,}69^\circ = 10{,}6010 - 10{,}2748 = 0{,}3262\pu = 32{,}62\text{ Mvar}.
+\end{align*}
+Dengan arus saluran $I_{12} = (1{,}05\ang{15} - 1{,}00\ang{0})/(0{,}10198\ang{78{,}69}) = 2{,}6685\ang{8{,}31}\pu$, daya keluar dari bus 2 menuju saluran adalah $S_{21} = V_2(-I_{12})^* = -2{,}6404 + j0{,}3859\pu$ ($-264{,}04\text{ MW}$ dan $+38{,}59\text{ Mvar}$). Rugi-rugi saluran menjadi:
+\[
+  S_{L,b} = S_{12} + S_{21} = |I_{12}|^2 Z_b = (2{,}6685)^2(0{,}02 + j0{,}10) = 0{,}1424 + j0{,}7121\pu \quad (14{,}24\text{ MW},\; 71{,}21\text{ Mvar}).
+\]
+Kehadiran resistansi $R/X = 0{,}20$ menimbulkan rugi-rugi aktif $14{,}24\text{ MW}$ (sekitar $5{,}1\%$ dari daya kirim) sekaligus memperlemah pemisahan murni $P\text{--}\delta$ dan $Q\text{--}|V|$ (terlihat dari turunnya $Q_{12}$ dari $88{,}28$ menjadi $32{,}62\text{ Mvar}$).
+\end{powerexample}
+
+\subsection{Persamaan Daya Bus Umum untuk Jaringan \texorpdfstring{$N$}{N}-Bus}
+
+Untuk jaringan umum berisi $N$ bus, daya kompleks injeksi neto yang masuk ke jaringan pada bus $i$ memenuhi $S_i = P_i + jQ_i = V_i I_i^*$. Agar suku $V_k$ tidak muncul dalam bentuk konjugat, persamaan dikonjugasikan terlebih dahulu:
+\begin{equation}
+  S_i^* = P_i - jQ_i = V_i^* I_i = V_i^* \sum_{k=1}^{N} Y_{ik} V_k.
+  \label{eq:si_conj}
+\end{equation}
+Nyatakan setiap tegangan bus dalam bentuk polar $V_i = |V_i|e^{j\delta_i}$, $V_i^* = |V_i|e^{-j\delta_i}$, $V_k = |V_k|e^{j\delta_k}$, serta elemen matriks admitansi dalam bentuk polar $Y_{ik} = |Y_{ik}|e^{j\theta_{ik}}$ dan kartesian $Y_{ik} = G_{ik} + jB_{ik}$ (dengan $G_{ik} = |Y_{ik}|\cos\theta_{ik}$ dan $B_{ik} = |Y_{ik}|\sin\theta_{ik}$). Substitusi ke Persamaan~\eqref{eq:si_conj} menghasilkan:
+\begin{equation}
+  P_i - jQ_i = \sum_{k=1}^{N} |V_i||V_k||Y_{ik}|\,e^{j(\theta_{ik} + \delta_k - \delta_i)}
+             = \sum_{k=1}^{N} |V_i||V_k||Y_{ik}| \Bigl[\cos(\theta_{ik} + \delta_k - \delta_i) + j\sin(\theta_{ik} + \delta_k - \delta_i)\Bigr].
+  \label{eq:pi_qi_expand}
+\end{equation}
+Menyamakan bagian real dan imajiner pada kedua ruas Persamaan~\eqref{eq:pi_qi_expand} memberikan \textbf{persamaan dasar aliran daya bentuk polar}:
+\begin{align}
+  P_i &= \sum_{k=1}^{N} |V_i||V_k||Y_{ik}|\cos(\theta_{ik} + \delta_k - \delta_i)
+       = |V_i|^2 G_{ii} + \sum_{\substack{k=1 \\ k \neq i}}^{N} |V_i||V_k||Y_{ik}|\cos(\theta_{ik} + \delta_k - \delta_i),
+  \label{eq:pf_polar_p} \\
+  Q_i &= -\sum_{k=1}^{N} |V_i||V_k||Y_{ik}|\sin(\theta_{ik} + \delta_k - \delta_i)
+       = -|V_i|^2 B_{ii} - \sum_{\substack{k=1 \\ k \neq i}}^{N} |V_i||V_k||Y_{ik}|\sin(\theta_{ik} + \delta_k - \delta_i).
+  \label{eq:pf_polar_q}
+\end{align}
+Jika suku $\cos(\theta_{ik} + \delta_k - \delta_i)$ dan $\sin(\theta_{ik} + \delta_k - \delta_i)$ diuraikan memakai identitas trigonometri penjumlahan sudut ($\cos(\theta + \alpha) = \cos\theta\cos\alpha - \sin\theta\sin\alpha$ dengan $\alpha = \delta_k - \delta_i = -\delta_{ik}$), diperoleh bentuk ekivalen berbasis konduktansi $G_{ik}$ dan suseptansi $B_{ik}$:
+\begin{align}
+  P_i &= \sum_{k=1}^{N} |V_i||V_k|\bigl(G_{ik}\cos(\delta_i - \delta_k) + B_{ik}\sin(\delta_i - \delta_k)\bigr), \label{eq:pf_gb_p} \\
+  Q_i &= \sum_{k=1}^{N} |V_i||V_k|\bigl(G_{ik}\sin(\delta_i - \delta_k) - B_{ik}\cos(\delta_i - \delta_k)\bigr). \label{eq:pf_gb_q}
+\end{align}
+Pada Persamaan~\eqref{eq:pf_polar_p}--\eqref{eq:pf_gb_q}, $P_i$ dan $Q_i$ adalah daya aktif dan reaktif injeksi neto ke jaringan pada bus $i$ (pu), $|V_i|$ adalah magnituda tegangan bus $i$ (pu), $\delta_i$ adalah sudut tegangan bus $i$ (rad), serta $|Y_{ik}|, \theta_{ik}, G_{ik}, B_{ik}$ adalah magnituda, sudut, bagian real, dan bagian imajiner elemen matriks $\Ybus$ (pu).
+
+Konvensi tanda injeksi daya terjadwal (\textit{scheduled power}) di setiap bus adalah \textbf{positif untuk pembangkitan} dan \textbf{negatif untuk beban}:
+\begin{equation}
+  P_i^{\text{sch}} = P_{Gi} - P_{Di}, \qquad Q_i^{\text{sch}} = Q_{Gi} - Q_{Di}.
+  \label{eq:p_q_sch}
+\end{equation}
+Karena Persamaan~\eqref{eq:pf_polar_p}--\eqref{eq:pf_polar_q} mengandung hasil kali $|V_i||V_k|$ dan fungsi trigonometri $\cos/\sin(\delta_k - \delta_i)$, sistem persamaan aliran daya bersifat \textbf{nonlinear transendental} dan tidak memiliki solusi analitik tertutup untuk jaringan umum. Oleh karena itu, penyelesaiannya memerlukan metode numerik iteratif seperti Gauss-Seidel, Newton-Raphson, dan \textit{Fast Decoupled}.
+
+\begin{powerexercise}{1.2}
+Sebuah saluran transmisi $150\text{ kV}$ tanpa rugi memiliki reaktansi seri $X = 30\,\Omega/\text{fasa}$. Bus pengirim beroperasi pada $|V_1| = 154\text{ kV}$ dan bus penerima pada $|V_2| = 150\text{ kV}$ dengan sudut daya $\delta_{12} = 20^\circ$. Hitung batas transfer daya aktif maksimum $P_{\max}$, daya aktif kirim $P_{12}$, dan daya reaktif kirim $Q_{12}$.
+\poweranswer{$P_{\max} = 770{,}00\text{ MW}$, $P_{12} = 263{,}36\text{ MW}$, dan $Q_{12} = 66{,}97\text{ Mvar}$.}
+\end{powerexercise}
+
+% ==============================================================================
+% SEKSI 1.3: METODE ALIRAN DAYA GAUSS-SEIDEL
+% ==============================================================================
+\section{Metode Aliran Daya Gauss-Seidel}
+
+Metode Gauss-Seidel (GS) merupakan algoritma iterasi titik-tetap (\textit{fixed-point iteration}) yang paling sederhana untuk menyelesaikan persamaan aliran daya dalam bentuk bilangan kompleks. Gagasan intinya adalah mengisolasi tegangan bus $V_i$ dari persamaan KCL bus ke-$i$, lalu memperbarui tegangan satu bus demi satu bus secara berurutan. Setiap nilai tegangan baru $V_j^{(k+1)}$ yang baru selesai dihitung langsung dipakai pada perhitungan bus-bus berikutnya di dalam iterasi yang sama agar konvergensi lebih cepat daripada iterasi Jacobi.
+
+\subsection{Formulasi Bus PQ, Faktor Akselerasi, dan Penanganan Bus PV}
+
+Berangkat dari Persamaan~\eqref{eq:si_conj} dengan $P_i = P_i^{\text{sch}}$ dan $Q_i = Q_i^{\text{sch}}$, pisahkan suku diagonal $Y_{ii} V_i$ dari jumlahan:
+\begin{equation}
+  \frac{P_i^{\text{sch}} - jQ_i^{\text{sch}}}{V_i^*} = Y_{ii} V_i + \sum_{\substack{m=1 \\ m \neq i}}^{N} Y_{im} V_m.
+  \label{eq:gs_derive}
+\end{equation}
+Memindahkan suku jumlahan ke ruas kiri dan membagi dengan $Y_{ii}$ menghasilkan persamaan pembaruan Gauss-Seidel untuk \textbf{bus beban (PQ)} pada iterasi ke-$(k+1)$:
+\begin{equation}
+  V_i^{(k+1)} = \frac{1}{Y_{ii}} \left[ \frac{P_i^{\text{sch}} - jQ_i^{\text{sch}}}{\bigl(V_i^{(k)}\bigr)^*} - \sum_{m=1}^{i-1} Y_{im} V_m^{(k+1)} - \sum_{m=i+1}^{N} Y_{im} V_m^{(k)} \right].
+  \label{eq:gs_pq}
+\end{equation}
+Pada Persamaan~\eqref{eq:gs_pq}, $V_i^{(k)}$ adalah fasor tegangan kompleks bus $i$ pada iterasi ke-$k$ (pu), $P_i^{\text{sch}}$ dan $Q_i^{\text{sch}}$ adalah daya aktif dan reaktif injeksi terjadwal (pu), serta $Y_{im}$ adalah elemen matriks $\Ybus$ (pu). Tanpa informasi awal lain, iterasi dimulai dari kondisi \textbf{\textit{flat start}}, yakni $V_i^{(0)} = 1{,}0\ang{0}\pu$ untuk semua bus PQ dan $\delta_i^{(0)} = 0^\circ$ (dengan $|V_i| = |V_i|^{\text{spec}}$) untuk semua bus PV.
+
+Karena laju konvergensi Gauss-Seidel bersifat linear dan sering melambat pada jaringan besar, perubahan tegangan pada tiap iterasi dapat dipercepat menggunakan \textbf{faktor akselerasi} $\alpha$ (umumnya dipilih $\alpha \in [1{,}4,\; 1{,}6]$):
+\begin{equation}
+  V_{i,\text{aks}}^{(k+1)} = V_i^{(k)} + \alpha\bigl(V_i^{(k+1)} - V_i^{(k)}\bigr).
+  \label{eq:gs_accel}
+\end{equation}
+Nilai $\alpha$ yang terlalu besar (misalnya $> 1{,}8$) dapat menimbulkan osilasi atau divergensi.
+
+Untuk \textbf{bus generator (PV)}, daya reaktif $Q_i$ tidak ditetapkan, melainkan magnituda tegangan $|V_i|^{\text{spec}}$ yang dijaga tetap. Oleh sebab itu, pembaruan bus PV dilakukan melalui tiga langkah berurutan pada setiap iterasi:
+\begin{enumerate}
+  \item \textbf{Estimasi daya reaktif $Q_i^{(k+1)}$:} Hitung injeksi daya reaktif bus $i$ memakai tegangan mutakhir seluruh bus tetangga dan tegangan lama $V_i^{(k)}$:
+  \begin{equation}
+    Q_i^{(k+1)} = -\operatorname{Im}\!\left\{ \bigl(V_i^{(k)}\bigr)^* \left[ \sum_{m=1}^{i-1} Y_{im} V_m^{(k+1)} + \sum_{m=i}^{N} Y_{im} V_m^{(k)} \right] \right\}.
+    \label{eq:gs_pv_q}
+  \end{equation}
+  \item \textbf{Pemeriksaan batas daya reaktif generator:} Hitung $Q_{Gi}^{(k+1)} = Q_i^{(k+1)} + Q_{Di}$. Jika $Q_{Gi,\min} \le Q_{Gi}^{(k+1)} \le Q_{Gi,\max}$, bus tetap bertipe PV dan $Q_i^{(k+1)}$ dipakai pada langkah 3. Jika batas dilanggar ($Q_{Gi}^{(k+1)} > Q_{Gi,\max}$ atau $< Q_{Gi,\min}$), tetapkan $Q_{Gi}$ pada batas tersebut ($Q_i^{\text{sch}} = Q_{Gi,\text{batas}} - Q_{Di}$), ubah status bus menjadi \textbf{PQ} pada iterasi ini, dan lanjutkan tanpa koreksi magnituda tegangan.
+  \item \textbf{Hitung tegangan sementara dan koreksi magnituda:} Substitusikan $Q_i^{(k+1)}$ ke Persamaan~\eqref{eq:gs_pq} untuk memperoleh tegangan sementara $V_{i,\text{tent}}^{(k+1)}$, lalu pertahankan sudut fasanya sambil mengembalikan magnituda ke nilai terjadwal $|V_i|^{\text{spec}}$:
+  \begin{equation}
+    V_i^{(k+1)} = |V_i|^{\text{spec}}\,\frac{V_{i,\text{tent}}^{(k+1)}}{\bigl|V_{i,\text{tent}}^{(k+1)}\bigr|}.
+    \label{eq:gs_pv_corr}
+  \end{equation}
+\end{enumerate}
+
+Iterasi dihentikan ketika perubahan tegangan $|\Delta V_i^{(k+1)}| = |V_i^{(k+1)} - V_i^{(k)}|$ atau selisih daya maksimum (\textit{mismatch}) $\max_i (|\Delta P_i|, |\Delta Q_i|)$ telah lebih kecil dari toleransi $\varepsilon$ (misalnya $10^{-5}\pu$).
+
+\begin{powerexample}{1.3}{Studi Kasus Kuliah STE-07: Verifikasi Sistem 2-Bus Gauss-Seidel vs DIgSILENT}
+Sebuah sistem 2-bus pada basis $S_{\text{base}} = 100\text{ MVA}$ memiliki bus 1 (\textit{slack bus}) dengan $V_1 = 1{,}0\ang{0}\pu$ yang menyuplai bus 2 (bus PQ berbeban $P_{D2} = 200\text{ MW}$, $Q_{D2} = 100\text{ Mvar}$) melalui reaktansi seri $Z_L = j0{,}10\pu$. Tentukan tegangan bus 2 menggunakan metode Gauss-Seidel mulai dari \textit{flat start} $V_2^{(0)} = 1{,}0\ang{0}\pu$, serta bandingkan hasilnya dengan simulasi DIgSILENT PowerFactory pada Gambar~\ref{fig:digsilent_2bus}.
+
+\powersolution
+Admitansi seri saluran adalah $y_{12} = 1/(j0{,}10) = -j10\pu$ sehingga $Y_{22} = -j10\pu$ dan $Y_{21} = +j10\pu$. Daya injeksi terjadwal pada bus 2 bernilai negatif karena berupa beban: $P_2^{\text{sch}} = -200/100 = -2{,}0\pu$ dan $Q_2^{\text{sch}} = -100/100 = -1{,}0\pu$. Persamaan Gauss-Seidel~\eqref{eq:gs_pq} menjadi:
+\[
+  V_2^{(k+1)} = \frac{1}{-j10}\left[\frac{-2{,}0 - j(-1{,}0)}{\bigl(V_2^{(k)}\bigr)^*} - (j10)(1{,}0)\right]
+              = \frac{1}{-j10}\left[\frac{-2{,}0 + j1{,}0}{\bigl(V_2^{(k)}\bigr)^*} - j10\right].
+\]
+Lima iterasi pertama menghasilkan:
+\begin{align*}
+  V_2^{(1)} &= \frac{1}{-j10}\left[\frac{-2{,}0 + j1{,}0}{1{,}0} - j10\right] = 0{,}9000 - j0{,}2000 = 0{,}9220\ang{-12{,}53}\pu, \\
+  V_2^{(2)} &= \frac{1}{-j10}\left[\frac{-2{,}0 + j1{,}0}{0{,}9000 + j0{,}2000} - j10\right] = 0{,}8471 - j0{,}1882 = 0{,}8677\ang{-12{,}53}\pu, \\
+  V_2^{(3)} &= 0{,}8375 - j0{,}2000 = 0{,}8610\ang{-13{,}43}\pu, \\
+  V_2^{(4)} &= 0{,}8331 - j0{,}1989 = 0{,}8565\ang{-13{,}43}\pu, \\
+  V_2^{(5)} &= 0{,}8322 - j0{,}2000 = 0{,}8559\ang{-13{,}51}\pu.
+\end{align*}
+Solusi eksak (yang dicapai Newton-Raphson dalam 3--4 iterasi) adalah $V_2 = 0{,}8554\ang{-13{,}522}\pu$, dengan daya keluar \textit{slack bus} $S_1 = V_1\bigl((V_1 - V_2)/(j0{,}10)\bigr)^* = 2{,}0000 + j1{,}68338\pu$ ($200{,}000\text{ MW}$ dan $168{,}338\text{ Mvar}$). Nilai ini tepat cocok hingga tiga desimal dengan keluaran simulasi perangkat lunak industri DIgSILENT PowerFactory pada Gambar~\ref{fig:digsilent_2bus}.
+
+\begin{powerfig}
+\includegraphics[width=0.36\linewidth]{m01_digsilent_2bus.png}
+\caption{Verifikasi simulasi DIgSILENT PowerFactory untuk sistem 2-bus pada Contoh~1.3 yang menunjukkan tegangan bus beban $0{,}855\pu\angle{-13{,}522^\circ}$ dan suplai \textit{slack bus} $200{,}000\text{ MW}$ serta $168{,}338\text{ Mvar}$. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-07, hlm.\ 28).}
+\label{fig:digsilent_2bus}
+\end{powerfig}
+\end{powerexample}
+
+\subsection{Sistem Uji Utama 3-Bus: Penyelesaian Gauss-Seidel Lengkap}
+
+Untuk membandingkan Gauss-Seidel, Newton-Raphson, \textit{Fast Decoupled}, dan \textit{DC Power Flow} secara adil pada satu kasus yang sama, ditetapkan \textbf{Sistem Uji Utama 3-Bus} (Gambar~\ref{fig:3bus_sld}) dengan basis $S_{\text{base}} = 100\text{ MVA}$:
+\begin{itemize}
+  \item \textbf{Bus 1 (\textit{Slack}):} $V_1 = 1{,}04\ang{0}\pu$.
+  \item \textbf{Bus 2 (PQ Beban):} $P_{D2} = 180\text{ MW}$ ($1{,}80\pu$) dan $Q_{D2} = 90\text{ Mvar}$ ($0{,}90\pu$) sehingga $P_2^{\text{sch}} = -1{,}80\pu$ dan $Q_2^{\text{sch}} = -0{,}90\pu$.
+  \item \textbf{Bus 3 (PV Generator):} $P_{G3} = 120\text{ MW}$ ($P_3^{\text{sch}} = +1{,}20\pu$), $P_{D3} = Q_{D3} = 0$, tegangan terjaga $|V_3|^{\text{spec}} = 1{,}04\pu$, dengan batas daya reaktif generator $Q_{G3,\min} = -0{,}40\pu$ ($-40\text{ Mvar}$) dan $Q_{G3,\max} = +0{,}80\pu$ ($+80\text{ Mvar}$).
+  \item \textbf{Tiga saluran transmisi model $\pi$:} Saluran 1--2 ($z_{12} = 0{,}02 + j0{,}08\pu$, $B_{c,12} = 0{,}04\pu$), saluran 1--3 ($z_{13} = 0{,}03 + j0{,}12\pu$, $B_{c,13} = 0{,}03\pu$), dan saluran 2--3 ($z_{23} = 0{,}025 + j0{,}10\pu$, $B_{c,23} = 0{,}03\pu$).
+\end{itemize}
+
+\begin{powerfig}
+\begin{tikzpicture}[scale=0.95, transform shape]
+  % Bus 1 (Slack) top-left, Bus 3 (PV) top-right, Bus 2 (PQ) bottom-center
+  \vbusbar{b1}{0.0}{2.1}{1.75}{above=3pt}{Bus 1 (Slack)}
+  \vbusbar{b3}{8.6}{2.1}{1.75}{above=3pt}{Bus 3 (PV)}
+  \coordinate (b2) at (4.3,-1.15);
+  \coordinate (b2-left) at (3.05,-1.15);
+  \coordinate (b2-right) at (5.55,-1.15);
+  \draw[busbar] (b2-left) -- (b2-right);
+  \node[bus label, left=5pt] at (b2-left) {Bus 2 (PQ)};
+
+  % Generators at Bus 1 & Bus 3
+  \syncgen{g1}{-1.45}{2.1}{below=14pt, align=center}{\footnotesize $V_1 = 1{,}04\ang{0}\pu$}
+  \draw[tx line] (g1.east) -- (0.0,2.1);
+
+  \syncgen{g3}{10.05}{2.1}{below=14pt, align=center}{\footnotesize $P_{G3}=120\text{ MW}$\\$|V_3|=1{,}04\pu$}
+  \draw[tx line] (g3.west) -- (8.6,2.1);
+
+  % Line 1-3 (top horizontal)
+  \draw[tx line] (0.0,2.45) -- (8.6,2.45);
+  \node[line param, above=2pt] at (4.3,2.48) {Saluran 1--3: $z_{13}=0{,}03+j0{,}12\pu,\; jB_{c,13}=j0{,}03\pu$};
+
+  % Line 1-2 (left slanted)
+  \draw[tx line] (0.0,1.55) -- (1.45,1.55) -- (3.55,-1.15);
+  \node[line param, align=right, left=2pt] at (2.25,0.15) {Saluran 1--2:\\$z_{12}=0{,}02+j0{,}08\pu$\\$jB_{c,12}=j0{,}04\pu$};
+
+  % Line 2-3 (right slanted)
+  \draw[tx line] (8.6,1.55) -- (7.15,1.55) -- (5.05,-1.15);
+  \node[line param, align=left, right=2pt] at (6.35,0.15) {Saluran 2--3:\\$z_{23}=0{,}025+j0{,}10\pu$\\$jB_{c,23}=j0{,}03\pu$};
+
+  % Load at Bus 2
+  \pqload{4.3}{-1.15}{0.0}{-1.15}{right=3pt}{$P_{D2}=180\text{ MW}$\\$Q_{D2}=90\text{ Mvar}$}
+\end{tikzpicture}
+\caption{Diagram satu garis Sistem Uji Utama 3-Bus ($S_{\text{base}} = 100\text{ MVA}$) yang digunakan secara konsisten pada Contoh~1.4 (Gauss-Seidel), Contoh~1.5 (Newton-Raphson), dan Contoh~1.6 (\textit{Fast Decoupled} serta \textit{DC Power Flow}).}
+\label{fig:3bus_sld}
+\end{powerfig}
+
+Matriks admitansi $\Ybus$ (pu) untuk jaringan 3-bus ini diperoleh persis seperti tiga baris pertama pada Contoh~1.1 (tanpa cabang transformator):
+\begin{equation}
+  \Ybus =
+  \begin{bmatrix}
+     4{,}9020 - j19{,}5728 & -2{,}9412 + j11{,}7647 & -1{,}9608 + j7{,}8431 \\
+    -2{,}9412 + j11{,}7647 &  5{,}2941 - j21{,}1415 & -2{,}3529 + j9{,}4118 \\
+    -1{,}9608 + j7{,}8431  & -2{,}3529 + j9{,}4118  &  4{,}3137 - j17{,}2249
+  \end{bmatrix}.
+  \label{eq:ybus_3bus}
+\end{equation}
+Dalam bentuk polar ($|Y_{ik}|\angle\theta_{ik}$), lima entri yang sering dipakai adalah $Y_{12} = 12{,}1268\ang{104{,}04}\pu$, $Y_{13} = 8{,}0845\ang{104{,}04}\pu$, $Y_{23} = 9{,}7014\ang{104{,}04}\pu$, $Y_{22} = 21{,}7943\ang{-75{,}94}\pu$, dan $Y_{33} = 17{,}7568\ang{-75{,}94}\pu$.
+
+\begin{powerexample}{1.4}{Aliran Daya 3-Bus dengan Metode Gauss-Seidel (Termasuk Pemeriksaan Batas $Q$ Bus PV)}
+Selesaikan aliran daya Sistem Uji Utama 3-Bus (Gambar~\ref{fig:3bus_sld}) dengan metode Gauss-Seidel tanpa akselerasi ($\alpha = 1{,}0$) mulai dari \textit{flat start} $V_1 = 1{,}04\ang{0}\pu$, $V_2^{(0)} = 1{,}00\ang{0}\pu$, dan $V_3^{(0)} = 1{,}04\ang{0}\pu$. Tunjukkan perhitungan rinci Iterasi 1 dan Iterasi 2, periksa batas daya reaktif bus PV, dan rangkum riwayat konvergensi hingga \textit{mismatch} $\le 10^{-6}\pu$.
+
+\powersolution
+\noindent\textbf{Iterasi 1:}\par\vspace{2pt}
+
+\textit{1) Pembaruan Bus 2 (PQ):} Substitusikan $V_1 = 1{,}04$, $V_2^{(0)} = 1{,}00$, $V_3^{(0)} = 1{,}04$, $P_2^{\text{sch}} = -1{,}80$, dan $Q_2^{\text{sch}} = -0{,}90$ ke Persamaan~\eqref{eq:gs_pq}:
+\begin{align*}
+  \frac{P_2^{\text{sch}} - jQ_2^{\text{sch}}}{\bigl(V_2^{(0)}\bigr)^*} &= \frac{-1{,}80 + j0{,}90}{1{,}00} = -1{,}80000 + j0{,}90000\pu, \\
+  Y_{21} V_1 + Y_{23} V_3^{(0)} &= (-2{,}9412 + j11{,}7647)(1{,}04) + (-2{,}3529 + j9{,}4118)(1{,}04) \\
+                                &= -5{,}50588 + j22{,}02353\pu.
+\end{align*}
+Selisih kedua suku di dalam kurung siku adalah $(-1{,}80000 + j0{,}90000) - (-5{,}50588 + j22{,}02353) = 3{,}70588 - j21{,}12353\pu$. Membaginya dengan $Y_{22} = 5{,}29412 - j21{,}14147\pu$ memberi:
+\[
+  V_2^{(1)} = \frac{3{,}70588 - j21{,}12353}{5{,}29412 - j21{,}14147} = 0{,}98150 - j0{,}07049 = 0{,}98403\ang{-4{,}108}\pu.
+\]
+
+\textit{2) Estimasi $Q_3^{(1)}$ dan pemeriksaan batas Bus 3 (PV):} Memakai nilai baru $V_2^{(1)} = 0{,}98150 - j0{,}07049\pu$ dalam Persamaan~\eqref{eq:gs_pv_q}:
+\begin{align*}
+  I_3^{(1)} &= Y_{31} V_1 + Y_{32} V_2^{(1)} + Y_{33} V_3^{(0)} = 0{,}80110 - j0{,}35353\pu, \\
+  \bigl(V_3^{(0)}\bigr)^* I_3^{(1)} &= (1{,}04)(0{,}80110 - j0{,}35353) = 0{,}83314 - j0{,}36767\pu, \\
+  Q_3^{(1)} &= -\operatorname{Im}(0{,}83314 - j0{,}36767) = +0{,}36767\pu \quad (+36{,}767\text{ Mvar}).
+\end{align*}
+Karena $Q_{G3,\min} = -0{,}40 \le 0{,}36767 \le +0{,}80 = Q_{G3,\max}$, batas daya reaktif terpenuhi sehingga bus 3 tetap bertipe PV.
+
+\textit{3) Pembaruan tegangan Bus 3 (PV) dan koreksi magnituda:}
+\begin{align*}
+  \frac{P_3^{\text{sch}} - jQ_3^{(1)}}{\bigl(V_3^{(0)}\bigr)^*} &= \frac{1{,}20 - j0{,}36767}{1{,}04} = 1{,}15385 - j0{,}35353\pu, \\
+  Y_{31} V_1 + Y_{32} V_2^{(1)} &= -3{,}68518 + j17{,}56037\pu, \\
+  V_{3,\text{tent}}^{(1)} &= \frac{(1{,}15385 - j0{,}35353) - (-3{,}68518 + j17{,}56037)}{4{,}31373 - j17{,}22490} \\
+                          &= \frac{4{,}83902 - j17{,}91390}{4{,}31373 - j17{,}22490} = 1{,}04483 + j0{,}01927 = 1{,}04500\ang{+1{,}057}\pu.
+\end{align*}
+Koreksi magnituda ke $|V_3|^{\text{spec}} = 1{,}04\pu$ dengan Persamaan~\eqref{eq:gs_pv_corr} menghasilkan:
+\[
+  V_3^{(1)} = 1{,}04\,\frac{1{,}04483 + j0{,}01927}{1{,}04500} = 1{,}03982 + j0{,}01918 = 1{,}04000\ang{+1{,}057}\pu.
+\]
+Setelah Iterasi 1, \textit{mismatch} daya maksimum turun dari $1{,}588\pu$ menjadi $2{,}036 \times 10^{-1}\pu$.
+
+\par\vspace{5pt}\noindent\textbf{Iterasi 2:}\par\vspace{2pt}
+Memakai $V_2^{(1)} = 0{,}98150 - j0{,}07049\pu$ dan $V_3^{(1)} = 1{,}03982 + j0{,}01918\pu$:
+\begin{align*}
+  V_2^{(2)} &= \frac{1}{Y_{22}}\left[\frac{-1{,}80 + j0{,}90}{0{,}98150 + j0{,}07049} - \bigl(Y_{21}V_1 + Y_{23}V_3^{(1)}\bigr)\right] \\
+            &= \frac{(-1{,}75900 + j1{,}04330) - (-5{,}68597 + j21{,}97674)}{5{,}29412 - j21{,}14147} \\
+            &= 0{,}97550 - j0{,}05853 = 0{,}97726\ang{-3{,}434}\pu.
+\end{align*}
+Untuk bus 3 dengan $V_2^{(2)}$ mutakhir: $I_3^{(2)} = 1{,}03223 - j0{,}35233\pu$ dan $\bigl(V_3^{(1)}\bigr)^* I_3^{(2)} = 1{,}06658 - j0{,}38616\pu$ sehingga $Q_3^{(2)} = +0{,}38616\pu \in [-0{,}40,\; 0{,}80]$. Pembaruan tegangan bus 3 menghasilkan $V_{3,\text{tent}}^{(2)} = 1{,}04145 + j0{,}02622 = 1{,}04178\ang{+1{,}442}\pu$, dan setelah koreksi magnituda diperoleh:
+\[
+  V_3^{(2)} = 1{,}04\,\frac{1{,}04145 + j0{,}02622}{1{,}04178} = 1{,}03967 + j0{,}02617 = 1{,}04000\ang{+1{,}442}\pu.
+\]
+
+\begin{powertable}
+\caption{Riwayat konvergensi metode Gauss-Seidel ($\alpha = 1{,}0$) pada Sistem Uji Utama 3-Bus.}
+\label{tab:gs_3bus_conv}
+\small
+\begin{tabular}{@{}c c c c c c@{}}
+\toprule
+\textbf{Iterasi $k$} & $|V_2|^{(k)}$ (pu) & $\delta_2^{(k)}$ ($^\circ$) & $\delta_3^{(k)}$ ($^\circ$) & $Q_3^{(k)}$ (pu) & $\max(|\Delta P|,|\Delta Q|)$ (pu) \\
+\midrule
+0  & $1{,}00000$ & $0{,}000$  & $0{,}000$  & --         & $1{,}588 \times 10^{0}$ \\
+1  & $0{,}98403$ & $-4{,}108$ & $+1{,}057$ & $+0{,}36767$ & $2{,}036 \times 10^{-1}$ \\
+2  & $0{,}97726$ & $-3{,}434$ & $+1{,}442$ & $+0{,}38616$ & $3{,}980 \times 10^{-2}$ \\
+3  & $0{,}97742$ & $-3{,}323$ & $+1{,}528$ & $+0{,}36382$ & $1{,}252 \times 10^{-2}$ \\
+5  & $0{,}97754$ & $-3{,}279$ & $+1{,}558$ & $+0{,}35714$ & $9{,}972 \times 10^{-4}$ \\
+10 & $0{,}97755$ & $-3{,}276$ & $+1{,}561$ & $+0{,}35655$ & $1{,}786 \times 10^{-6}$ \\
+15 & $0{,}97755$ & $-3{,}276$ & $+1{,}561$ & $+0{,}35655$ & $3{,}198 \times 10^{-9}$ \\
+\bottomrule
+\end{tabular}
+\end{powertable}
+Terlihat pada Tabel~\ref{tab:gs_3bus_conv} bahwa tiap iterasi Gauss-Seidel memperkecil \textit{mismatch} kira-kira dengan rasio tetap sekitar $0{,}28$ (konvergensi linear), membutuhkan 11 iterasi untuk menembus batas $10^{-6}\pu$.
+\end{powerexample}
+
+\begin{powerexercise}{1.3}
+Pada akhir Iterasi 1 Contoh~1.4, nilai tegangan bus 2 tanpa akselerasi adalah $V_2^{(1)} = 0{,}98150 - j0{,}07049\pu$ dari tebakan awal $V_2^{(0)} = 1{,}00000 + j0\pu$. Terapkan faktor akselerasi $\alpha = 1{,}5$ sesuai Persamaan~\eqref{eq:gs_accel} untuk menghitung $V_{2,\text{aks}}^{(1)}$ dalam bentuk kartesian dan polar.
+\poweranswer{$V_{2,\text{aks}}^{(1)} = 0{,}97225 - j0{,}10574\pu = 0{,}97798\ang{-6{,}21}\pu$.}
+\end{powerexercise}
+
+% ==============================================================================
+% SEKSI 1.4: METODE ALIRAN DAYA NEWTON-RAPHSON (BENTUK POLAR)
+% ==============================================================================
+\section{Metode Aliran Daya Newton-Raphson (Bentuk Polar)}
+
+Meskipun Gauss-Seidel mudah diprogram, jumlah iterasinya bertambah hampir sebanding dengan jumlah bus jaringan dan kerap gagal konvergen pada sistem berbeban berat. Metode \textbf{Newton-Raphson (NR)} mengatasi kelemahan tersebut dengan melinearisasi seluruh sistem persamaan aliran daya secara serempak menggunakan deret Taylor orde pertama di sekitar titik operasi saat ini. Karena menggunakan informasi gradien lengkap melalui \textbf{matriks Jacobian}, Newton-Raphson memiliki \textbf{konvergensi kuadratik}: ketika sudah dekat dengan solusi, jumlah digit ketelitian berlipat ganda pada tiap iterasi dan umumnya tuntas hanya dalam 3--5 iterasi tanpa bergantung pada jumlah bus jaringan.
+
+\subsection{Linearisasi Deret Taylor dan Penurunan Lengkap Matriks Jacobian}
+
+Susun vektor variabel keadaan tak diketahui $\mathbf{x}$ (sudut tegangan $\delta_i$ untuk seluruh bus non-\textit{slack}, diikuti magnituda tegangan $|V_i|$ untuk seluruh bus PQ) dan vektor fungsi daya terhitung $\mathbf{f}(\mathbf{x}) = [\bm{P}(\mathbf{x});\; \bm{Q}(\mathbf{x})]^T$ yang harus menyamai vektor daya terjadwal $\mathbf{c} = [\bm{P}^{\text{sch}};\; \bm{Q}^{\text{sch}}]^T$. Perluasan deret Taylor orde pertama di sekitar estimasi $\mathbf{x}^{(k)}$ dengan koreksi $\Delta\mathbf{x}^{(k)}$ memberikan:
+\begin{equation}
+  \mathbf{f}\bigl(\mathbf{x}^{(k)} + \Delta\mathbf{x}^{(k)}\bigr) \approx \mathbf{f}\bigl(\mathbf{x}^{(k)}\bigr) + \bm{J}\bigl(\mathbf{x}^{(k)}\bigr)\Delta\mathbf{x}^{(k)} = \mathbf{c}.
+  \label{eq:nr_taylor}
+\end{equation}
+Dengan mendefinisikan vektor \textit{mismatch} daya $\Delta\mathbf{c}^{(k)} = \mathbf{c} - \mathbf{f}(\mathbf{x}^{(k)}) = [\Delta\bm{P}^{(k)};\; \Delta\bm{Q}^{(k)}]^T$, sistem linear yang diselesaikan pada setiap iterasi adalah:
+\begin{equation}
+  \begin{bmatrix} \Delta\bm{P}^{(k)} \\ \Delta\bm{Q}^{(k)} \end{bmatrix}
+  =
+  \begin{bmatrix} \bm{J}_1 & \bm{J}_2 \\ \bm{J}_3 & \bm{J}_4 \end{bmatrix}
+  \begin{bmatrix} \Delta\bm{\delta}^{(k)} \\ \Delta|\bm{V}|^{(k)} \end{bmatrix},
+  \qquad
+  \mathbf{x}^{(k+1)} = \mathbf{x}^{(k)} + \Delta\mathbf{x}^{(k)},
+  \label{eq:nr_matrix}
+\end{equation}
+dengan $\Delta P_i^{(k)} = P_i^{\text{sch}} - P_i^{(k)}$ (pu), $\Delta Q_i^{(k)} = Q_i^{\text{sch}} - Q_i^{(k)}$ (pu), $\Delta\delta_i^{(k)}$ adalah koreksi sudut tegangan dalam satuan \textbf{radian} (bukan derajat), serta $\Delta|V_i|^{(k)}$ adalah koreksi magnituda tegangan (pu).
+
+Keempat submatriks Jacobian ($\bm{J}_1 = \partial\bm{P}/\partial\bm{\delta}$, $\bm{J}_2 = \partial\bm{P}/\partial|\bm{V}|$, $\bm{J}_3 = \partial\bm{Q}/\partial\bm{\delta}$, dan $\bm{J}_4 = \partial\bm{Q}/\partial|\bm{V}|$) diturunkan secara eksplisit langkah demi langkah dari Persamaan~\eqref{eq:pf_polar_p}--\eqref{eq:pf_polar_q}:
+
+\textbf{1. Submatriks $\bm{J}_1 = \partial\bm{P}/\partial\bm{\delta}$:}
+Tulis ulang Persamaan~\eqref{eq:pf_polar_p}:
+\[
+  P_i = |V_i|^2 G_{ii} + \sum_{\substack{m=1 \\ m \neq i}}^{N} |V_i||V_m||Y_{im}|\cos(\theta_{im} + \delta_m - \delta_i).
+\]
+Untuk elemen \textit{diagonal} ($k = i$), turunan $|V_i|^2 G_{ii}$ terhadap $\delta_i$ adalah nol. Pada tiap suku jumlahan, aturan rantai memberi $\frac{\partial}{\partial \delta_i}\cos(\theta_{im} + \delta_m - \delta_i) = -\sin(\theta_{im} + \delta_m - \delta_i) \cdot (-1) = +\sin(\theta_{im} + \delta_m - \delta_i)$ sehingga diperoleh:
+\begin{equation}
+  \frac{\partial P_i}{\partial \delta_i}
+  = \sum_{\substack{m=1 \\ m \neq i}}^{N} |V_i||V_m||Y_{im}|\sin(\theta_{im} + \delta_m - \delta_i)
+  = -Q_i - |V_i|^2 B_{ii};
+  \label{eq:j1_diag}
+\end{equation}
+bentuk ringkas paling kanan langsung diperoleh dari Persamaan~\eqref{eq:pf_polar_q} karena $\sum_{m \neq i} |V_i||V_m||Y_{im}|\sin(\theta_{im}+\delta_m-\delta_i) = -Q_i - |V_i|^2 B_{ii}$. Untuk elemen \textit{luar diagonal} ($k \neq i$), hanya suku $m = k$ yang bergantung pada $\delta_k$ dengan turunan $\frac{\partial}{\partial \delta_k}\cos(\theta_{ik} + \delta_k - \delta_i) = -\sin(\theta_{ik} + \delta_k - \delta_i)$:
+\begin{equation}
+  \frac{\partial P_i}{\partial \delta_k}
+  = -|V_i||V_k||Y_{ik}|\sin(\theta_{ik} + \delta_k - \delta_i) \qquad (k \neq i).
+  \label{eq:j1_off}
+\end{equation}
+
+\textbf{2. Submatriks $\bm{J}_2 = \partial\bm{P}/\partial|\bm{V}|$:}
+Diferensiasi $P_i$ terhadap $|V_i|$ menghasilkan $2|V_i|G_{ii}$ dari suku pertama dan faktor $|V_m||Y_{im}|\cos(\theta_{im}+\delta_m-\delta_i)$ dari suku jumlahan:
+\begin{equation}
+  \frac{\partial P_i}{\partial |V_i|}
+  = 2|V_i|G_{ii} + \sum_{\substack{m=1 \\ m \neq i}}^{N} |V_m||Y_{im}|\cos(\theta_{im} + \delta_m - \delta_i)
+  = \frac{P_i}{|V_i|} + |V_i|G_{ii}.
+  \label{eq:j2_diag}
+\end{equation}
+(Verifikasi: mengalikan $P_i/|V_i|$ memberi $|V_i|G_{ii} + \sum_{m \neq i} |V_m||Y_{im}|\cos(\cdot)$ sehingga penambahannya dengan $|V_i|G_{ii}$ menghasilkan tepat $2|V_i|G_{ii} + \sum_{m \neq i}(\cdot)$.) Untuk elemen luar diagonal ($k \neq i$), diferensiasi terhadap $|V_k|$ menyisakan suku $m = k$:
+\begin{equation}
+  \frac{\partial P_i}{\partial |V_k|}
+  = |V_i||Y_{ik}|\cos(\theta_{ik} + \delta_k - \delta_i) \qquad (k \neq i).
+  \label{eq:j2_off}
+\end{equation}
+
+\textbf{3. Submatriks $\bm{J}_3 = \partial\bm{Q}/\partial\bm{\delta}$:}
+Tulis ulang Persamaan~\eqref{eq:pf_polar_q}: $Q_i = -|V_i|^2 B_{ii} - \sum_{m \neq i} |V_i||V_m||Y_{im}|\sin(\theta_{im} + \delta_m - \delta_i)$. Turunan terhadap $\delta_i$ memakai $\frac{\partial}{\partial \delta_i}\bigl[-\sin(\theta_{im} + \delta_m - \delta_i)\bigr] = -\cos(\theta_{im} + \delta_m - \delta_i)\cdot(-1) = +\cos(\theta_{im} + \delta_m - \delta_i)$:
+\begin{equation}
+  \frac{\partial Q_i}{\partial \delta_i}
+  = \sum_{\substack{m=1 \\ m \neq i}}^{N} |V_i||V_m||Y_{im}|\cos(\theta_{im} + \delta_m - \delta_i)
+  = P_i - |V_i|^2 G_{ii}.
+  \label{eq:j3_diag}
+\end{equation}
+Untuk elemen luar diagonal ($k \neq i$), turunan terhadap $\delta_k$ menghasilkan tanda negatif:
+\begin{equation}
+  \frac{\partial Q_i}{\partial \delta_k}
+  = -|V_i||V_k||Y_{ik}|\cos(\theta_{ik} + \delta_k - \delta_i) \qquad (k \neq i).
+  \label{eq:j3_off}
+\end{equation}
+
+\textbf{4. Submatriks $\bm{J}_4 = \partial\bm{Q}/\partial|\bm{V}|$:}
+Diferensiasi $Q_i$ terhadap $|V_i|$ dan $|V_k|$ ($k \neq i$) menghasilkan:
+\begin{align}
+  \frac{\partial Q_i}{\partial |V_i|}
+  &= -2|V_i|B_{ii} - \sum_{\substack{m=1 \\ m \neq i}}^{N} |V_m||Y_{im}|\sin(\theta_{im} + \delta_m - \delta_i)
+   = \frac{Q_i}{|V_i|} - |V_i|B_{ii}, \label{eq:j4_diag} \\
+  \frac{\partial Q_i}{\partial |V_k|}
+  &= -|V_i||Y_{ik}|\sin(\theta_{ik} + \delta_k - \delta_i) \qquad (k \neq i). \label{eq:j4_off}
+\end{align}
+
+\begin{auditnote}{Catatan Konvensi Jacobian Terskala pada Slide Kuliah STE-07}
+Sebagian referensi (termasuk Grainger--Stevenson dan Slide Kuliah EL3017 STE-07 hlm.\ 37--39) menuliskan variabel koreksi tegangan sebagai fraksi relatif $\Delta|V_k|/|V_k|$ dengan kolom $\bm{J}_2$ dan $\bm{J}_4$ dikalikan $|V_k|$: $\bm{J}_{12} = |V|\,\partial\bm{P}/\partial|\bm{V}|$ dan $\bm{J}_{22} = |V|\,\partial\bm{Q}/\partial|\bm{V}|$. Kedua formulasi secara matematis \textbf{identik 100\%} karena $\bigl(|V_k|\frac{\partial P_i}{\partial |V_k|}\bigr)\bigl(\frac{\Delta|V_k|}{|V_k|}\bigr) = \frac{\partial P_i}{\partial |V_k|}\Delta|V_k|$ sehingga menghasilkan pembaruan tegangan $\Delta|V_k|$ yang persis sama pada tiap iterasi. Bentuk terskala mempermudah pengenalan simetri antara blok $\bm{J}_{11}$ dan $\bm{J}_{22}$ saat menurunkan metode \textit{Fast Decoupled}.
+\end{auditnote}
+
+\subsection{Penyelesaian Lengkap Newton-Raphson, Aliran Cabang, dan Rugi-Rugi Jaringan}
+
+Setelah seluruh tegangan bus $V_i = |V_i|\angle\delta_i$ konvergen, tiga perhitungan pascaiterasi wajib dijalankan:
+\begin{enumerate}
+  \item \textbf{Daya \textit{slack bus} dan daya reaktif bus PV:} Dihitung langsung dari Persamaan~\eqref{eq:pf_polar_p}--\eqref{eq:pf_polar_q} (atau $S_i = V_i (\sum_k Y_{ik} V_k)^*$). Pada bus PV, verifikasi kembali $Q_{Gi,\min} \le Q_{Gi} \le Q_{Gi,\max}$.
+  \item \textbf{Aliran daya tiap cabang model $\pi$:} Arus keluar dari bus $i$ menuju saluran $i\text{--}k$ mencakup arus cabang seri dan arus kapasitansi pengisian ujung $i$:
+  \begin{equation}
+    I_{ik} = (V_i - V_k)y_{ik} + V_i\left(j\frac{B_{c,ik}}{2}\right), \qquad
+    S_{ik} = P_{ik} + jQ_{ik} = V_i I_{ik}^*.
+    \label{eq:branch_flow}
+  \end{equation}
+  Secara simetris, aliran dari ujung $k$ menuju saluran adalah $S_{ki} = V_k I_{ki}^*$ dengan $I_{ki} = (V_k - V_i)y_{ik} + V_k(jB_{c,ik}/2)$.
+  \item \textbf{Rugi-rugi cabang dan neraca daya global:} Rugi-rugi daya kompleks pada saluran $i\text{--}k$ adalah jumlah aljabar aliran dari kedua ujung, $S_{L,ik} = S_{ik} + S_{ki}$. Total daya pembangkitan harus tepat memenuhi neraca konservasi energi: $\sum P_{Gi} = \sum P_{Di} + \sum P_{L,ik}$ dan $\sum Q_{Gi} = \sum Q_{Di} + \sum Q_{L,ik}$. Perhatikan bahwa pada saluran berbeban ringan, daya reaktif yang dibangkitkan oleh kapasitansi pengisian $jB_{c,ik}/2$ dapat melampaui serapan induktif $|I|^2 x_{ik}$ sehingga $Q_{L,ik}$ bernilai negatif (saluran bersifat penghasil daya reaktif neto).
+\end{enumerate}
+
+\begin{powerexample}{1.5}{Penyelesaian Lengkap Sistem Uji 3-Bus dengan Newton-Raphson Polar}
+Selesaikan Sistem Uji Utama 3-Bus (Gambar~\ref{fig:3bus_sld}) dengan metode Newton-Raphson bentuk polar mulai dari \textit{flat start} $|V_1| = 1{,}04\pu$, $\delta_1 = 0$, $|V_2|^{(0)} = 1{,}00\pu$, $\delta_2^{(0)} = 0$, $|V_3| = 1{,}04\pu$, dan $\delta_3^{(0)} = 0$. Sajikan evaluasi numerik eksplisit vektor \textit{mismatch}, seluruh entri matriks Jacobian $3 \times 3$, solusi $\Delta\mathbf{x}^{(0)}$, tabel konvergensi, aliran daya seluruh cabang, rugi-rugi jaringan, serta verifikasi neraca daya.
+
+\powersolution
+\textbf{Langkah 1: Identifikasi vektor keadaan.}
+Bus 1 adalah \textit{slack} ($\delta_1, |V_1|$ tetap) dan bus 3 adalah PV ($|V_3| = 1{,}04\pu$ tetap). Jumlah variabel keadaan adalah $2(3) - 1 - 2 = 3$, yakni $\mathbf{x} = [\delta_2,\; \delta_3,\; |V_2|]^T$, dengan persamaan terjadwal $P_2^{\text{sch}} = -1{,}80\pu$, $P_3^{\text{sch}} = +1{,}20\pu$, dan $Q_2^{\text{sch}} = -0{,}90\pu$.
+
+\textbf{Langkah 2: Hitung daya dan \textit{mismatch} pada \textit{flat start} ($\delta_2^{(0)} = \delta_3^{(0)} = 0$, $|V_2|^{(0)} = 1{,}00\pu$).}
+Karena seluruh sudut awal nol, berlaku $\cos(\delta_i - \delta_k) = 1$ dan $\sin(\delta_i - \delta_k) = 0$ sehingga Persamaan~\eqref{eq:pf_gb_p}--\eqref{eq:pf_gb_q} tereduksi menjadi $P_i^{(0)} = |V_i|\sum_k G_{ik}|V_k|$ dan $Q_i^{(0)} = -|V_i|\sum_k B_{ik}|V_k|$:
+\begin{align*}
+  P_2^{(0)} &= 1{,}00\bigl[(-2{,}94118)(1{,}04) + (5{,}29412)(1{,}00) + (-2{,}35294)(1{,}04)\bigr] = -0{,}21176\pu, \\
+  P_3^{(0)} &= 1{,}04\bigl[(-1{,}96078)(1{,}04) + (-2{,}35294)(1{,}00) + (4{,}31373)(1{,}04)\bigr] = +0{,}09788\pu, \\
+  Q_2^{(0)} &= -1{,}00\bigl[(11{,}76471)(1{,}04) + (-21{,}14147)(1{,}00) + (9{,}41176)(1{,}04)\bigr] = -0{,}88206\pu, \\
+  Q_3^{(0)} &= -1{,}04\bigl[(7{,}84314)(1{,}04) + (9{,}41176)(1{,}00) + (-17{,}22490)(1{,}04)\bigr] = +0{,}35908\pu.
+\end{align*}
+Vektor \textit{mismatch} awal $\Delta\mathbf{c}^{(0)} = \mathbf{c} - \mathbf{f}(\mathbf{x}^{(0)})$ adalah:
+\[
+  \Delta\mathbf{c}^{(0)} =
+  \begin{bmatrix} \Delta P_2^{(0)} \\ \Delta P_3^{(0)} \\ \Delta Q_2^{(0)} \end{bmatrix}
+  =
+  \begin{bmatrix} -1{,}80 - (-0{,}21176) \\ 1{,}20 - 0{,}09788 \\ -0{,}90 - (-0{,}88206) \end{bmatrix}
+  =
+  \begin{bmatrix} -1{,}58824 \\ +1{,}10212 \\ -0{,}01794 \end{bmatrix}\pu.
+\]
+
+\textbf{Langkah 3: Evaluasi eksplisit seluruh 9 entri matriks Jacobian $\bm{J}^{(0)}$.}
+Pada $\delta_2^{(0)} = \delta_3^{(0)} = 0$, perhatikan bahwa $|Y_{ik}|\sin\theta_{ik} = B_{ik}$ dan $|Y_{ik}|\cos\theta_{ik} = G_{ik}$. Substitusikan ke Persamaan~\eqref{eq:j1_diag}--\eqref{eq:j4_off}:
+\begin{align*}
+  \frac{\partial P_2}{\partial \delta_2} &= -Q_2^{(0)} - |V_2|^2 B_{22} = 0{,}88206 - (1{,}00)^2(-21{,}14147) = 22{,}02353, \\
+  \frac{\partial P_2}{\partial \delta_3} &= -|V_2||V_3|B_{23} = -(1{,}00)(1{,}04)(9{,}41176) = -9{,}78824, \\
+  \frac{\partial P_2}{\partial |V_2|}    &= \frac{P_2^{(0)}}{|V_2|} + |V_2|G_{22} = -0{,}21176 + 5{,}29412 = 5{,}08235, \\
+  \frac{\partial P_3}{\partial \delta_2} &= -|V_3||V_2|B_{32} = -(1{,}04)(1{,}00)(9{,}41176) = -9{,}78824, \\
+  \frac{\partial P_3}{\partial \delta_3} &= -Q_3^{(0)} - |V_3|^2 B_{33} = -0{,}35908 - (1{,}04)^2(-17{,}22490) = 18{,}27137, \\
+  \frac{\partial P_3}{\partial |V_2|}    &= |V_3|G_{32} = (1{,}04)(-2{,}35294) = -2{,}44706, \\
+  \frac{\partial Q_2}{\partial \delta_2} &= P_2^{(0)} - |V_2|^2 G_{22} = -0{,}21176 - 5{,}29412 = -5{,}50588, \\
+  \frac{\partial Q_2}{\partial \delta_3} &= -|V_2||V_3|G_{23} = -(1{,}00)(1{,}04)(-2{,}35294) = +2{,}44706, \\
+  \frac{\partial Q_2}{\partial |V_2|}    &= \frac{Q_2^{(0)}}{|V_2|} - |V_2|B_{22} = -0{,}88206 - (-21{,}14147) = 20{,}25941.
+\end{align*}
+
+\textbf{Langkah 4: Selesaikan sistem linear $\bm{J}^{(0)}\Delta\mathbf{x}^{(0)} = \Delta\mathbf{c}^{(0)}$ dan perbarui $\mathbf{x}^{(1)}$.}
+\[
+  \begin{bmatrix}
+    22{,}02353 & -9{,}78824 &  5{,}08235 \\
+    -9{,}78824 & 18{,}27137 & -2{,}44706 \\
+    -5{,}50588 &  2{,}44706 & 20{,}25941
+  \end{bmatrix}
+  \begin{bmatrix} \Delta\delta_2^{(0)} \\ \Delta\delta_3^{(0)} \\ \Delta|V_2|^{(0)} \end{bmatrix}
+  =
+  \begin{bmatrix} -1{,}58824 \\ +1{,}10212 \\ -0{,}01794 \end{bmatrix}
+  \;\Longrightarrow\;
+  \begin{bmatrix} \Delta\delta_2^{(0)} \\ \Delta\delta_3^{(0)} \\ \Delta|V_2|^{(0)} \end{bmatrix}
+  =
+  \begin{bmatrix} -0{,}055133\text{ rad} \\ +0{,}028202\text{ rad} \\ -0{,}019275\pu \end{bmatrix}.
+\]
+Konversi koreksi sudut ke derajat menghasilkan $\Delta\delta_2^{(0)} = -3{,}1589^\circ$ dan $\Delta\delta_3^{(0)} = +1{,}6159^\circ$. Pembaruan keadaan setelah Iterasi 1 adalah:
+\begin{gather*}
+  \delta_2^{(1)} = -0{,}055133\text{ rad } (-3{,}1589^\circ), \qquad
+  \delta_3^{(1)} = +0{,}028202\text{ rad } (+1{,}6159^\circ), \\
+  |V_2|^{(1)} = 1{,}00 - 0{,}019275 = 0{,}980725\pu.
+\end{gather*}
+Mengulangi Langkah 2--4 memperlihatkan lompatan konvergensi kuadratik yang tajam (Tabel~\ref{tab:nr_3bus_conv}): hanya dalam 3 iterasi, \textit{mismatch} merosot dari $1{,}588\pu$ hingga $3{,}218 \times 10^{-9}\pu$.
+
+\begin{powertable}
+\caption{Riwayat konvergensi kuadratik metode Newton-Raphson polar pada Sistem Uji Utama 3-Bus.}
+\label{tab:nr_3bus_conv}
+\small
+\begin{tabular}{@{}c c c c c c@{}}
+\toprule
+\textbf{Iterasi $k$} & $|V_2|^{(k)}$ (pu) & $\delta_2^{(k)}$ (rad) & $\delta_2^{(k)}$ ($^\circ$) & $\delta_3^{(k)}$ ($^\circ$) & $\max(|\Delta P|,|\Delta Q|)$ (pu) \\
+\midrule
+0 & $1{,}000000$ & $0{,}000000$  & $0{,}0000$  & $0{,}0000$  & $1{,}588 \times 10^{0}$ \\
+1 & $0{,}980725$ & $-0{,}055133$ & $-3{,}1589$ & $+1{,}6159$ & $5{,}190 \times 10^{-2}$ \\
+2 & $0{,}977565$ & $-0{,}057164$ & $-3{,}2753$ & $+1{,}5612$ & $2{,}057 \times 10^{-4}$ \\
+3 & $0{,}977553$ & $-0{,}057172$ & $-3{,}2757$ & $+1{,}5610$ & $3{,}218 \times 10^{-9}$ \\
+4 & $0{,}977553$ & $-0{,}057172$ & $-3{,}2757$ & $+1{,}5610$ & $7{,}772 \times 10^{-16}$ \\
+\bottomrule
+\end{tabular}
+\end{powertable}
+
+\textbf{Langkah 5: Daya \textit{slack bus}, daya reaktif bus PV, aliran cabang, dan neraca daya.}
+Dengan tegangan akhir $V_1 = 1{,}04000\ang{0}\pu$, $V_2 = 0{,}977553\ang{-3{,}2757}\pu$, dan $V_3 = 1{,}04000\ang{+1{,}5610}\pu$:
+\begin{align*}
+  S_1 &= V_1\bigl(Y_{11}V_1 + Y_{12}V_2 + Y_{13}V_3\bigr)^* = 0{,}64903 + j0{,}63581\pu \quad (+64{,}903\text{ MW},\; +63{,}581\text{ Mvar}), \\
+  Q_3 &= \operatorname{Im}\!\bigl[V_3\bigl(Y_{31}V_1 + Y_{32}V_2 + Y_{33}V_3\bigr)^*\bigr] = +0{,}35655\pu \quad (+35{,}655\text{ Mvar}).
+\end{align*}
+Nilai $Q_{G3} = +35{,}655\text{ Mvar}$ berada jauh di dalam batas $[-40,\; +80]\text{ Mvar}$ sehingga status PV bus 3 sah. Aliran daya tiap saluran dihitung dengan Persamaan~\eqref{eq:branch_flow} dan dirangkum pada Tabel~\ref{tab:nr_3bus_flows}.
+
+\begin{powertable}
+\caption{Aliran daya kompleks cabang dan rugi-rugi jaringan pada kondisi konvergen Sistem Uji Utama 3-Bus ($S_{\text{base}} = 100\text{ MVA}$).}
+\label{tab:nr_3bus_flows}
+\small
+\begin{tabular}{@{}c c c c c@{}}
+\toprule
+\textbf{Cabang $i\text{--}k$} & $S_{ik}$ (MVA) & $S_{ki}$ (MVA) & \textbf{Rugi $P_{L,ik}$ (MW)} & \textbf{Rugi $Q_{L,ik}$ (Mvar)} \\
+\midrule
+1--2 & $+87{,}934 + j59{,}111$ & $-85{,}810 - j54{,}689$ & $+2{,}124$ & $+4{,}422$ \\
+1--3 & $-23{,}031 + j4{,}470$  & $+23{,}188 - j7{,}085$  & $+0{,}157$ & $-2{,}615$ \\
+2--3 & $-94{,}190 - j35{,}311$ & $+96{,}812 + j42{,}740$ & $+2{,}621$ & $+7{,}429$ \\
+\midrule
+\textbf{Total} & -- & -- & $\mathbf{+4{,}903}$ & $\mathbf{+9{,}236}$ \\
+\bottomrule
+\end{tabular}
+\end{powertable}
+
+\textbf{Verifikasi neraca daya global:}
+\begin{itemize}
+  \item \textit{Daya aktif:} $\sum P_G = P_{G1} + P_{G3} = 64{,}903 + 120{,}000 = 184{,}903\text{ MW}$, tepat sama dengan $P_{D2} + \sum P_L = 180{,}000 + 4{,}903 = 184{,}903\text{ MW}$.
+  \item \textit{Daya reaktif:} $\sum Q_G = Q_{G1} + Q_{G3} = 63{,}581 + 35{,}655 = 99{,}236\text{ Mvar}$, tepat sama dengan $Q_{D2} + \sum Q_L = 90{,}000 + 9{,}236 = 99{,}236\text{ Mvar}$. Perhatikan bahwa pada saluran 1--3 yang hanya mengalirkan sekitar $23\text{ MW}$, suseptansi pengisian kapasitif $jB_{c,13} = j0{,}03\pu$ membangkitkan lebih banyak daya reaktif daripada serapan induktif serinya sehingga $Q_{L,13} = -2{,}615\text{ Mvar}$ (bernilai negatif).
+\end{itemize}
+\end{powerexample}
+
+\begin{powerexercise}{1.4}
+Pada Sistem Uji Utama 3-Bus (Contoh~1.5), generator di bus 3 beroperasi normal pada $Q_{G3} = 35{,}655\text{ Mvar}$. Andaikan batas atas daya reaktif generator bus 3 diperketat menjadi $Q_{G3,\max} = 20{,}0\text{ Mvar}$ ($0{,}20\pu$) akibat kenaikan suhu belitan medan. Jelaskan perubahan struktur matriks Jacobian yang terjadi ketika bus 3 beralih dari PV menjadi PQ, lalu verifikasi nilai magnituda tegangan baru $|V_2|$ dan $|V_3|$.
+\poweranswer{Bus 3 dikunci pada $Q_3^{\text{sch}} = +0{,}20\pu$ dan $|V_3|$ masuk sebagai variabel keempat sehingga matriks Jacobian membesar dari $3\times 3$ menjadi $4\times 4$ ($\mathbf{x} = [\delta_2, \delta_3, |V_2|, |V_3|]^T$). Hasil konvergen baru adalah $|V_3| = 1{,}02901\pu$ ($\delta_3 = +1{,}750^\circ$, turun dari $1{,}04000\pu$) dan $|V_2| = 0{,}97227\pu$ ($\delta_2 = -3{,}237^\circ$).}
+\end{powerexercise}
+
+% ==============================================================================
+% SEKSI 1.5: FAST DECOUPLED POWER FLOW DAN DC POWER FLOW
+% ==============================================================================
+\section{Metode \textit{Fast Decoupled Power Flow} (FDPF) dan Aproksimasi \textit{DC Power Flow}}
+
+Pada jaringan transmisi besar yang terdiri atas ribuan bus, biaya komputasi terbesar metode Newton-Raphson penuh terletak pada pembentukan ulang dan faktorisasi LU matriks Jacobian $(2N - N_g - 2) \times (2N - N_g - 2)$ pada setiap iterasi. Dengan memanfaatkan fisika kopling lemah antara $P\text{--}|V|$ dan $Q\text{--}\delta$ yang telah dibuktikan pada Seksi~1.2, Stott dan Alsac merumuskan metode \textbf{\textit{Fast Decoupled Power Flow} (FDPF)} yang memisahkan masalah menjadi dua submatriks konstan berukuran separuhnya, serta aproksimasi linear satu langkah bernama \textbf{\textit{DC Power Flow}} untuk studi cepat.
+
+\subsection{Pemutusan Kopling (\textit{Decoupling}) dan Matriks Konstan \texorpdfstring{$\bm{B}'$}{B'} serta \texorpdfstring{$\bm{B}''$}{B''}}
+
+Pada sistem transmisi tegangan tinggi di kondisi operasi normal, berlaku empat sifat fisik: (i) $R_{ik} \ll X_{ik}$ sehingga $G_{ik} \ll |B_{ik}|$; (ii) beda sudut antarbus yang bertetangga kecil ($\delta_i - \delta_k \approx 0$) sehingga $\cos(\delta_i - \delta_k) \approx 1$ dan $\sin(\delta_i - \delta_k) \approx 0$; (iii) $|G_{ik}\sin(\delta_i - \delta_k)| \ll |B_{ik}|$; dan (iv) daya reaktif injeksi jauh lebih kecil daripada daya hubung singkat lokal ($|Q_i| \ll |V_i|^2 |B_{ii}|$).
+
+Akibat sifat-sifat ini, kedua submatriks silang $\bm{J}_{12} = |V|\,\partial\bm{P}/\partial|\bm{V}|$ dan $\bm{J}_{21} = \partial\bm{Q}/\partial\bm{\delta}$ bernilai sangat kecil relatif terhadap blok diagonalnya sehingga dapat diabaikan ($\bm{J}_{12} \approx \bm{0}$ dan $\bm{J}_{21} \approx \bm{0}$), sebagaimana diilustrasikan pada Gambar~\ref{fig:jacobian_decoupled}.
+
+\begin{powerfig}
+\includegraphics[width=0.80\linewidth]{m01_jacobian_decoupled.png}
+\caption{Pemutusan kopling (\textit{decoupling}) matriks Jacobian polar pada metode \textit{Fast Decoupled Power Flow}: submatriks silang $\bm{J}_{12}$ dan $\bm{J}_{21}$ dinolkan sehingga sistem terpecah menjadi submasalah $P\text{--}\delta$ dan $Q\text{--}|V|$ yang saling terpisah. Sumber: Slide Kuliah EL3017 Dr.\ Fathin Saifur Rahman (STE-07, hlm.\ 55).}
+\label{fig:jacobian_decoupled}
+\end{powerfig}
+
+Karena beda sudut $\delta_k - \delta_i \approx 0$, berlaku hampiran $|Y_{ik}|\sin(\theta_{ik} + \delta_k - \delta_i) \approx |Y_{ik}|\sin\theta_{ik} = B_{ik}$. Substitusi sifat-sifat ini bersama $|Q_i| \ll |V_i|^2 |B_{ii}|$ ke elemen diagonal dan luar diagonal Persamaan~\eqref{eq:j1_diag}--\eqref{eq:j1_off} serta bentuk tak terskala Persamaan~\eqref{eq:j4_diag}--\eqref{eq:j4_off} menyederhanakan kedua blok diagonal menjadi:
+\begin{align*}
+  \frac{\partial P_i}{\partial \delta_i} &= -Q_i - |V_i|^2 B_{ii} \approx -|V_i|^2 B_{ii}, &
+  \frac{\partial P_i}{\partial \delta_k} &= -|V_i||V_k||Y_{ik}|\sin(\theta_{ik}+\delta_k-\delta_i) \approx -|V_i||V_k| B_{ik}, \\
+  \frac{\partial Q_i}{\partial |V_i|} &= \frac{Q_i}{|V_i|} - |V_i| B_{ii} \approx -|V_i| B_{ii}, &
+  \frac{\partial Q_i}{\partial |V_k|} &= -|V_i||Y_{ik}|\sin(\theta_{ik}+\delta_k-\delta_i) \approx -|V_i| B_{ik}.
+\end{align*}
+Dengan membagi baris ke-$i$ kedua submasalah dengan $|V_i|$ serta menetapkan $|V_k| \approx 1{,}0\pu$ pada sisi matriks submasalah $P\text{--}\delta$ (sementara \textit{mismatch} $\Delta P_i$ dan $\Delta Q_i$ \textbf{tetap dihitung memakai persamaan AC eksak}), diperoleh pasangan persamaan \textbf{\textit{Fast Decoupled Power Flow} (FDPF)}:
+\begin{equation}
+  \frac{\Delta\bm{P}}{|\bm{V}|} = \bm{B}'\,\Delta\bm{\delta}, \qquad
+  \frac{\Delta\bm{Q}}{|\bm{V}|} = \bm{B}''\,\Delta|\bm{V}|.
+  \label{eq:fdpf}
+\end{equation}
+Dalam konvensi standar \textbf{XB} Stott--Alsac yang paling banyak digunakan di industri:
+\begin{itemize}
+  \item Matriks $\bm{B}'$ berukuran $(N-1) \times (N-1)$ (seluruh bus non-\textit{slack}) dibentuk hanya dari reaktansi seri saluran tanpa resistansi dan tanpa elemen shunt: $B'_{ik} = -1/x_{ik}$ ($k \neq i$) dan $B'_{ii} = \sum_{k \neq i} 1/x_{ik}$.
+  \item Matriks $\bm{B}''$ berukuran $(N-N_g-1) \times (N-N_g-1)$ (hanya bus PQ) diambil langsung dari negatif bagian imajiner matriks admitansi: $B''_{ik} = -B_{ik}$ (mencakup resistansi saluran, kapasitansi pengisian, reaktor/kapasitor shunt, dan \textit{tap} transformator).
+\end{itemize}
+Keunggulan luar biasa Persamaan~\eqref{eq:fdpf} ialah $\bm{B}'$ dan $\bm{B}''$ merupakan matriks real, simetris, dan \textbf{konstan} sehingga cukup difaktorisasi LU \textbf{satu kali di awal} sebelum iterasi dimulai. Pada setiap iterasi, pembaruan dilakukan secara bergantian (\textit{half-iteration}): hitung $\Delta\bm{\delta}$ dari $\Delta\bm{P}/|\bm{V}|$, perbarui sudut $\bm{\delta}$, lalu hitung ulang $\Delta\bm{Q}/|\bm{V}|$ dengan sudut mutakhir untuk mendapatkan $\Delta|\bm{V}|$. Karena \textit{mismatch} tetap dihitung dengan persamaan AC eksak, FDPF konvergen menuju \textbf{solusi eksak yang persis sama dengan Newton-Raphson} selama rasio $R/X$ jaringan cukup kecil (umumnya $R/X < 0{,}5$).
+
+\subsection{Aproksimasi Linear \textit{DC Power Flow}}
+
+Apabila analisis hanya membutuhkan perkiraan cepat distribusi aliran \textbf{daya aktif} tanpa iterasi (misalnya penyaringan ribuan skenario kontingensi $N-1$, penjadwalan ekonomis pembangkit, atau perhitungan harga pasar listrik nodal), Persamaan~\eqref{eq:pf_polar_p} disederhanakan lebih jauh dengan tiga asumsi keras:
+\begin{enumerate}
+  \item Seluruh saluran dianggap tanpa rugi ($R_{ik} = 0$ sehingga $G_{ik} = 0$ dan $P_L = 0$).
+  \item Profil tegangan seluruh bus diasumsikan datar sempurna ($|V_i| = 1{,}0\pu$ untuk semua $i$).
+  \item Selisih sudut antarbus kecil sehingga $\sin(\delta_i - \delta_k) \approx \delta_i - \delta_k$ (dalam radian).
+\end{enumerate}
+Di bawah ketiga asumsi ini, aliran daya aktif cabang $P_{ik} = \frac{|V_i||V_k|}{x_{ik}}\sin(\delta_i - \delta_k)$ tereduksi menjadi hubungan linear langsung seperti rangkaian resistor DC:
+\begin{equation}
+  P_{ik}^{\text{DC}} = \frac{\delta_i - \delta_k}{x_{ik}}, \qquad
+  \bm{P}^{\text{sch}} = \bm{B}_{\text{DC}}\,\bm{\delta},
+  \label{eq:dcpf}
+\end{equation}
+dengan $\bm{B}_{\text{DC}} = \bm{B}'$ berukuran $(N-1)\times(N-1)$ untuk seluruh bus non-\textit{slack}, $P_{ik}^{\text{DC}}$ dalam pu, $\delta_i$ dalam radian, dan $x_{ik}$ adalah reaktansi seri saluran (pu). Karena berbentuk sistem linear noniteratif, \textit{DC Power Flow} selalu menjamin solusi tunggal dalam satu kali penyelesaian matriks, tetapi tidak memberikan informasi magnituda tegangan $|V_i|$, daya reaktif $Q_i$, maupun rugi-rugi aktif $I^2 R$.
+
+\begin{powerexample}{1.6}{Penerapan \textit{Fast Decoupled} (XB) dan \textit{DC Power Flow} pada Sistem Uji 3-Bus}
+Selesaikan Sistem Uji Utama 3-Bus (Gambar~\ref{fig:3bus_sld}) dengan: (a) metode \textit{Fast Decoupled Power Flow} (konvensi XB) hingga konvergen, menunjukkan perhitungan rinci Iterasi 1; serta (b) aproksimasi \textit{DC Power Flow} noniteratif, lalu bandingkan hasilnya dengan solusi AC eksak Newton-Raphson dari Contoh~1.5.
+
+\powersolution
+\textbf{(a) Metode \textit{Fast Decoupled Power Flow} (XB).}
+
+\textit{Langkah 1: Rakit matriks konstan $\bm{B}'$ ($2\times 2$ untuk bus 2, 3) dan $\bm{B}''$ ($1\times 1$ untuk bus PQ 2).}
+Dari reaktansi seri $x_{12} = 0{,}08$, $x_{13} = 0{,}12$, dan $x_{23} = 0{,}10\pu$:
+\[
+  \frac{1}{x_{12}} = 12{,}5000, \qquad \frac{1}{x_{13}} = 8{,}3333, \qquad \frac{1}{x_{23}} = 10{,}0000\pu.
+\]
+Susun $\bm{B}'$ dan $\bm{B}'' = [-B_{22}]$ dari Persamaan~\eqref{eq:ybus_3bus}:
+\[
+  \bm{B}' =
+  \begin{bmatrix}
+    12{,}5 + 10{,}0 & -10{,}0 \\
+    -10{,}0 & 8{,}3333 + 10{,}0
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    22{,}5000 & -10{,}0000 \\
+    -10{,}0000 & 18{,}3333
+  \end{bmatrix},
+  \qquad
+  \bm{B}'' = \begin{bmatrix} 21{,}1415 \end{bmatrix}.
+\]
+Determinan $\bm{B}'$ adalah $\det(\bm{B}') = (22{,}5)(55/3) - (-10)^2 = 412{,}5 - 100 = 312{,}5$ sehingga invers konstannya (dihitung sekali saja) adalah:
+\[
+  (\bm{B}')^{-1} = \frac{1}{312{,}5}
+  \begin{bmatrix} 18{,}3333 & 10{,}0000 \\ 10{,}0000 & 22{,}5000 \end{bmatrix}
+  =
+  \begin{bmatrix} 0{,}058667 & 0{,}032000 \\ 0{,}032000 & 0{,}072000 \end{bmatrix}.
+\]
+
+\textit{Langkah 2: Iterasi 1 (setengah-iterasi $P\text{--}\delta$ lalu $Q\text{--}|V|$).}
+Dari Contoh~1.5, \textit{mismatch} aktif awal adalah $\Delta P_2^{(0)} = -1{,}58824\pu$ dan $\Delta P_3^{(0)} = +1{,}10212\pu$. Skala dengan $|V_2|^{(0)} = 1{,}00$ dan $|V_3| = 1{,}04$:
+\[
+  \begin{bmatrix} \Delta\delta_2^{(0)} \\ \Delta\delta_3^{(0)} \end{bmatrix}
+  = (\bm{B}')^{-1}
+  \begin{bmatrix} -1{,}58824 / 1{,}00 \\ +1{,}10212 / 1{,}04 \end{bmatrix}
+  =
+  \begin{bmatrix} 0{,}058667 & 0{,}032000 \\ 0{,}032000 & 0{,}072000 \end{bmatrix}
+  \begin{bmatrix} -1{,}58824 \\ +1{,}05973 \end{bmatrix}
+  =
+  \begin{bmatrix} -0{,}059265\text{ rad} \\ +0{,}025477\text{ rad} \end{bmatrix}.
+\]
+Sudut tegangan diperbarui terlebih dahulu: $\delta_2^{(1)} = -0{,}059265\text{ rad } (-3{,}3956^\circ)$ dan $\delta_3^{(1)} = +0{,}025477\text{ rad } (+1{,}4597^\circ)$. Memakai sudut mutakhir ini (dan $|V_2|^{(0)} = 1{,}00\pu$), evaluasi ulang daya reaktif bus 2 dengan Persamaan~\eqref{eq:pf_polar_q} menghasilkan $Q_2^{(1/2)} = -0{,}43716\pu$ sehingga $\Delta Q_2^{(1/2)} = -0{,}90 - (-0{,}43716) = -0{,}46284\pu$. Pembaruan magnituda tegangan bus 2 adalah:
+\begin{align*}
+  \Delta|V_2|^{(0)} &= \frac{\Delta Q_2^{(1/2)} / |V_2|^{(0)}}{B''_{22}} = \frac{-0{,}46284 / 1{,}00}{21{,}14147} = -0{,}021893\pu, \\
+  |V_2|^{(1)} &= 1{,}00 - 0{,}021893 = 0{,}978107\pu.
+\end{align*}
+Setelah hanya satu iterasi tanpa pernah memfaktorkan Jacobian $3\times 3$, nilai $|V_2|^{(1)} = 0{,}97811\pu$ sudah sangat dekat dengan solusi eksak $0{,}97755\pu$ (\textit{mismatch} maksimum turun menjadi $2{,}583 \times 10^{-2}\pu$). Iterasi berikutnya menurunkan \textit{mismatch} menjadi $2{,}889\times 10^{-3}$ (iterasi 2), $5{,}618\times 10^{-5}$ (iterasi 3), $3{,}169\times 10^{-6}$ (iterasi 4), hingga $3{,}196\times 10^{-9}\pu$ pada iterasi 6, dan berhenti pada solusi yang \textbf{persis sama} dengan Newton-Raphson.
+
+\textbf{(b) Aproksimasi \textit{DC Power Flow} noniteratif.}
+Memakai $(\bm{B}')^{-1}$ yang sama persis untuk menyelesaikan $\bm{B}_{\text{DC}}\bm{\delta} = \bm{P}^{\text{sch}}$:
+\[
+  \begin{bmatrix} \delta_2^{\text{DC}} \\ \delta_3^{\text{DC}} \end{bmatrix}
+  =
+  \begin{bmatrix} 0{,}058667 & 0{,}032000 \\ 0{,}032000 & 0{,}072000 \end{bmatrix}
+  \begin{bmatrix} -1{,}80 \\ +1{,}20 \end{bmatrix}
+  =
+  \begin{bmatrix} -0{,}067200\text{ rad } (-3{,}8503^\circ) \\ +0{,}028800\text{ rad } (+1{,}6501^\circ) \end{bmatrix}.
+\]
+Aliran daya aktif cabang (dalam MW, dikalikan $S_{\text{base}} = 100\text{ MVA}$) menurut Persamaan~\eqref{eq:dcpf} adalah:
+\begin{align*}
+  P_{12}^{\text{DC}} &= \frac{0 - (-0{,}0672)}{0{,}08}\times 100 = +84{,}0\text{ MW} \quad (\text{AC NR: } +87{,}93\text{ MW}), \\
+  P_{13}^{\text{DC}} &= \frac{0 - (+0{,}0288)}{0{,}12}\times 100 = -24{,}0\text{ MW} \quad (\text{AC NR: } -23{,}03\text{ MW}), \\
+  P_{23}^{\text{DC}} &= \frac{-0{,}0672 - 0{,}0288}{0{,}10}\times 100 = -96{,}0\text{ MW} \quad (\text{AC NR: } -94{,}19\text{ MW}).
+\end{align*}
+Daya \textit{slack} perkiraan DC adalah $P_{G1}^{\text{DC}} = 84{,}0 - 24{,}0 = 60{,}0\text{ MW}$ (selisih $4{,}903\text{ MW}$ terhadap AC NR berasal dari rugi-rugi resistif yang diabaikan). Meskipun hanya memerlukan satu perkalian matriks, \textit{DC Power Flow} memprediksi distribusi aliran daya aktif seluruh saluran dengan selisih kurang dari $4{,}5\%$ terhadap solusi AC eksak.
+\end{powerexample}
+
+\subsection{Perbandingan Laju Konvergensi dan Panduan Pemilihan Metode}
+
+Kurva perbandingan \textit{mismatch} daya maksimum $\|\Delta\bm{S}\|_\infty = \max(|\Delta P_i|, |\Delta Q_i|)$ dalam skala logaritmik pada Gambar~\ref{fig:conv_plot} memperlihatkan karakter numerik ketiga metode iteratif pada Sistem Uji Utama 3-Bus secara visual. Gauss-Seidel membentuk garis lurus landai (konvergensi linear), \textit{Fast Decoupled} turun jauh lebih curam dengan matriks konstan (konvergensi geometrik cepat), sedangkan Newton-Raphson melengkung tajam ke bawah hingga mencapai batas presisi mesin $10^{-15}\pu$ hanya pada iterasi ke-4 (konvergensi kuadratik). Rangkuman kriteria pemilihan keempat metode bagi rekayasa sistem tenaga disajikan pada Tabel~\ref{tab:method_compare}.
+
+\begin{powerfig}
+\begin{tikzpicture}
+\begin{semilogyaxis}[
+  power plot,
+  width=0.88\linewidth,
+  height=5.6cm,
+  xlabel={Nomor Iterasi $k$},
+  ylabel={Mismatch Maksimum $\|\Delta\bm{S}\|_\infty$ (pu)},
+  xmin=0, xmax=15,
+  ymin=1e-16, ymax=5e0,
+  xtick={0,1,2,3,4,5,6,8,10,12,15},
+  ytick={1e0,1e-3,1e-6,1e-9,1e-12,1e-15},
+  legend style={at={(0.5,1.04)}, anchor=south, legend columns=3,
+                /tikz/every even column/.append style={column sep=8pt}},
+  legend cell align=left
+]
+  \addplot[curve primary, mark=*, mark size=1.8pt] coordinates {
+    (0,1.588e0) (1,5.190e-2) (2,2.057e-4) (3,3.218e-9) (4,7.772e-16)
+  };
+  \addlegendentry{Newton-Raphson (kuadratik)}
+
+  \addplot[curve accent, mark=square*, mark size=1.8pt] coordinates {
+    (0,1.588e0) (1,2.583e-2) (2,2.889e-3) (3,5.618e-5) (4,3.169e-6)
+    (5,2.121e-7) (6,3.196e-9) (7,3.169e-10) (8,1.447e-11) (9,1.772e-13) (10,2.776e-14)
+  };
+  \addlegendentry{Fast Decoupled XB}
+
+  \addplot[curve dark, mark=triangle*, mark size=2.1pt] coordinates {
+    (0,1.588e0) (1,2.036e-1) (2,3.980e-2) (3,1.252e-2) (4,3.522e-3)
+    (5,9.972e-4) (6,2.815e-4) (7,7.945e-5) (8,2.242e-5) (9,6.329e-6)
+    (10,1.786e-6) (11,5.041e-7) (12,1.423e-7) (13,4.015e-8) (14,1.133e-8) (15,3.198e-9)
+  };
+  \addlegendentry{Gauss-Seidel ($\alpha=1{,}0$)}
+
+  % Tolerance reference line 1e-6 pu
+  \addplot[curve ref, domain=0:15] {1e-6};
+  \node[slate label, anchor=north west] at (axis cs:6.4,5.5e-7) {Toleransi $\varepsilon = 10^{-6}\pu$};
+\end{semilogyaxis}
+\end{tikzpicture}
+\caption{Perbandingan laju penurunan \textit{mismatch} daya maksimum $\|\Delta\bm{S}\|_\infty$ pada Sistem Uji Utama 3-Bus antara metode Newton-Raphson polar, \textit{Fast Decoupled} (XB), dan Gauss-Seidel ($\alpha = 1{,}0$).}
+\label{fig:conv_plot}
+\end{powerfig}
+
+\begin{powertable}
+\caption{Perbandingan teknis keempat metode analisis aliran daya pada operasi dan perencanaan sistem tenaga.}
+\label{tab:method_compare}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Metode} & \textbf{Konvergensi} & \textbf{Beban/Iterasi} & \textbf{Keunggulan Utama} & \textbf{Batasan Kritis} \\
+\midrule
+Gauss-Seidel & Linear ($10\text{--}100+$ iter) & Sangat rendah & Implementasi sederhana, memori kecil, toleran terhadap tebakan awal buruk. & Lambat pada sistem besar; gagal saat aliran daya mendekati batas kestabilan. \\
+\addlinespace[2pt]
+Newton-Raphson & Kuadratik ($3\text{--}5$ iter) & Tinggi (Jacobian baru tiap iterasi) & Sangat akurat dan cepat, independen ukuran jaringan, tangguh untuk jaringan $R/X$ tinggi. & Sensitif terhadap tebakan awal sangat buruk; biaya faktorisasi LU besar. \\
+\addlinespace[2pt]
+\textit{Fast Decoupled} & Geometrik ($4\text{--}8$ iter) & Rendah ($\bm{B}',\bm{B}''$ konstan) & 3--5 kali lebih cepat per iterasi dari NR untuk transmisi skala besar dengan solusi AC eksak. & Melambat atau gagal konvergen pada jaringan distribusi dengan $R/X \ge 1$. \\
+\addlinespace[2pt]
+\textit{DC Power Flow} & Noniteratif ($1$ langkah) & Sangat rendah & Selalu konvergen, sangat cepat untuk analisis kontingensi $N-1$ dan pasar tenaga listrik. & Hanya memperkirakan $P$ dan $\delta$; mengabaikan jatuh tegangan $|V|$, $Q$, dan rugi $I^2R$. \\
+\bottomrule
+\end{tabularx}
+\end{powertable}
+
+\begin{powerexercise}{1.5}
+Pada Sistem Uji Utama 3-Bus (Contoh~1.6), terjadi gangguan kontingensi $N-1$ berupa padamnya Saluran 1--2 sehingga bus 1, bus 3, dan bus 2 hanya terhubung melalui Saluran 1--3 ($x_{13} = 0{,}12\pu$) dan Saluran 2--3 ($x_{23} = 0{,}10\pu$). Gunakan aproksimasi \textit{DC Power Flow} untuk menentukan sudut fasa baru $\delta_2^{\text{DC}}$ dan $\delta_3^{\text{DC}}$ serta aliran daya aktif pascakontingensi $P_{13}^{\text{DC}}$ dan $P_{32}^{\text{DC}}$.
+\poweranswer{$\delta_2^{\text{DC}} = -0{,}2520\text{ rad } (-14{,}44^\circ)$, $\delta_3^{\text{DC}} = -0{,}0720\text{ rad } (-4{,}13^\circ)$, $P_{13}^{\text{DC}} = 60{,}0\text{ MW}$, dan $P_{32}^{\text{DC}} = 180{,}0\text{ MW}$ (seluruh beban bus 2 berpindah melewati Saluran 2--3 sehingga pembebanannya hampir berlipat ganda dari $96{,}0\text{ MW}$ menjadi $180{,}0\text{ MW}$).}
+\end{powerexercise}
+
+\end{document}
