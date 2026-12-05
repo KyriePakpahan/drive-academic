@@ -248,23 +248,23 @@ Pada naskah asli UAS 2024 Soal 1, persamaan beda tercetak \code{y(k) = a1.x(k) +
 Rentang masukan/keluaran $-10\text{ V}$ sampai $+10\text{ V}$ tidak dapat langsung masuk ke pin ADC ($0\text{--}3{,}3\text{ V}$) ataupun keluar dari pin DAC ESP32. Oleh karena itu, sistem memerlukan tahap pengondisian sinyal analog pada sisi masukan maupun keluaran sebagaimana ditunjukkan pada Gambar~\ref{fig:bs03_2024_s1_blk}. Catu daya $\pm 20\text{ V DC}$ disaring untuk menyuplai tahap Op-Amp rel ganda serta diturunkan via regulator terpisah ($+5\text{ V} \to +3{,}3\text{ V}$) bagi mikrokontroler.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.70, transform shape]
-  \node[ic body, minimum width=1.45cm, minimum height=0.85cm, align=center] (in) at (0,0) {\sffamily\scriptsize Input\\$\pm 10\text{ V}$};
-  \node[ic body, minimum width=2.45cm, minimum height=0.95cm, align=center] (aaf) at (2.5,0) {\sffamily\scriptsize Buffer + AAF\\($f_c = 12\text{ kHz}$)\\+ Penggeser DC};
-  \node[ic body, minimum width=3.55cm, minimum height=1.05cm, align=center] (mcu) at (6.15,0) {\sffamily\scriptsize \textbf{ESP32} (Timer $40\text{ kHz}$)\\ADC1 (\code{GPIO34}) $\to$ FIR\\$\to$ DAC1 (\code{GPIO25})};
-  \node[ic body, minimum width=2.45cm, minimum height=0.95cm, align=center] (rcf) at (9.8,0) {\sffamily\scriptsize Penguat Diferensial\\($\pm 10\text{ V}$) + RCF\\($f_c = 12\text{ kHz}$)};
-  \node[ic body, minimum width=1.45cm, minimum height=0.85cm, align=center] (out) at (12.3,0) {\sffamily\scriptsize Output\\$\pm 10\text{ V}$};
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[ic body, minimum width=1.45cm, minimum height=0.90cm, align=center] (in) at (0,0) {\sffamily\scriptsize Input\\$\pm 10\text{ V}$};
+  \node[ic body, minimum width=2.70cm, minimum height=1.12cm, align=center] (aaf) at (3.625,0) {\sffamily\scriptsize Buffer + AAF\\($f_c = 12\text{ kHz}$)\\+ Penggeser DC};
+  \node[ic body, minimum width=3.65cm, minimum height=1.15cm, align=center] (mcu) at (8.35,0) {\sffamily\scriptsize \textbf{ESP32} (Timer $40\text{ kHz}$)\\ADC1 (\code{GPIO34}) $\to$ FIR\\$\to$ DAC1 (\code{GPIO25})};
+  \node[ic body, minimum width=2.70cm, minimum height=1.12cm, align=center] (rcf) at (13.075,0) {\sffamily\scriptsize Penguat Diferensial\\($\pm 10\text{ V}$) + RCF\\($f_c = 12\text{ kHz}$)};
+  \node[ic body, minimum width=1.45cm, minimum height=0.90cm, align=center] (out) at (16.70,0) {\sffamily\scriptsize Output\\$\pm 10\text{ V}$};
 
-  \node[ic body, minimum width=3.9cm, minimum height=0.72cm, align=center] (psu_a) at (2.3, 1.75) {\sffamily\scriptsize PSU Analog ($\pm 20\text{ V}$ + Ref $+3{,}3\text{ V}$)};
-  \node[ic body, minimum width=3.3cm, minimum height=0.72cm, align=center] (psu_d) at (6.7, 1.75) {\sffamily\scriptsize PSU Digital ($+3{,}3\text{ V}$ Terpisah)};
+  \node[ic body, minimum width=4.00cm, minimum height=0.74cm, align=center] (psu_d) at (8.35, 1.90) {\sffamily\scriptsize PSU Digital ($+3{,}3\text{ V}$ Terpisah)};
+  \node[ic body, minimum width=4.80cm, minimum height=0.74cm, align=center] (psu_a) at (8.35, 3.20) {\sffamily\scriptsize PSU Analog ($\pm 20\text{ V}$ + Ref $+3{,}3\text{ V}$)};
 
   \draw[sig arrow] (in) -- (aaf);
   \draw[sig arrow] (aaf) -- (mcu);
   \draw[sig arrow] (mcu) -- (rcf);
   \draw[sig arrow] (rcf) -- (out);
-  \draw[ctrl line] (psu_a.south) -- (aaf.north);
-  \draw[ctrl line] (psu_a.north) -- ++(0,0.28) -| (rcf.north);
-  \draw[ctrl line] (psu_d.south) -- ++(0,-0.32) -| (mcu.north);
+  \draw[ctrl line] (psu_d.south) -- (mcu.north);
+  \draw[ctrl line] (psu_a.west) -| (aaf.north);
+  \draw[ctrl line] (psu_a.east) -| (rcf.north);
 \end{tikzpicture}
 \caption{Diagram blok lengkap sistem PSD filter digital FIR pada UAS 2024 Soal 1a.}\label{fig:bs03_2024_s1_blk}
 \end{sismikfig}
@@ -286,26 +286,26 @@ Gambar~\ref{fig:bs03_2024_s1_cond} menyajikan implementasi pengondisi sinyal eks
 berada tepat di dalam zona kerja paling linear ADC ESP32 ($\approx 0{,}15\text{--}3{,}15\text{ V}$) serta dilindungi dioda Schottky penjepit (\textit{clamp}). Pada keluaran, penguat diferensial dengan $R_1 = R_3 = 33\text{ k}\Omega$, $R_f = R_4 = 200\text{ k}\Omega$ (dua $100\text{ k}\Omega$ seri), dan $V_{\text{ref}} = 1{,}65\text{ V}$ memberikan $V_{\text{out}} = \frac{200}{33}(V_{\text{DAC}} - 1{,}65\text{ V}) = \pm 10{,}00\text{ V}$ penuh dengan suplai Op-Amp $\pm 20\text{ V}$ (aman di bawah batas \textit{headroom}).
 
 \begin{sismikfig}
-\subcaptionbox{Pengondisi Masukan ($\pm 10\text{ V} \to 0{,}15\text{--}3{,}15\text{ V}$).\label{fig:bs03_2024_in}}[0.48\linewidth]{%
-\begin{circuitikz}[scale=0.61, transform shape]
-  \node[op amp, yscale=-1] (op1) at (3.8,0) {};
-  \draw (0,0 |- op1.+) node[left, font=\scriptsize]{$V_{\text{in}}$ ($\pm 10\text{ V}$)} to[R, l={\tiny $R_a=100\text{k}$}] (1.85,0 |- op1.+) node[node dot]{} -- (op1.+);
-  \draw (1.85,2.05) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$} to[R, l={\tiny $R_b=30\text{k}$}] (1.85,0 |- op1.+);
-  \draw (1.85,0 |- op1.+) to[R, l_={\tiny $R_c=43\text{k}$}] (1.85,-1.15) node[ground]{};
-  \draw (op1.-) -- ++(0,-0.80) -| (op1.out) node[node dot]{};
-  \draw (op1.out) -- (5.6,0) node[right, font=\scriptsize]{Ke \code{GPIO34}};
-  \node[font=\tiny\sffamily, text=SismikSlate, align=center] at (2.8,-2.15) {Disusul/Didahului Sallen-Key AAF $12\text{ kHz}$ + Schottky clamp};
+\subcaptionbox{Pengondisi Masukan ($\pm 10\text{ V} \to 0{,}15\text{--}3{,}15\text{ V}$).\label{fig:bs03_2024_in}}[0.485\linewidth]{%
+\begin{circuitikz}[scale=0.74, transform shape]
+  \node[op amp, yscale=-1] (op1) at (4.8,0) {};
+  \draw (0,0 |- op1.+) node[left, font=\scriptsize, align=right]{$V_{\text{in}}$\\($\pm 10\text{ V}$)} to[R, l={\scriptsize $R_a = 100\text{ k}\Omega$}] (2.5,0 |- op1.+) node[node dot]{} -- (op1.+);
+  \draw (2.5,2.35) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$} to[R, l={\scriptsize $R_b = 30\text{ k}\Omega$}] (2.5,0 |- op1.+);
+  \draw (2.5,0 |- op1.+) to[R, l_={\scriptsize $R_c = 43\text{ k}\Omega$}] (2.5,-1.85) node[ground]{};
+  \draw (op1.-) -- ++(0,-0.90) -| (op1.out) node[node dot]{};
+  \draw (op1.out) -- (6.3,0) node[right, font=\scriptsize]{Ke \code{GPIO34}};
+  \node[font=\scriptsize\sffamily, text=SismikSlate, align=center] at (3.1,-3.10) {Disusul/Didahului Sallen-Key AAF $12\text{ kHz}$\\+ dioda Schottky \textit{clamp}};
 \end{circuitikz}%
 }\hfill
-\subcaptionbox{Pengondisi Keluaran ($0\text{--}3{,}3\text{ V} \to \pm 10\text{ V}$).\label{fig:bs03_2024_out}}[0.48\linewidth]{%
-\begin{circuitikz}[scale=0.57, transform shape]
-  \node[op amp] (op2) at (3.4,0) {};
-  \draw (0,-0.45) node[left, font=\scriptsize]{$V_{\text{DAC}}$ (\code{GPIO25})} to[R, l_={\tiny $R_3=33\text{k}$}] (1.75,-0.45) node[node dot]{} |- (op2.+);
-  \draw (1.75,-0.45) to[R, l={\tiny $R_4=200\text{k}$}] (1.75,-1.85) node[ground]{};
-  \draw (0,0.45) node[left, font=\scriptsize]{$+1{,}65\text{ V}$} to[R, l={\tiny $R_1=33\text{k}$}] (1.75,0.45) node[node dot]{} |- (op2.-);
-  \draw (1.75,0.45) -- (1.75,1.55) to[R, l={\tiny $R_f=200\text{k}$}] (4.7,1.55) -- (4.7,0) node[node dot]{} -- (op2.out);
-  \draw (4.7,0) -- (5.7,0) node[right, font=\scriptsize]{Ke RCF ($\pm 10\text{ V}$)};
-  \node[font=\tiny\sffamily, text=SismikSlate, align=center] at (2.8,-2.35) {Suplai Op-Amp dari rel $\pm 20\text{ V}$; menuju LPF RCF $12\text{ kHz}$};
+\subcaptionbox{Pengondisi Keluaran ($0\text{--}3{,}3\text{ V} \to \pm 10\text{ V}$).\label{fig:bs03_2024_out}}[0.485\linewidth]{%
+\begin{circuitikz}[scale=0.74, transform shape]
+  \node[op amp] (op2) at (4.4,0) {};
+  \draw (0,0 |- op2.+) node[left, font=\scriptsize, align=right]{$V_{\text{DAC}}$\\(\code{GPIO25})} to[R, l_={\scriptsize $R_3 = 33\text{ k}\Omega$}] (2.4,0 |- op2.+) node[node dot]{} -- (op2.+);
+  \draw (2.4,0 |- op2.+) to[R, l_={\scriptsize $R_4 = 200\text{ k}\Omega$}] (2.4,-2.25) node[ground]{};
+  \draw (0,0 |- op2.-) node[left, font=\scriptsize]{$+1{,}65\text{ V}$} to[R, l={\scriptsize $R_1 = 33\text{ k}\Omega$}] (2.4,0 |- op2.-) node[node dot]{} -- (op2.-);
+  \draw (2.4,0 |- op2.-) -- (2.4,1.90) to[R, l={\scriptsize $R_f = 200\text{ k}\Omega$}] (5.8,1.90) -- (5.8,0) node[node dot]{} -- (op2.out);
+  \draw (5.8,0) -- (6.6,0) node[right, font=\scriptsize, align=left]{Ke RCF\\($\pm 10\text{ V}$)};
+  \node[font=\scriptsize\sffamily, text=SismikSlate, align=center] at (3.2,-3.10) {Suplai Op-Amp dari rel $\pm 20\text{ V}$;\\menuju LPF RCF $12\text{ kHz}$};
 \end{circuitikz}%
 }
 \caption{Rangkaian pengondisi sinyal masukan dan keluaran $\pm 10\text{ V}$ pada UAS 2024 Soal 1.}\label{fig:bs03_2024_s1_cond}
@@ -324,14 +324,14 @@ Pilihan terbaik dari dua opsi soal ialah \textbf{ESP32 (LOLIN32 Lite)} karena ke
 Gambar~\ref{fig:bs03_2024_s1_flow} mengilustrasikan program berbasis interupsi timer periodik $T_s = 25\ \mu\text{s}$ ($f_s = 40\text{ kHz}$). Keunggulan interupsi timer dibandingkan loop \textit{polling} atau fungsi tunda ialah jaminan selang pengambilan sampel yang \textbf{konstan dan deterministik} (\textit{jitter} minimal). Perubahan panjang percabangan atau tugas komunikasi pada loop utama tidak menggeser frekuensi $f_s$ sehingga karakteristik respons frekuensi $H(e^{j\omega T_s})$ filter digital tidak terdistorsi.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.71, transform shape]
+\begin{tikzpicture}[scale=0.76, transform shape]
   \node[fc start] (init) at (0,0) {Inisialisasi ADC1 (\code{GPIO34}),\\DAC1 (\code{GPIO25}), Timer $25\ \mu\text{s}$};
-  \node[fc process] (main) at (0,-1.80) {Loop Utama:\\Idle / tugas pemantauan non-kritis};
-  \node[fc isr, minimum width=4.2cm] (isr) at (7.0,-1.05) {\textbf{ISR Timer Periodik ($T_s = 25\ \mu\text{s}$):}\\1. Baca tegangan \code{x} dari \code{GPIO34}\\2. Panggil \code{y = filter(x)}\\3. Konversi \& tulis \code{y} ke DAC \code{GPIO25}\\4. Keluar dari ISR};
+  \node[fc process, minimum height=0.90cm] (main) at (0,-2.45) {Loop Utama:\\Idle / tugas pemantauan non-kritis};
+  \node[fc isr, minimum width=4.6cm, anchor=west] (isr) at ($(main.east)+(3.50,0.55)$) {\textbf{ISR Timer Periodik ($T_s = 25\ \mu\text{s}$):}\\1. Baca tegangan \code{x} dari \code{GPIO34}\\2. Panggil \code{y = filter(x)}\\3. Konversi \& tulis \code{y} ke DAC \code{GPIO25}\\4. Keluar dari ISR};
 
   \draw[fc arrow] (init) -- (main);
-  \draw[fc arrow] (main.south) -- ++(0,-0.45) -| ($(main.west)+(-0.45,0)$) |- (main.west);
-  \draw[fc acc arrow, dashed] (main.east) -- node[midway, above=2pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{Interupsi\\$40\text{ kHz}$} (isr.west |- main.east);
+  \draw[fc arrow] (main.south) -- ++(0,-0.65) -| ($(main.west)+(-0.90,0)$) |- (main.west);
+  \draw[fc acc arrow, dashed] (main.east) -- node[midway, above=3pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{Interupsi\\$40\text{ kHz}$} (isr.west |- main.east);
 \end{tikzpicture}
 \caption{Diagram alir perangkat lunak filter FIR berbasis interupsi timer $40\text{ kHz}$ pada UAS 2024 Soal 1d.}\label{fig:bs03_2024_s1_flow}
 \end{sismikfig}
@@ -361,16 +361,16 @@ Komunikasi serial asinkron adalah metode pengiriman data bit demi bit secara ber
 Pada protokol serial standar (format 8N1 dengan level TTL $0\text{--}3{,}3\text{ V}$ atau $0\text{--}5\text{ V}$), data dikirim mulai dari \textbf{bit paling tidak berarti terlebih dahulu (\textit{LSB-first})}. Nilai biner \code{01000001} dibaca dari kanan ke kiri menghasilkan urutan data: \code{D0=1, D1=0, D2=0, D3=0, D4=0, D5=0, D6=1, D7=0}. Bingkai lengkap beserta bentuk gelombangnya tergambar pada Gambar~\ref{fig:bs03_2024_uartA}.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.68, transform shape]
-  % Grid 11 slot (Idle, Start, D0..D7, Stop, Idle)
-  \draw[color=SismikRule, line width=0.4pt] (0,0) grid[xstep=1, ystep=2] (12,2);
+\begin{tikzpicture}[scale=0.82, transform shape]
+  % Grid 12 slot (Idle, Start, D0..D7, Stop, Idle)
+  \draw[color=SismikRule, line width=0.45pt] (0,0) grid[xstep=1, ystep=2] (12,2);
   % Labels bottom
   \foreach \i/\lbl/\val in {0/Idle/1, 1/Start/0, 2/D0/1, 3/D1/0, 4/D2/0, 5/D3/0, 6/D4/0, 7/D5/0, 8/D6/1, 9/D7/0, 10/Stop/1, 11/Idle/1} {
-    \node[font=\scriptsize\sffamily, text=SismikDarkIndigo] at (\i+0.5, -0.35) {\lbl};
-    \node[font=\ttfamily\scriptsize, text=SismikInk] at (\i+0.5, -0.78) {\val};
+    \node[font=\scriptsize\sffamily, text=SismikDarkIndigo] at (\i+0.5, -0.45) {\lbl};
+    \node[font=\ttfamily\scriptsize, text=SismikInk] at (\i+0.5, -1.00) {\val};
   }
-  \node[font=\scriptsize\sffamily, anchor=east] at (-0.2, 2.0) {$V_{CC}$ (1)};
-  \node[font=\scriptsize\sffamily, anchor=east] at (-0.2, 0.0) {$0\text{ V}$ (0)};
+  \node[font=\footnotesize\sffamily, anchor=east] at (-0.25, 2.0) {$V_{CC}$ (1)};
+  \node[font=\footnotesize\sffamily, anchor=east] at (-0.25, 0.0) {$0\text{ V}$ (0)};
 
   % Waveform: Idle=2, Start=0, D0=2, D1..D5=0, D6=2, D7=0, Stop=2, Idle=2
   \draw[line width=1.4pt, color=SismikIndigo]
@@ -412,12 +412,12 @@ Sinyal PWM menjaga transistor penggerak beroperasi hanya pada kondisi cut-off at
 Diagram blok fungsional (Gambar~\ref{fig:bs03_2024_s3_blk}) dan skematik lengkap dengan alokasi pin LOLIN32 Lite bebas konflik (Gambar~\ref{fig:bs03_2024_s3_sch}, Tabel~\ref{tab:bs03_2024_s3_pins}) memastikan seluruh periferal beroperasi serentak tanpa benturan pin \textit{strapping} (\code{GPIO0}, \code{GPIO2}, \code{GPIO12}, \code{GPIO15}). Keluaran encoder $5\text{ V}$ diturunkan ke $3{,}21\text{ V}$ aman melalui pembagi resistor $10\text{ k}\Omega / 18\text{ k}\Omega$ sebelum masuk ke pin ESP32.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.76, transform shape]
-  \node[ic body, minimum width=2.0cm, minimum height=0.80cm, align=center] (sp) at (0,0) {\sffamily\scriptsize Potensiometer\\Set Point ($r$)};
-  \node[ic body, minimum width=3.3cm, minimum height=0.95cm, align=center] (mc) at (3.6,0) {\sffamily\scriptsize \textbf{ESP32} (PID + LEDC PWM)\\Timer $20\text{ ms}$ \& Ext. Int.};
-  \node[ic body, minimum width=2.3cm, minimum height=0.85cm, align=center] (hb) at (7.3,0) {\sffamily\scriptsize Gate Driver\\+ H-Bridge $12\text{ V}$};
-  \node[ic body, minimum width=1.9cm, minimum height=0.80cm, align=center] (mt) at (10.3,0) {\sffamily\scriptsize Motor DC\\$12\text{ V}$};
-  \node[ic body, minimum width=3.2cm, minimum height=0.80cm, align=center] (en) at (7.0,-1.65) {\sffamily\scriptsize Rotary Encoder A/B + Divider $5\to 3{,}21\text{ V}$};
+\begin{tikzpicture}[scale=0.82, transform shape]
+  \node[ic body, minimum width=2.30cm, minimum height=0.90cm, align=center] (sp) at (0,0) {\sffamily\scriptsize Potensiometer\\Set Point ($r$)};
+  \node[ic body, minimum width=3.60cm, minimum height=1.05cm, align=center] (mc) at (4.55,0) {\sffamily\scriptsize \textbf{ESP32} (PID + LEDC PWM)\\Timer $20\text{ ms}$ \& Ext. Int.};
+  \node[ic body, minimum width=2.60cm, minimum height=0.95cm, align=center] (hb) at (9.25,0) {\sffamily\scriptsize Gate Driver\\+ H-Bridge $12\text{ V}$};
+  \node[ic body, minimum width=2.00cm, minimum height=0.90cm, align=center] (mt) at (13.15,0) {\sffamily\scriptsize Motor DC\\$12\text{ V}$};
+  \node[ic body, minimum width=4.80cm, minimum height=0.90cm, align=center] (en) at (8.85,-2.35) {\sffamily\scriptsize Rotary Encoder A/B + Divider $5\to 3{,}21\text{ V}$};
 
   \draw[sig arrow] (sp) -- (mc);
   \draw[sig arrow] (mc) -- (hb);
@@ -446,34 +446,35 @@ Diagram blok fungsional (Gambar~\ref{fig:bs03_2024_s3_blk}) dan skematik lengkap
 \end{sismiktable}
 
 \begin{sismikfig}
-\begin{circuitikz}[scale=0.65, transform shape]
+\begin{circuitikz}[scale=0.72, transform shape]
   % PSU + Pot
-  \node[ic body, minimum width=5.6cm, minimum height=0.80cm, align=center] (psu) at (3.2,3.6) {\sffamily\scriptsize PSU $+12\text{ V}$ Motor $\to$ Buck $5\text{ V}$ (Encoder) $\to$ LDO $3{,}3\text{ V}$ (\code{3V3} ESP32)};
-  \draw (-4.8,2.0) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$} to[pR, n=pot, l_={\scriptsize Pot. Ref}] (-4.8,0.4) node[ground]{};
+  \node[ic body, minimum width=6.4cm, minimum height=0.85cm, align=center] (psu) at (3.6,4.15) {\sffamily\scriptsize PSU $+12\text{ V}$ Motor $\to$ Buck $5\text{ V}$ (Encoder) $\to$ LDO $3{,}3\text{ V}$ (\code{3V3} ESP32)};
+  \draw (-6.3,3.30) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$} to[pR, n=pot, l_={\scriptsize Pot. Ref}] (-6.3,1.45) node[ground]{};
 
-  \sismikic{esp}{0.6}{0.0}{4.8}{4.6}{ESP32 LOLIN32 Lite}{Timer 20 ms | PID | LEDC PWM}
-  \icpinL{esp}{0.95}{ADC}{GPIO35 (ADC1\_7)}
-  \icpinL{esp}{-0.35}{EA}{GPIO32 (Enc A)}
-  \icpinL{esp}{-1.25}{EB}{GPIO33 (Enc B)}
-  \icpinR{esp}{0.95}{PA}{GPIO16 (PWM\_A)}
-  \icpinR{esp}{0.10}{PB}{GPIO17 (PWM\_B)}
+  \sismikic{esp}{1.2}{0.0}{4.9}{6.2}{ESP32 LOLIN32 Lite}{Timer 20 ms | PID | LEDC PWM}
+  \icpinL{esp}{1.80}{ADC}{GPIO35 (ADC1\_7)}
+  \icpinL{esp}{0.30}{EA}{GPIO32 (Enc A)}
+  \icpinL{esp}{-2.35}{EB}{GPIO33 (Enc B)}
+  \icpinR{esp}{1.05}{PA}{GPIO16 (PWM\_A)}
+  \icpinR{esp}{-0.35}{PB}{GPIO17 (PWM\_B)}
 
-  \draw[sig arrow] (pot.wiper) |- (esp-ADC);
+  \draw[sig arrow] (pot.wiper) -- ++(1.4,0) |- (esp-ADC);
 
-  % Divider Encoder 5V -> 3.21V
-  \node[ic body, minimum width=2.5cm, minimum height=1.25cm, align=center] (enc) at (-4.8,-1.15) {\sffamily\scriptsize Encoder $5\text{ V}$\\Ch. A \& B};
-  \draw (enc.east |- esp-EA) to[R, l={\tiny $10\text{k}$}] (-2.8,-0.35) node[node dot]{} -- (esp-EA);
-  \draw (-2.8,-0.35) to[R, l_={\tiny $18\text{k}$}] (-2.8,-1.95) node[ground]{};
-  \draw[sig arrow] (enc.east |- esp-EB) -- (esp-EB);
-  \node[font=\tiny\sffamily, text=SismikSlate] at (-4.3,-2.45) {($\times 2$ kanal divider $5\to 3{,}21\text{ V}$)};
+  % Dual Divider Encoder 5V -> 3.21V (Ch. A & Ch. B)
+  \node[ic body, minimum width=2.3cm, minimum height=2.90cm, align=center] (enc) at (-6.3,-1.025) {\sffamily\scriptsize Encoder $5\text{ V}$\\Ch. A \& B};
+  \draw (enc.east |- esp-EA) to[R, l={\scriptsize $10\text{ k}\Omega$}] (-2.90,0.30) node[node dot]{} coordinate (divA) -- (esp-EA);
+  \draw (divA) to[R, l_={\scriptsize $18\text{ k}\Omega$}] (-2.90,-1.50) node[ground]{};
+  \draw (enc.east |- esp-EB) to[R, l={\scriptsize $10\text{ k}\Omega$}] (-2.90,-2.35) node[node dot]{} coordinate (divB) -- (esp-EB);
+  \draw (divB) to[R, l_={\scriptsize $18\text{ k}\Omega$}] (-2.90,-4.15) node[ground]{};
+  \node[font=\scriptsize\sffamily, text=SismikSlate] at (-4.8,-4.85) {Pembagi $10\text{ k}\Omega / 18\text{ k}\Omega$ ($5\text{ V} \to 3{,}21\text{ V}$) pada kedua kanal A \& B};
 
   % H-Bridge block + Motor
-  \node[ic body, minimum width=3.1cm, minimum height=1.85cm, align=center] (hb) at (6.8,0.50) {\sffamily\scriptsize Driver + H-Bridge $12\text{ V}$\\4 MOSFET + 4 Dioda Flyback\\($12\text{ V}$ \code{VM}, \code{PGND})};
+  \node[ic body, minimum width=3.8cm, minimum height=2.40cm, align=center] (hb) at (7.70,0.35) {\sffamily\scriptsize Driver + H-Bridge $12\text{ V}$\\4 MOSFET + 4 Dioda Flyback\\($12\text{ V}$ \code{VM}, \code{PGND})};
   \draw[sig arrow] (esp-PA) -- (hb.west |- esp-PA);
   \draw[sig arrow] (esp-PB) -- (hb.west |- esp-PB);
-  \node[elmech, scale=0.80] (mot) at (10.0,0.50) {M};
-  \draw[bus wire] (hb.east |- 0,0.75) -| (mot.north);
-  \draw[bus wire] (hb.east |- 0,0.25) -| (mot.south);
+  \node[elmech, scale=0.90] (mot) at (11.60,0.35) {M};
+  \draw[bus wire] (hb.east |- 0,0.70) -| (mot.north);
+  \draw[bus wire] (hb.east |- 0,0.00) -| (mot.south);
 \end{circuitikz}
 \caption{Skematik lengkap sistem kendali kecepatan motor DC memakai ESP32 LOLIN32 Lite pada UAS 2024 Soal 3g.}\label{fig:bs03_2024_s3_sch}
 \end{sismikfig}
@@ -482,16 +483,16 @@ Diagram blok fungsional (Gambar~\ref{fig:bs03_2024_s3_blk}) dan skematik lengkap
 Gambar~\ref{fig:bs03_2024_s3_flow} menggabungkan interupsi eksternal tepi naik \code{Channel A} (penghitung posisi kuadratur dan detektor arah CW/CCW), interupsi timer periodik $T_s = 20\text{ ms}$ (perhitungan RPM, PID, dan pembaruan PWM H-Bridge dengan proteksi batas maksimum), serta loop utama.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.73, transform shape]
+\begin{tikzpicture}[scale=0.76, transform shape]
   \node[fc start] (init) at (0,0) {Init \code{GPIO35} ADC, \code{GPIO32/33} Enc,\\LEDC PWM $20\text{ kHz}$ (\code{GPIO16/17}), Timer $20\text{ ms}$};
-  \node[fc process] (main) at (0,-1.85) {Loop Utama:\\Cetak RPM \& diagnosa serial non-kritis};
-  \node[fc isr, minimum width=4.2cm] (ie) at (7.0,-0.45) {\textbf{ISR Ext \code{GPIO32} (Tepi Naik A):}\\Jika \code{B == LOW}: \code{enc\_cnt++} (CW)\\Lainnya: \code{enc\_cnt--} (CCW), \code{RETI}};
-  \node[fc isr, minimum width=4.5cm] (it) at (7.0,-2.65) {\textbf{ISR Timer ($T_s = 20\text{ ms}$):}\\Ambil \code{dc = enc\_cnt; enc\_cnt = 0;}\\Hitung \code{rpm} \& baca \code{ref} dari ADC;\\Hitung PID $\to$ tulis arah \& duty PWM};
+  \node[fc process, minimum height=1.00cm] (main) at (0,-2.55) {Loop Utama:\\Cetak RPM \& diagnosa serial non-kritis};
+  \node[fc isr, minimum width=4.6cm, anchor=west] (ie) at ($(main.east)+(3.60,1.75)$) {\textbf{ISR Ext \code{GPIO32} (Tepi Naik A):}\\Jika \code{B == LOW}: \code{enc\_cnt++} (CW)\\Lainnya: \code{enc\_cnt--} (CCW), \code{RETI}};
+  \node[fc isr, minimum width=4.8cm, anchor=west] (it) at ($(main.east)+(3.60,-0.60)$) {\textbf{ISR Timer ($T_s = 20\text{ ms}$):}\\Ambil \code{dc = enc\_cnt; enc\_cnt = 0;}\\Hitung \code{rpm} \& baca \code{ref} dari ADC;\\Hitung PID $\to$ tulis arah \& duty PWM};
 
   \draw[fc arrow] (init) -- (main);
-  \draw[fc arrow] (main.south) -- ++(0,-0.45) -| ($(main.west)+(-0.45,0)$) |- (main.west);
-  \draw[fc acc arrow, dashed] (ie.west) -- ++(-0.7,0) |- ($(main.east)+(0,0.18)$);
-  \draw[fc acc arrow, dashed] (it.west) -- ++(-0.7,0) |- ($(main.east)+(0,-0.18)$);
+  \draw[fc arrow] (main.south) -- ++(0,-0.65) -| ($(main.west)+(-0.90,0)$) |- (main.west);
+  \draw[fc acc arrow, dashed] (ie.west) -- ++(-1.50,0) |- ($(main.east)+(0,0.26)$);
+  \draw[fc acc arrow, dashed] (it.west) -- ++(-2.10,0) |- ($(main.east)+(0,-0.26)$);
 \end{tikzpicture}
 \caption{Diagram alir perangkat lunak pengendali kecepatan motor DC pada UAS 2024 Soal 3h.}\label{fig:bs03_2024_s3_flow}
 \end{sismikfig}
@@ -515,20 +516,20 @@ Pembahasan berikut memperbaiki pemaknaan ketiga kekeliruan tersebut sambil mempe
 Skema tujuh blok lengkap beserta catu daya terpisah $\pm 20\text{ V}$ (analog) dan $+3{,}3\text{ V}$ (digital) disajikan pada Gambar~\ref{fig:bs03_2025_s1_blk}.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.70, transform shape]
-  \node[ic body, minimum width=1.45cm, minimum height=0.85cm, align=center] (in) at (0,0) {\sffamily\scriptsize Input\\$\pm 10\text{ V}$};
-  \node[ic body, minimum width=2.45cm, minimum height=0.95cm, align=center] (aaf) at (2.5,0) {\sffamily\scriptsize Buffer + LPF AAF\\+ Penggeser DC};
-  \node[ic body, minimum width=3.55cm, minimum height=1.00cm, align=center] (mcu) at (6.1,0) {\sffamily\scriptsize Mikrokontroler\\ADC $\to$ FIR $\to$ DAC};
-  \node[ic body, minimum width=2.45cm, minimum height=0.95cm, align=center] (rcf) at (9.7,0) {\sffamily\scriptsize Penguat Diff.\\+ LPF Rekonstruksi};
-  \node[ic body, minimum width=1.45cm, minimum height=0.85cm, align=center] (out) at (12.2,0) {\sffamily\scriptsize Output\\$\pm 10\text{ V}$};
-  \node[ic body, minimum width=4.0cm, minimum height=0.70cm] (pa) at (2.5, 1.65) {\sffamily\scriptsize PSU Analog ($\pm 20\text{ V}$ + Ref)};
-  \node[ic body, minimum width=3.2cm, minimum height=0.70cm] (pd) at (7.8, 1.65) {\sffamily\scriptsize PSU Digital ($+3{,}3\text{ V}$/$+5\text{ V}$)};
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[ic body, minimum width=1.45cm, minimum height=0.90cm, align=center] (in) at (0,0) {\sffamily\scriptsize Input\\$\pm 10\text{ V}$};
+  \node[ic body, minimum width=2.70cm, minimum height=1.08cm, align=center] (aaf) at (3.625,0) {\sffamily\scriptsize Buffer + LPF AAF\\+ Penggeser DC};
+  \node[ic body, minimum width=3.65cm, minimum height=1.12cm, align=center] (mcu) at (8.35,0) {\sffamily\scriptsize Mikrokontroler\\ADC $\to$ FIR $\to$ DAC};
+  \node[ic body, minimum width=2.70cm, minimum height=1.08cm, align=center] (rcf) at (13.075,0) {\sffamily\scriptsize Penguat Diff.\\+ LPF Rekonstruksi};
+  \node[ic body, minimum width=1.45cm, minimum height=0.90cm, align=center] (out) at (16.70,0) {\sffamily\scriptsize Output\\$\pm 10\text{ V}$};
+  \node[ic body, minimum width=4.00cm, minimum height=0.74cm, align=center] (pd) at (8.35, 1.90) {\sffamily\scriptsize PSU Digital ($+3{,}3\text{ V}$/$+5\text{ V}$)};
+  \node[ic body, minimum width=4.60cm, minimum height=0.74cm, align=center] (pa) at (8.35, 3.20) {\sffamily\scriptsize PSU Analog ($\pm 20\text{ V}$ + Ref)};
 
   \draw[sig arrow] (in) -- (aaf); \draw[sig arrow] (aaf) -- (mcu);
   \draw[sig arrow] (mcu) -- (rcf); \draw[sig arrow] (rcf) -- (out);
-  \draw[ctrl line] (pa.south) -- (aaf.north);
-  \draw[ctrl line] (pa.north) -- ++(0,0.28) -| (rcf.north);
-  \draw[ctrl line] (pd.south) -- ++(0,-0.30) -| (mcu.north);
+  \draw[ctrl line] (pd.south) -- (mcu.north);
+  \draw[ctrl line] (pa.west) -| (aaf.north);
+  \draw[ctrl line] (pa.east) -| (rcf.north);
 \end{tikzpicture}
 \caption{Diagram blok lengkap sistem PSD UAS 2025 Soal 1a (dengan koreksi label \textit{Output analog}).}\label{fig:bs03_2025_s1_blk}
 \end{sismikfig}
@@ -546,12 +547,12 @@ Sistem disebut \textit{real-time} karena tenggat waktu keras (\textit{hard deadl
 \begin{sismikfig}
 \begin{tikzpicture}[scale=0.76, transform shape]
   \node[fc start] (st) at (0,0) {Inisialisasi ADC, DAC,\\Buffer $x[0..N]$, Timer ($T_s = 25\ \mu\text{s}$)};
-  \node[fc process] (lp) at (0,-1.80) {Loop Utama: tugas latar belakang\\(idle / diag. / ubah koefisien)};
-  \node[fc isr, minimum width=4.1cm] (isr) at (6.9,-1.0) {\textbf{ISR Timer ($T_s$):}\\1. Baca sampel ADC $\to x(k)$\\2. Hitung $y(k) = \sum a_i x(k-i)$\\3. Tulis $y(k)$ ke DAC\\4. Perbarui riwayat $x$, \code{RETI}};
+  \node[fc process, minimum height=0.90cm] (lp) at (0,-2.45) {Loop Utama: tugas latar belakang\\(idle / diag. / ubah koefisien)};
+  \node[fc isr, minimum width=4.5cm, anchor=west] (isr) at ($(lp.east)+(3.50,0.55)$) {\textbf{ISR Timer ($T_s$):}\\1. Baca sampel ADC $\to x(k)$\\2. Hitung $y(k) = \sum a_i x(k-i)$\\3. Tulis $y(k)$ ke DAC\\4. Perbarui riwayat $x$, \code{RETI}};
 
   \draw[fc arrow] (st) -- (lp);
-  \draw[fc arrow] (lp.south) -- ++(0,-0.45) -| ($(lp.west)+(-0.45,0)$) |- (lp.west);
-  \draw[fc acc arrow, dashed] (lp.east) -- node[midway, above=2pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{Interupsi\\Periodik} (isr.west |- lp.east);
+  \draw[fc arrow] (lp.south) -- ++(0,-0.65) -| ($(lp.west)+(-0.90,0)$) |- (lp.west);
+  \draw[fc acc arrow, dashed] (lp.east) -- node[midway, above=3pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{Interupsi\\Periodik} (isr.west |- lp.east);
 \end{tikzpicture}
 \caption{Diagram alir perangkat lunak PSD berbasis interupsi timer periodik pada UAS 2025 Soal 1f.}\label{fig:bs03_2025_s1_flow}
 \end{sismikfig}
@@ -566,14 +567,15 @@ Sistem disebut \textit{real-time} karena tenggat waktu keras (\textit{hard deadl
 Kelipatan persekutuan terkecil (\textit{hyperperiod}) kedua lampu ialah $H = \text{KPK}(3, 5) = \mathbf{15\text{ detik}}$ sehingga pola dari $t=15\text{ s}$ mengulang kondisi awal $t=0$. Diagram pewaktuan disajikan pada Gambar~\ref{fig:bs03_2025_s2_td}.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.60, transform shape]
+\begin{tikzpicture}[scale=0.69, transform shape]
   \draw[color=SismikRule, line width=0.45pt] (0,0) grid[xstep=1, ystep=1] (20,2);
   \foreach \t in {0,1,...,20} {
-    \node[font=\scriptsize\sffamily, text=SismikInk] at (\t, -0.45) {\t};
+    \draw[color=SismikRule, line width=0.5pt] (\t, 0) -- (\t, -0.14);
+    \node[font=\footnotesize\sffamily, text=SismikInk] at (\t, -0.50) {\t};
   }
-  \node[font=\sffamily\bfseries\small, text=SismikIndigo, anchor=east] at (-0.3, 1.5) {LED 1 (1s ON, 2s OFF; $T_1=3\text{ s}$)};
-  \node[font=\sffamily\bfseries\small, text=SismikAccent, anchor=east] at (-0.3, 0.5) {LED 2 (2s ON, 3s OFF; $T_2=5\text{ s}$)};
-  \node[font=\scriptsize\sffamily, text=SismikSlate] at (10, -1.05) {Waktu $t$ (detik) : pola gabungan berulang setiap \textit{hyperperiod} $H = 15\text{ s}$};
+  \node[font=\sffamily\footnotesize, text=SismikIndigo, anchor=east, align=right] at (-0.35, 1.5) {\textbf{LED 1}\\{\scriptsize 1s ON, 2s OFF ($T_1=3\text{ s}$)}};
+  \node[font=\sffamily\footnotesize, text=SismikAccent, anchor=east, align=right] at (-0.35, 0.5) {\textbf{LED 2}\\{\scriptsize 2s ON, 3s OFF ($T_2=5\text{ s}$)}};
+  \node[font=\footnotesize\sffamily, text=SismikSlate] at (10, -1.25) {Waktu $t$ (detik) : pola gabungan berulang setiap \textit{hyperperiod} $H = 15\text{ s}$};
 
   % LED 1 ON bars (row 1..2)
   \foreach \a/\b in {0/1, 3/4, 6/7, 9/10, 12/13, 15/16, 18/19} {
@@ -587,8 +589,8 @@ Kelipatan persekutuan terkecil (\textit{hyperperiod}) kedua lampu ialah $H = \te
     \draw[line width=0.6pt, color=SismikDarkIndigo] (\a,0.1) rectangle (\b,0.9);
     \node[font=\tiny\bfseries\sffamily, text=white] at ({(\a+\b)/2}, 0.5) {ON};
   }
-  \draw[dashed, line width=1.1pt, color=SismikDarkIndigo] (15,-0.15) -- (15,2.30);
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at (15, 2.55) {$H = 15\text{ s}$};
+  \draw[dashed, line width=1.1pt, color=SismikDarkIndigo] (15,-0.20) -- (15,2.45);
+  \node[font=\sffamily\bfseries\footnotesize, text=SismikDarkIndigo] at (15, 2.75) {$H = 15\text{ s}$};
 \end{tikzpicture}
 \caption{\textit{Timing diagram} LED 1 dan LED 2 dari $t = 0$ sampai $t = 20\text{ detik}$ pada UAS 2025 Soal 2a.}\label{fig:bs03_2025_s2_td}
 \end{sismikfig}
@@ -597,33 +599,34 @@ Kelipatan persekutuan terkecil (\textit{hyperperiod}) kedua lampu ialah $H = \te
 Pada arsitektur \textit{superloop} memakai \code{delay()} (Gambar~\ref{fig:bs03_2025_s2_f1}), menuliskan \code{delay(1000)} disusul \code{delay(2000)} secara berurutan \textbf{gagal} karena LED 2 tidak dapat berubah di tengah pemblokiran LED 1. Solusinya adalah menyatukan satu basis tunda faktor persekutuan terbesar $\text{FPB}(1, 2, 3) = \mathbf{1\text{ detik}}$ (\code{delay(1000)}) diikuti dua pencacah modulo independen \code{c1 = (c1 + 1) \% 3} dan \code{c2 = (c2 + 1) \% 5}. Sebaliknya, pada \textbf{interupsi timer} (Gambar~\ref{fig:bs03_2025_s2_f2}), ISR timer $1\text{ s}$ memperbarui status kedua LED sambil membebaskan loop utama, dan pada \textbf{RTOS} (Gambar~\ref{fig:bs03_2025_s2_f3}), setiap LED menjadi satu \textit{thread}/\textit{task} terpisah sehingga penundaan tiap lampu langsung memakai \code{vTaskDelay()} tanpa perlu penyelarasan FPB.
 
 \begin{sismikfig}
-\subcaptionbox{Superloop (\textit{tick} FPB $1\text{ s}$ + modulo).\label{fig:bs03_2025_s2_f1}}[0.32\linewidth]{%
-\begin{tikzpicture}[scale=0.58, transform shape]
+\subcaptionbox{Superloop (\textit{tick} FPB $1\text{ s}$ + modulo).\label{fig:bs03_2025_s2_f1}}[0.47\linewidth]{%
+\begin{tikzpicture}[scale=0.76, transform shape]
   \node[fc start] (i1) at (0,0) {Init GPIO LED 1 \& 2;\\\code{c1=0; c2=0;}};
-  \node[fc process] (u1) at (0,-1.85) {\code{LED1 = (c1 < 1)}\\\code{LED2 = (c2 < 2)}};
-  \node[fc process] (d1) at (0,-3.65) {\code{delay(1000 ms);}\\\code{c1=(c1+1)\%3; c2=(c2+1)\%5;}};
+  \node[fc process] (u1) at (0,-2.05) {\code{LED1 = (c1 < 1)}\\\code{LED2 = (c2 < 2)}};
+  \node[fc process] (d1) at (0,-4.10) {\code{delay(1000 ms);}\\\code{c1=(c1+1)\%3; c2=(c2+1)\%5;}};
   \draw[fc arrow] (i1) -- (u1); \draw[fc arrow] (u1) -- (d1);
-  \draw[fc arrow] (d1.south) -- ++(0,-0.45) -| ($(d1.west)+(-0.45,0)$) |- (u1.west);
+  \draw[fc arrow] (d1.south) -- ++(0,-0.60) -| ($(d1.west)+(-0.85,0)$) |- (u1.west);
 \end{tikzpicture}%
 }\hfill
-\subcaptionbox{Berbasis Interupsi Timer $1\text{ s}$.\label{fig:bs03_2025_s2_f2}}[0.32\linewidth]{%
-\begin{tikzpicture}[scale=0.58, transform shape]
-  \node[fc start] (i2) at (0,0.05) {Init GPIO,\\Timer $1\text{ s}$};
-  \node[fc process] (l2) at (0,-1.55) {Loop Utama (Idle / Sleep)};
-  \node[fc isr, minimum width=3.4cm] (s2) at (0,-3.65) {\textbf{ISR Timer ($1\text{ s}$):}\\\code{LED1=(c1<1); LED2=(c2<2);}\\\code{c1=(c1+1)\%3; c2=(c2+1)\%5; RETI}};
+\subcaptionbox{Berbasis Interupsi Timer $1\text{ s}$.\label{fig:bs03_2025_s2_f2}}[0.47\linewidth]{%
+\begin{tikzpicture}[scale=0.76, transform shape]
+  \node[fc start] (i2) at (0,0) {Init GPIO,\\Timer $1\text{ s}$};
+  \node[fc process, minimum width=3.8cm] (l2) at (0,-1.95) {Loop Utama (Idle / Sleep)};
+  \node[fc isr, minimum width=4.6cm] (s2) at (0,-4.35) {\textbf{ISR Timer ($1\text{ s}$):}\\\code{LED1=(c1<1); LED2=(c2<2);}\\\code{c1=(c1+1)\%3; c2=(c2+1)\%5; RETI}};
   \draw[fc arrow] (i2) -- (l2);
-  \draw[fc arrow] (l2.east) -- ++(0.35,0) |- ($(l2.south)+(0,-0.3)$) -| ($(l2.west)+(-0.35,0)$) |- (l2.west);
-  \draw[fc acc arrow, dashed] (s2.north) -- (l2.south);
+  \draw[fc arrow] ($(l2.south)+(-0.95,0)$) -- ++(0,-0.52) -| ($(l2.west)+(-0.75,0)$) |- (l2.west);
+  \draw[fc acc arrow, dashed] (s2.north) -- node[midway, right=4pt, font=\scriptsize\sffamily, text=SismikAccent]{Interupsi $1\text{ s}$} (l2.south);
 \end{tikzpicture}%
-}\hfill
-\subcaptionbox{Multi-thread RTOS.\label{fig:bs03_2025_s2_f3}}[0.32\linewidth]{%
-\begin{tikzpicture}[scale=0.58, transform shape]
-  \node[fc start, inner xsep=10pt] (i3) at (2.0,0.05) {Init GPIO, Buat 2 Task,\\Start RTOS Scheduler};
-  \node[fc process, minimum width=2.2cm] (t1) at (0,-2.15) {\textbf{Task LED1:}\\ON, \code{vTaskDelay(1s)}\\OFF, \code{vTaskDelay(2s)}};
-  \node[fc process, minimum width=2.2cm] (t2) at (4.0,-2.15) {\textbf{Task LED2:}\\ON, \code{vTaskDelay(2s)}\\OFF, \code{vTaskDelay(3s)}};
-  \draw[fc arrow] (i3.south) -- ++(0,-0.32) -| (t1.north); \draw[fc arrow] (i3.south) -- ++(0,-0.32) -| (t2.north);
-  \draw[fc arrow] (t1.south) -- ++(0,-0.4) -| ($(t1.west)+(-0.35,0)$) |- (t1.west);
-  \draw[fc arrow] (t2.south) -- ++(0,-0.4) -| ($(t2.east)+(0.35,0)$) |- (t2.east);
+}\par\vspace{8pt}
+\subcaptionbox{Multi-thread RTOS.\label{fig:bs03_2025_s2_f3}}[0.72\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[fc start, inner xsep=10pt] (i3) at (3.3,0.25) {Init GPIO, Buat 2 Task,\\Start RTOS Scheduler};
+  \node[fc process, minimum width=3.3cm] (t1) at (0,-2.35) {\textbf{Task LED1:}\\ON, \code{vTaskDelay(1s)}\\OFF, \code{vTaskDelay(2s)}};
+  \node[fc process, minimum width=3.3cm] (t2) at (6.6,-2.35) {\textbf{Task LED2:}\\ON, \code{vTaskDelay(2s)}\\OFF, \code{vTaskDelay(3s)}};
+  \draw[fc arrow] (i3.south) -- ++(0,-0.65) -| (t1.north);
+  \draw[fc arrow] (i3.south) -- ++(0,-0.65) -| (t2.north);
+  \draw[fc arrow] (t1.south) -- ++(0,-0.55) -| ($(t1.west)+(-0.85,0)$) |- (t1.west);
+  \draw[fc arrow] (t2.south) -- ++(0,-0.55) -| ($(t2.east)+(0.85,0)$) |- (t2.east);
 \end{tikzpicture}%
 }
 \caption{Perbandingan diagram alir 2 LED pada tiga arsitektur perangkat lunak (UAS 2025 Soal 2b--d).}\label{fig:bs03_2025_s2_flows}
@@ -656,21 +659,24 @@ Ringkasan perbandingan definisi dan daftar pin untuk UART asinkron, I2C, dan SPI
 Pada jarak $1\text{ km}$, komunikasi UART TTL ($< 2\text{ m}$), I2C ($< 1\text{ m}$), SPI ($< 0{,}5\text{ m}$), maupun RS-232 ($< 15\text{ m}$) tidak dapat digunakan karena pelemahan tegangan, penurunan tepi sinyal akibat kapasitansi kabel, serta interferensi \textit{common-mode noise}. Solusi standar industri ialah \textbf{RS-485} berbasis sinyal diferensial seimbang (\code{A} dan \code{B}) lewat pasangan kabel terpilin (\textit{twisted pair}, misal Cat5e atau Belden 9841) menggunakan IC \textit{transceiver} \code{MAX485} ($5\text{ V}$) atau \code{MAX3485} ($3{,}3\text{ V}$) pada kecepatan moderat $\mathbf{9600\text{ bps}}$. Resistor terminasi $\mathbf{R_T = 120\ \Omega}$ wajib dipasang pada \textbf{kedua ujung kabel} (dekat MCU \#1 dan dekat MCU \#2) sesuai impedansi karakteristik kabel untuk meniadakan pantulan sinyal, ditambah resistor \textit{fail-safe} ($560\ \Omega\text{--}1\text{ k}\Omega$ \code{A} ke $V_{CC}$ dan \code{B} ke \code{GND}) agar kondisi menganggur terbaca logika HIGH stabil (Gambar~\ref{fig:bs03_2025_s4_blk}).
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.61, transform shape]
-  \node[ic body, minimum width=1.8cm, minimum height=0.80cm, align=center] (sn) at (0,0) {\sffamily\scriptsize Sensor\\Analog};
-  \node[ic body, minimum width=2.4cm, minimum height=0.95cm, align=center] (m1) at (2.8,0) {\sffamily\scriptsize \textbf{MCU \#1}\\ADC + UART2\\+ \code{GPIO\_DE}};
-  \node[ic body, minimum width=2.1cm, minimum height=0.95cm, align=center] (t1) at (5.8,0) {\sffamily\scriptsize \code{MAX3485}\\TX Driver};
-  \node[ic body, minimum width=2.1cm, minimum height=0.95cm, align=center] (t2) at (11.5,0) {\sffamily\scriptsize \code{MAX3485}\\RX Recv.};
-  \node[ic body, minimum width=2.4cm, minimum height=0.95cm, align=center] (m2) at (14.5,0) {\sffamily\scriptsize \textbf{MCU \#2}\\UART2 + I2C};
-  \node[ic body, minimum width=1.8cm, minimum height=0.80cm, align=center] (lc) at (17.3,0) {\sffamily\scriptsize Display\\LCD I2C};
+\begin{tikzpicture}[scale=0.74, transform shape]
+  \node[ic body, minimum width=1.70cm, minimum height=0.90cm, align=center] (sn) at (0,0) {\sffamily\scriptsize Sensor\\Analog};
+  \node[ic body, minimum width=2.45cm, minimum height=1.10cm, align=center] (m1) at (3.125,0) {\sffamily\scriptsize \textbf{MCU \#1}\\ADC + UART2\\+ \code{GPIO\_DE}};
+  \node[ic body, minimum width=2.10cm, minimum height=1.00cm, align=center] (t1) at (6.45,0) {\sffamily\scriptsize \code{MAX3485}\\TX Driver};
+  \node[ic body, minimum width=2.10cm, minimum height=1.00cm, align=center] (t2) at (13.05,0) {\sffamily\scriptsize \code{MAX3485}\\RX Recv.};
+  \node[ic body, minimum width=2.40cm, minimum height=1.05cm, align=center] (m2) at (16.35,0) {\sffamily\scriptsize \textbf{MCU \#2}\\UART2 + I2C};
+  \node[ic body, minimum width=1.75cm, minimum height=0.90cm, align=center] (lc) at (19.475,0) {\sffamily\scriptsize Display\\LCD I2C};
 
   \draw[sig arrow] (sn) -- (m1);
   \draw[sig arrow] (m1) -- (t1);
-  \draw[bus wire] (t1.east |- 0,0.22) -- (t2.west |- 0,0.22) node[midway, above=3pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{Bus A/B Twisted Pair\\$1\text{ km}$ ($9600\text{ bps}$)};
-  \draw[bus wire] (t1.east |- 0,-0.22) -- (t2.west |- 0,-0.22);
-  % Terminators 120 Ohm notes
-  \draw[line width=0.9pt] (7.25,0.22) -- (7.25,-0.22) node[below=6pt, font=\tiny\sffamily]{$R_T=120\,\Omega$};
-  \draw[line width=0.9pt] (10.05,0.22) -- (10.05,-0.22) node[below=6pt, font=\tiny\sffamily]{$R_T=120\,\Omega$};
+  \draw[bus wire] (t1.east |- 0,0.26) -- (t2.west |- 0,0.26) node[midway, above=5pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{Bus A/B Twisted Pair\\$1\text{ km}$ ($9600\text{ bps}$)};
+  \draw[bus wire] (t1.east |- 0,-0.26) -- (t2.west |- 0,-0.26);
+  % Clean termination resistor symbols away from MAX3485 edges
+  \foreach \tx in {8.45, 11.05} {
+    \draw[bus wire] (\tx,0.26) node[node dot]{} -- (\tx,-0.26) node[node dot]{};
+    \draw[draw=SismikDarkIndigo, fill=white, line width=0.75pt] (\tx-0.09,-0.15) rectangle (\tx+0.09,0.15);
+    \node[below=2pt, font=\scriptsize\sffamily, text=SismikInk] at (\tx,-0.32) {$R_T=120\,\Omega$};
+  }
   \draw[sig arrow] (t2) -- (m2);
   \draw[sig arrow] (m2) -- (lc);
 \end{tikzpicture}
@@ -682,27 +688,27 @@ Data disusun ke dalam bingkai terstruktur 7 byte: \code{[SOF=0xAA | LEN | CMD | 
 
 \begin{sismikfig}
 \subcaptionbox{MCU \#1 (Pengirim Sensor via RS-485).\label{fig:bs03_2025_s4_f1}}[0.48\linewidth]{%
-\begin{tikzpicture}[scale=0.64, transform shape]
-  \node[fc start] (a1) at (0,0.45) {Init ADC, UART2 ($9600$),\\ \code{DE=0}};
-  \node[fc process] (a2) at (0,-1.55) {Baca ADC sensor \& hitung \code{CHK}};
-  \node[fc process] (a3) at (0,-3.05) {Set \code{DE=HIGH}, kirim 7 byte paket};
-  \node[fc process] (a4) at (0,-4.55) {\code{UART.flush()} $\to$ \code{DE=LOW}, tunda $T_s$};
+\begin{tikzpicture}[scale=0.72, transform shape]
+  \node[fc start] (a1) {Init ADC, UART2 ($9600$),\\ \code{DE=0}};
+  \node[fc process, below=1.45cm of a1] (a2) {Baca ADC sensor \& hitung \code{CHK}};
+  \node[fc process, below=1.45cm of a2] (a3) {Set \code{DE=HIGH}, kirim 7 byte paket};
+  \node[fc process, below=1.45cm of a3] (a4) {\code{UART.flush()} $\to$ \code{DE=LOW}, tunda $T_s$};
   \draw[fc arrow] (a1) -- (a2); \draw[fc arrow] (a2) -- (a3); \draw[fc arrow] (a3) -- (a4);
-  \draw[fc arrow] (a4.south) -- ++(0,-0.35) -| ($(a2.west)+(-0.45,0)$) |- (a2.west);
+  \draw[fc arrow] (a4.south) -- ++(0,-0.55) -| ($(a2.west)+(-0.90,0)$) |- (a2.west);
 \end{tikzpicture}%
 }\hfill
 \subcaptionbox{MCU \#2 (Penerima RS-485 \& Display LCD).\label{fig:bs03_2025_s4_f2}}[0.48\linewidth]{%
-\begin{tikzpicture}[scale=0.62, transform shape]
-  \node[fc start] (b1) at (0,0.45) {Init UART2 ($9600$),\\ \code{RE=0}, LCD};
-  \node[fc decision] (b2) at (0,-1.85) {Paket lengkap + \code{SOF/EOF} sah?};
-  \node[fc decision] (b3) at (0,-4.05) {\textit{Checksum} \code{CHK} cocok?};
-  \node[fc process] (b4) at (0,-5.95) {Gabung \code{ADC\_H/L} $\to$ tampil di LCD};
+\begin{tikzpicture}[scale=0.72, transform shape]
+  \node[fc start] (b1) {Init UART2 ($9600$),\\ \code{RE=0}, LCD};
+  \node[fc decision, below=1.45cm of b1] (b2) {Paket lengkap +\\\code{SOF/EOF} sah?};
+  \node[fc decision, below=1.45cm of b2] (b3) {\textit{Checksum} \code{CHK}\\cocok?};
+  \node[fc process, below=1.45cm of b3] (b4) {Gabung \code{ADC\_H/L} $\to$ tampil di LCD};
   \draw[fc arrow] (b1) -- (b2);
-  \draw[fc arrow] (b2) -- node[fc yes, pos=0.42, left=3pt]{Ya} (b3);
-  \draw[fc arrow] (b3) -- node[fc yes, pos=0.42, left=3pt]{Ya} (b4);
-  \draw[fc arrow] (b2.west) -- node[fc no, above=2pt]{Tidak} ++(-0.65,0) |- ($(b2.north)+(0,0.45)$);
-  \draw[fc arrow] (b3.east) -- node[fc no, above=2pt]{Tidak} ++(1.30,0) |- ($(b2.north)+(0,0.45)$);
-  \draw[fc arrow] (b4.south) -- ++(0,-0.35) -| ($(b2.west)+(-1.05,0)$) |- ($(b2.north)+(0,0.45)$);
+  \draw[fc arrow] (b2.south) -- node[fc yes, midway, inner sep=2pt]{Ya} (b3.north);
+  \draw[fc arrow] (b3.south) -- node[fc yes, midway, inner sep=2pt]{Ya} (b4.north);
+  \draw[fc arrow] (b2.west) -- node[fc no, above=2pt]{Tidak} ++(-0.95,0) |- ($(b1.south)+(0,-0.98)$);
+  \draw[fc arrow] (b3.east) -- node[fc no, above=2pt]{Tidak} ++(1.35,0) |- ($(b1.south)+(0,-0.72)$);
+  \draw[fc arrow] (b4.south) -- ++(0,-0.55) -| ($(b2.west)+(-1.65,0)$) |- ($(b1.south)+(0,-0.46)$);
 \end{tikzpicture}%
 }
 \caption{Diagram alir perangkat lunak MCU \#1 dan MCU \#2 pada komunikasi RS-485 $1\text{ km}$ (UAS 2025 Soal 4c).}\label{fig:bs03_2025_s4_flow}
@@ -714,18 +720,18 @@ Data disusun ke dalam bingkai terstruktur 7 byte: \code{[SOF=0xAA | LEN | CMD | 
 Bluetooth/BLE hanya efektif pada jarak $\sim 10\text{--}50\text{ m}$ dan Wi-Fi standar terbatas $\sim 50\text{--}100\text{ m}$ pada kondisi ruang terbuka. Untuk menjangkau jarak $\mathbf{1\text{ km}}$ tanpa menarik kabel dan berdaya rendah, solusi paling tepat ialah modul radio jarak jauh \textbf{LoRa sub-GHz} (\code{SX1278} $433\text{ MHz}$ atau \code{SX1276/RFM95} $915/923\text{ MHz}$ via antarmuka \textbf{SPI}) dengan modulasi \textit{Chirp Spread Spectrum} (CSS) yang sanggup menembus $2\text{--}10\text{ km}$ (\textit{line-of-sight}) bermodalkan antena $\lambda/4$ dan penguatan \textit{Spreading Factor} (\code{SF7}--\code{SF12}). (Opsi lain di lapangan mencakup modem seluler 4G/NB-IoT memakai MQTT/HTTP atau jembatan CPE Wi-Fi direksional $2{,}4/5\text{ GHz}$ dengan catu listrik memadai.) Gambar~\ref{fig:bs03_2025_s5_blk} memetakan koneksi SPI serta pin interupsi \code{DIO0} ke kedua mikrokontroler.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.58, transform shape]
-  \node[ic body, minimum width=1.8cm, minimum height=0.80cm, align=center] (sn) at (0,0) {\sffamily\scriptsize Sensor\\Analog};
-  \node[ic body, minimum width=2.6cm, minimum height=0.95cm, align=center] (m1) at (2.9,0) {\sffamily\scriptsize \textbf{MCU \#1}\\ADC + SPI Master};
-  \node[ic body, minimum width=2.4cm, minimum height=0.95cm, align=center] (l1) at (6.7,0) {\sffamily\scriptsize \textbf{LoRa \code{SX1278}}\\Tx $433/923\text{ MHz}$};
-  \node[ic body, minimum width=2.4cm, minimum height=0.95cm, align=center] (l2) at (11.5,0) {\sffamily\scriptsize \textbf{LoRa \code{SX1278}}\\Rx + \code{DIO0} IRQ};
-  \node[ic body, minimum width=2.6cm, minimum height=0.95cm, align=center] (m2) at (15.3,0) {\sffamily\scriptsize \textbf{MCU \#2}\\SPI Master + I2C};
-  \node[ic body, minimum width=1.8cm, minimum height=0.80cm, align=center] (lc) at (18.3,0) {\sffamily\scriptsize Display\\LCD I2C};
+\begin{tikzpicture}[scale=0.74, transform shape]
+  \node[ic body, minimum width=1.70cm, minimum height=0.90cm, align=center] (sn) at (0,0) {\sffamily\scriptsize Sensor\\Analog};
+  \node[ic body, minimum width=2.55cm, minimum height=1.00cm, align=center] (m1) at (3.225,0) {\sffamily\scriptsize \textbf{MCU \#1}\\ADC + SPI Master};
+  \node[ic body, minimum width=2.45cm, minimum height=1.00cm, align=center] (l1) at (7.375,0) {\sffamily\scriptsize \textbf{LoRa \code{SX1278}}\\Tx $433/923\text{ MHz}$};
+  \node[ic body, minimum width=2.45cm, minimum height=1.00cm, align=center] (l2) at (12.225,0) {\sffamily\scriptsize \textbf{LoRa \code{SX1278}}\\Rx + \code{DIO0} IRQ};
+  \node[ic body, minimum width=2.55cm, minimum height=1.00cm, align=center] (m2) at (16.375,0) {\sffamily\scriptsize \textbf{MCU \#2}\\SPI Master + I2C};
+  \node[ic body, minimum width=1.75cm, minimum height=0.90cm, align=center] (lc) at (19.625,0) {\sffamily\scriptsize Display\\LCD I2C};
 
   \draw[sig arrow] (sn) -- (m1);
-  \draw[bidi arrow] (m1) -- node[above=2pt, font=\tiny\sffamily]{SPI} (l1);
-  \draw[acc arrow, dashed] (l1.east) -- node[above=2pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{RF LoRa\\$1\text{ km}$} (l2.west);
-  \draw[bidi arrow] (l2) -- node[above=2pt, font=\tiny\sffamily, align=center]{SPI +\\\code{DIO0}} (m2);
+  \draw[bidi arrow] (m1) -- node[above=3pt, font=\scriptsize\sffamily]{SPI} (l1);
+  \draw[acc arrow, dashed] (l1.east) -- node[above=3pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{RF LoRa\\$1\text{ km}$} (l2.west);
+  \draw[bidi arrow] (l2) -- node[above=3pt, font=\scriptsize\sffamily, align=center]{SPI +\\\code{DIO0}} (m2);
   \draw[sig arrow] (m2) -- (lc);
 \end{tikzpicture}
 \caption{Diagram blok komunikasi nirkabel LoRa $1\text{ km}$ antarmikrokontroler pada UAS 2025 Soal 5b.}\label{fig:bs03_2025_s5_blk}
@@ -736,26 +742,26 @@ Kedua mikrokontroler menginisialisasi parameter radio yang identik: frekuensi pe
 
 \begin{sismikfig}
 \subcaptionbox{MCU \#1 (Pemancar LoRa TX via SPI).\label{fig:bs03_2025_s5_f1}}[0.48\linewidth]{%
-\begin{tikzpicture}[scale=0.64, transform shape]
-  \node[fc start] (p1) at (0,0.35) {Init ADC, SPI, SX1278\\($433\text{ MHz}$, SF9, BW125, CRC)};
-  \node[fc process] (p2) at (0,-1.65) {Baca ADC sensor, susun paket data};
-  \node[fc process] (p3) at (0,-3.20) {Tulis ke FIFO LoRa via SPI,\\ \code{LoRa.endPacket()}};
-  \node[fc process] (p4) at (0,-4.65) {Tunggu interval periodik (misal $2\text{ s}$)};
+\begin{tikzpicture}[scale=0.72, transform shape]
+  \node[fc start] (p1) {Init ADC, SPI, SX1278\\($433\text{ MHz}$, SF9, BW125, CRC)};
+  \node[fc process, below=1.45cm of p1] (p2) {Baca ADC sensor, susun paket data};
+  \node[fc process, below=1.45cm of p2] (p3) {Tulis ke FIFO LoRa via SPI,\\ \code{LoRa.endPacket()}};
+  \node[fc process, below=1.45cm of p3] (p4) {Tunggu interval periodik (misal $2\text{ s}$)};
   \draw[fc arrow] (p1) -- (p2); \draw[fc arrow] (p2) -- (p3); \draw[fc arrow] (p3) -- (p4);
-  \draw[fc arrow] (p4.south) -- ++(0,-0.35) -| ($(p2.west)+(-0.45,0)$) |- (p2.west);
+  \draw[fc arrow] (p4.south) -- ++(0,-0.55) -| ($(p2.west)+(-0.90,0)$) |- (p2.west);
 \end{tikzpicture}%
 }\hfill
 \subcaptionbox{MCU \#2 (Penerima LoRa \code{DIO0} + LCD).\label{fig:bs03_2025_s5_f2}}[0.48\linewidth]{%
-\begin{tikzpicture}[scale=0.62, transform shape]
-  \node[fc start] (q1) at (0,0.45) {Init SPI, SX1278 (RX),\\Init LCD};
-  \node[fc decision] (q2) at (0,-1.85) {Pin \code{DIO0} (\textit{RxDone}) \& CRC OK?};
-  \node[fc process] (q3) at (0,-3.95) {Baca FIFO paket sensor via SPI};
-  \node[fc process] (q4) at (0,-5.50) {Tampilkan nilai sensor \& RSSI di LCD};
+\begin{tikzpicture}[scale=0.72, transform shape]
+  \node[fc start] (q1) {Init SPI, SX1278 (RX),\\Init LCD};
+  \node[fc decision, below=1.45cm of q1] (q2) {Pin \code{DIO0} (\textit{RxDone})\\\& CRC OK?};
+  \node[fc process, below=1.45cm of q2] (q3) {Baca FIFO paket sensor via SPI};
+  \node[fc process, below=1.45cm of q3] (q4) {Tampilkan nilai sensor \& RSSI di LCD};
   \draw[fc arrow] (q1) -- (q2);
-  \draw[fc arrow] (q2) -- node[fc yes, pos=0.42, left=3pt]{Ya} (q3);
+  \draw[fc arrow] (q2.south) -- node[fc yes, midway, inner sep=2pt]{Ya} (q3.north);
   \draw[fc arrow] (q3) -- (q4);
-  \draw[fc arrow] (q2.west) -- node[fc no, above=2pt]{Tidak} ++(-0.65,0) |- ($(q2.north)+(0,0.45)$);
-  \draw[fc arrow] (q4.south) -- ++(0,-0.35) -| ($(q2.west)+(-1.05,0)$) |- ($(q2.north)+(0,0.45)$);
+  \draw[fc arrow] (q2.west) -- node[fc no, above=2pt]{Tidak} ++(-1.05,0) |- ($(q1.south)+(0,-0.90)$);
+  \draw[fc arrow] (q4.south) -- ++(0,-0.55) -| ($(q2.east)+(1.05,0)$) |- ($(q1.south)+(0,-0.55)$);
 \end{tikzpicture}%
 }
 \caption{Diagram alir perangkat lunak MCU \#1 dan MCU \#2 untuk komunikasi nirkabel LoRa $1\text{ km}$ (UAS 2025 Soal 5c).}\label{fig:bs03_2025_s5_flow}
@@ -798,23 +804,23 @@ Kedua mikrokontroler menginisialisasi parameter radio yang identik: frekuensi pe
 
 \begin{sismikfig}
 \subcaptionbox{Driver LED seri $V_f = 4\text{ V}$ dari rel $+5\text{ V}$ via NPN.\label{fig:bs03_k2_led}}[0.48\linewidth]{%
-\begin{circuitikz}[scale=0.62, transform shape]
-  \draw (2.8,2.7) node[vcc, font=\scriptsize]{$+5\text{ V}$} to[R, l={\tiny $R_C = 82\,\Omega$}] (2.8,1.5)
-        to[leDo, l={\tiny $2\times$ LED ($4\text{ V}$)}] (2.8,0.3);
-  \node[npn, scale=0.85] (q1) at (2.8,-0.55) {};
-  \draw (2.8,0.3) -- (q1.C);
-  \draw (q1.E) -- (2.8,-1.45) node[ground]{};
-  \draw (0,-0.55) node[left, font=\scriptsize]{\code{GPIO}} to[R, l={\tiny $R_B=4{,}7\text{k}$}] (q1.B);
-  \draw (1.5,-0.55) to[R, l_={\tiny $47\text{k}$}] (1.5,-1.45) node[ground]{};
+\begin{circuitikz}[scale=0.78, transform shape]
+  \draw (3.8,3.6) node[vcc, font=\scriptsize]{$+5\text{ V}$} to[R, l={\scriptsize $R_C = 82\,\Omega$}] (3.8,1.8)
+        to[leDo, l={\scriptsize $2\times$ LED ($4\text{ V}$)}] (3.8,0.1);
+  \node[npn, scale=0.95] (q1) at (3.8,-0.95) {};
+  \draw (3.8,0.1) -- (q1.C);
+  \draw (q1.E) -- (3.8,-2.55) node[ground]{};
+  \draw (0,-0.95) node[left, font=\scriptsize]{\code{GPIO}} to[R, l={\scriptsize $R_B = 4{,}7\text{ k}\Omega$}] (2.2,-0.95) node[node dot]{} -- (q1.B);
+  \draw (2.2,-0.95) to[R, l_={\scriptsize $47\text{ k}\Omega$}] (2.2,-2.55) node[ground]{};
 \end{circuitikz}%
 }\hfill
 \subcaptionbox{Masukan $0\text{--}10\text{ V}$ ke \code{GPIO} $3{,}3\text{ V}$ ($3{,}125\text{ V}$ + \textit{clamp}).\label{fig:bs03_k2_10v}}[0.48\linewidth]{%
-\begin{circuitikz}[scale=0.64, transform shape]
-  \draw (0,0) node[left, font=\scriptsize]{In $10\text{ V}$} to[R, l={\tiny $R_1 = 22\text{ k}\Omega$}] (2.2,0) node[node dot]{} coordinate (n1)
-        to[R, l_={\tiny $R_2 = 10\text{ k}\Omega$}] (2.2,-1.65) node[ground]{};
-  \draw (n1) -- (3.0,0) node[node dot]{} coordinate (n2)
-        to[sD*, l={\tiny BAT54S}] (3.0,1.50) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$};
-  \draw (n2) -- (4.3,0) node[right, font=\scriptsize]{\code{GPIO} ($3{,}125\text{ V}$)};
+\begin{circuitikz}[scale=0.78, transform shape]
+  \draw (0,0) node[left, font=\scriptsize]{In $10\text{ V}$} to[R, l={\scriptsize $R_1 = 22\text{ k}\Omega$}] (2.6,0) node[node dot]{} coordinate (n1)
+        to[R, l_={\scriptsize $R_2 = 10\text{ k}\Omega$}] (2.6,-2.2) node[ground]{};
+  \draw (n1) -- (4.0,0) node[node dot]{} coordinate (n2)
+        to[sD*, l={\scriptsize BAT54S}] (4.0,2.0) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$};
+  \draw (n2) -- (5.4,0) node[right, font=\scriptsize]{\code{GPIO} ($3{,}125\text{ V}$)};
 \end{circuitikz}%
 }
 \caption{Skematik antarmuka keluaran LED seri $5\text{ V}$ dan masukan sensor industri $10\text{ V}$ pada Kasus K2.}\label{fig:bs03_k2_io}
@@ -841,8 +847,8 @@ Kedua mikrokontroler menginisialisasi parameter radio yang identik: frekuensi pe
 \end{enumerate}
 
 \begin{sismikfig}
-\begin{circuitikz}[scale=0.66, transform shape]
-  \mosfetlevelshifter{0}{0}{\code{GPIO4} ($3{,}3\text{ V}$)}{$+3{,}3\text{ V}$}{Bus HV ($5{,}0\text{ V}$)}{$+5{,}0\text{ V}$}{\scriptsize $2{,}2\text{k}$}{\scriptsize $2{,}2\text{k}$}{Q1}
+\begin{circuitikz}[scale=0.80, transform shape]
+  \mosfetlevelshifter{0}{0}{\code{GPIO4} ($3{,}3\text{ V}$)}{$+3{,}3\text{ V}$}{Bus HV ($5{,}0\text{ V}$)}{$+5{,}0\text{ V}$}{\scriptsize $2{,}2\text{ k}\Omega$}{\scriptsize $2{,}2\text{ k}\Omega$}{Q1}
 \end{circuitikz}
 \caption{Rangkaian pengubah level I2C dua arah $3{,}3\text{ V} \leftrightarrow 5{,}0\text{ V}$ berbasis \code{BSS138} ($\times 2$ kanal: \code{SDA} \& \code{SCL}) pada Kasus K3b.}\label{fig:bs03_k3_lvl}
 \end{sismikfig}
@@ -866,14 +872,14 @@ Kedua mikrokontroler menginisialisasi parameter radio yang identik: frekuensi pe
 \end{enumerate}
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.67, transform shape]
-  \node[fc start, minimum width=2.4cm] (s0) at (0,0) {\code{SIAGA}\\Katup OFF};
-  \node[fc process, minimum width=2.8cm] (s1) at (6.0,0) {\code{MENGISI}\\Katup ON, cacah waktu};
-  \node[fc isr, minimum width=2.8cm] (s2) at (12.0,0) {\code{PENUH}\\Katup OFF, alarm/status};
-  \draw[fc arrow] (s0) -- node[above=2pt, font=\tiny\sffamily, align=center]{\code{START} \&\\belum penuh} (s1);
-  \draw[fc arrow] (s1) -- node[above=2pt, font=\tiny\sffamily, align=center]{Sensor\\Penuh} (s2);
-  \draw[fc acc arrow] (s1.south) -- ++(0,-0.45) -| node[below=2pt, pos=0.25, font=\tiny\sffamily]{\code{tick > T\_MAX} / Darurat} (s0.south);
-  \draw[fc arrow] (s2.north) -- ++(0,0.45) -| node[above=2pt, pos=0.25, font=\tiny\sffamily]{Reset / Kuras habis} (s0.north);
+\begin{tikzpicture}[scale=0.78, transform shape]
+  \node[fc start, minimum width=2.5cm] (s0) at (0,0) {\code{SIAGA}\\Katup OFF};
+  \node[fc process, minimum width=3.3cm] (s1) at (6.6,0) {\code{MENGISI}\\Katup ON, cacah waktu};
+  \node[fc isr, minimum width=3.4cm] (s2) at (13.2,0) {\code{PENUH}\\Katup OFF, alarm/status};
+  \draw[fc arrow] (s0) -- node[above=3pt, font=\scriptsize\sffamily, align=center]{\code{START} \&\\belum penuh} (s1);
+  \draw[fc arrow] (s1) -- node[above=3pt, font=\scriptsize\sffamily, align=center]{Sensor\\Penuh} (s2);
+  \draw[fc acc arrow] (s1.south) -- ++(0,-1.25) -| node[below=3pt, pos=0.25, font=\scriptsize\sffamily]{\code{tick > T\_MAX} / Darurat} (s0.south);
+  \draw[fc arrow] (s2.north) -- ++(0,1.25) -| node[above=3pt, pos=0.25, font=\scriptsize\sffamily]{Reset / Kuras habis} (s0.north);
 \end{tikzpicture}
 \caption{Diagram transisi \textit{Extended FSM} pengisian tangki dengan timer pengaman pada Kasus K5b.}\label{fig:bs03_k5_fsm}
 \end{sismikfig}

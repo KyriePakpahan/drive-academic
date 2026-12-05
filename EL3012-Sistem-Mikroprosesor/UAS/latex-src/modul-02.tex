@@ -126,20 +126,20 @@ Sebaliknya, \textbf{Bluetooth Low Energy (BLE)} dirancang khusus untuk pertukara
 \begin{sismikfig}
 \subcaptionbox{Bluetooth Classic (SPP): koneksi kontinu aliran byte mirip kabel UART.\label{fig:bt_spp}}[0.45\linewidth]{%
 \begin{tikzpicture}[scale=0.72, transform shape]
-  \node[ic body, minimum width=2.1cm, minimum height=1.85cm, align=center] (b1) at (0,0) {\sffamily\bfseries\footnotesize ESP32\\\scriptsize BT Classic\\(\code{SerialBT})};
-  \node[ic body, minimum width=2.1cm, minimum height=1.85cm, align=center] (b2) at (5.4,0) {\sffamily\bfseries\footnotesize Ponsel / PC\\\scriptsize Terminal\\SPP Client};
-  \draw[bidi arrow, line width=1.0pt] (b1.east) -- (b2.west) node[midway, above=3pt, sig label, align=center] {Aliran Byte RFCOMM\\($1\text{--}3\text{ Mbps}$, kontinu)};
-  \node[font=\scriptsize\sffamily, text=SismikAccent, anchor=north] at (2.7, -1.15) {Pasangan (\textit{Pairing}) + konsumsi daya tinggi};
+  \node[ic body, minimum width=2.15cm, minimum height=1.95cm, align=center] (b1) at (0,0) {\sffamily\bfseries\footnotesize ESP32\\\scriptsize BT Classic\\(\code{SerialBT})};
+  \node[ic body, minimum width=2.15cm, minimum height=1.95cm, align=center] (b2) at (6.20,0) {\sffamily\bfseries\footnotesize Ponsel / PC\\\scriptsize Terminal\\SPP Client};
+  \draw[bidi arrow, line width=1.0pt] (b1.east) -- (b2.west) node[midway, above=4pt, sig label, align=center] {Aliran Byte RFCOMM\\($1\text{--}3\text{ Mbps}$, kontinu)};
+  \node[font=\scriptsize\sffamily, text=SismikAccent, anchor=north] at (3.10, -1.35) {Pasangan (\textit{Pairing}) + konsumsi daya tinggi};
 \end{tikzpicture}%
 }\hfill
 \subcaptionbox{BLE (GAP + GATT): \textit{Peripheral} memaparkan \textit{Service/Characteristic} ke \textit{Central}.\label{fig:bt_ble}}[0.52\linewidth]{%
-\begin{tikzpicture}[scale=0.67, transform shape]
-  \node[draw=SismikDarkIndigo, fill=SismikSubtle, line width=0.85pt, minimum width=4.85cm, minimum height=2.50cm] (srv) at (0,0) {};
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at (0, 0.96) {ESP32 (\textit{GATT Server})};
+\begin{tikzpicture}[scale=0.68, transform shape]
+  \node[draw=SismikDarkIndigo, fill=SismikSubtle, line width=0.85pt, minimum width=4.85cm, minimum height=2.55cm] (srv) at (0,0) {};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo] at (0, 0.98) {ESP32 (\textit{GATT Server})};
   \node[draw=SismikIndigo, fill=SismikTint, font=\scriptsize\sffamily, minimum width=4.40cm, text width=4.15cm, minimum height=1.35cm, align=left] at (0, -0.22) {\textbf{Service} (\code{0x181A})\\$\hookrightarrow$ \textbf{Char:} Suhu (\code{READ/NOTIFY})\\$\hookrightarrow$ \textbf{Char:} Relay (\code{WRITE})};
-  \node[ic body, minimum width=2.05cm, minimum height=1.95cm, align=center] (cli) at (7.35,0) {\sffamily\bfseries\footnotesize Ponsel\\\scriptsize\textit{GATT Client}\\(Aplikasi IoT)};
-  \draw[sig arrow] (srv.east |- 0, 0.35) -- (cli.west |- 0, 0.35) node[midway, above=2pt, font=\scriptsize, text=SismikIndigo] {\code{NOTIFY} (saat berubah)};
-  \draw[acc arrow] (cli.west |- 0, -0.35) -- (srv.east |- 0, -0.35) node[midway, below=2pt, font=\scriptsize, text=SismikAccent] {\code{READ} / \code{WRITE}};
+  \node[ic body, minimum width=2.10cm, minimum height=2.05cm, align=center] (cli) at (8.15,0) {\sffamily\bfseries\footnotesize Ponsel\\\scriptsize\textit{GATT Client}\\(Aplikasi IoT)};
+  \draw[sig arrow] ($(srv.east)+(0, 0.42)$) -- ($(cli.west)+(0, 0.42)$) node[midway, above=3pt, font=\scriptsize, text=SismikIndigo] {\code{NOTIFY} (saat berubah)};
+  \draw[acc arrow] ($(cli.west)+(0, -0.42)$) -- ($(srv.east)+(0, -0.42)$) node[midway, below=3pt, font=\scriptsize, text=SismikAccent] {\code{READ} / \code{WRITE}};
 \end{tikzpicture}%
 }
 \caption{Perbandingan arsitektur komunikasi Bluetooth ESP32: (a) Bluetooth Classic SPP meneruskan aliran karakter tanpa struktur objek; (b) BLE memisahkan penyiaran hemat daya (GAP) serta struktur data hierarkis \textit{Service--Characteristic} (GATT).}
@@ -218,23 +218,23 @@ Dalam konfigurasi jaringan Wi-Fi, driver ESP32 (\code{WiFi.mode(...)}) mendukung
 
 \begin{sismikfig}
 \subcaptionbox{Mode \textit{Station} (\code{WIFI\_STA}): klien router DHCP dalam LAN/Internet.\label{fig:wifi_sta}}[0.48\linewidth]{%
-\begin{tikzpicture}[scale=0.80, transform shape]
-  \node[ic body, minimum width=1.65cm, minimum height=1.35cm, align=center] (e1) at (0, 0.95) {\sffamily\bfseries\scriptsize ESP32 \#1\\\tiny\code{192.168.1.21}};
-  \node[ic body, minimum width=1.65cm, minimum height=1.35cm, align=center] (e2) at (0, -0.75) {\sffamily\bfseries\scriptsize ESP32 \#2\\\tiny\code{192.168.1.22}};
-  \node[draw=SismikAccent, fill=SismikTint, line width=0.85pt, minimum width=2.0cm, minimum height=1.8cm, align=center] (ap) at (3.25, 0.10) {\sffamily\bfseries\scriptsize Router / AP\\\tiny Server DHCP\\+\ Gateway};
-  \node[ic body, minimum width=1.65cm, minimum height=1.45cm, align=center] (srv) at (6.05, 0.10) {\sffamily\bfseries\scriptsize PC / Server\\\tiny Web / MQTT\\Broker};
-  \draw[bidi arrow, dashed] (e1.east) -- (ap.north west);
-  \draw[bidi arrow, dashed] (e2.east) -- (ap.south west);
+\begin{tikzpicture}[scale=0.76, transform shape]
+  \node[ic body, minimum width=1.80cm, minimum height=1.35cm, align=center] (e1) at (0, 1.15) {\sffamily\bfseries\scriptsize ESP32 \#1\\\tiny\code{192.168.1.21}};
+  \node[ic body, minimum width=1.80cm, minimum height=1.35cm, align=center] (e2) at (0, -1.15) {\sffamily\bfseries\scriptsize ESP32 \#2\\\tiny\code{192.168.1.22}};
+  \node[draw=SismikAccent, fill=SismikTint, line width=0.85pt, minimum width=2.10cm, minimum height=1.95cm, align=center] (ap) at (3.85, 0.00) {\sffamily\bfseries\scriptsize Router / AP\\\tiny Server DHCP\\+\ Gateway};
+  \node[ic body, minimum width=1.80cm, minimum height=1.50cm, align=center] (srv) at (7.25, 0.00) {\sffamily\bfseries\scriptsize PC / Server\\\tiny Web / MQTT\\Broker};
+  \draw[bidi arrow, dashed] (e1.east) -- ++(0.95,0) |- ($(ap.west)+(0, 0.45)$);
+  \draw[bidi arrow, dashed] (e2.east) -- ++(0.95,0) |- ($(ap.west)+(0, -0.45)$);
   \draw[bidi arrow] (ap.east) -- (srv.west);
 \end{tikzpicture}%
 }\hfill
 \subcaptionbox{Mode \textit{Access Point} (\code{WIFI\_AP}): ESP32 menjadi pusat jaringan lokal.\label{fig:wifi_ap}}[0.48\linewidth]{%
-\begin{tikzpicture}[scale=0.80, transform shape]
-  \node[draw=SismikDarkIndigo, fill=SismikTint, line width=0.9pt, minimum width=2.25cm, minimum height=2.0cm, align=center] (espap) at (0, 0.10) {\sffamily\bfseries\scriptsize ESP32 (SoftAP)\\\tiny SSID: \code{Node\_Cfg}\\\tiny IP: \code{192.168.4.1}\\\tiny + Web Server};
-  \node[ic body, minimum width=2.0cm, minimum height=1.15cm, align=center] (ph) at (4.35, 0.85) {\sffamily\bfseries\scriptsize Ponsel\\\tiny\code{192.168.4.2}};
-  \node[ic body, minimum width=2.0cm, minimum height=1.15cm, align=center] (pc) at (4.35, -0.65) {\sffamily\bfseries\scriptsize Laptop\\\tiny\code{192.168.4.3}};
-  \draw[bidi arrow, dashed] (espap.north east) -- (ph.west);
-  \draw[bidi arrow, dashed] (espap.south east) -- (pc.west);
+\begin{tikzpicture}[scale=0.76, transform shape]
+  \node[draw=SismikDarkIndigo, fill=SismikTint, line width=0.9pt, minimum width=2.35cm, minimum height=2.15cm, align=center] (espap) at (0, 0.00) {\sffamily\bfseries\scriptsize ESP32 (SoftAP)\\\tiny SSID: \code{Node\_Cfg}\\\tiny IP: \code{192.168.4.1}\\\tiny + Web Server};
+  \node[ic body, minimum width=2.10cm, minimum height=1.20cm, align=center] (ph) at (4.95, 1.15) {\sffamily\bfseries\scriptsize Ponsel\\\tiny\code{192.168.4.2}};
+  \node[ic body, minimum width=2.10cm, minimum height=1.20cm, align=center] (pc) at (4.95, -1.15) {\sffamily\bfseries\scriptsize Laptop\\\tiny\code{192.168.4.3}};
+  \draw[bidi arrow, dashed] ($(espap.east)+(0, 0.45)$) -- ++(1.35,0) |- (ph.west);
+  \draw[bidi arrow, dashed] ($(espap.east)+(0, -0.45)$) -- ++(1.35,0) |- (pc.west);
 \end{tikzpicture}%
 }
 \caption{Dua topologi Wi-Fi ESP32: (a) \code{WIFI\_STA} menghubungkan banyak simpul melalui router LAN/Internet; (b) \code{WIFI\_AP} membentuk jaringan mandiri agar ponsel atau laptop dapat mengakses server ESP32 langsung tanpa router.}
@@ -260,24 +260,24 @@ Di atas koneksi IP Wi-Fi yang telah terbentuk, aplikasi IoT memerlukan protokol 
 Dalam arsitektur \textit{Client--Server}, pihak yang meminta layanan membuka sambungan TCP menuju server, mengirimkan baris permintaan berisi metode (\code{GET} atau \code{POST}), jalur sumber daya (URI, seperti \code{/get} atau \code{/action\_page}), versi protokol, \textit{header}, serta badan pesan (\textit{body}) apabila diperlukan, lalu server membalas dengan kode status (misal \code{200 OK} bila berhasil atau \code{404 Not Found} bila alamat URI tidak terdaftar). Gambar~\ref{fig:http_seq} melukiskan alur pertukaran paket antara klien peramban/sensor dan server ESP32, sementara Tabel~\ref{tab:http_get_post} mengontraskan dua metode utamanya.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.80, transform shape]
-  % Actor columns: Client (x=0), ESP32 Server (x=8.8)
-  \node[fc start, minimum width=2.8cm] (c_box) at (0, 0) {Klien (Peramban / Node)};
-  \node[fc start, minimum width=2.8cm] (s_box) at (8.8, 0) {ESP32 Web Server};
-  \draw[line width=0.9pt, color=SismikRule] (0, -0.35) -- (0, -5.05);
-  \draw[line width=0.9pt, color=SismikRule] (8.8, -0.35) -- (8.8, -5.05);
+\begin{tikzpicture}[scale=0.82, transform shape]
+  % Actor columns: Client (x=0), ESP32 Server (x=9.2)
+  \node[fc start, minimum width=2.9cm] (c_box) at (0, 0) {Klien (Peramban / Node)};
+  \node[fc start, minimum width=2.9cm] (s_box) at (9.2, 0) {ESP32 Web Server};
+  \draw[line width=0.9pt, color=SismikRule] (0, -0.35) -- (0, -5.40);
+  \draw[line width=0.9pt, color=SismikRule] (9.2, -0.35) -- (9.2, -5.40);
 
   % GET transaction
-  \draw[sig arrow] (0, -1.05) -- (8.8, -1.05) node[midway, above=2pt, font=\ttfamily\scriptsize, text=SismikDarkIndigo] {GET /get?message=suhu HTTP/1.1 \ \ (data di URL)};
-  \draw[acc arrow] (8.8, -1.75) -- (0, -1.75) node[midway, above=2pt, font=\sffamily\scriptsize, text=SismikAccent] {\code{200 OK} + balasan teks / JSON / halaman form HTML};
+  \draw[sig arrow] (0, -1.15) -- (9.2, -1.15) node[midway, above=3pt, font=\ttfamily\scriptsize, text=SismikDarkIndigo] {GET /get?message=suhu HTTP/1.1 \ \ (data di URL)};
+  \draw[acc arrow] (9.2, -1.95) -- (0, -1.95) node[midway, above=3pt, font=\sffamily\scriptsize, text=SismikAccent] {\code{200 OK} + balasan teks / JSON / halaman form HTML};
 
   % Separator phase
-  \draw[dashed, color=SismikSlate] (-1.2, -2.30) -- (10.0, -2.30);
+  \draw[dashed, color=SismikSlate] (-1.3, -2.50) -- (10.5, -2.50);
 
   % POST transaction
-  \draw[sig arrow] (0, -2.95) -- (8.8, -2.95) node[midway, above=2pt, font=\ttfamily\scriptsize, text=SismikDarkIndigo] {POST /post HTTP/1.1 \ + \ \code{Content-Type} + \code{Body} (\code{message=42})};
-  \node[font=\sffamily\scriptsize, text=SismikSlate, align=center] at (4.4, -3.48) {Data berada di \textit{HTTP Body},\\dibaca di ESP32 lewat \code{hasParam(KEY, true)}};
-  \draw[acc arrow] (8.8, -4.35) -- (0, -4.35) node[midway, above=2pt, font=\sffamily\scriptsize, text=SismikAccent] {\code{200 OK} + konfirmasi \code{"Hello, POST: 42"} atau status JSON};
+  \draw[sig arrow] (0, -3.20) -- (9.2, -3.20) node[midway, above=3pt, font=\ttfamily\scriptsize, text=SismikDarkIndigo] {POST /post HTTP/1.1 \ + \ \code{Content-Type} + \code{Body} (\code{message=42})};
+  \node[font=\sffamily\scriptsize, text=SismikSlate, align=center] at (4.6, -3.82) {Data berada di \textit{HTTP Body},\\dibaca di ESP32 lewat \code{hasParam(KEY, true)}};
+  \draw[acc arrow] (9.2, -4.75) -- (0, -4.75) node[midway, above=3pt, font=\sffamily\scriptsize, text=SismikAccent] {\code{200 OK} + konfirmasi \code{"Hello, POST: 42"} atau status JSON};
 \end{tikzpicture}
 \caption{Diagram urutan protokol HTTP pada ESP32: metode \code{GET} menyisipkan parameter langsung di baris URL (\textit{query string}), sedangkan metode \code{POST} menyembunyikan muatan data form atau JSON di dalam badan permintaan (\textit{body}).}
 \label{fig:http_seq}
@@ -433,55 +433,55 @@ dengan $L_{\text{PL}}$ adalah jumlah byte muatan, $\text{CR} \in \{1..4\}$ menya
 Gambar~\ref{fig:lora_1km_sch} menyajikan arsitektur perangkat keras lengkap sistem sensor-ke-LCD jarak $1\text{ km}$ memakai dua node ESP32 Lolin32 Lite dan dua transceiver LoRa \code{SX1278/SX1276} ($3{,}3\text{ V}$). Perhatikan pemetaan pin bebas bentrok: sensor analog dihubungkan ke \code{ADC1} (\code{GPIO34}) lewat LPF anti-aliasing; modul LoRa dihubungkan pada jalur \textbf{VSPI} bawaan (\code{SCK=GPIO18, MISO=GPIO19, MOSI=GPIO23, NSS=GPIO5}), pin \code{RST} (\code{GPIO14}), serta pin interupsi penerimaan paket \code{DIO0} (\code{GPIO4}); sedangkan pada MCU \#2, layar LCD dihubungkan melalui bus I2C yang dipetakan ulang (\code{SDA=GPIO16, SCL=GPIO22}, bebas tabrakan terhadap VSPI dan \code{DIO0}).
 
 \begin{sismikfig}
-\begin{circuitikz}[scale=0.60, transform shape]
+\begin{circuitikz}[scale=0.58, transform shape]
   % Sensor + LPF -> MCU #1
-  \node[ic body, minimum width=1.65cm, minimum height=1.55cm, align=center] (sens) at (-6.4, 0.15) {\sffamily\scriptsize Sensor\\Analog\\+ LPF};
-  \sismikic{mcu1}{-2.85}{0.0}{3.75}{3.9}{MCU \#1 (ESP32)}{Node Sensor (\code{ADC1})}
+  \node[ic body, minimum width=1.65cm, minimum height=1.55cm, align=center] (sens) at (-6.9, 0.15) {\sffamily\scriptsize Sensor\\Analog\\+ LPF};
+  \sismikic{mcu1}{-3.15}{0.0}{3.80}{4.0}{MCU \#1 (ESP32)}{Node Sensor (\code{ADC1})}
   \icpinL{mcu1}{0.15}{ADC}{GPIO34 (ADC1)}
-  \icpinR{mcu1}{0.85}{VSPI}{VSPI (18,19,23,5)}
+  \icpinR{mcu1}{0.88}{VSPI}{VSPI (18,19,23,5)}
   \icpinR{mcu1}{-0.55}{RST1}{GPIO14 (RST)}
-  \icpinR{mcu1}{-1.25}{DIO1}{GPIO4 (DIO0)}
+  \icpinR{mcu1}{-1.28}{DIO1}{GPIO4 (DIO0)}
   \draw[sig arrow] (sens.east) -- (mcu1-ADC);
-  \draw (mcu1.south) -- ++(0,-0.38) node[ground]{};
+  \draw (mcu1.south) -- ++(0,-0.45) node[ground]{};
 
   % LoRa #1
-  \sismikic{lora1}{2.35}{0.0}{2.85}{3.9}{LoRa \#1}{SX1278 / 920 MHz}
-  \icpinL{lora1}{0.85}{SPI1}{SCK/MISO/MOSI/NSS}
+  \sismikic{lora1}{2.35}{0.0}{2.95}{4.0}{LoRa \#1}{SX1278 / 920 MHz}
+  \icpinL{lora1}{0.88}{SPI1}{SCK/MISO/MOSI/NSS}
   \icpinL{lora1}{-0.55}{R1}{RESET}
-  \icpinL{lora1}{-1.25}{D1}{DIO0 (TxDone)}
+  \icpinL{lora1}{-1.28}{D1}{DIO0 (TxDone)}
   \draw[bidi arrow] (mcu1-VSPI) -- (lora1-SPI1);
   \draw[sig arrow] (mcu1-RST1) -- (lora1-R1);
   \draw[acc arrow] (lora1-D1) -- (mcu1-DIO1);
-  \draw (lora1.north) -- ++(0,0.40) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$};
-  \draw (lora1.south) -- ++(0,-0.38) node[ground]{};
+  \draw (lora1.north) -- ++(0,0.48) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$};
+  \draw (lora1.south) -- ++(0,-0.45) node[ground]{};
 
   % Antenna #1
-  \draw[bus wire] (lora1.east) ++(0,0.20) -- ++(0.60,0) -- ++(0,0.75) coordinate (ant1);
+  \draw[bus wire] (lora1.east) ++(0,0.20) -- ++(0.65,0) -- ++(0,0.80) coordinate (ant1);
   \draw[bus wire] (ant1) -- ++(-0.22,0.35) -- ++(0.44,0) -- (ant1);
 
   % Wireless channel 1 km
-  \draw[dashed, color=SismikAccent, line width=1.0pt, <->] (4.80, 0.95) -- (7.60, 0.95)
-    node[midway, above=4pt, font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, align=center] {Tautan Radio LoRa\\Jarak $1\text{ km}$ ($+20\text{ dBm}$)};
-  \node[font=\scriptsize, text=SismikAccent, align=center] at (6.20, 0.45) {SF7--SF12\\Margin $>55\text{ dB}$};
+  \draw[dashed, color=SismikAccent, line width=1.0pt, <->] (4.85, 1.00) -- (8.75, 1.00)
+    node[midway, above=5pt, font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, align=center] {Tautan Radio LoRa\\Jarak $1\text{ km}$ ($+20\text{ dBm}$)};
+  \node[font=\scriptsize, text=SismikAccent, align=center] at (6.80, 0.42) {SF7--SF12\\Margin $>55\text{ dB}$};
 
   % Antenna #2
-  \sismikic{lora2}{10.05}{0.0}{2.85}{3.9}{LoRa \#2}{SX1278 / 920 MHz}
-  \draw[bus wire] (lora2.west) ++(0,0.20) -- ++(-0.60,0) -- ++(0,0.75) coordinate (ant2);
+  \sismikic{lora2}{11.25}{0.0}{2.95}{4.0}{LoRa \#2}{SX1278 / 920 MHz}
+  \draw[bus wire] (lora2.west) ++(0,0.20) -- ++(-0.65,0) -- ++(0,0.80) coordinate (ant2);
   \draw[bus wire] (ant2) -- ++(-0.22,0.35) -- ++(0.44,0) -- (ant2);
-  \icpinR{lora2}{0.85}{SPI2}{SCK/MISO/MOSI/NSS}
+  \icpinR{lora2}{0.88}{SPI2}{SCK/MISO/MOSI/NSS}
   \icpinR{lora2}{-0.55}{R2}{RESET}
-  \icpinR{lora2}{-1.25}{D2}{DIO0 (RxDone)}
-  \draw (lora2.north) -- ++(0,0.40) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$};
-  \draw (lora2.south) -- ++(0,-0.38) node[ground]{};
+  \icpinR{lora2}{-1.28}{D2}{DIO0 (RxDone)}
+  \draw (lora2.north) -- ++(0,0.48) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$};
+  \draw (lora2.south) -- ++(0,-0.45) node[ground]{};
 
   % MCU #2 -> LCD
-  \sismikic{mcu2}{15.25}{0.0}{3.75}{3.9}{MCU \#2 (ESP32)}{Node Tampilan}
-  \icpinL{mcu2}{0.85}{VSPI2}{VSPI (18,19,23,5)}
+  \sismikic{mcu2}{16.75}{0.0}{3.80}{4.0}{MCU \#2 (ESP32)}{Node Tampilan}
+  \icpinL{mcu2}{0.88}{VSPI2}{VSPI (18,19,23,5)}
   \icpinL{mcu2}{-0.55}{RST2}{GPIO14 (RST)}
-  \icpinL{mcu2}{-1.25}{DIO2}{GPIO4 (DIO0)}
+  \icpinL{mcu2}{-1.28}{DIO2}{GPIO4 (DIO0)}
   \icpinR{mcu2}{0.15}{LCD}{I2C (GPIO16, 22)}
-  \draw (mcu2.south) -- ++(0,-0.38) node[ground]{};
-  \node[ic body, minimum width=1.45cm, minimum height=1.55cm, align=center] (lcd) at (18.65, 0.15) {\sffamily\scriptsize Display\\LCD};
+  \draw (mcu2.south) -- ++(0,-0.45) node[ground]{};
+  \node[ic body, minimum width=1.45cm, minimum height=1.55cm, align=center] (lcd) at (20.30, 0.15) {\sffamily\scriptsize Display\\LCD};
   \draw[sig arrow] (mcu2-LCD) -- (lcd.west);
 
   \draw[bidi arrow] (lora2-SPI2) -- (mcu2-VSPI2);
@@ -495,53 +495,52 @@ Gambar~\ref{fig:lora_1km_sch} menyajikan arsitektur perangkat keras lengkap sist
 Alur perangkat lunak pada kedua mikrokontroler ditunjukkan pada Gambar~\ref{fig:lora_1km_flow}. Pada \textbf{MCU \#1}, timer periodik (atau interupsi bangun dari \textit{Deep-sleep}) memicu pembacaan \code{ADC1}, menyusun paket biner ber-\textit{checksum}/CRC, mengirimkannya melalui VSPI ke modul LoRa, lalu kembali tidur. Pada \textbf{MCU \#2}, pin \code{DIO0} (\code{RxDone}) memicu interupsi eksternal \code{IRAM\_ATTR} yang hanya menyetel flag \code{rxReady = true} secara asinkron tanpa membaca SPI di dalam ISR; loop utama kemudian mengambil isi paket melalui SPI, memeriksa validitas CRC, dan memperbarui layar LCD.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.71, transform shape]
-  % Panel Kiri: MCU #1 (Sensor + LoRa TX)
-  \node[font=\sffamily\bfseries\small, text=SismikIndigo] at (1.55, 0.72) {MCU \#1 (Node Sensor + LoRa TX)};
+\subcaptionbox{Alur perangkat lunak MCU \#1 (Node Sensor + LoRa TX): Timer ISR menaikkan \textit{flag} periodik.\label{fig:lora_flow_mcu1}}[0.88\linewidth]{%
+\begin{tikzpicture}[scale=0.84, transform shape]
   \node[fc start] (l1_init) at (0,0) {Inisialisasi \code{ADC1},\\VSPI, LoRa, Timer};
-  \node[fc decision] (l1_chk) at (0,-1.85) {Flag waktu\\kirim aktif?};
-  \node[fc process] (l1_adc) at (0,-4.05) {Baca \code{ADC1},\\susun paket + CRC};
-  \node[fc process] (l1_tx) at (0,-5.95) {Kirim via VSPI ke\\LoRa TX (atau tidur)};
+  \node[fc decision, below=0.90cm of l1_init] (l1_chk) {Flag waktu\\kirim aktif?};
+  \node[fc process, below=0.90cm of l1_chk] (l1_adc) {Baca \code{ADC1},\\susun paket + CRC};
+  \node[fc process, below=0.85cm of l1_adc] (l1_tx) {Kirim via VSPI ke\\LoRa TX (atau tidur)};
 
-  \node[fc isr, minimum width=2.45cm] (l1_isr) at (3.85, -1.85) {\textbf{ISR Timer Periodik}\\Set \code{txDue = true}};
-  \node[fc start, minimum width=1.65cm] (l1_reti) at (3.85, -3.20) {\texttt{RETI}};
+  \node[fc isr, minimum width=2.85cm, right=3.00cm of l1_chk] (l1_isr) {\textbf{ISR Timer Periodik}\\Set \code{txDue = true}};
+  \node[fc start, minimum width=1.70cm, below=0.85cm of l1_isr] (l1_reti) {\texttt{RETI}};
 
   \draw[fc arrow] (l1_init) -- (l1_chk);
-  \draw[fc arrow] (l1_chk) -- node[fc yes, left=3pt, pos=0.35]{Ya} (l1_adc);
+  \draw[fc arrow] (l1_chk) -- node[fc yes, left=5pt, pos=0.48]{Ya} (l1_adc);
   \draw[fc arrow] (l1_adc) -- (l1_tx);
   \draw[fc arrow] (l1_isr) -- (l1_reti);
-  \draw[fc acc arrow, dashed] (l1_isr.west) -- node[above=2pt, font=\scriptsize\sffamily, text=SismikAccent]{flag} (l1_chk.east);
-  \coordinate (chkL1) at ($(l1_chk.west)+(-0.82,0)$);
-  \coordinate (txL1) at ($(l1_chk.west)+(-1.18,0)$);
-  \draw[fc arrow] (l1_chk.west) -- node[fc no, above=1pt, pos=0.45]{Tidak} (chkL1) |- ($(l1_chk.north)+(0,0.34)$);
-  \draw[fc arrow] (l1_tx.west) -- (txL1 |- l1_tx.west) |- ($(l1_chk.north)+(0,0.34)$);
+  \draw[fc acc arrow, dashed] (l1_isr.west) -- node[above=4pt, font=\scriptsize\sffamily, text=SismikAccent]{flag} (l1_chk.east);
+  \coordinate (chkL1) at ($(l1_chk.west)+(-1.45,0)$);
+  \coordinate (txL1) at ($(l1_chk.west)+(-2.20,0)$);
+  \draw[fc arrow] (l1_chk.west) -- node[fc no, above=4pt, pos=0.48]{Tidak} (chkL1) |- ($(l1_init.south)!0.60!(l1_chk.north)$);
+  \draw[fc arrow] (l1_tx.west) -- (txL1 |- l1_tx.west) |- ($(l1_init.south)!0.36!(l1_chk.north)$);
+\end{tikzpicture}%
+}\par\vspace{12pt}
+\subcaptionbox{Alur perangkat lunak MCU \#2 (Node LoRa RX + LCD): ISR pin \code{DIO0} memberi penanda paket siap baca.\label{fig:lora_flow_mcu2}}[0.92\linewidth]{%
+\begin{tikzpicture}[scale=0.84, transform shape]
+  \node[fc start] (l2_init) at (0,0) {Inisialisasi VSPI,\\LoRa RX, IRQ \code{DIO0}, LCD};
+  \node[fc decision, below=0.90cm of l2_init] (l2_chk) {Flag \code{rxReady}\\bernilai 1?};
+  \node[fc decision, below=0.90cm of l2_chk] (l2_crc) {Baca FIFO SPI,\\CRC cocok?};
+  \node[fc process, below=0.90cm of l2_crc] (l2_lcd) {Ekstrak data sensor,\\perbarui Display LCD};
 
-  % Separator vertical
-  \draw[dashed, color=SismikRule, line width=0.8pt] (5.55, 0.9) -- (5.55, -6.95);
-
-  % Panel Kanan: MCU #2 (LoRa RX + LCD)
-  \node[font=\sffamily\bfseries\small, text=SismikIndigo] at (10.75, 0.72) {MCU \#2 (Node LoRa RX + LCD)};
-  \node[fc start] (l2_init) at (8.90,0) {Inisialisasi VSPI,\\LoRa RX, IRQ \code{DIO0}, LCD};
-  \node[fc decision] (l2_chk) at (8.90,-1.85) {Flag \code{rxReady}\\bernilai 1?};
-  \node[fc decision] (l2_crc) at (8.90,-4.05) {Baca FIFO SPI,\\CRC cocok?};
-  \node[fc process] (l2_lcd) at (8.90,-5.95) {Ekstrak data sensor,\\perbarui Display LCD};
-
-  \node[fc isr, minimum width=2.55cm] (l2_isr) at (13.05, -1.85) {\textbf{ISR GPIO \code{DIO0}}\\Set \code{rxReady = true}};
-  \node[fc start, minimum width=1.65cm] (l2_reti) at (13.05, -3.15) {\texttt{RETI}};
-  \node[fc process, minimum width=2.45cm] (l2_drop) at (13.05, -4.85) {Buang paket rusak,\\aktifkan mode RX lagi};
+  \node[fc isr, minimum width=2.85cm, right=3.00cm of l2_chk] (l2_isr) {\textbf{ISR GPIO \code{DIO0}}\\Set \code{rxReady = true}};
+  \node[fc start, minimum width=1.65cm, right=0.85cm of l2_isr] (l2_reti) {\texttt{RETI}};
+  \node[fc process, minimum width=2.85cm, right=3.00cm of l2_crc] (l2_drop) {Buang paket rusak,\\aktifkan mode RX lagi};
 
   \draw[fc arrow] (l2_init) -- (l2_chk);
-  \draw[fc arrow] (l2_chk) -- node[fc yes, left=3pt, pos=0.35]{Ya} (l2_crc);
-  \draw[fc arrow] (l2_crc) -- node[fc yes, left=3pt, pos=0.35]{Ya} (l2_lcd);
+  \draw[fc arrow] (l2_chk) -- node[fc yes, left=5pt, pos=0.48]{Ya} (l2_crc);
+  \draw[fc arrow] (l2_crc) -- node[fc yes, left=5pt, pos=0.48]{Ya} (l2_lcd);
   \draw[fc arrow] (l2_isr) -- (l2_reti);
-  \draw[fc acc arrow, dashed] (l2_isr.west) -- node[above=2pt, font=\scriptsize\sffamily, text=SismikAccent]{flag} (l2_chk.east);
-  \draw[fc arrow] (l2_crc.east) -- node[fc no, above=2pt, pos=0.55]{Tidak} (11.15, -4.05) |- (l2_drop.west);
-  \coordinate (chkL2) at ($(l2_chk.west)+(-0.82,0)$);
-  \coordinate (lcdL2) at ($(l2_chk.west)+(-1.18,0)$);
-  \draw[fc arrow] (l2_chk.west) -- node[fc no, above=1pt, pos=0.45]{Tidak} (chkL2) |- ($(l2_chk.north)+(0,0.34)$);
-  \draw[fc arrow] (l2_lcd.west) -- (lcdL2 |- l2_lcd.west) |- ($(l2_chk.north)+(0,0.34)$);
-  \draw[fc arrow] (l2_drop.south) -- (13.05,-6.72) -| (lcdL2 |- l2_lcd.west);
-\end{tikzpicture}
+  \draw[fc acc arrow, dashed] (l2_isr.west) -- node[above=4pt, font=\scriptsize\sffamily, text=SismikAccent]{flag} (l2_chk.east);
+  \draw[fc arrow] (l2_crc.east) -- node[fc no, above=4pt, pos=0.48]{Tidak} (l2_drop.west);
+
+  \coordinate (chkL2) at ($(l2_chk.west)+(-1.45,0)$);
+  \coordinate (lcdL2) at ($(l2_chk.west)+(-2.25,0)$);
+  \draw[fc arrow] (l2_chk.west) -- node[fc no, above=4pt, pos=0.48]{Tidak} (chkL2) |- ($(l2_init.south)!0.60!(l2_chk.north)$);
+  \draw[fc arrow] (l2_lcd.west) -- (lcdL2 |- l2_lcd.west) |- ($(l2_init.south)!0.36!(l2_chk.north)$);
+  \draw[line width=0.70pt, color=SismikInk] (l2_drop.south) |- ($(l2_lcd.south)+(0,-0.75)$) -| (lcdL2 |- l2_lcd.west) node[node dot]{};
+\end{tikzpicture}%
+}
 \caption{Diagram alir perangkat lunak MCU \#1 (pengirim) dan MCU \#2 (penerima) untuk sistem nirkabel jarak $1\text{ km}$: interupsi timer maupun interupsi pin \code{DIO0} berjalan asinkron di luar jalur utama tanpa mengakses SPI di dalam ISR.}
 \label{fig:lora_1km_flow}
 \end{sismikfig}

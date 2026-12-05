@@ -169,19 +169,19 @@ Dengan memilih $\mathbf{f_{c,\text{AAF}} = f_{c,\text{RCF}} = 7{,}5\text{ kHz}}$
 Gambar~\ref{fig:sim_p1_blk} memetakan arsitektur lengkap sistem PSD dengan pemisahan catu daya analog dan digital, sementara Gambar~\ref{fig:sim_p1_sch} menampilkan rangkaian pengondisian sinyal presisi berbasis nilai standar E24:
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.68, transform shape]
-  \node[ic body, minimum width=1.45cm, minimum height=0.82cm, align=center] (in) at (0,0) {\sffamily\scriptsize Input\\$\pm 10\text{ V}$};
-  \node[ic body, minimum width=2.45cm, minimum height=0.92cm, align=center] (aaf) at (2.5,0) {\sffamily\scriptsize Buffer + AAF\\($7{,}5\text{ kHz}$)\\+ Penggeser DC};
-  \node[ic body, minimum width=3.5cm, minimum height=1.00cm, align=center] (mcu) at (6.1,0) {\sffamily\scriptsize \textbf{ESP32} (Timer $25\text{ kHz}$)\\ \code{GPIO34} $\to$ FIR $\to$ \code{GPIO25}};
-  \node[ic body, minimum width=2.45cm, minimum height=0.92cm, align=center] (rcf) at (9.7,0) {\sffamily\scriptsize Diff. Amp ($\pm 10\text{ V}$)\\+ RCF ($7{,}5\text{ kHz}$)};
-  \node[ic body, minimum width=1.45cm, minimum height=0.82cm, align=center] (out) at (12.2,0) {\sffamily\scriptsize Output\\$\pm 10\text{ V}$};
-  \node[ic body, minimum width=4.0cm, minimum height=0.70cm] (pa) at (2.5, 1.68) {\sffamily\scriptsize PSU Analog ($\pm 15\text{ V}$ + Ref $+3{,}3\text{ V}$)};
-  \node[ic body, minimum width=3.2cm, minimum height=0.70cm] (pd) at (7.0, 1.68) {\sffamily\scriptsize PSU Digital ($+3{,}3\text{ V}$ Terpisah)};
+\begin{tikzpicture}[scale=0.78, transform shape]
+  \node[ic body, minimum width=1.60cm, minimum height=0.88cm, align=center] (in) at (0,0) {\sffamily\scriptsize Input\\$\pm 10\text{ V}$};
+  \node[ic body, minimum width=2.65cm, minimum height=0.98cm, align=center] (aaf) at (3.35,0) {\sffamily\scriptsize Buffer + AAF\\($7{,}5\text{ kHz}$)\\+ Penggeser DC};
+  \node[ic body, minimum width=3.80cm, minimum height=1.06cm, align=center] (mcu) at (7.80,0) {\sffamily\scriptsize \textbf{ESP32} (Timer $25\text{ kHz}$)\\ \code{GPIO34} $\to$ FIR $\to$ \code{GPIO25}};
+  \node[ic body, minimum width=2.65cm, minimum height=0.98cm, align=center] (rcf) at (12.25,0) {\sffamily\scriptsize Diff. Amp ($\pm 10\text{ V}$)\\+ RCF ($7{,}5\text{ kHz}$)};
+  \node[ic body, minimum width=1.60cm, minimum height=0.88cm, align=center] (out) at (15.60,0) {\sffamily\scriptsize Output\\$\pm 10\text{ V}$};
+  \node[ic body, minimum width=3.80cm, minimum height=0.72cm] (pd) at (7.80, 1.85) {\sffamily\scriptsize PSU Digital ($+3{,}3\text{ V}$ Terpisah)};
+  \node[ic body, minimum width=4.60cm, minimum height=0.72cm] (pa) at (7.80, 3.15) {\sffamily\scriptsize PSU Analog ($\pm 15\text{ V}$ + Ref $+3{,}3\text{ V}$)};
   \draw[sig arrow] (in) -- (aaf); \draw[sig arrow] (aaf) -- (mcu);
   \draw[sig arrow] (mcu) -- (rcf); \draw[sig arrow] (rcf) -- (out);
-  \draw[ctrl line] (pa.south) -- (aaf.north);
-  \draw[ctrl line] (pa.north) -- ++(0,0.28) -| (rcf.north);
-  \draw[ctrl line] (pd.south) -- ++(0,-0.32) -| (mcu.north);
+  \draw[ctrl line] (pd.south) -- (mcu.north);
+  \draw[ctrl line] (pa.west) -| (aaf.north);
+  \draw[ctrl line] (pa.east) -| (rcf.north);
 \end{tikzpicture}
 \caption{Diagram blok 7 bagian sistem PSD filter FIR pada Simulasi UAS Soal 1b.}\label{fig:sim_p1_blk}
 \end{sismikfig}
@@ -192,23 +192,23 @@ Gambar~\ref{fig:sim_p1_blk} memetakan arsitektur lengkap sistem PSD dengan pemis
 
 \begin{sismikfig}
 \subcaptionbox{Pengondisi Masukan ($\pm 10\text{ V} \to 0{,}15\text{--}3{,}15\text{ V}$).\label{fig:sim_p1_in}}[0.48\linewidth]{%
-\begin{circuitikz}[scale=0.61, transform shape]
-  \node[op amp, yscale=-1] (op1) at (3.7,0) {};
-  \draw (0,0 |- op1.+) node[left, font=\scriptsize]{$V_{\text{in}}$ ($\pm 10\text{ V}$)} to[R, l={\tiny $R_a=100\text{k}$}] (1.8,0 |- op1.+) node[node dot]{} -- (op1.+);
-  \draw (1.8,2.05) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$} to[R, l={\tiny $R_b=30\text{k}$}] (1.8,0 |- op1.+);
-  \draw (1.8,0 |- op1.+) to[R, l_={\tiny $R_c=43\text{k}$}] (1.8,-1.15) node[ground]{};
-  \draw (op1.-) -- ++(0,-0.80) -| (op1.out) node[node dot]{};
-  \draw (op1.out) -- (5.5,0) node[right, font=\scriptsize]{Ke AAF / \code{GPIO34}};
+\begin{circuitikz}[scale=0.71, transform shape]
+  \node[op amp, yscale=-1] (op1) at (4.35,0) {};
+  \draw (0,0 |- op1.+) node[left, font=\scriptsize]{$V_{\text{in}}$ ($\pm 10\text{ V}$)} to[R, l={\scriptsize $R_a=100\text{k}$}] (2.35,0 |- op1.+) node[node dot]{} -- (op1.+);
+  \draw (2.35,2.25) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$} to[R, l={\scriptsize $R_b=30\text{k}$}] (2.35,0 |- op1.+);
+  \draw (2.35,0 |- op1.+) to[R, l_={\scriptsize $R_c=43\text{k}$}] (2.35,-1.55) node[ground]{};
+  \draw (op1.-) -- ++(0,-0.95) -| (op1.out) node[node dot]{};
+  \draw (op1.out) -- (6.25,0) node[right, font=\scriptsize]{Ke AAF / \code{GPIO34}};
 \end{circuitikz}%
 }\hfill
 \subcaptionbox{Pengondisi Keluaran ($0\text{--}3{,}3\text{ V} \to \pm 10\text{ V}$).\label{fig:sim_p1_out}}[0.48\linewidth]{%
-\begin{circuitikz}[scale=0.61, transform shape]
-  \node[op amp] (op2) at (3.4,0) {};
-  \draw (0,-0.45) node[left, font=\scriptsize]{$V_{\text{DAC}}$ (\code{GPIO25})} to[R, l_={\tiny $R_3=33\text{k}$}] (1.75,-0.45) node[node dot]{} |- (op2.+);
-  \draw (1.75,-0.45) to[R, l={\tiny $R_4=200\text{k}$}] (1.75,-1.75) node[ground]{};
-  \draw (0,0.45) node[left, font=\scriptsize]{$+1{,}65\text{ V}$} to[R, l={\tiny $R_1=33\text{k}$}] (1.75,0.45) node[node dot]{} |- (op2.-);
-  \draw (1.75,0.45) -- (1.75,1.50) to[R, l={\tiny $R_f=200\text{k}$}] (4.7,1.50) -- (4.7,0) node[node dot]{} -- (op2.out);
-  \draw (4.7,0) -- (5.7,0) node[right, font=\scriptsize]{Ke RCF ($\pm 10\text{ V}$)};
+\begin{circuitikz}[scale=0.70, transform shape]
+  \node[op amp] (op2) at (4.15,0) {};
+  \draw (0,-0.52) node[left, font=\scriptsize]{$V_{\text{DAC}}$ (\code{GPIO25})} to[R, l_={\scriptsize $R_3=33\text{k}$}] (2.15,-0.52) node[node dot]{} |- (op2.+);
+  \draw (2.15,-0.52) to[R, l={\scriptsize $R_4=200\text{k}$}] (2.15,-2.05) node[ground]{};
+  \draw (0,0.52) node[left, font=\scriptsize]{$+1{,}65\text{ V}$} to[R, l={\scriptsize $R_1=33\text{k}$}] (2.15,0.52) node[node dot]{} |- (op2.-);
+  \draw (2.15,0.52) -- (2.15,1.72) to[R, l={\scriptsize $R_f=200\text{k}$}] (5.50,1.72) -- (5.50,0) node[node dot]{} -- (op2.out);
+  \draw (5.50,0) -- (6.45,0) node[right, font=\scriptsize]{Ke RCF ($\pm 10\text{ V}$)};
 \end{circuitikz}%
 }
 \caption{Rangkaian pengondisi sinyal masukan dan keluaran $\pm 10\text{ V}$ pada Simulasi UAS Soal 1b.}\label{fig:sim_p1_sch}
@@ -218,13 +218,13 @@ Gambar~\ref{fig:sim_p1_blk} memetakan arsitektur lengkap sistem PSD dengan pemis
 Dipilih \textbf{\code{GPIO34} (\code{ADC1\_CH6})} sebagai masukan analog karena berada di unit \code{ADC1} (bebas konflik Wi-Fi) dan bersifat input-only berimpedansi parasit rendah, serta \textbf{\code{GPIO25} (\code{DAC1})} sebagai keluaran analog internal 8-bit langsung. Diagram alir Gambar~\ref{fig:sim_p1_flow} memicu ISR Timer bertanda \code{IRAM\_ATTR} tepat setiap $40\ \mu\text{s}$ (alarm $= 40$ pada timer $1\text{ MHz}$ ESP32) agar eksekusi bebas variasi waktu.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.72, transform shape]
-  \node[fc start] (st) at (0,0) {Init \code{GPIO34} (ADC1), \code{GPIO25} (DAC1),\\Timer Hardware ($T_s = 40\ \mu\text{s}$)};
-  \node[fc process] (lp) at (0,-1.80) {Loop Utama:\\\textit{Idle} / telemetri non-kritis};
-  \node[fc isr, minimum width=4.4cm] (is) at (7.0,-1.0) {\textbf{ISR Timer (\code{IRAM\_ATTR}, $40\ \mu\text{s}$):}\\1. Baca \code{x} dari \code{GPIO34}\\2. Hitung \code{y = filter(x)}\\3. Tulis \code{y} ke \code{GPIO25} (\code{DAC1}) \& keluar};
+\begin{tikzpicture}[scale=0.82, transform shape]
+  \node[fc start, minimum width=4.8cm] (st) at (0,0) {Init \code{GPIO34} (ADC1), \code{GPIO25} (DAC1),\\Timer Hardware ($T_s = 40\ \mu\text{s}$)};
+  \node[fc process, minimum width=4.4cm] (lp) at (0,-2.60) {Loop Utama:\\\textit{Idle} / telemetri non-kritis};
+  \node[fc isr, minimum width=4.8cm] (is) at (8.5,-1.35) {\textbf{ISR Timer (\code{IRAM\_ATTR}, $40\ \mu\text{s}$):}\\1. Baca \code{x} dari \code{GPIO34}\\2. Hitung \code{y = filter(x)}\\3. Tulis \code{y} ke \code{GPIO25} (\code{DAC1}) \& keluar};
   \draw[fc arrow] (st) -- (lp);
-  \draw[fc arrow] (lp.south) -- ++(0,-0.4) -| ($(lp.west)+(-0.45,0)$) |- (lp.west);
-  \draw[fc acc arrow, dashed] (lp.east) -- node[midway, above=2pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{Interupsi\\$25\text{ kHz}$} (is.west |- lp.east);
+  \draw[fc arrow] (lp.south) -- ++(0,-0.65) -| ($(lp.west)+(-0.90,0)$) -- (lp.west);
+  \draw[fc acc arrow, dashed] (lp.east) -- node[midway, above=3pt, font=\scriptsize\sffamily, text=SismikAccent, align=center]{Interupsi\\$25\text{ kHz}$} (is.west |- lp.east);
 \end{tikzpicture}
 \caption{Diagram alir perangkat lunak filter FIR berbasis interupsi timer $25\text{ kHz}$ (Simulasi UAS Soal 1d).}\label{fig:sim_p1_flow}
 \end{sismikfig}
@@ -272,33 +272,33 @@ Karena $U = 75{,}00\% \le 77{,}98\%$, sistem \textbf{terjamin 100\% dapat dijadw
 Sesuai Gambar~\ref{fig:sim_p2_rms}, seluruh instansi rampung tepat waktu ($0$ pelanggaran tenggat): Task C terpotong di $t = 5\text{ ms}$ oleh Task A (1 ms) lalu melanjutkan $t = 6..10\text{ ms}$; tersedia slot CPU \textit{IDLE} sebesar $25\%$ pada $[14,15]$ dan $[16,20]$.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.60, transform shape]
+\begin{tikzpicture}[scale=0.66, transform shape]
   \draw[color=SismikRule, line width=0.45pt] (0,0) grid[xstep=1, ystep=1] (20,3);
   \foreach \t in {0,1,...,20} {
-    \node[font=\scriptsize\sffamily, text=SismikInk] at (\t, -0.45) {\t};
+    \node[font=\scriptsize\sffamily, text=SismikInk] at (\t, -0.52) {\t};
   }
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=east] at (-0.25, 2.5) {Task A ($T=5, C=1$)};
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikIndigo, anchor=east] at (-0.25, 1.5) {Task B ($T=10, C=3$)};
-  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, anchor=east] at (-0.25, 0.5) {Task C ($T=20, C=5$)};
-  \node[font=\scriptsize\sffamily, text=SismikSlate] at (10, -1.00) {Waktu $t$ (milidetik) : Hyperperiod $H = 20\text{ ms}$ ($R_A=1,\ R_B=4,\ R_C=10\text{ ms}$)};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikAccent, anchor=east] at (-0.35, 2.5) {Task A ($T=5, C=1$)};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikIndigo, anchor=east] at (-0.35, 1.5) {Task B ($T=10, C=3$)};
+  \node[font=\sffamily\bfseries\scriptsize, text=SismikDarkIndigo, anchor=east] at (-0.35, 0.5) {Task C ($T=20, C=5$)};
+  \node[font=\scriptsize\sffamily, text=SismikSlate] at (10, -1.15) {Waktu $t$ (milidetik) : Hyperperiod $H = 20\text{ ms}$ ($R_A=1,\ R_B=4,\ R_C=10\text{ ms}$)};
 
   % Task A (row 2..3): 0..1, 5..6, 10..11, 15..16
   \foreach \a/\b in {0/1, 5/6, 10/11, 15/16} {
     \fill[SismikAccent!85!white] (\a,2.1) rectangle (\b,2.9);
     \draw[line width=0.6pt, color=SismikDarkIndigo] (\a,2.1) rectangle (\b,2.9);
-    \node[font=\tiny\bfseries\sffamily, text=white] at ({(\a+\b)/2}, 2.5) {A};
+    \node[font=\scriptsize\bfseries\sffamily, text=white] at ({(\a+\b)/2}, 2.5) {A};
   }
   % Task B (row 1..2): 1..4, 11..14
   \foreach \a/\b in {1/4, 11/14} {
     \fill[SismikIndigo!85!white] (\a,1.1) rectangle (\b,1.9);
     \draw[line width=0.6pt, color=SismikDarkIndigo] (\a,1.1) rectangle (\b,1.9);
-    \node[font=\tiny\bfseries\sffamily, text=white] at ({(\a+\b)/2}, 1.5) {B};
+    \node[font=\scriptsize\bfseries\sffamily, text=white] at ({(\a+\b)/2}, 1.5) {B};
   }
   % Task C (row 0..1): 4..5, 6..10
   \foreach \a/\b in {4/5, 6/10} {
     \fill[SismikDarkIndigo!80!white] (\a,0.1) rectangle (\b,0.9);
     \draw[line width=0.6pt, color=SismikDarkIndigo] (\a,0.1) rectangle (\b,0.9);
-    \node[font=\tiny\bfseries\sffamily, text=white] at ({(\a+\b)/2}, 0.5) {C};
+    \node[font=\scriptsize\bfseries\sffamily, text=white] at ({(\a+\b)/2}, 0.5) {C};
   }
 \end{tikzpicture}
 \caption{Diagram jadwal eksekusi \textit{Rate Monotonic} preemptif dari $t = 0$ sampai $t = 20\text{ ms}$ (Simulasi UAS Soal 2c).}\label{fig:sim_p2_rms}
@@ -345,21 +345,21 @@ Format 8E1 memiliki $N_{\text{frame}} = 1 + 8 + 1 + 1 = \mathbf{11\text{ bit/byt
 Topologi RS-485 (Gambar~\ref{fig:sim_p3_net}(b)) wajib memakai resistor terminasi $\mathbf{R_T = 120\ \Omega}$ pada \textbf{kedua ujung kabel} (dekat ESP32 dan dekat panel utama) serta resistor bias \textit{fail-safe} pada satu ujung. Pin \code{DE} dinaikkan HIGH saat mengirim, lalu wajib memanggil \textbf{\code{Serial2.flush()}} agar seluruh 176 bit selesai keluar dari register geser UART sebelum menurunkan \code{DE = LOW} guna menghindari terpotongnya byte terakhir. Peta pin LOLIN32 Lite bebas konflik diberikan pada Tabel~\ref{tab:sim_p3_pins}.
 
 \begin{sismikfig}
-\subcaptionbox{Pengubah level \code{BSS138} ($3{,}3\leftrightarrow 5\text{ V}$).\label{fig:sim_p3_bss}}[0.44\linewidth]{%
-\begin{circuitikz}[scale=0.58, transform shape]
+\subcaptionbox{Pengubah level \code{BSS138} ($3{,}3\leftrightarrow 5\text{ V}$).\label{fig:sim_p3_bss}}[0.82\linewidth]{%
+\begin{circuitikz}[scale=0.78, transform shape]
   \mosfetlevelshifter{0}{0}{\code{GPIO4/22}}{$+3{,}3\text{ V}$}{LCD $5\text{ V}$}{$+5{,}0\text{ V}$}{\scriptsize $2{,}2\text{k}$}{\scriptsize $2{,}2\text{k}$}{Q1}
 \end{circuitikz}%
-}\hfill
-\subcaptionbox{Tautan kabel RS-485 $1\text{ km}$ dengan $R_T = 120\ \Omega$ ganda.\label{fig:sim_p3_485}}[0.54\linewidth]{%
-\begin{tikzpicture}[scale=0.70, transform shape]
-  \node[ic body, minimum width=2.2cm, minimum height=0.90cm, align=center] (m1) at (0,0) {\sffamily\scriptsize ESP32\\ \code{TX2/RX2/DE}};
-  \node[ic body, minimum width=1.9cm, minimum height=0.90cm, align=center] (t1) at (2.9,0) {\sffamily\scriptsize \code{MAX3485}\\Node 1};
-  \node[ic body, minimum width=1.9cm, minimum height=0.90cm, align=center] (t2) at (8.2,0) {\sffamily\scriptsize \code{MAX3485}\\Panel};
+}\par\vspace{8pt}
+\subcaptionbox{Tautan kabel RS-485 $1\text{ km}$ dengan $R_T = 120\ \Omega$ ganda.\label{fig:sim_p3_485}}[0.96\linewidth]{%
+\begin{tikzpicture}[scale=0.84, transform shape]
+  \node[ic body, minimum width=2.4cm, minimum height=0.98cm, align=center] (m1) at (0,0) {\sffamily\scriptsize ESP32\\ \code{TX2/RX2/DE}};
+  \node[ic body, minimum width=2.1cm, minimum height=0.98cm, align=center] (t1) at (3.7,0) {\sffamily\scriptsize \code{MAX3485}\\Node 1};
+  \node[ic body, minimum width=2.1cm, minimum height=0.98cm, align=center] (t2) at (11.1,0) {\sffamily\scriptsize \code{MAX3485}\\Panel};
   \draw[sig arrow] (m1) -- (t1);
-  \draw[bus wire] (t1.east |- 0,0.22) -- (t2.west |- 0,0.22) node[midway, above=3pt, font=\scriptsize\sffamily, text=SismikAccent]{A/B $1\text{ km}$ ($19200\text{ bps}$)};
-  \draw[bus wire] (t1.east |- 0,-0.22) -- (t2.west |- 0,-0.22);
-  \draw[line width=0.95pt] (4.3,0.22) -- (4.3,-0.22) node[below=6pt, font=\scriptsize\sffamily]{$120\,\Omega$};
-  \draw[line width=0.95pt] (6.8,0.22) -- (6.8,-0.22) node[below=6pt, font=\scriptsize\sffamily]{$120\,\Omega$};
+  \draw[bus wire] (t1.east |- 0,0.26) -- (t2.west |- 0,0.26) node[midway, above=5pt, font=\scriptsize\sffamily, text=SismikAccent]{Bus A/B $1\text{ km}$ ($19200\text{ bps}$)};
+  \draw[bus wire] (t1.east |- 0,-0.26) -- (t2.west |- 0,-0.26);
+  \draw[line width=0.95pt] (5.55,0.26) node[node dot]{} -- (5.55,-0.26) node[node dot]{} node[below=6pt, font=\scriptsize\sffamily]{$R_T=120\,\Omega$};
+  \draw[line width=0.95pt] (9.25,0.26) node[node dot]{} -- (9.25,-0.26) node[node dot]{} node[below=6pt, font=\scriptsize\sffamily]{$R_T=120\,\Omega$};
 \end{tikzpicture}%
 }
 \caption{Skematik pengubah level I2C \code{BSS138} dan jaringan RS-485 $1\text{ km}$ pada Simulasi UAS Soal 3.}\label{fig:sim_p3_net}
@@ -405,14 +405,14 @@ Pada tepi naik (\textit{rising edge}) Kanal A di ISR \code{GPIO32}, logika Kanal
 Sinyal PWM dua arah dibangkitkan periferal perangkat keras LEDC pada \code{GPIO16} (\code{IN\_A}) dan \code{GPIO17} (\code{IN\_B}) berfrekuensi $20\text{ kHz}$ (tak terdengar telinga manusia, resolusi 10-bit $0\text{--}1023$) menuju driver H-Bridge MOSFET $+12\text{ V}$ lengkap dengan 4 dioda \textit{flyback} (rel daya $+12\text{ V}$ / \code{PGND} disatukan melalui satu titik \textit{star ground} ke regulasi logika $+3{,}3\text{ V}$). Konstanta $K_p, K_i, K_d$ dimuat saat \textit{boot} memakai \code{Preferences prefs; prefs.begin("pid", false); kp = prefs.getFloat("kp", 1.0f);} dan ditulis ulang ke partisi NVS Flash hanya ketika ada perintah UART yang sah. Diagram blok sistem dan diagram alir terpadu diperlihatkan pada Gambar~\ref{fig:sim_p4_blk} dan Gambar~\ref{fig:sim_p4_flow}.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.68, transform shape]
-  \node[ic body, minimum width=2.0cm, minimum height=0.75cm] (pc) at (3.6,1.50) {\sffamily\scriptsize PC Serial (UART)};
-  \node[ic body, minimum width=1.8cm, minimum height=0.75cm] (nv) at (0.6,1.50) {\sffamily\scriptsize NVS Flash};
-  \node[ic body, minimum width=1.9cm, minimum height=0.80cm, align=center] (sp) at (0,0) {\sffamily\scriptsize Set Point\\(RPM Ref.)};
-  \node[ic body, minimum width=2.9cm, minimum height=0.90cm, align=center] (mc) at (3.6,0) {\sffamily\scriptsize \textbf{ESP32 LOLIN32 Lite}\\PID + LEDC $20\text{ kHz}$};
-  \node[ic body, minimum width=2.2cm, minimum height=0.80cm, align=center] (hb) at (7.1,0) {\sffamily\scriptsize H-Bridge\\$12\text{ V}$};
-  \node[ic body, minimum width=1.8cm, minimum height=0.80cm, align=center] (mt) at (10.0,0) {\sffamily\scriptsize Motor DC\\$12\text{ V}$};
-  \node[ic body, minimum width=4.1cm, minimum height=0.75cm, align=center] (en) at (6.8,-1.55) {\sffamily\scriptsize Encoder $500\text{ PPR}$ + Divider $10\text{k}/18\text{k}$};
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[ic body, minimum width=2.1cm, minimum height=0.80cm] (nv) at (0.0,2.05) {\sffamily\scriptsize NVS Flash};
+  \node[ic body, minimum width=2.5cm, minimum height=0.80cm] (pc) at (4.1,2.05) {\sffamily\scriptsize PC Serial (UART)};
+  \node[ic body, minimum width=2.1cm, minimum height=0.88cm, align=center] (sp) at (0.0,0) {\sffamily\scriptsize Set Point\\(RPM Ref.)};
+  \node[ic body, minimum width=3.2cm, minimum height=0.98cm, align=center] (mc) at (4.1,0) {\sffamily\scriptsize \textbf{ESP32 LOLIN32 Lite}\\PID + LEDC $20\text{ kHz}$};
+  \node[ic body, minimum width=2.4cm, minimum height=0.88cm, align=center] (hb) at (8.4,0) {\sffamily\scriptsize H-Bridge\\$12\text{ V}$};
+  \node[ic body, minimum width=2.1cm, minimum height=0.88cm, align=center] (mt) at (12.1,0) {\sffamily\scriptsize Motor DC\\$12\text{ V}$};
+  \node[ic body, minimum width=5.0cm, minimum height=0.82cm, align=center] (en) at (8.1,-2.15) {\sffamily\scriptsize Encoder $500\text{ PPR}$ + Divider $10\text{k}/18\text{k}$};
   \draw[bidi arrow] (nv) -- (pc);
   \draw[bidi arrow] (pc) -- (mc);
   \draw[sig arrow] (sp) -- (mc); \draw[sig arrow] (mc) -- (hb); \draw[bus wire] (hb) -- (mt);
@@ -423,15 +423,15 @@ Sinyal PWM dua arah dibangkitkan periferal perangkat keras LEDC pada \code{GPIO1
 \end{sismikfig}
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.72, transform shape]
-  \node[fc start] (st) at (0,0) {Baca $K_p,K_i,K_d$ dari NVS; Init ADC/LEDC,\\Enc \code{GPIO32/33}, UART, Timer $10\text{ ms}$};
-  \node[fc process] (lp) at (0,-1.85) {Loop Utama:\\Cek UART, parse \& \code{putFloat()} ke NVS};
-  \node[fc isr, minimum width=4.0cm] (ie) at (7.0,-0.45) {\textbf{ISR Encoder (\code{IRAM\_ATTR}):}\\Saat naik \code{A}: baca \code{B} $\to$ \code{cnt++ / cnt--}};
-  \node[fc isr, minimum width=4.3cm] (it) at (7.0,-2.65) {\textbf{ISR Timer PID ($10\text{ ms}$):}\\Hitung RPM dari \code{cnt}, reset \code{cnt=0},\\hitung $e_k$ \& PID $\to$ tulis LEDC \code{GPIO16/17}};
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[fc start, minimum width=5.0cm] (st) at (0,0) {Baca $K_p,K_i,K_d$ dari NVS; Init ADC/LEDC,\\Enc \code{GPIO32/33}, UART, Timer $10\text{ ms}$};
+  \node[fc process, minimum width=4.6cm] (lp) at (0,-2.75) {Loop Utama:\\Cek UART, parse \& \code{putFloat()} ke NVS};
+  \node[fc isr, minimum width=4.7cm] (ie) at (8.7,-1.00) {\textbf{ISR Encoder (\code{IRAM\_ATTR}):}\\Saat naik \code{A}: baca \code{B} $\to$ \code{cnt++ / cnt--}};
+  \node[fc isr, minimum width=4.9cm] (it) at (8.7,-3.70) {\textbf{ISR Timer PID ($10\text{ ms}$):}\\Hitung RPM dari \code{cnt}, reset \code{cnt=0},\\hitung $e_k$ \& PID $\to$ tulis LEDC \code{GPIO16/17}};
   \draw[fc arrow] (st) -- (lp);
-  \draw[fc arrow] (lp.south) -- ++(0,-0.4) -| ($(lp.west)+(-0.45,0)$) |- (lp.west);
-  \draw[fc acc arrow, dashed] (ie.west) -- ++(-0.7,0) |- ($(lp.east)+(0,0.18)$);
-  \draw[fc acc arrow, dashed] (it.west) -- ++(-0.7,0) |- ($(lp.east)+(0,-0.18)$);
+  \draw[fc arrow] (lp.south) -- ++(0,-0.65) -| ($(lp.west)+(-0.90,0)$) -- (lp.west);
+  \draw[fc acc arrow, dashed] (ie.west) -- ++(-1.25,0) |- ($(lp.east)+(0,0.22)$);
+  \draw[fc acc arrow, dashed] (it.west) -- ++(-1.80,0) |- ($(lp.east)+(0,-0.22)$);
 \end{tikzpicture}
 \caption{Diagram alir terpadu kendali kecepatan motor DC berbasis LEDC, ISR encoder, PID, dan NVS (Simulasi UAS Soal 4d).}\label{fig:sim_p4_flow}
 \end{sismikfig}
@@ -447,21 +447,21 @@ Pada skematik Gambar~\ref{fig:sim_p5_io}(a), dioda \textit{flyback} \code{1N4148
 
 \begin{sismikfig}
 \subcaptionbox{Driver NPN relay $5\text{ V}$ + \textit{flyback} \code{1N4148}.\label{fig:sim_p5_rel}}[0.48\linewidth]{%
-\begin{circuitikz}[scale=0.64, transform shape]
-  \draw (2.5,2.4) node[vcc, font=\scriptsize]{$+5\text{ V}$} to[L, l_={\tiny Relay $70\text{ mA}$}] (2.5,0.9) coordinate (rc);
-  \draw (rc) -- ++(1.05,0) to[D*, l_={\tiny 1N4148}] (3.55,2.4) -- (2.5,2.4);
-  \node[npn, scale=0.82] (q) at (2.5,0) {};
-  \draw (rc) -- (q.C); \draw (q.E) -- (2.5,-0.95) node[ground]{};
-  \draw (0,0) node[left, font=\scriptsize]{\code{GPIO27}} to[R, l={\tiny $R_B = 1{,}2\text{ k}\Omega$}] (q.B);
+\begin{circuitikz}[scale=0.76, transform shape]
+  \draw (2.8,2.6) node[vcc, font=\scriptsize]{$+5\text{ V}$} to[L, l_={\scriptsize Relay $70\text{ mA}$}] (2.8,0.95) coordinate (rc);
+  \draw (rc) -- ++(1.25,0) to[D*, l_={\scriptsize 1N4148}] (4.05,2.6) -- (2.8,2.6);
+  \node[npn, scale=0.86] (q) at (2.8,0) {};
+  \draw (rc) -- (q.C); \draw (q.E) -- (2.8,-1.10) node[ground]{};
+  \draw (0,0) node[left, font=\scriptsize]{\code{GPIO27}} to[R, l={\scriptsize $R_B = 1{,}2\text{ k}\Omega$}] (q.B);
 \end{circuitikz}%
 }\hfill
 \subcaptionbox{Masukan detektor loop $10\text{ V} \to 3{,}125\text{ V}$.\label{fig:sim_p5_in}}[0.48\linewidth]{%
-\begin{circuitikz}[scale=0.64, transform shape]
-  \draw (0,0) node[left, font=\scriptsize]{Loop $10\text{ V}$} to[R, l={\tiny $22\text{ k}\Omega$}] (2.1,0) node[node dot]{} coordinate (p)
-        to[R, l_={\tiny $10\text{ k}\Omega$}] (2.1,-1.55) node[ground]{};
-  \draw (p) -- (2.9,0) node[node dot]{} coordinate (q)
-        to[sD*, l={\tiny BAT54S}] (2.9,1.45) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$};
-  \draw (q) -- (4.2,0) node[right, font=\scriptsize]{\code{GPIO35} ($3{,}125\text{ V}$)};
+\begin{circuitikz}[scale=0.76, transform shape]
+  \draw (0,0) node[left, font=\scriptsize]{Loop $10\text{ V}$} to[R, l={\scriptsize $22\text{ k}\Omega$}] (2.35,0) node[node dot]{} coordinate (p)
+        to[R, l_={\scriptsize $10\text{ k}\Omega$}] (2.35,-1.75) node[ground]{};
+  \draw (p) -- (3.35,0) node[node dot]{} coordinate (q)
+        to[sD*, l={\scriptsize BAT54S}] (3.35,1.65) node[vcc, font=\scriptsize]{$+3{,}3\text{ V}$};
+  \draw (q) -- (4.75,0) node[right, font=\scriptsize]{\code{GPIO35} ($3{,}125\text{ V}$)};
 \end{circuitikz}%
 }
 \caption{Rangkaian driver relay $5\text{ V}$ dengan proteksi induktif dan antarmuka masukan $10\text{ V}$ pada Simulasi UAS Soal 5a.}\label{fig:sim_p5_io}
@@ -476,14 +476,16 @@ Metode (1) \textit{polling} rentan kehilangan pulsa singkat selama tugas Wi-Fi a
 \end{sismikfig}
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.68, transform shape]
-  \node[fc start, minimum width=2.4cm] (g0) at (0,0) {\code{SIAGA}\\Relay OFF};
-  \node[fc process, minimum width=2.7cm] (g1) at (5.8,0) {\code{BUKA}\\Relay ON};
-  \node[fc isr, minimum width=3.1cm] (g2) at (11.8,0) {\code{TUTUP\_TUNDA}\\Relay ON, cacah \code{tick}};
-  \draw[fc arrow] (g0) -- node[above=2pt, font=\tiny\sffamily, align=center]{Kendaraan\\Masuk} (g1);
-  \draw[fc arrow] (g1) -- node[above=2pt, font=\tiny\sffamily, align=center]{Loop\\Kosong} (g2);
-  \draw[fc acc arrow] (g2.south) -- ++(0,-0.50) -| node[below=2pt, pos=0.25, font=\tiny\sffamily]{\code{tick >= 30} ($3\text{ s}$ aman)} (g0.south);
-  \draw[fc arrow] (g2.north) -- ++(0,0.45) -| node[above=2pt, pos=0.5, font=\tiny\sffamily]{Loop aktif kembali} (g1.north);
+\begin{tikzpicture}[scale=0.78, transform shape]
+  \node[fc start, minimum width=2.8cm] (g0) at (0,0) {\code{SIAGA}\\Relay OFF};
+  \node[fc process, minimum width=3.0cm] (g1) at (6.7,0) {\code{BUKA}\\Relay ON};
+  \node[fc isr, minimum width=3.6cm] (g2) at (14.0,0) {\code{TUTUP\_TUNDA}\\Relay ON, cacah \code{tick}};
+  \draw[fc arrow] (g0) -- node[above=4pt, font=\scriptsize\sffamily, align=center]{Kendaraan\\Masuk} (g1);
+  \draw[fc arrow] (g1) -- node[above=4pt, font=\scriptsize\sffamily, align=center]{Loop\\Kosong} (g2);
+  \draw[fc acc arrow] (g2.south) -- ++(0,-0.95) coordinate (bot_ret) -| (g0.south);
+  \node[below=4pt, font=\scriptsize\sffamily, text=SismikAccent] at (g1.south |- bot_ret) {\code{tick >= 30} ($3\text{ s}$ aman)};
+  \draw[fc arrow] (g2.north) -- ++(0,0.95) coordinate (top_ret) -| (g1.north);
+  \node[above=4pt, font=\scriptsize\sffamily, text=SismikDarkIndigo] at ($(g1.north |- top_ret)!0.5!(top_ret)$) {Loop aktif kembali};
 \end{tikzpicture}
 \caption{Diagram transisi \textit{Extended FSM} gerbang parkir dengan tunda aman 3 detik pada Simulasi UAS Soal 5c.}\label{fig:sim_p5_fsm}
 \end{sismikfig}

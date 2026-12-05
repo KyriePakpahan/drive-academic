@@ -167,68 +167,64 @@ Untuk mewujudkan bentuk gelombang pada Gambar~\ref{fig:dual_led_timing}, masing-
 \end{enumerate}
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.69, transform shape, node distance=0.42cm and 0.65cm]
-  % (a) Superloop + delay
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (0, 0.72) {(a) \textit{Superloop} (\code{delay})};
+\subcaptionbox{\textit{Superloop} dengan \code{delay()}.}[0.40\linewidth]{%
+\begin{tikzpicture}[scale=0.84, transform shape]
   \node[fc start, minimum width=2.4cm] (sa0) at (0, 0) {\texttt{START}, $k \leftarrow 0$};
-  \node[fc process, minimum width=2.4cm] (sa1) at (0, -1.25) {Init GPIO L1, L2};
-  \node[fc process, minimum width=2.6cm] (sa2) at (0, -2.60) {Set L1: $(k \bmod 3 < 1)$\\Set L2: $(k \bmod 5 < 2)$};
-  \node[fc io, minimum width=2.3cm] (sa3) at (0, -4.00) {\code{delay(1000 ms)}};
-  \node[fc process, minimum width=2.4cm] (sa4) at (0, -5.30) {$k \leftarrow (k+1) \bmod 15$};
+  \node[fc process, minimum width=2.4cm, below=0.80cm of sa0] (sa1) {Init GPIO L1, L2};
+  \node[fc process, minimum width=2.6cm, below=0.85cm of sa1] (sa2) {Set L1: $(k \bmod 3 < 1)$\\Set L2: $(k \bmod 5 < 2)$};
+  \node[fc io, minimum width=2.3cm, below=0.80cm of sa2] (sa3) {\code{delay(1000 ms)}};
+  \node[fc process, minimum width=2.4cm, below=0.80cm of sa3] (sa4) {$k \leftarrow (k+1) \bmod 15$};
   \draw[fc arrow] (sa0) -- (sa1);
   \draw[fc arrow] (sa1) -- (sa2);
   \draw[fc arrow] (sa2) -- (sa3);
   \draw[fc arrow] (sa3) -- (sa4);
-  \draw[fc arrow] (sa4.west) -- ++(-0.55,0) |- (sa2.west);
-
-  % Separator 1
-  \draw[dashed, color=SismikRule, line width=0.75pt] (2.25, 0.90) -- (2.25, -6.10);
-
-  % (b) Interupsi Timer 1s
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (5.95, 0.72) {(b) Interupsi Timer $1\text{ s}$};
-  \node[fc start, minimum width=2.1cm] (sb0) at (4.0, 0) {\texttt{START}};
-  \node[fc process, minimum width=2.2cm] (sb1) at (4.0, -1.25) {Init GPIO,\\Timer $1\text{ s}$};
-  \node[fc process, minimum width=2.1cm] (sb2) at (4.0, -2.60) {Tugas lain /\\Idle loop};
+  \draw[fc arrow] (sa4.west) -- ++(-1.15,0) |- ($(sa1.south)!0.50!(sa2.north)$);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Interupsi Timer $1\text{ s}$.}[0.56\linewidth]{%
+\begin{tikzpicture}[scale=0.84, transform shape]
+  \node[fc start, minimum width=2.1cm] (sb0) at (0, 0) {\texttt{START}};
+  \node[fc process, minimum width=2.2cm, below=0.85cm of sb0] (sb1) {Init GPIO,\\Timer $1\text{ s}$};
+  \node[fc process, minimum width=2.1cm, below=0.90cm of sb1] (sb2) {Tugas lain /\\Idle loop};
   \draw[fc arrow] (sb0) -- (sb1);
   \draw[fc arrow] (sb1) -- (sb2);
-  \draw[fc arrow] (sb2.south) -- ++(0,-0.45) -- ++(-1.4,0) |- ($(sb2.north)+(0,0.32)$);
+  \draw[fc arrow] (sb2.west) -- ++(-1.25,0) |- ($(sb1.south)!0.50!(sb2.north)$);
 
-  \node[fc isr, minimum width=2.55cm] (sb_i) at (7.65, 0) {\textbf{ISR Timer ($1\text{ s}$)}};
-  \node[fc process, minimum width=2.55cm] (sb_u1) at (7.65, -1.35) {Update state L1\\(\code{cnt1 mod 3})};
-  \node[fc process, minimum width=2.55cm] (sb_u2) at (7.65, -2.75) {Update state L2\\(\code{cnt2 mod 5})};
-  \node[fc start, minimum width=1.9cm] (sb_r) at (7.65, -4.10) {\texttt{RETI}};
+  \node[fc isr, minimum width=2.65cm, right=2.05cm of sb0] (sb_i) {\textbf{ISR Timer ($1\text{ s}$)}};
+  \node[fc process, minimum width=2.65cm, below=0.85cm of sb_i] (sb_u1) {Update state L1\\(\code{cnt1 mod 3})};
+  \node[fc process, minimum width=2.65cm, below=0.85cm of sb_u1] (sb_u2) {Update state L2\\(\code{cnt2 mod 5})};
+  \node[fc start, minimum width=1.9cm, below=0.85cm of sb_u2] (sb_r) {\texttt{RETI}};
   \draw[fc acc arrow] (sb_i) -- (sb_u1);
   \draw[fc arrow] (sb_u1) -- (sb_u2);
   \draw[fc arrow] (sb_u2) -- (sb_r);
-
-  % Separator 2
-  \draw[dashed, color=SismikRule, line width=0.75pt] (9.55, 0.90) -- (9.55, -6.10);
-
-  % (c) RTOS Multithread
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo] at (14.4, 0.72) {(c) RTOS \textit{Multithread}};
-  \node[fc start, minimum width=1.8cm] (sc0) at (10.9, 0) {\texttt{START}};
-  \node[fc process, minimum width=1.8cm] (sc1) at (10.9, -1.25) {Init GPIO,\\Buat 2 Task};
-  \node[fc process, minimum width=1.8cm] (sc2) at (10.9, -2.55) {Scheduler};
+\end{tikzpicture}%
+}\par\vspace{12pt}
+\subcaptionbox{RTOS \textit{Multithread} independen per LED.}[0.88\linewidth]{%
+\begin{tikzpicture}[scale=0.84, transform shape]
+  \node[fc start, minimum width=2.0cm] (sc0) at (0, 0) {\texttt{START}};
+  \node[fc process, minimum width=2.1cm, below=0.85cm of sc0] (sc1) {Init GPIO,\\Buat 2 Task};
+  \node[fc process, minimum width=2.0cm, below=0.85cm of sc1] (sc2) {Scheduler};
   \draw[fc arrow] (sc0) -- (sc1);
   \draw[fc arrow] (sc1) -- (sc2);
 
-  \node[fc start, minimum width=2.1cm] (st1a) at (13.9, 0) {Task LED 1};
-  \node[fc process, minimum width=2.1cm] (st1b) at (13.9, -1.25) {\code{L1 = ON}\\DelayUntil $1\text{ s}$};
-  \node[fc process, minimum width=2.1cm] (st1c) at (13.9, -2.65) {\code{L1 = OFF}\\DelayUntil $2\text{ s}$};
+  \node[fc start, minimum width=2.3cm] (st1a) at (4.8, 0) {Task LED 1};
+  \node[fc process, minimum width=2.3cm, below=0.85cm of st1a] (st1b) {\code{L1 = ON}\\DelayUntil $1\text{ s}$};
+  \node[fc process, minimum width=2.3cm, below=0.85cm of st1b] (st1c) {\code{L1 = OFF}\\DelayUntil $2\text{ s}$};
   \draw[fc arrow] (st1a) -- (st1b);
   \draw[fc arrow] (st1b) -- (st1c);
-  \draw[fc arrow] (st1c.south) -- ++(0,-0.45) -- ++(-1.35,0) |- ($(st1b.north)+(0,0.32)$);
+  \draw[fc arrow] (st1c.west) -- ++(-1.05,0) |- ($(st1a.south)!0.50!(st1b.north)$);
 
-  \node[fc start, minimum width=2.1cm] (st2a) at (16.9, 0) {Task LED 2};
-  \node[fc process, minimum width=2.1cm] (st2b) at (16.9, -1.25) {\code{L2 = ON}\\DelayUntil $2\text{ s}$};
-  \node[fc process, minimum width=2.1cm] (st2c) at (16.9, -2.65) {\code{L2 = OFF}\\DelayUntil $3\text{ s}$};
+  \node[fc start, minimum width=2.3cm] (st2a) at (10.0, 0) {Task LED 2};
+  \node[fc process, minimum width=2.3cm, below=0.85cm of st2a] (st2b) {\code{L2 = ON}\\DelayUntil $2\text{ s}$};
+  \node[fc process, minimum width=2.3cm, below=0.85cm of st2b] (st2c) {\code{L2 = OFF}\\DelayUntil $3\text{ s}$};
   \draw[fc arrow] (st2a) -- (st2b);
   \draw[fc arrow] (st2b) -- (st2c);
-  \draw[fc arrow] (st2c.south) -- ++(0,-0.45) -- ++(-1.35,0) |- ($(st2b.north)+(0,0.32)$);
+  \draw[fc arrow] (st2c.west) -- ++(-1.05,0) |- ($(st2a.south)!0.50!(st2b.north)$);
 
-  \draw[fc acc arrow, dashed] (sc1.north) -- ++(0,0.32) -| (st1a.north);
-  \draw[fc acc arrow, dashed] (sc1.north) -- ++(0,0.32) -| (st2a.north);
-\end{tikzpicture}
+  \draw[fc acc arrow, dashed] (sc1.east) -- ++(0.85,0) |- ($(st1a.north)+(0,0.58)$) -| (st1a.north);
+  \draw[fc acc arrow, dashed] ($(st1a.north)+(0,0.58)$) -| (st2a.north);
+\end{tikzpicture}%
+}
 \caption{Diagram alir tiga solusi pengendalian dua LED berperiode $T_1 = 3\text{ s}$ dan $T_2 = 5\text{ s}$: (a) \textit{superloop} terpaksa menyusun jadwal bersama $H = 15\text{ s}$ dengan \code{delay(1000)}, (b) interupsi timer memisahkan pembaruan kedua status secara periodik di ISR, dan (c) RTOS memisahkan setiap LED ke dalam \textit{task} otonom.}
 \label{fig:dual_led_flowcharts}
 \end{sismikfig}
@@ -318,29 +314,29 @@ Aplikasi antarmuka tombol yang sangat sering muncul pada sistem kendali adalah \
                    minimum size=1.70cm, align=center},
     ton/.style={tstate, draw=SismikAccent, fill=SismikAccent!18, text=SismikInk}
   }
-  \node[tstate] (oa) at (0, 1.55) {\texttt{OFF\_A}\\($\text{out}=0$)};
-  \node[tstate] (ob) at (4.4, 1.55) {\texttt{OFF\_B}\\($\text{out}=0$)};
-  \node[ton]    (na) at (4.4, -1.55) {\texttt{ON\_A}\\($\text{out}=1$)};
-  \node[ton]    (nb) at (0, -1.55) {\texttt{ON\_B}\\($\text{out}=1$)};
+  \node[tstate] (oa) at (0, 1.75) {\texttt{OFF\_A}\\($\text{out}=0$)};
+  \node[tstate] (ob) at (5.2, 1.75) {\texttt{OFF\_B}\\($\text{out}=0$)};
+  \node[ton]    (na) at (5.2, -1.75) {\texttt{ON\_A}\\($\text{out}=1$)};
+  \node[ton]    (nb) at (0, -1.75) {\texttt{ON\_B}\\($\text{out}=1$)};
 
   % Init arrow
-  \draw[->, line width=0.75pt, color=SismikAccent] (-1.8, 1.55) -- node[above=1pt, font=\scriptsize\sffamily]{init} (oa.west);
+  \draw[->, line width=0.75pt, color=SismikAccent] (-2.0, 1.75) -- node[above=2pt, font=\scriptsize\sffamily]{init} (oa.west);
 
   % Forward cycle transitions
-  \draw[->, line width=0.75pt] (oa.east) -- node[above=2pt, font=\ttfamily\scriptsize, text=SismikDarkIndigo]{IN == 0 (tekan)} (ob.west);
-  \draw[->, line width=0.75pt] (ob.south) -- node[right=2pt, font=\ttfamily\scriptsize, text=SismikAccent, align=left]{IN == 1\\(lepas)} (na.north);
-  \draw[->, line width=0.75pt] (na.west) -- node[below=2pt, font=\ttfamily\scriptsize, text=SismikDarkIndigo]{IN == 0 (tekan)} (nb.east);
-  \draw[->, line width=0.75pt] (nb.north) -- node[left=2pt, font=\ttfamily\scriptsize, text=SismikAccent, align=right]{IN == 1\\(lepas)} (oa.south);
+  \draw[->, line width=0.75pt] (oa.east) -- node[above=3pt, font=\ttfamily\scriptsize, text=SismikDarkIndigo]{IN == 0 (tekan)} (ob.west);
+  \draw[->, line width=0.75pt] (ob.south) -- node[right=3pt, font=\ttfamily\scriptsize, text=SismikAccent, align=left]{IN == 1\\(lepas)} (na.north);
+  \draw[->, line width=0.75pt] (na.west) -- node[below=3pt, font=\ttfamily\scriptsize, text=SismikDarkIndigo]{IN == 0 (tekan)} (nb.east);
+  \draw[->, line width=0.75pt] (nb.north) -- node[left=3pt, font=\ttfamily\scriptsize, text=SismikAccent, align=right]{IN == 1\\(lepas)} (oa.south);
 
   % Self-loops (waiting)
   \draw[->, line width=0.60pt, color=SismikSlate] (oa.north) arc (140:40:0.42cm);
-  \node[font=\ttfamily\tiny, text=SismikSlate] at (0.35, 2.72) {IN == 1};
+  \node[font=\ttfamily\tiny, text=SismikSlate] at (0.35, 2.95) {IN == 1};
   \draw[->, line width=0.60pt, color=SismikSlate] (ob.north) arc (140:40:0.42cm);
-  \node[font=\ttfamily\tiny, text=SismikSlate] at (4.75, 2.72) {IN == 0};
+  \node[font=\ttfamily\tiny, text=SismikSlate] at (5.55, 2.95) {IN == 0};
   \draw[->, line width=0.60pt, color=SismikSlate] (na.south) arc (-40:-140:0.42cm);
-  \node[font=\ttfamily\tiny, text=SismikSlate] at (4.05, -2.72) {IN == 1};
+  \node[font=\ttfamily\tiny, text=SismikSlate] at (4.85, -2.95) {IN == 1};
   \draw[->, line width=0.60pt, color=SismikSlate] (nb.south) arc (-40:-140:0.42cm);
-  \node[font=\ttfamily\tiny, text=SismikSlate] at (-0.35, -2.72) {IN == 0};
+  \node[font=\ttfamily\tiny, text=SismikSlate] at (-0.35, -2.95) {IN == 0};
 \end{tikzpicture}
 \caption{Diagram transisi 4-\textit{state} FSM tombol \textit{toggle} aktif-LOW (\code{IN=0} saat tombol ditekan ke GND lewat \textit{pull-up}, \code{IN=1} saat dilepas): satu siklus penuh tekan-dan-lepas memindahkan lampu satu kali secara deterministik.}
 \label{fig:fsm_toggle}
@@ -478,34 +474,35 @@ Apabila program ESP32 meniru cara lama dengan menghapus dan menulis ulang satu s
 Untuk mengatasi keterbatasan penghapusan per sektor seperti pada kasus keausan cepat Persamaan~\eqref{eq:flash_burnout} sekaligus menyediakan penyimpanan pasangan kunci-nilai (\textit{key-value}) yang tahan gagal daya, kerangka kerja ESP-IDF dan Arduino-ESP32 menyediakan subsistem \textbf{NVS (\textit{Non-Volatile Storage})} yang diakses melalui pustaka modern \textbf{\code{Preferences.h}} (sedangkan pustaka warisan \code{EEPROM.h} pada Arduino-ESP32 sebaiknya dihindari untuk desain baru atau hanya dipakai untuk kompatibilitas kode lama).
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.82, transform shape, >=Stealth]
+\begin{tikzpicture}[scale=0.76, transform shape, >=Stealth]
   % Bagian atas: Struktur 1 Halaman NVS = 4096 Byte
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 3.20) {Struktur Satu Halaman (Sektor) NVS = $4096\text{ byte}$};
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 3.25) {Struktur Satu Halaman (Sektor) NVS = $4096\text{ byte}$};
   \foreach \xs/\w/\fc/\lbl in {
-    0.0/1.80/SismikIndigo!22/\textbf{\texttt{Header}}\\\tiny($32\text{ B}$),
-    1.80/2.25/SismikAccent!22/\textbf{\texttt{Entry Bitmap}}\\\tiny($32\text{ B}$),
-    4.05/2.40/SismikTint/\textbf{\texttt{Entry 0}}\\\tiny$32\text{ B}$: \code{kp=2.0},
-    6.45/2.40/SismikTint/\textbf{\texttt{Entry 1}}\\\tiny$32\text{ B}$: \code{ki=5.4},
-    8.85/2.40/SismikTint/\textbf{\texttt{Entry 2}}\\\tiny$32\text{ B}$: \code{kp=3.1},
-    11.25/2.35/SismikSubtle/\textbf{\texttt{$\dots$}}\\\tiny s.d. \texttt{Entry 125}
+    0.0/1.95/SismikIndigo!22/\textbf{\texttt{Header}}\\\tiny($32\text{ B}$),
+    1.95/2.40/SismikAccent!22/\textbf{\texttt{Entry Bitmap}}\\\tiny($32\text{ B}$),
+    4.35/2.65/SismikTint/\textbf{\texttt{Entry 0}}\\\tiny$32\text{ B}$: \code{kp=2.0},
+    7.00/2.65/SismikTint/\textbf{\texttt{Entry 1}}\\\tiny$32\text{ B}$: \code{ki=5.4},
+    9.65/2.65/SismikTint/\textbf{\texttt{Entry 2}}\\\tiny$32\text{ B}$: \code{kp=3.1},
+    12.30/2.70/SismikSubtle/\textbf{\texttt{$\dots$}}\\\tiny s.d. \texttt{Entry 125}
   } {
-    \fill[\fc] (\xs, 2.10) rectangle ({\xs+\w}, 2.90);
-    \draw[line width=0.7pt, color=SismikDarkIndigo] (\xs, 2.10) rectangle ({\xs+\w}, 2.90);
-    \node[font=\sffamily\scriptsize, text=SismikInk, align=center] at ({\xs+\w/2}, 2.50) {\lbl};
+    \fill[\fc] (\xs, 2.15) rectangle ({\xs+\w}, 2.95);
+    \draw[line width=0.7pt, color=SismikDarkIndigo] (\xs, 2.15) rectangle ({\xs+\w}, 2.95);
+    \node[font=\sffamily\scriptsize, text=SismikInk, align=center] at ({\xs+\w/2}, 2.55) {\lbl};
   }
-  \draw[->, color=SismikAccent, line width=0.8pt] (5.25, 2.05) to[bend right=18] node[below=2pt, font=\scriptsize\sffamily, text=SismikAccent]{\textit{Update} ditambahkan (\textit{append-only}), entri lama ditandai usang} (10.05, 2.05);
+  \draw[->, color=SismikAccent, line width=0.85pt] (5.675, 2.15) -- (5.675, 1.48) -| (10.975, 2.15);
+  \node[font=\scriptsize\sffamily, text=SismikAccent, anchor=north] at (8.325, 1.40) {\textit{Update} ditambahkan (\textit{append-only}), entri lama ditandai usang};
 
   % Bagian bawah: Wear-Leveling Round-Robin antar Halaman
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 0.55) {Partisi NVS $20\text{ KB}$ ($4$ Halaman Aktif + $1$ Halaman Cadangan untuk \textit{Garbage Collection})};
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 0.35) {Partisi NVS $20\text{ KB}$ ($4$ Halaman Aktif + $1$ Halaman Cadangan untuk \textit{Garbage Collection})};
   \foreach \p/\lbl/\fc in {0/Halaman 0\\(Penuh)/SismikTint, 1/Halaman 1\\(Aktif)/SismikIndigo!18, 2/Halaman 2\\(Kosong)/SismikSubtle, 3/Halaman 3\\(Kosong)/SismikSubtle, 4/Halaman 4\\(Cadangan)/SismikAccent!20} {
-    \fill[\fc] ({\p*2.78}, -0.45) rectangle ({\p*2.78+2.45}, 0.25);
-    \draw[line width=0.7pt, color=SismikDarkIndigo] ({\p*2.78}, -0.45) rectangle ({\p*2.78+2.45}, 0.25);
-    \node[font=\sffamily\scriptsize, text=SismikInk, align=center] at ({\p*2.78+1.225}, -0.10) {\lbl};
+    \fill[\fc] ({\p*3.15}, -0.70) rectangle ({\p*3.15+2.45}, 0.05);
+    \draw[line width=0.7pt, color=SismikDarkIndigo] ({\p*3.15}, -0.70) rectangle ({\p*3.15+2.45}, 0.05);
+    \node[font=\sffamily\scriptsize, text=SismikInk, align=center] at ({\p*3.15+1.225}, -0.325) {\lbl};
   }
-  \draw[->, color=SismikIndigo, line width=0.75pt] (2.45, -0.10) -- (2.78, -0.10);
-  \draw[->, color=SismikIndigo, line width=0.75pt] (5.23, -0.10) -- (5.56, -0.10);
-  \draw[->, color=SismikIndigo, line width=0.75pt] (8.01, -0.10) -- (8.34, -0.10);
-  \draw[->, color=SismikAccent, dashed, line width=0.75pt] (10.79, -0.10) -- (11.12, -0.10);
+  \draw[->, color=SismikIndigo, line width=0.8pt] (2.45, -0.325) -- (3.15, -0.325);
+  \draw[->, color=SismikIndigo, line width=0.8pt] (5.60, -0.325) -- (6.30, -0.325);
+  \draw[->, color=SismikIndigo, line width=0.8pt] (8.75, -0.325) -- (9.45, -0.325);
+  \draw[->, color=SismikAccent, dashed, line width=0.8pt] (11.90, -0.325) -- (12.60, -0.325);
 \end{tikzpicture}
 \caption{Arsitektur internal NVS ESP32: setiap sektor $4096\text{ byte}$ berisi $126$ slot entri $32\text{ byte}$ yang ditulis secara beruntun (\textit{log-structured append}) melintasi banyak halaman sehingga usia Flash meningkat ratusan kali lipat.}
 \label{fig:nvs_wear_leveling}

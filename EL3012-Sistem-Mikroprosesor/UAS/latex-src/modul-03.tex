@@ -107,51 +107,51 @@ Berbeda dari program tunggal yang hanya memiliki satu jalur \code{while(1)}, ars
 Pada implementasi ESP32 di Gambar~\ref{fig:rtos_multithread}, setiap \textit{task} memiliki inisialisasi lokal opsional sebelum memasuki loop tak berujung miliknya sendiri dengan fungsi tunda deterministik. Pada saat yang bersamaan, interupsi perangkat keras (ISR) tetap berjalan di tingkat perangkat keras dengan prioritas di atas seluruh \textit{task} perangkat lunak dan dapat membangunkan \textit{task} terkait melalui \textit{Queue} atau \textit{Semaphore}.
 
 \begin{sismikfig}
-\begin{tikzpicture}[scale=0.80, transform shape, node distance=0.42cm and 0.65cm]
+\begin{tikzpicture}[scale=0.76, transform shape, node distance=0.80cm and 1.25cm]
   % Kolom 1: START / Main / Kernel
   \node[fc start] (st) at (0,0) {\texttt{START} (\texttt{setup})};
-  \node[fc process, below=0.45cm of st] (in) {Inisialisasi HW,\\buat Task 1 \& Task 2};
-  \node[fc process, below=0.45cm of in, draw=SismikAccent, fill=SismikTint] (sch) {\textbf{Kernel Scheduler}\\(Timer Tick \texttt{1 ms})};
+  \node[fc process, below=0.80cm of st] (in) {Inisialisasi HW,\\buat Task 1 \& Task 2};
+  \node[fc process, below=0.80cm of in, draw=SismikAccent, fill=SismikTint] (sch) {\textbf{Kernel Scheduler}\\(Timer Tick \texttt{1 ms})};
 
   % Kolom 2: Thread 1
-  \node[fc start] (t1s) at (4.4,0) {Task 1 (Prio Tinggi)};
-  \node[fc process, below=0.45cm of t1s] (t1i) {Init lokal Task 1};
-  \node[fc process, below=0.45cm of t1i] (t1p) {Baca sensor / kendali};
-  \node[fc io, below=0.45cm of t1p, minimum width=2.7cm] (t1d) {\code{vTaskDelayUntil()}};
+  \node[fc start] (t1s) at (5.4,0) {Task 1 (Prio Tinggi)};
+  \node[fc process, below=0.80cm of t1s] (t1i) {Init lokal Task 1};
+  \node[fc process, below=0.80cm of t1i] (t1p) {Baca sensor / kendali};
+  \node[fc io, below=0.80cm of t1p, minimum width=2.7cm] (t1d) {\code{vTaskDelayUntil()}};
 
   % Kolom 3: Thread 2
-  \node[fc start] (t2s) at (9.0,0) {Task 2 (Prio Rendah)};
-  \node[fc process, below=0.45cm of t2s] (t2i) {Init lokal Task 2};
-  \node[fc process, below=0.45cm of t2i] (t2p) {Kirim log / layar LCD};
-  \node[fc io, below=0.45cm of t2p, minimum width=2.7cm] (t2d) {\code{vTaskDelayUntil()}};
+  \node[fc start] (t2s) at (10.8,0) {Task 2 (Prio Rendah)};
+  \node[fc process, below=0.80cm of t2s] (t2i) {Init lokal Task 2};
+  \node[fc process, below=0.80cm of t2i] (t2p) {Kirim log / layar LCD};
+  \node[fc io, below=0.80cm of t2p, minimum width=2.7cm] (t2d) {\code{vTaskDelayUntil()}};
 
   % Kolom 4: ISR
-  \node[fc isr, minimum width=2.6cm] (isr) at (13.6,0) {\textbf{ISR Timer / GPIO}\\Simpan data singkat};
-  \node[fc process, below=0.45cm of isr, minimum width=2.6cm] (isrq) {Kirim ke \textit{Queue} /\\beri \textit{Semaphore}};
-  \node[fc start, below=0.45cm of isrq, minimum width=2.0cm] (reti) {\texttt{RETI}};
+  \node[fc isr, minimum width=2.6cm] (isr) at (16.2,0) {\textbf{ISR Timer / GPIO}\\Simpan data singkat};
+  \node[fc process, below=0.80cm of isr, minimum width=2.6cm] (isrq) {Kirim ke \textit{Queue} /\\beri \textit{Semaphore}};
+  \node[fc start, below=0.80cm of isrq, minimum width=2.0cm] (reti) {\texttt{RETI}};
 
   % Panah aliran utama
   \draw[fc arrow] (st) -- (in);
   \draw[fc arrow] (in) -- (sch);
-  \draw[fc acc arrow, dashed] (sch.east) -| ($(t1s.west)+(-0.45,0)$) |- (t1s.west);
-  \draw[fc acc arrow, dashed] ($(t1s.west)+(-0.45,0)$) ++(0,0.65) -| (t2s.north);
+  \draw[fc acc arrow, dashed] (sch.east) -- ++(0.95,0) coordinate (sch_bus) |- (t1s.west);
+  \draw[fc acc arrow, dashed] (sch_bus) |- ($(t1s.north)+(0,0.62)$) -| (t2s.north);
 
   % Thread 1 loop
   \draw[fc arrow] (t1s) -- (t1i);
   \draw[fc arrow] (t1i) -- (t1p);
   \draw[fc arrow] (t1p) -- (t1d);
-  \draw[fc arrow] (t1d.west) -- ++(-0.50,0) |- (t1p.west);
+  \draw[fc arrow] (t1d.west) -- ++(-0.90,0) |- ($(t1i.south)!0.50!(t1p.north)$);
 
   % Thread 2 loop
   \draw[fc arrow] (t2s) -- (t2i);
   \draw[fc arrow] (t2i) -- (t2p);
   \draw[fc arrow] (t2p) -- (t2d);
-  \draw[fc arrow] (t2d.west) -- ++(-0.50,0) |- (t2p.west);
+  \draw[fc arrow] (t2d.west) -- ++(-0.90,0) |- ($(t2i.south)!0.50!(t2p.north)$);
 
-  % ISR flow + wake arrow to Task 1
+  % ISR flow + wake arrow to Task 1 (bersih melewati koridor bawah)
   \draw[fc acc arrow] (isr) -- (isrq);
   \draw[fc arrow] (isrq) -- (reti);
-  \draw[fc acc arrow, dashed] (isrq.east) -- ++(0.45,0) |- (6.25,-4.35) |- (t1p.east);
+  \draw[fc acc arrow, dashed] (isrq.east) -- ++(0.75,0) |- ($(t2d.south)+(0,-0.80)$) -| ($(t1p.east)+(0.85,0)$) -- (t1p.east);
 \end{tikzpicture}
 \caption{Diagram alir arsitektur \textit{multithread} FreeRTOS: kernel penjadwal meluncurkan tiap \textit{task} sebagai loop mandiri yang melepaskan CPU secara terukur lewat fungsi tunda OS, sementara blok ISR perangkat keras membangunkan \textit{task} secara asinkron.}
 \label{fig:rtos_multithread}
@@ -232,34 +232,34 @@ Gambar~\ref{fig:delay_comparison} memperlihatkan perbandingan garis waktu antara
 \begin{sismikfig}
 \begin{tikzpicture}[scale=0.92, transform shape, >=Stealth]
   % Panel atas: vTaskDelay()
-  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 3.65) {(a) \texttt{vTaskDelay(t2)}: Periode bergeser sebesar $t_1 + t_2$};
-  \draw[->, line width=0.75pt, color=SismikInk] (0, 2.40) -- (13.2, 2.40) node[right, font=\footnotesize\sffamily]{waktu};
+  \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 4.00) {(a) \texttt{vTaskDelay(t2)}: Periode bergeser sebesar $t_1 + t_2$};
+  \draw[->, line width=0.75pt, color=SismikInk] (0, 2.75) -- (13.2, 2.75) node[right, font=\footnotesize\sffamily]{waktu};
   % Siklus 1: eksekusi t1=1.0, delay t2=2.5 -> mulai lagi 3.5
-  \fill[SismikAccent!75] (0.0, 2.40) rectangle (1.0, 3.15);
-  \draw[line width=0.7pt, color=SismikDarkIndigo] (0.0, 2.40) rectangle (1.0, 3.15);
-  \node[font=\sffamily\bfseries\scriptsize, text=white] at (0.5, 2.77) {Task};
-  \fill[SismikTint] (1.0, 2.40) rectangle (3.5, 2.88);
-  \draw[line width=0.65pt, color=SismikIndigo] (1.0, 2.40) rectangle (3.5, 2.88);
-  \node[font=\ttfamily\scriptsize, text=SismikDarkIndigo] at (2.25, 2.64) {vTaskDelay(t2)};
+  \fill[SismikAccent!75] (0.0, 2.75) rectangle (1.0, 3.50);
+  \draw[line width=0.7pt, color=SismikDarkIndigo] (0.0, 2.75) rectangle (1.0, 3.50);
+  \node[font=\sffamily\bfseries\scriptsize, text=white] at (0.5, 3.12) {Task};
+  \fill[SismikTint] (1.0, 2.75) rectangle (3.5, 3.23);
+  \draw[line width=0.65pt, color=SismikIndigo] (1.0, 2.75) rectangle (3.5, 3.23);
+  \node[font=\ttfamily\scriptsize, text=SismikDarkIndigo] at (2.25, 2.99) {vTaskDelay(t2)};
   % Siklus 2: eksekusi lebih panjang t1=1.8, delay t2=2.5 -> mulai lagi 7.8
-  \fill[SismikAccent!75] (3.5, 2.40) rectangle (5.3, 3.15);
-  \draw[line width=0.7pt, color=SismikDarkIndigo] (3.5, 2.40) rectangle (5.3, 3.15);
-  \node[font=\sffamily\bfseries\scriptsize, text=white] at (4.4, 2.77) {Task (lama)};
-  \fill[SismikTint] (5.3, 2.40) rectangle (7.8, 2.88);
-  \draw[line width=0.65pt, color=SismikIndigo] (5.3, 2.40) rectangle (7.8, 2.88);
-  \node[font=\ttfamily\scriptsize, text=SismikDarkIndigo] at (6.55, 2.64) {vTaskDelay(t2)};
+  \fill[SismikAccent!75] (3.5, 2.75) rectangle (5.3, 3.50);
+  \draw[line width=0.7pt, color=SismikDarkIndigo] (3.5, 2.75) rectangle (5.3, 3.50);
+  \node[font=\sffamily\bfseries\scriptsize, text=white] at (4.4, 3.12) {Task (lama)};
+  \fill[SismikTint] (5.3, 2.75) rectangle (7.8, 3.23);
+  \draw[line width=0.65pt, color=SismikIndigo] (5.3, 2.75) rectangle (7.8, 3.23);
+  \node[font=\ttfamily\scriptsize, text=SismikDarkIndigo] at (6.55, 2.99) {vTaskDelay(t2)};
   % Siklus 3
-  \fill[SismikAccent!75] (7.8, 2.40) rectangle (8.8, 3.15);
-  \draw[line width=0.7pt, color=SismikDarkIndigo] (7.8, 2.40) rectangle (8.8, 3.15);
-  \node[font=\sffamily\bfseries\scriptsize, text=white] at (8.3, 2.77) {Task};
-  \fill[SismikTint] (8.8, 2.40) rectangle (11.3, 2.88);
-  \draw[line width=0.65pt, color=SismikIndigo] (8.8, 2.40) rectangle (11.3, 2.88);
-  \node[font=\ttfamily\scriptsize, text=SismikDarkIndigo] at (10.05, 2.64) {vTaskDelay(t2)};
+  \fill[SismikAccent!75] (7.8, 2.75) rectangle (8.8, 3.50);
+  \draw[line width=0.7pt, color=SismikDarkIndigo] (7.8, 2.75) rectangle (8.8, 3.50);
+  \node[font=\sffamily\bfseries\scriptsize, text=white] at (8.3, 3.12) {Task};
+  \fill[SismikTint] (8.8, 2.75) rectangle (11.3, 3.23);
+  \draw[line width=0.65pt, color=SismikIndigo] (8.8, 2.75) rectangle (11.3, 3.23);
+  \node[font=\ttfamily\scriptsize, text=SismikDarkIndigo] at (10.05, 2.99) {vTaskDelay(t2)};
   % Anotasi periode bergeser
-  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikSlate, line width=0.6pt] (0,2.10) -- (1.0,2.10) node[midway, below=1pt, font=\scriptsize]{$t_{1a}$};
-  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikSlate, line width=0.6pt] (1.0,2.10) -- (3.5,2.10) node[midway, below=1pt, font=\scriptsize]{$t_2$};
-  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikAccent, line width=0.65pt] (0,1.72) -- (3.5,1.72) node[midway, below=1pt, font=\scriptsize]{$T_a = t_{1a}+t_2$};
-  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikAccent, line width=0.65pt] (3.5,1.72) -- (7.8,1.72) node[midway, below=1pt, font=\scriptsize]{$T_b = t_{1b}+t_2$ (bergeser)};
+  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikSlate, line width=0.6pt] (0,2.40) -- (1.0,2.40) node[midway, below=1.5pt, font=\scriptsize]{$t_{1a}$};
+  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikSlate, line width=0.6pt] (1.0,2.40) -- (3.5,2.40) node[midway, below=1.5pt, font=\scriptsize]{$t_2$};
+  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikAccent, line width=0.65pt] (0,1.95) -- (3.5,1.95) node[midway, below=1.5pt, font=\scriptsize]{$T_a = t_{1a}+t_2$};
+  \draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]}, color=SismikAccent, line width=0.65pt] (3.5,1.95) -- (7.8,1.95) node[midway, below=1.5pt, font=\scriptsize]{$T_b = t_{1b}+t_2$ (bergeser)};
 
   % Garis batas grid periode tetap 2.5 cm di panel bawah
   \node[font=\sffamily\bfseries\small, text=SismikDarkIndigo, anchor=west] at (0, 0.90) {(b) \texttt{vTaskDelayUntil(\&last, t2)}: Periode konstan tepat $t_2$ ($t_1 < t_2$)};
