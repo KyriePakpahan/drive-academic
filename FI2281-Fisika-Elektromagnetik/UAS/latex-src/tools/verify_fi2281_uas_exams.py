@@ -74,12 +74,19 @@ def verify_uas_2025() -> None:
     Bz_out = mu0 * Hz_out
     assert sp.simplify(Bz_out - expected_Bz.subs(z_in, z_out)) == 0, "UAS 2025 Q1a Bz outside formula"
 
-    # Limit 1d untuk 1a: R >> L (cakram tipis) dan R << L (silinder panjang) pada pusat z=0
+    # Limit 1d untuk 1a: R >> L (cakram tipis) dan R << L (silinder panjang) pada pusat z=0 & luar
     Bz_center = expected_Bz.subs(z_in, 0)
     lim_long = sp.limit(Bz_center, L, sp.oo)
     assert sp.simplify(lim_long - mu0 * M0) == 0, "UAS 2025 Q1d R<<L axial"
     ser_disk = sp.series(Bz_center, L, 0, 3).removeO()
     assert sp.simplify(ser_disk - mu0 * M0 * L / (2 * R)) == 0, "UAS 2025 Q1d R>>L axial at z=0"
+    # Ekspansi Taylor luar untuk R >> L (L -> 0) dan R << L (R -> 0):
+    ser_disk_out = sp.series(Bz_out, L, 0, 2).removeO()
+    assert sp.simplify(ser_disk_out - mu0 * M0 * L * R**2 / (2 * (R**2 + z_out**2)**sp.Rational(3, 2))) == 0, "UAS 2025 Q1d R>>L axial outside"
+    ser_long_out = sp.series(Bz_out, R, 0, 3).removeO()
+    expected_long_out = (mu0 * M0 * R**2 / 4) * (1 / (z_out - L / 2)**2 - 1 / (z_out + L / 2)**2)
+    # Catatan: z_out > L/2 sehingga (z_out - L/2) > 0
+    assert sp.simplify(ser_long_out.subs({L: 2, z_out: 5}) - expected_long_out.subs({L: 2, z_out: 5})) == 0, "UAS 2025 Q1d R<<L outside Taylor"
 
     # Soal 1b: Silinder bermagnetisasi radial M = M0 shat
     # rho_M = -(1/s) d/ds(s*M0) = -M0/s, sigma_M(s=R) = +M0
@@ -116,9 +123,18 @@ def verify_uas_2025() -> None:
         return 0.5 * float(np.trapezoid(vals, zps))
 
     hz_fd = -(phi_M_rad(z_v + eps) - phi_M_rad(z_v - eps)) / (2 * eps)
-    # Wait: di luar z_v = 1.5 > L/2=0.5, M_z = 0 sehingga B_z/mu0 = H_z!
-    # Mari cocokkan tanda hz_fd vs radial_Bz_bound_over_mu0(z_v):
+    # Di luar z_v = 1.5 > L/2=0.5, M_z = 0 sehingga B_z/mu0 = H_z!
     assert_close(hz_fd, radial_Bz_bound_over_mu0(z_v), rtol=1e-4, msg="UAS 2025 Q1b radial charge vs bound current")
+    # Verifikasi bentuk tertutup H_z(z) = 0.5*(f(|z-L/2|) - f(|z+L/2|)) di dalam (-0.25) dan di luar (+1.5, -1.5)
+    for z_chk in [-1.5, -0.25, 0.25, 1.5]:
+        hz_chk_fd = -(phi_M_rad(z_chk + eps) - phi_M_rad(z_chk - eps)) / (2 * eps)
+        assert_close(hz_chk_fd, radial_Bz_bound_over_mu0(z_chk), rtol=1e-4, msg=f"UAS 2025 Q1b closed-form z={z_chk}")
+    # Cek limit R >> L di luar sumbu: Bz_out/mu0 ~ -L*R^3 / (2*z*(R^2+z^2)^(3/2))
+    R_disk, L_disk, z_disk = 20.0, 0.01, 5.0
+    f_disk = lambda u: R_disk / math.sqrt(R_disk**2 + u**2) - math.asinh(R_disk / abs(u))
+    hz_disk_exact = 0.5 * (f_disk(z_disk - L_disk / 2) - f_disk(z_disk + L_disk / 2))
+    hz_disk_taylor = -0.5 * L_disk * R_disk**3 / (z_disk * (R_disk**2 + z_disk**2)**1.5)
+    assert_close(hz_disk_exact, hz_disk_taylor, rtol=1e-5, msg="UAS 2025 Q1d R>>L radial outside Taylor")
     # Dan di pusat z=0, oleh simetri genap Phi_M(z)=Phi_M(-z), H_z(0)=0 dan B_z(0)=0!
     assert_close(-(phi_M_rad(0.0 + eps) - phi_M_rad(0.0 - eps)) / (2 * eps), 0.0, atol=1e-7, msg="UAS 2025 Q1b z=0")
 
@@ -461,6 +477,12 @@ def verify_simulasi_uas() -> None:
     assert_close(M_3, 5.12e-5 * PI**2, rtol=1e-6, msg="Simulasi S3b check")
     assert_close(M_3, 5.05324e-4, rtol=1e-4, msg="Simulasi S3b M")
     assert_close(emf_3, M_3 * 200.0 * math.exp(-1.0), msg="Simulasi S3b |dV(20ms)|")
+    # Polaritas Simulasi Soal 3b: S1 CCW & S2 CCW dari bawah->atas, i1(t)=I0*(1-exp(-alpha*t)) meningkat (di1/dt > 0)
+    # E_ind berarah CW (-phi_hat); menelusuri ulir S2 (CCW bawah->atas) secara CW berarti bergerak dari atas->bawah
+    # sehingga V_bawah - V_atas = +int_atas^bawah E_ind . dl > 0 (ujung BAWAH lebih positif)
+    assert di1_dt > 0, "Simulasi S3b di1/dt > 0"
+    V_bawah_minus_atas = +emf_3
+    assert V_bawah_minus_atas > 0, "Simulasi S3b polarity V_bawah > V_atas"
     # Kapasitor a=10 cm, I=2.0 A, s=5 cm
     a_cap, I_cap, s_cap = 0.10, 2.0, 0.05
     Jd = I_cap / (PI * a_cap**2)

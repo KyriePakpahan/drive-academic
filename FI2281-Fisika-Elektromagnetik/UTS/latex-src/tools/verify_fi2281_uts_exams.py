@@ -301,6 +301,47 @@ def verify_uts_2026() -> None:
     V_0 = lam / (4 * math.pi * EPS0)
     assert_close(V_0, 4.49377589e6, rtol=1e-6, msg="UTS2026 S2 V(0) wrt V(R)=0")
 
+    # Soal 2c: Penurunan lengkap Laplace silinder 2D untuk dielektrik linear er > 1 dalam medan seragam E0 x_hat
+    s_c, phi_c, R_c, E0_c, er_c = sp.symbols("s_c phi_c R_c E0_c er_c", positive=True, real=True)
+    A1_c, B1_c = sp.symbols("A1_c B1_c", real=True)
+    V_cyl_in = A1_c * s_c * sp.cos(phi_c)
+    V_cyl_out = (-E0_c * s_c + B1_c / s_c) * sp.cos(phi_c)
+    # Cek kedua fungsi memenuhi Persamaan Laplace silinder 2D
+    assert sp.simplify((1 / s_c) * sp.diff(s_c * sp.diff(V_cyl_in, s_c), s_c) + (1 / s_c**2) * sp.diff(V_cyl_in, phi_c, 2)) == 0
+    assert sp.simplify((1 / s_c) * sp.diff(s_c * sp.diff(V_cyl_out, s_c), s_c) + (1 / s_c**2) * sp.diff(V_cyl_out, phi_c, 2)) == 0
+    # Selesaikan syarat batas di s = R_c: V_in = V_out dan er * dV_in/ds = dV_out/ds
+    sol_cyl_diel = sp.solve(
+        [
+            sp.Eq(V_cyl_in.subs(s_c, R_c), V_cyl_out.subs(s_c, R_c)),
+            sp.Eq(er_c * sp.diff(V_cyl_in, s_c).subs(s_c, R_c), sp.diff(V_cyl_out, s_c).subs(s_c, R_c)),
+        ],
+        (A1_c, B1_c),
+    )
+    assert sp.simplify(sol_cyl_diel[A1_c] + 2 * E0_c / (er_c + 1)) == 0, "A1_cyl != -2 E0 / (er + 1)"
+    assert sp.simplify(sol_cyl_diel[B1_c] - ((er_c - 1) / (er_c + 1)) * E0_c * R_c**2) == 0, "B1_cyl mismatch"
+    # Cek E_in = 2/(er+1) E0 x_hat dan cek konsistensi diri E_in = E0 - P/(2 eps0)
+    E_cyl_in_x = -sol_cyl_diel[A1_c]
+    P_cyl_x = eps0 * (er_c - 1) * E_cyl_in_x
+    assert sp.simplify(E0_c - P_cyl_x / (2 * eps0) - E_cyl_in_x) == 0, "Cylinder self-consistency failed"
+    # Cek konversi Kartesius E_out(x, y) = -grad V_out(x, y)
+    x_c, y_c = sp.symbols("x_c y_c", real=True)
+    V_out_xy = (-E0_c + sol_cyl_diel[B1_c] / (x_c**2 + y_c**2)) * x_c
+    E_out_x = sp.simplify(-sp.diff(V_out_xy, x_c))
+    E_out_y = sp.simplify(-sp.diff(V_out_xy, y_c))
+    exp_E_out_x = E0_c + ((er_c - 1) / (er_c + 1)) * E0_c * R_c**2 * (x_c**2 - y_c**2) / (x_c**2 + y_c**2) ** 2
+    exp_E_out_y = ((er_c - 1) / (er_c + 1)) * E0_c * R_c**2 * (2 * x_c * y_c) / (x_c**2 + y_c**2) ** 2
+    assert sp.simplify(E_out_x - exp_E_out_x) == 0, "Cartesian E_out_x mismatch"
+    assert sp.simplify(E_out_y - exp_E_out_y) == 0, "Cartesian E_out_y mismatch"
+    assert sp.simplify(sp.diff(E_out_x, x_c) + sp.diff(E_out_y, y_c)) == 0, "div E_out != 0"
+    assert sp.simplify(sp.diff(E_out_y, x_c) - sp.diff(E_out_x, y_c)) == 0, "curl E_out != 0"
+    # Cek pembatalan muatan terikat volume & permukaan akibat muatan bebas seragam rho di dalam dielektrik
+    rho_f_c, h_c = sp.symbols("rho_f_c h_c", positive=True, real=True)
+    P_free_s = ((er_c - 1) / er_c) * (rho_f_c * s_c / 2)
+    rho_b_free = -(1 / s_c) * sp.diff(s_c * P_free_s, s_c)
+    Q_b_vol = sp.integrate(rho_b_free * 2 * sp.pi * s_c * h_c, (s_c, 0, R_c))
+    Q_b_surf = 2 * sp.pi * R_c * h_c * P_free_s.subs(s_c, R_c)
+    assert sp.simplify(Q_b_vol + Q_b_surf) == 0, "Cylinder free-charge bound-charge cancellation failed"
+
     # Soal 3: Silinder tipis L << R dengan polarisasi homogen P0 z_hat sepanjang sumbu-z
     z, L_sym, R_sym, P0 = sp.symbols("z L R P0", positive=True, real=True)
     z_any = sp.Symbol("z_any", real=True)

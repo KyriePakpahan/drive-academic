@@ -146,6 +146,23 @@ def verify_modul_04():
     assert sp.limit(B1, eps_r, sp.oo) == R**3 * E0
     assert sp.limit(sig_b_diel_sph, eps_r, sp.oo) == 3 * eps0 * E0 * sp.cos(theta)
 
+    # 6b. Linear dielectric cylinder in uniform perpendicular E0 = E0 x_hat (Contoh 4.5 Bagian b)
+    s_cyl, phi_cyl, A1_c, B1_c = sp.symbols("s_cyl phi_cyl A1_c B1_c", real=True)
+    s_pos = sp.Symbol("s_pos", positive=True, real=True)
+    V_cyl_in = A1_c * s_pos * sp.cos(phi_cyl)
+    V_cyl_out = (-E0 * s_pos + B1_c / s_pos) * sp.cos(phi_cyl)
+    sol_c = sp.solve(
+        [
+            sp.Eq(V_cyl_in.subs(s_pos, R), V_cyl_out.subs(s_pos, R)),
+            sp.Eq(eps_r * sp.diff(V_cyl_in, s_pos).subs(s_pos, R), sp.diff(V_cyl_out, s_pos).subs(s_pos, R)),
+        ],
+        (A1_c, B1_c),
+    )
+    assert sp.simplify(sol_c[A1_c] + 2 * E0 / (eps_r + 1)) == 0
+    assert sp.simplify(sol_c[B1_c] - ((eps_r - 1) / (eps_r + 1)) * E0 * R**2) == 0
+    assert sp.limit(-sol_c[A1_c], eps_r, sp.oo) == 0
+    assert sp.limit(sol_c[B1_c], eps_r, sp.oo) == E0 * R**2
+
     # 7. Two-slab series capacitor (Griffiths Prob 4.18 & Iskander Ex 4.7)
     # Slab 1 (top, eps_r1 = 2, thickness a), Slab 2 (bot, eps_r2 = 1.5, thickness a), top free +sig, bot -sig
     sig_f = sp.Symbol("sig_f", positive=True)
