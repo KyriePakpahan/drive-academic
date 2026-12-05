@@ -1,0 +1,521 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3016-comm}
+\usepackage{el3016-blocks}
+\commsetchapter{5}
+
+\begin{document}
+
+\makecommheader{MOD-05}{Bab 5 $\cdot$ Modulasi Bandpass Biner \& M-ary}{Modulasi \textit{Bandpass} Biner (BASK, BPSK, BFSK) dan Pengantar Modulasi \textit{M-ary}}{Referensi Utama: Bernard Sklar (\textit{Digital Communications}, Ed.\ 2, Bab 4), Simon Haykin (\textit{Communication Systems}, Ed.\ 4, Bab 6), Ha H.\ Nguyen \& Ed Shwedyk (\textit{A First Course in Digital Communications}, Bab 7), dan Slide Kuliah EL3016 ITB (\textit{Kuliah 6a--6f})}
+
+% ==============================================================================
+% SEKSI 5.1: BASIS ORTONORMAL PASSBAND DAN SINYAL TERMODULASI PEMBAWA
+% ==============================================================================
+\section{Basis Ortonormal \textit{Passband} dan Sinyal Termodulasi Pembawa}
+
+Kanal transmisi nirkabel (radio, satelit, seluler) maupun serat optik berpemultipleksan panjang gelombang tidak dapat menyalurkan sinyal \textit{baseband} berfrekuensi rendah secara efisien: ukuran antena yang realistis sebanding dengan panjang gelombang $\lambda = c/f_c$, dan regulasi spektrum mewajibkan setiap layanan menempati pita frekuensi khusus di sekitar frekuensi pembawa tinggi $f_c \gg R_b$. Oleh sebab itu, deretan bit digital harus ditumpangkan ke gelombang pembawa sinusoidal melalui \textbf{modulasi \textit{bandpass} digital} dengan memvariasikan amplitudo (\textbf{ASK}), fasa (\textbf{PSK}), frekuensi (\textbf{FSK}), atau gabungan amplitudo dan fasa secara serentak (\textbf{QAM}).
+
+\subsection{Pasangan Basis Kuadratur dan Aproksimasi Integral Frekuensi Ganda}
+
+Pada satu selang bit $[0, T_b]$ (atau selang simbol $[0, T_s]$), dua gelombang pembawa saling tegak lurus (\textit{in-phase} dan \textit{quadrature}) yang dinormalisasi ke energi satuan membentuk basis ortonormal dua dimensi:
+\begin{equation}
+  \phi_1(t) = \sqrt{\frac{2}{T_b}}\cos(2\pi f_c t), \qquad
+  \phi_2(t) = \sqrt{\frac{2}{T_b}}\sin(2\pi f_c t), \qquad 0 \le t \le T_b.
+  \label{eq:m05_iq_basis}
+\end{equation}
+Untuk memeriksa normalisasi dan ortogonalitasnya, hitung ketiga integral dasar berikut:
+\begin{align}
+  \int_{0}^{T_b} \phi_1^2(t)\,dt
+  &= \frac{1}{T_b}\int_{0}^{T_b} \bigl[1 + \cos(4\pi f_c t)\bigr]\,dt
+   = 1 + \frac{\sin(4\pi f_c T_b)}{4\pi f_c T_b}, \label{eq:m05_norm1} \\
+  \int_{0}^{T_b} \phi_2^2(t)\,dt
+  &= \frac{1}{T_b}\int_{0}^{T_b} \bigl[1 - \cos(4\pi f_c t)\bigr]\,dt
+   = 1 - \frac{\sin(4\pi f_c T_b)}{4\pi f_c T_b}, \label{eq:m05_norm2} \\
+  \int_{0}^{T_b} \phi_1(t)\,\phi_2(t)\,dt
+  &= \frac{1}{T_b}\int_{0}^{T_b} \sin(4\pi f_c t)\,dt
+   = \frac{1 - \cos(4\pi f_c T_b)}{4\pi f_c T_b}. \label{eq:m05_orth12}
+\end{align}
+Suku frekuensi ganda pada ketiga persamaan di atas bernilai \textbf{tepat nol} apabila frekuensi pembawa merupakan kelipatan bilangan bulat dari setengah laju bit, $f_c = \frac{k}{2T_b}$ ($k \in \mathbb{Z}^+$), dan sangat mendekati nol ($\approx 0$) pada sistem praktis berfrekuensi tinggi dengan $f_c T_b \gg 1$ karena penyebut $4\pi f_c T_b$ amat besar. Dalam kondisi ini, seluruh hasil analisis ruang sinyal dari Bab 2 dan Bab 3 langsung berlaku tanpa perubahan pada sistem \textit{bandpass}.
+
+% ==============================================================================
+% SEKSI 5.2: MODULASI BANDPASS BINER (BASK, BPSK, DPSK, BFSK)
+% ==============================================================================
+\section{Modulasi \textit{Bandpass} Biner: BASK, BPSK, DPSK, dan BFSK}
+
+Tinjau komunikasi biner ($M = 2$, \textit{equiprobable}, durasi bit $T_b = 1/R_b$) melalui kanal AWGN dengan rapat spektral $N_0/2$. Karena pergeseran spektrum \textit{baseband} $\sinc^2(f T_b)$ (yang memiliki lobus utama pada $[-R_b, +R_b]$) ke frekuensi pembawa $\pm f_c$ menempati rentang frekuensi positif $[f_c - R_b,\; f_c + R_b]$, lebar pita \textit{null-to-null} \textit{passband} sebuah modulasi pulsa persegi pada pembawa tunggal bernilai $B_{\text{null}} = 2R_b$ (tepat dua kali lebar pita \textit{baseband}-nya).
+
+\subsection{BASK (\textit{Binary Amplitude Shift Keying} / OOK)}
+
+Pada \textbf{BASK} berbentuk \textit{On-Off Keying} (OOK), bit \code{0} tidak memancarkan energi sedangkan bit \code{1} memancarkan pembawa kosinus beramplitudo $A$:
+\begin{equation}
+  s_0(t) = 0, \qquad
+  s_1(t) = A\cos(2\pi f_c t) = \sqrt{2E_b}\,\phi_1(t), \qquad 0 \le t \le T_b,
+  \label{eq:m05_bask_sig}
+\end{equation}
+dengan $E_1 = A^2 T_b / 2 = 2E_b$, $E_0 = 0$ sehingga energi bit rata-rata adalah $E_{\text{avg}} = \frac{1}{2}(0 + 2E_b) = E_b$ dan $A = 2\sqrt{E_b/T_b}$. Dalam ruang sinyal satu dimensi $\phi_1$, kedua titik terletak pada $s_0 = 0$ dan $s_1 = \sqrt{2E_b}$ dengan jarak Euclidean $d_{12} = \sqrt{2E_b}$.
+\begin{itemize}
+  \item \textbf{Penerima koheren} (sinkronisasi fasa pembawa eksak, korelasi terhadap $\phi_1(t)$, pembanding ambang $\lambda = \sqrt{E_b/2}$):
+  \begin{equation}
+    P_{b,\text{BASK-koh}} = \Qfunc\!\left(\frac{d_{12}}{\sqrt{2N_0}}\right) = \Qfunc\!\left(\sqrt{\frac{E_b}{N_0}}\right).
+    \label{eq:m05_bask_ber}
+  \end{equation}
+  \item \textbf{Penerima nonkoheren (detektor selubung / \textit{envelope detector}):} Tanpa rangkaian pemulih pembawa, sinyal dilewatkan \textit{bandpass filter} dan detektor selubung. Di bawah $H_0$ selubung berdistribusi Rayleigh dan di bawah $H_1$ berdistribusi Rician; pada SNR tinggi ($E_b/N_0 \gg 1$), probabilitas error teraproksimasi oleh $P_{b,\text{BASK-nonkoh}} \approx \frac{1}{2}\exp\!\left(-\frac{E_b}{2N_0}\right)$ (penalti kecil $\approx 0{,}7\text{--}1{,}0\text{ dB}$ dibandingkan koheren).
+  \item \textbf{Lebar pita:} $B_{\text{null}} = 2R_b$ sehingga efisiensi spektral $\eta_B = R_b / B_{\text{null}} = 0{,}50\text{ bps/Hz}$.
+\end{itemize}
+
+\subsection{BPSK (\textit{Binary Phase Shift Keying}) dan Pengantar DPSK}
+
+Pada \textbf{BPSK}, kedua bit memiliki energi konstan $E_b$ dengan perbedaan fasa tepat $180^\circ$ ($\pi\text{ rad}$), yaitu pensinyalan \textbf{antipodal} pada satu basis $\phi_1(t)$:
+\begin{equation}
+  s_1(t) = +\sqrt{E_b}\,\phi_1(t) = \sqrt{\frac{2E_b}{T_b}}\cos(2\pi f_c t), \qquad
+  s_0(t) = -\sqrt{E_b}\,\phi_1(t) = \sqrt{\frac{2E_b}{T_b}}\cos(2\pi f_c t + \pi).
+  \label{eq:m05_bpsk_sig}
+\end{equation}
+Titik konstelasinya adalah $s_0 = -\sqrt{E_b}$ dan $s_1 = +\sqrt{E_b}$ dengan jarak maksimum $d_{12} = 2\sqrt{E_b}$ dan ambang keputusan $\lambda_{\text{ML}} = 0$. Probabilitas bit error penerima koheren BPSK adalah yang terbaik di antara seluruh skema biner:
+\begin{equation}
+  P_{b,\text{BPSK}} = \Qfunc\!\left(\frac{2\sqrt{E_b}}{\sqrt{2N_0}}\right) = \Qfunc\!\left(\sqrt{\frac{2E_b}{N_0}}\right), \qquad B_{\text{null}} = 2R_b.
+  \label{eq:m05_bpsk_ber}
+\end{equation}
+
+\textbf{Ambiguitas fasa $180^\circ$ dan DPSK:} Pemulihan pembawa koheren (misalnya menggunakan \textit{Costas loop} atau rangkaian pengkuadrat) pada BPSK tidak dapat membedakan antara $+\cos(2\pi f_c t)$ dan $-\cos(2\pi f_c t)$ sehingga kesalahan kunci fasa $180^\circ$ akan membalik seluruh deretan bit keluaran. Masalah ini diatasi melalui \textbf{DPSK (\textit{Differential PSK})}: informasi dikodekan pada \textit{perubahan fasa} antara dua selang bit berurutan (misalnya bit \code{1} berarti fasa tetap, bit \code{0} berarti fasa berbalik $180^\circ$), dan penerima membandingkan sinyal terima saat ini dengan versi tunda satu bit $r(t - T_b)$ tanpa memerlukan osilator lokal sinkron fasa. Karena sinyal acuan $r(t - T_b)$ juga mengandung \textit{noise}, performa DPSK sedikit menurun menjadi:
+\begin{equation}
+  P_{b,\text{DPSK}} = \frac{1}{2}\exp\!\left(-\frac{E_b}{N_0}\right), \qquad B_{\text{null}} = 2R_b.
+  \label{eq:m05_dpsk_ber}
+\end{equation}
+Pada target $P_b = 10^{-5}$, DPSK membutuhkan $E_b/N_0 = 10{,}34\text{ dB}$, hanya berselisih $0{,}75\text{ dB}$ dari BPSK koheren ($9{,}59\text{ dB}$) dengan kompleksitas penerima yang jauh lebih sederhana.
+
+\subsection{BFSK (\textit{Binary Frequency Shift Keying}): Koheren vs Nonkoheren}
+
+Pada \textbf{BFSK}, kedua bit diwakili oleh dua frekuensi pembawa berbeda $f_0$ dan $f_1$ dengan energi sama $E_b$:
+\begin{equation}
+  s_0(t) = \sqrt{\frac{2E_b}{T_b}}\cos(2\pi f_0 t), \qquad
+  s_1(t) = \sqrt{\frac{2E_b}{T_b}}\cos(2\pi f_1 t), \qquad 0 \le t \le T_b.
+  \label{eq:m05_bfsk_sig}
+\end{equation}
+\textbf{Syarat ortogonalitas pemisahan frekuensi $\Delta f = |f_1 - f_0|$:} Hitung hasil kali dalam kedua sinyal dengan identitas $\cos\alpha\cos\beta = \frac{1}{2}[\cos(\alpha-\beta) + \cos(\alpha+\beta)]$ (suku frekuensi jumlah $f_1 + f_0 \gg 1/T_b$ terintegrasi menjadi nol):
+\begin{equation}
+  \langle s_0, s_1 \rangle
+  \approx \frac{E_b}{T_b}\int_{0}^{T_b} \cos\bigl(2\pi(f_1 - f_0)t\bigr)\,dt
+  = E_b\,\frac{\sin(2\pi\Delta f\,T_b)}{2\pi\Delta f\,T_b} = E_b\,\sinc(2\Delta f\,T_b).
+  \label{eq:m05_bfsk_orth_coh}
+\end{equation}
+Hasil kali dalam bernilai tepat nol jika dan hanya jika $2\Delta f\,T_b = k$ ($k \in \mathbb{Z}^+$) sehingga syarat pemisahan frekuensi \textbf{BFSK koheren} adalah:
+\begin{equation}
+  \Delta f_{\text{koh}} = \frac{k}{2T_b} = \frac{k R_b}{2} \implies
+  \Delta f_{\min,\text{koh}} = \frac{1}{2T_b} = \frac{R_b}{2} \quad (\text{BFSK Sunde}).
+  \label{eq:m05_df_coh}
+\end{equation}
+Sebaliknya, pada \textbf{BFSK nonkoheren}, kedua pembawa dapat memiliki selisih fasa acak $\theta$ yang tidak diketahui ($\cos(2\pi f_1 t + \theta)$). Agar ortogonalitas terjaga untuk \textit{seluruh} nilai $\theta \in [0, 2\pi)$ (yakni baik $\int_0^{T_b}\cos(2\pi\Delta f t)\,dt = 0$ maupun $\int_0^{T_b}\sin(2\pi\Delta f t)\,dt = 0$), diperlukan $2\pi\Delta f\,T_b = 2\pi k$:
+\begin{equation}
+  \Delta f_{\text{nonkoh}} = \frac{k}{T_b} = k R_b \implies
+  \Delta f_{\min,\text{nonkoh}} = \frac{1}{T_b} = R_b.
+  \label{eq:m05_df_noncoh}
+\end{equation}
+Ketika ortogonalitas terpenuhi, kedua sinyal menempati dua sumbu ortonormal terpisah ($\mathbf{s}_0 = (\sqrt{E_b}, 0)^T$ dan $\mathbf{s}_1 = (0, \sqrt{E_b})^T$) berjarak $d_{12} = \sqrt{2E_b}$. Performa BER dan lebar pita \textit{null-to-null} keduanya adalah:
+\begin{align}
+  P_{b,\text{BFSK-koh}} &= \Qfunc\!\left(\sqrt{\frac{E_b}{N_0}}\right), & B_{\text{null}} &= 2R_b + \Delta f \;\;(= 2{,}5R_b\text{ untuk Sunde}), \label{eq:m05_bfsk_coh_ber} \\
+  P_{b,\text{BFSK-nonkoh}} &= \frac{1}{2}\exp\!\left(-\frac{E_b}{2N_0}\right), & B_{\text{null}} &= 2R_b + \Delta f \;\;(= 3{,}0R_b\text{ untuk }\Delta f = R_b). \label{eq:m05_bfsk_nc_ber}
+\end{align}
+Diagram blok penerima koheren BPSK dan penerima kuadratur nonkoheren BFSK diperlihatkan pada Gambar~\ref{fig:m05_rx_arch}, contoh perbandingan langsung bentuk gelombang waktu BASK, BPSK, dan BFSK untuk deretan bit yang sama ditampilkan pada Gambar~\ref{fig:m05_binary_waves_ref}, sedangkan perbandingan konstelasi BASK, BPSK, dan BFSK diperlihatkan pada Gambar~\ref{fig:m05_bin_const}.
+
+\begin{commfig}
+\includegraphics[width=0.80\linewidth]{uas_m05_binary_passband_waves.png}
+\caption{Contoh gelombang termodulasi \textit{bandpass} biner untuk urutan bit \code{1 0 1 1 0 0 1 0 1}: BASK (amplitudo hidup-mati), BPSK (pembalikan fasa $180^\circ$ pada transisi bit), dan BFSK (perpindahan antara dua frekuensi pembawa $f_1$ dan $f_0$). Sumber: Slide Kuliah EL3016 ITB (Kuliah 6c, hlm.\ 2) / Ha H.\ Nguyen.}
+\label{fig:m05_binary_waves_ref}
+\end{commfig}
+
+\begin{commfig}
+\subcaptionbox{Penerima koheren BPSK.\label{fig:m05_bpsk_rx}}[0.43\linewidth]{%
+\begin{tikzpicture}[scale=0.78, transform shape]
+  \node[comm label] (rin) at (0,0) {$r(t)$};
+  \node[mixer] (mix) at (1.55,0) {};
+  \node[violet label, below=0.45cm] (lo) at (mix.south) {$\phi_1(t)=\sqrt{\frac{2}{T_b}}\cos(2\pi f_c t)$};
+  \node[integrator, minimum width=1.25cm] (intg) at (3.45,0) {$\int_0^{T_b}(\cdot)\,dt$};
+  \node[decisionblock, minimum width=1.55cm] (dec) at (5.75,0) {$r_1 \underset{\hat{0}}{\overset{\hat{1}}{\gtrless}} 0$};
+
+  \draw[sigarrow] (rin) -- (mix.west);
+  \draw[sigarrow violet] (lo.north) -- (mix.south);
+  \draw[sigarrow] (mix.east) -- (intg.west);
+  \draw[sigarrow] (intg.east) -- node[above=1pt, violet label] {$r_1$} (dec.west);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Penerima kuadratur nonkoheren BFSK (cabang $f_1$ vs $f_0$).\label{fig:m05_bfsk_nc_rx}}[0.54\linewidth]{%
+\begin{tikzpicture}[scale=0.72, transform shape]
+  \node[comm label] (rin) at (0,0) {$r(t)$};
+  \node[branchdot] (tap) at (0.85,0) {};
+
+  % Upper branch (f1): I and Q
+  \node[dspblock, minimum width=2.35cm, minimum height=0.68cm] (b1) at (2.85, 1.05) {Korelator $I_1, Q_1$\\($\cos,\sin 2\pi f_1 t$)};
+  \node[dspblock subtle, minimum width=1.55cm, minimum height=0.68cm] (sq1) at (5.55, 1.05) {$I_1^2 + Q_1^2$};
+
+  % Lower branch (f0): I and Q
+  \node[dspblock, minimum width=2.35cm, minimum height=0.68cm] (b0) at (2.85,-1.05) {Korelator $I_0, Q_0$\\($\cos,\sin 2\pi f_0 t$)};
+  \node[dspblock subtle, minimum width=1.55cm, minimum height=0.68cm] (sq0) at (5.55,-1.05) {$I_0^2 + Q_0^2$};
+
+  \node[decisionblock, minimum width=1.65cm, minimum height=2.55cm] (dec) at (7.95, 0) {Pilih\\Terbesar\\$\ell_1 \underset{\hat{0}}{\overset{\hat{1}}{\gtrless}} \ell_0$};
+
+  \draw[plainline] (rin) -- (tap);
+  \draw[sigarrow] (tap) |- (b1.west);
+  \draw[sigarrow] (tap) |- (b0.west);
+  \draw[sigarrow] (b1.east) -- (sq1.west);
+  \draw[sigarrow] (b0.east) -- (sq0.west);
+  \draw[sigarrow] (sq1.east) -- node[above=1pt, violet label] {$\ell_1$} (dec.west |- sq1.east);
+  \draw[sigarrow] (sq0.east) -- node[above=1pt, violet label] {$\ell_0$} (dec.west |- sq0.east);
+\end{tikzpicture}%
+}
+\caption{Arsitektur penerima modulasi \textit{bandpass} biner: (a) penerima koheren BPSK berdimensi satu; (b) penerima kuadratur nonkoheren BFSK yang kebal terhadap ketidakpastian fasa pembawa $\theta$ melalui energi kuadrat $\ell_i = I_i^2 + Q_i^2$.}
+\label{fig:m05_rx_arch}
+\end{commfig}
+
+\begin{commfig}
+\subcaptionbox{BASK / OOK ($d_{12}=\sqrt{2E_b}$).\label{fig:m05_c_bask}}[0.31\linewidth]{%
+\begin{tikzpicture}[scale=1.05]
+  \draw[const axis] (-0.5,0) -- (2.4,0) node[right, comm label] {$\phi_1$};
+  \draw[decision bound] (0.85,-0.65) -- (0.85,0.65);
+  \node[const point] (p0) at (0,0) {};
+  \node[const point] (p1) at (1.7,0) {};
+  \node[violet label, below=3pt] at (p0) {$0$};
+  \node[violet label, below=3pt] at (p1) {$\sqrt{2E_b}$};
+  \node[acc label, above=2pt] at (0.85,0.65) {$\lambda=\sqrt{E_b/2}$};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{BPSK ($d_{12}=2\sqrt{E_b}$).\label{fig:m05_c_bpsk}}[0.31\linewidth]{%
+\begin{tikzpicture}[scale=1.05]
+  \draw[const axis] (-1.55,0) -- (1.65,0) node[right, comm label] {$\phi_1$};
+  \draw[decision bound] (0,-0.65) -- (0,0.65);
+  \node[const point] (p0) at (-1.1,0) {};
+  \node[const point] (p1) at (1.1,0) {};
+  \node[violet label, below=3pt] at (p0) {$-\sqrt{E_b}$};
+  \node[violet label, below=3pt] at (p1) {$+\sqrt{E_b}$};
+  \node[acc label, above=2pt] at (0,0.65) {$\lambda=0$};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{BFSK ($d_{12}=\sqrt{2E_b}$).\label{fig:m05_c_bfsk}}[0.33\linewidth]{%
+\begin{tikzpicture}[scale=1.05]
+  \draw[const axis] (-0.3,0) -- (1.85,0) node[right, comm label] {$\phi_1$};
+  \draw[const axis] (0,-0.3) -- (0,1.65) node[above, comm label] {$\phi_2$};
+  \draw[decision bound] (-0.2,-0.2) -- (1.45,1.45);
+  \node[const point] (p0) at (1.2,0) {};
+  \node[const point] (p1) at (0,1.2) {};
+  \node[violet label, below=3pt] at (p0) {$\mathbf{s}_0(\sqrt{E_b},0)$};
+  \node[violet label, fill=white, inner sep=1pt, anchor=west] at (0.14, 1.34) {$\mathbf{s}_1(0,\sqrt{E_b})$};
+\end{tikzpicture}%
+}
+\caption{Perbandingan diagram konstelasi dan batas keputusan ML untuk tiga modulasi \textit{bandpass} biner berenergi bit rata-rata sama $E_b$: (a) BASK/OOK; (b) BPSK; (c) BFSK ortogonal.}
+\label{fig:m05_bin_const}
+\end{commfig}
+
+\begin{commexample}{5.1}{Perbandingan Kuantitatif BPSK, DPSK, BFSK Koheren, dan BFSK Nonkoheren}
+Bandingkan keempat skema modulasi biner (BPSK koheren, DPSK, BASK/BFSK koheren, dan BFSK nonkoheren) dengan menghitung: (a) probabilitas bit error $P_b$ pada $E_b/N_0 = 9{,}0\text{ dB}$, dan (b) nilai $E_b/N_0$ ($\text{dB}$) minimum yang diperlukan masing-masing skema untuk mencapai $P_b = 10^{-5}$.
+
+\commsolution
+\needspace{3\baselineskip}
+\textbf{Langkah (a): Evaluasi $P_b$ pada $E_b/N_0 = 9{,}0\text{ dB}$.}
+Konversi $9{,}0\text{ dB}$ ke skala linear: $E_b/N_0 = 10^{9/10} = 7{,}9433$. Substitusi langsung ke Persamaan~\eqref{eq:m05_bpsk_ber}, \eqref{eq:m05_dpsk_ber}, \eqref{eq:m05_bfsk_coh_ber}, dan~\eqref{eq:m05_bfsk_nc_ber}:
+\begin{align*}
+  P_{b,\text{BPSK}} &= \Qfunc\!\left(\sqrt{2 \times 7{,}9433}\right) = \Qfunc(3{,}9858) = 3{,}3627 \times 10^{-5}, \\*
+  P_{b,\text{DPSK}} &= \frac{1}{2}e^{-7{,}9433} = 1{,}7752 \times 10^{-4}, \\*
+  P_{b,\text{BFSK-koh}} &= \Qfunc\!\left(\sqrt{7{,}9433}\right) = \Qfunc(2{,}8184) = 2{,}4133 \times 10^{-3}, \\*
+  P_{b,\text{BFSK-nonkoh}} &= \frac{1}{2}e^{-7{,}9433/2} = 9{,}4212 \times 10^{-3}.
+\end{align*}
+
+\needspace{3\baselineskip}
+\textbf{Langkah (b): $E_b/N_0$ (dB) target untuk $P_b = 10^{-5}$.}
+Gunakan $z = \Qfunc^{-1}(10^{-5}) = 4{,}26489$ ($z^2 = 18{,}1893$) untuk skema koheren dan $\ln(1 / (2 \times 10^{-5})) = \ln(5 \times 10^4) = 10{,}8198$ untuk skema eksponensial:
+\begin{align*}
+  \text{BPSK koheren}: \quad & E_b/N_0 = z^2/2 = 9{,}0946 \implies 9{,}59\text{ dB}, \\*
+  \text{DPSK}: \quad & E_b/N_0 = \ln(5 \times 10^4) = 10{,}8198 \implies 10{,}34\text{ dB}, \\*
+  \text{BASK/BFSK koheren}: \quad & E_b/N_0 = z^2 = 18{,}1893 \implies 12{,}60\text{ dB}, \\*
+  \text{BFSK nonkoheren}: \quad & E_b/N_0 = 2\ln(5 \times 10^4) = 21{,}6396 \implies 13{,}35\text{ dB}.
+\end{align*}
+Terlihat penalti koheren BPSK vs BFSK tepat $3{,}01\text{ dB}$, penalti DPSK vs BPSK hanya $0{,}75\text{ dB}$, dan penalti BFSK nonkoheren vs koheren juga hanya $0{,}75\text{ dB}$ pada $P_b = 10^{-5}$.
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 5.3: PENGANTAR MODULASI M-ARY (QPSK, M-PSK, M-FSK, M-QAM)
+% ==============================================================================
+\section{Pengantar Modulasi \textit{M-ary}: QPSK, \textit{M}-PSK, \textit{M}-FSK, dan \textit{M}-QAM}
+
+Untuk melampaui batas efisiensi spektral modulasi biner ($\eta_B \le 0{,}5\text{ bps/Hz}$) atau justru meningkatkan efisiensi daya pada kanal terbatas daya (seperti komunikasi wahana antariksa), pemancar mengelompokkan $k = \log_2 M$ bit sekaligus menjadi satu \textbf{simbol \textit{M-ary}} dari $M = 2^k$ bentuk gelombang berbeda. Parameter simbol dan bit terhubung oleh tiga relasi fundamental:
+\begin{equation}
+  T_s = k\,T_b = T_b\log_2 M, \qquad
+  R_s = \frac{1}{T_s} = \frac{R_b}{\log_2 M}, \qquad
+  E_s = k\,E_b = E_b\log_2 M,
+  \label{eq:m05_mary_rel}
+\end{equation}
+dengan $T_s$ adalah durasi simbol ($\text{s}$), $R_s$ adalah laju simbol (\textit{baud} atau $\text{sps}$), dan $E_s$ adalah energi simbol rata-rata ($\text{J}$).
+
+\subsection{Batas \textit{Union Bound} dan Pengodean Gray}
+
+Pada konstelasi $M$-ary umum, perhitungan eksak probabilitas kesalahan simbol $P_s$ sering memerlukan integrasi multidimensi rumit. Solusi analitik baku menggunakan \textbf{Batas \textit{Union Bound}} yang menjumlahkan peluang kesalahan berpasangan ke seluruh $M - 1$ simbol lain:
+\begin{equation}
+  P_s(e \mid m_i) \le \sum_{\substack{j=1 \\ j \neq i}}^{M} \Qfunc\!\left(\frac{d_{ij}}{\sqrt{2N_0}}\right).
+  \label{eq:m05_union_bound}
+\end{equation}
+Pada SNR tinggi, suku dengan jarak minimum $d_{\min}$ mendominasi total kesalahan (\textit{nearest-neighbor approximation}): $P_s \approx \bar{N}_{\min}\,\Qfunc(d_{\min}/\sqrt{2N_0})$, dengan $\bar{N}_{\min}$ adalah jumlah rata-rata tetangga terdekat berjarak $d_{\min}$. Selanjutnya, untuk meminimalkan jumlah bit salah ketika simbol melompat ke tetangga terdekatnya, setiap simbol tetangga diberi label bit yang \textbf{hanya berbeda tepat satu bit} (\textbf{pengodean Gray}) sehingga:
+\begin{equation}
+  P_b \approx \frac{P_s}{\log_2 M} \qquad (\text{pengodean Gray, SNR tinggi}).
+  \label{eq:m05_gray_pb}
+\end{equation}
+
+\subsection{QPSK dan \textit{M}-PSK}
+
+Pada \textbf{QPSK ($M = 4, k = 2$)}, keempat titik terletak pada sudut $\pm 45^\circ, \pm 135^\circ$ berjari-jari $\sqrt{E_s} = \sqrt{2E_b}$, yakni $(\pm\sqrt{E_b},\; \pm\sqrt{E_b})$. Dengan demikian, \textbf{QPSK tepat ekuivalen dengan dua kanal BPSK independen dan saling ortogonal pada pembawa $I$ ($\cos$) dan $Q$ ($\sin$)}, sebagaimana diperlihatkan pada implementasi penerima Gambar~\ref{fig:m05_qpsk_rx_ref}. Karena deteksi pada sumbu $I$ dan $Q$ tidak saling mengganggu dan memakai pengodean Gray (\code{00}, \code{01}, \code{11}, \code{10}), probabilitas bit error QPSK identik 100\% dengan BPSK, sementara lebar pita \textit{null-to-null} menyusut separuhnya:
+
+\begin{commfig}
+\includegraphics[width=0.78\linewidth]{uas_m05_qpsk_receiver.png}
+\caption{Implementasi penerima koheren QPSK yang terdekomposisi menjadi dua penerima korelator BPSK ortogonal independen pada cabang \textit{in-phase} ($\phi_1$) dan \textit{quadrature} ($\phi_2$), diikuti pemultipleksan kembali aliran bit. Sumber: Slide Kuliah EL3016 ITB (Kuliah 6c, hlm.\ 20) / Ha H.\ Nguyen.}
+\label{fig:m05_qpsk_rx_ref}
+\end{commfig}
+\begin{align}
+  P_{b,\text{QPSK}} &= \Qfunc\!\left(\sqrt{\frac{2E_b}{N_0}}\right), \qquad
+  B_{\text{null,QPSK}} = 2R_s = 2\left(\frac{R_b}{2}\right) = R_b \;\;(\eta_B = 1{,}00\text{ bps/Hz}), \label{eq:m05_qpsk_pb} \\
+  P_{s,\text{QPSK}} &= 1 - (1 - P_b)^2 = 2\Qfunc\!\left(\sqrt{\frac{2E_b}{N_0}}\right) - \left[\Qfunc\!\left(\sqrt{\frac{2E_b}{N_0}}\right)\right]^2 \approx 2P_b. \label{eq:m05_qpsk_ps}
+\end{align}
+
+Untuk \textbf{\textit{M}-PSK umum ($M \ge 4$)}, seluruh $M$ titik ditempatkan merata pada lingkaran berjari-jari $\sqrt{E_s}$ dengan jarak antar tetangga terdekat $d_{\min} = 2\sqrt{E_s}\sin(\pi/M)$ dan dua tetangga terdekat per simbol ($\bar{N}_{\min} = 2$). Maka:
+\begin{align}
+  P_{s,M\text{-PSK}} &\approx 2\Qfunc\!\left(\sqrt{\frac{2E_s}{N_0}}\sin\frac{\pi}{M}\right), \qquad
+  B_{\text{null}} = \frac{2R_b}{\log_2 M}, \nonumber\\*
+  P_{b,M\text{-PSK}} &\approx \frac{2}{\log_2 M}\Qfunc\!\left(\sqrt{\frac{2E_b\log_2 M}{N_0}}\sin\frac{\pi}{M}\right).
+  \label{eq:m05_mpsk_ber}
+\end{align}
+Saat $M$ meningkat ($8$-PSK, $16$-PSK), efisiensi spektral $\eta_B = \frac{1}{2}\log_2 M$ meningkat, tetapi titik-titik pada lingkaran semakin berhimpitan sehingga kebutuhan $E_b/N_0$ melonjak tajam.
+
+\subsection{\textit{M}-FSK Ortogonal dan \textit{M}-QAM Persegi}
+
+Dua keluarga modulasi \textit{M-ary} lainnya bergerak ke arah pertukaran (\textit{trade-off}) yang berlawanan:
+\begin{enumerate}
+  \item \textbf{\textit{M}-FSK Ortogonal (koheren):} Menggunakan $M$ frekuensi pembawa saling ortogonal ($\Delta f = \frac{1}{2T_s}$) sehingga seluruh pasangan titik berjarak identik $d_{ij} = \sqrt{2E_s} = \sqrt{2k E_b}$ di ruang berdimensi $N = M$. Batas \textit{Union Bound} memberikan $P_s \le (M - 1)\Qfunc(\sqrt{k E_b/N_0})$. Karena setiap simbol salah sama mungkin terjadi (tidak ada konsep tetangga dekat), probabilitas bit error terhubung secara eksak dengan $P_s$ melalui faktor $\frac{M/2}{M-1}$:
+  \begin{equation}
+    P_{b,M\text{-FSK}} = \frac{M/2}{M - 1}\,P_s \le \frac{M}{2}\,\Qfunc\!\left(\sqrt{\frac{E_b\log_2 M}{N_0}}\right), \qquad
+    B_{\text{null,koh}} = \frac{M + 3}{2\log_2 M}\,R_b.
+    \label{eq:m05_mfsk_ber}
+  \end{equation}
+  Berbeda dengan $M$-PSK, menaikkan $M$ pada $M$-FSK justru \textbf{menghemat daya} (mendekati batas kapasitas Shannon $E_b/N_0 \to \ln 2 = -1{,}59\text{ dB}$ saat $M \to \infty$), tetapi dengan pengorbanan lebar pita yang tumbuh eksponensial terhadap $k$.
+  \item \textbf{\textit{M}-QAM Persegi ($M = 4, 16, 64, \dots$, dengan $\sqrt{M}$ bilangan bulat genap):} Alih-alih menjejali satu lingkaran, $M$-QAM menyebar titik pada kisi persegi dua dimensi $\{(\pm d, \pm 3d, \dots, \pm(\sqrt{M}-1)d)\}^2$ berjarak minimum $d_{\min} = 2d$. Energi simbol rata-rata untuk seluruh $M$-QAM persegi adalah:
+  \begin{equation}
+    E_s = \frac{2(M - 1)}{3}\,d^2 \implies d = \sqrt{\frac{3E_s}{2(M - 1)}}.
+    \label{eq:m05_mqam_energy}
+  \end{equation}
+  Sebagai bukti konkret untuk \textbf{$16$-QAM} ($d_{\min} = 2d$): terdapat 4 titik dalam $(\pm d, \pm d)$ berenergi $2d^2$, 8 titik tepi $(\pm d, \pm 3d)$ dan $(\pm 3d, \pm d)$ berenergi $10d^2$, serta 4 titik sudut $(\pm 3d, \pm 3d)$ berenergi $18d^2$ sehingga $E_s = \frac{4(2) + 8(10) + 4(18)}{16}\,d^2 = \frac{160}{16}d^2 = 10d^2$, persis sama dengan $\frac{2(16-1)}{3}d^2 = 10d^2$. Dengan rata-rata jumlah tetangga terdekat $\bar{N}_{\min} = 4(1 - 1/\sqrt{M})$ dan pengodean Gray:
+  \begin{equation}
+    P_{s,M\text{-QAM}} \approx 4\!\left(1 - \frac{1}{\sqrt{M}}\right)\Qfunc\!\left(\sqrt{\frac{3E_s}{(M - 1)N_0}}\right), \qquad
+    P_{b,M\text{-QAM}} \approx \frac{P_{s,M\text{-QAM}}}{\log_2 M}, \qquad
+    B_{\text{null}} = \frac{2R_b}{\log_2 M}.
+    \label{eq:m05_mqam_ber}
+  \end{equation}
+\end{enumerate}
+
+Diagram konstelasi berlabel kode Gray untuk QPSK, $8$-PSK, dan $16$-QAM diperlihatkan pada Gambar~\ref{fig:m05_mary_const}.
+
+\begin{commfig}
+\subcaptionbox{QPSK (Gray, $k=2$).\label{fig:m05_c_qpsk}}[0.29\linewidth]{%
+\begin{tikzpicture}[scale=0.92]
+  \draw[const axis] (-1.5,0) -- (1.55,0) node[right, comm label] {$\phi_1$};
+  \draw[const axis] (0,-1.5) -- (0,1.55) node[above, comm label] {$\phi_2$};
+  \draw[dotted, color=CommSlate] (0,0) circle (1.13);
+  \foreach \x/\y/\lbl/\pos in {0.8/0.8/00/above right, -0.8/0.8/01/above left, -0.8/-0.8/11/below left, 0.8/-0.8/10/below right} {
+    \node[const point] at (\x,\y) {};
+    \node[violet label, \pos=2pt] at (\x,\y) {\code{\lbl}};
+  }
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{$8$-PSK (Gray, $k=3$).\label{fig:m05_c_8psk}}[0.31\linewidth]{%
+\begin{tikzpicture}[scale=0.92]
+  \draw[const axis] (-1.65,0) -- (1.72,0) node[right, comm label] {$\phi_1$};
+  \draw[const axis] (0,-1.65) -- (0,1.72) node[above, comm label] {$\phi_2$};
+  \draw[dotted, color=CommSlate] (0,0) circle (1.02);
+  \foreach \ang/\lbl/\dx/\dy in {
+    0/000/0.30/0.20,
+    45/001/0.26/0.22,
+    90/011/0.30/0.18,
+    135/010/-0.26/0.22,
+    180/110/-0.30/0.20,
+    225/111/-0.26/-0.22,
+    270/101/0.30/-0.18,
+    315/100/0.26/-0.22%
+  } {
+    \node[const point] (pt) at (\ang:1.02) {};
+    \node[slate label, fill=white, inner sep=0.8pt] at ($(pt)+(\dx,\dy)$) {\code{\lbl}};
+  }
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{$16$-QAM Persegi (Gray, $k=4$).\label{fig:m05_c_16qam}}[0.36\linewidth]{%
+\begin{tikzpicture}[scale=0.48]
+  \draw[const axis] (-3.7,0) -- (3.8,0) node[right, comm label] {$\phi_1$};
+  \draw[const axis] (0,-3.7) -- (0,3.8) node[above, comm label] {$\phi_2$};
+  \foreach \x/\xb in {-3/00, -1/01, 1/11, 3/10} {
+    \foreach \y/\yb in {3/00, 1/01, -1/11, -3/10} {
+      \node[const point, inner sep=1.7pt] at (\x,\y) {};
+      \node[font=\ttfamily\tiny, text=CommDarkViolet, above=2pt] at (\x,\y) {\xb\yb};
+    }
+  }
+\end{tikzpicture}%
+}
+\caption{Konstelasi berlabel kode Gray untuk modulasi \textit{M-ary} dua dimensi: (a) QPSK; (b) $8$-PSK; (c) $16$-QAM persegi dengan kisi $\pm d, \pm 3d$ ($E_s = 10d^2$, setiap pasangan tetangga hanya berbeda 1 bit).}
+\label{fig:m05_mary_const}
+\end{commfig}
+
+\begin{commexample}{5.2}{Pemilihan Modulasi \textit{M-ary} pada Kanal Terbatas Pita ($16$-PSK vs $16$-QAM)}
+Sebuah tautan gelombang mikro mengirimkan data pada laju $R_b = 12{,}0\text{ Mbps}$ melalui kanal berlebar pita \textit{null-to-null} maksimum $B_{\text{null}} \le 6{,}0\text{ MHz}$ dengan target $P_b = 10^{-5}$.
+\begin{enumerate}[label=(\alph*)]
+  \item Tentukan orde modulasi minimum $M$ bagi keluarga $M$-PSK / $M$-QAM agar memenuhi batasan pita $B_{\text{null}} \le 6{,}0\text{ MHz}$, beserta laju simbol $R_s$ dan efisiensi spektralnya $\eta_B$.
+  \item Bandingkan kebutuhan $E_b/N_0\text{ (dB)}$ antara $16$-PSK dan $16$-QAM pada $P_b = 10^{-5}$ serta hitung penghematan daya (dalam $\text{dB}$) yang ditawarkan $16$-QAM.
+\end{enumerate}
+
+\commsolution
+\needspace{3\baselineskip}
+\textbf{Langkah (a): Syarat orde modulasi minimum $M$.}
+Untuk keluarga $M$-PSK dan $M$-QAM, $B_{\text{null}} = 2R_s = \frac{2R_b}{\log_2 M} \le 6{,}0\text{ MHz}$:
+\[
+  \log_2 M \ge \frac{2R_b}{B_{\text{null}}} = \frac{2(12{,}0\text{ Mbps})}{6{,}0\text{ MHz}} = 4 \implies M \ge 2^4 = 16.
+\]
+(Sebagai pembanding, QPSK butuh $12{,}0\text{ MHz}$ dan $8$-PSK butuh $8{,}0\text{ MHz}$, keduanya melanggar batas pita.) Dengan $M = 16$ ($k = 4\text{ bit/simbol}$):
+\[
+  R_s = \frac{12{,}0\text{ Mbps}}{4} = 3{,}00\text{ Msps}, \qquad
+  B_{\text{null}} = 2(3{,}00\text{ MHz}) = 6{,}00\text{ MHz}, \qquad
+  \eta_B = \frac{R_b}{B_{\text{null}}} = 2{,}00\text{ bps/Hz}.
+\]
+
+\needspace{3\baselineskip}
+\textbf{Langkah (b): Kebutuhan $E_b/N_0$ untuk $16$-PSK vs $16$-QAM pada $P_b = 10^{-5}$.}
+\begin{itemize}
+  \item \textbf{$16$-PSK:} Dari Persamaan~\eqref{eq:m05_mpsk_ber}, $\frac{2}{4}\Qfunc(\sqrt{8(E_b/N_0)}\sin(\pi/16)) = 10^{-5} \implies \Qfunc(\cdot) = 2 \times 10^{-5}$. Nilai invers $\Qfunc^{-1}(2 \times 10^{-5}) = 4{,}1075$. Dengan $\sin(\pi/16) = 0{,}19509$ ($\sin^2(\pi/16) = 0{,}038060$):
+  \[
+    \frac{E_b}{N_0} = \frac{(4{,}10748)^2}{8\sin^2(\pi/16)} = \frac{16{,}8714}{8(0{,}038060)} = 55{,}410 \implies 10\log_{10}(55{,}410) = 17{,}436\text{ dB} \approx 17{,}44\text{ dB}.
+  \]
+  \item \textbf{$16$-QAM:} Dari Persamaan~\eqref{eq:m05_mqam_ber}, $\frac{4(1 - 1/4)}{4}\Qfunc(\sqrt{\frac{12}{15}(E_b/N_0)}) = \frac{3}{4}\Qfunc(\sqrt{0{,}8\,E_b/N_0}) = 10^{-5} \implies \Qfunc(\cdot) = 1{,}3333 \times 10^{-5}$. Nilai invers $\Qfunc^{-1}(\frac{4}{3} \times 10^{-5}) = 4{,}2002$:
+  \[
+    \frac{E_b}{N_0} = \frac{(4{,}20021)^2}{0{,}8} = \frac{17{,}6418}{0{,}8} = 22{,}052 \implies 10\log_{10}(22{,}052) = 13{,}435\text{ dB} \approx 13{,}43\text{ dB}.
+  \]
+\end{itemize}
+Dengan lebar pita yang persis sama ($6{,}00\text{ MHz}$), \textbf{$16$-QAM menghemat daya sebesar $17{,}436 - 13{,}435 = 4{,}00\text{ dB}$} (lebih dari $2{,}5\times$ lebih hemat energi) dibandingkan $16$-PSK karena titik-titiknya mengisi bidang 2D secara lebih lapang.
+\end{commexample}
+
+\subsection{Kurva \textit{Waterfall} BER dan Peta Efisiensi Daya vs Efisiensi Pita}
+
+Seluruh performa BER modulasi \textit{bandpass} biner dan \textit{M-ary} dirangkum secara visual dalam kurva \textit{waterfall} semilog pada Gambar~\ref{fig:m05_waterfall_ber} serta peta bidang efisiensi daya melawan efisiensi spektral (\textit{Power-Bandwidth Plane} pada $P_e = 10^{-5}$ yang mencakup batas kapasitas Shannon $-1{,}6\text{ dB}$) pada Gambar~\ref{fig:m05_power_bw_ref}, sedangkan perbandingan numerik efisiensi daya ($E_b/N_0$ pada $P_b = 10^{-5}$) melawan efisiensi spektral ($\eta_B = R_b / B_{\text{null}}$) diringkas pada Tabel~\ref{tab:m05_summary_eff}.
+
+\begin{commfig}
+\includegraphics[width=0.76\linewidth]{uas_m05_power_bw_plane.png}
+\caption{Bidang efisiensi daya terhadap efisiensi spektral (\textit{Power-Bandwidth Plane}) pada $P_e = 10^{-5}$ yang memperlihatkan pertukaran antara wilayah terbatas pita ($M$-PSK, $M$-QAM) dan wilayah terbatas daya ($M$-FSK ortogonal yang bergerak mendekati batas Shannon $-1{,}6\text{ dB}$). Sumber: Slide Kuliah EL3016 ITB (Kuliah 6f, hlm.\ 39) / Nguyen \& Shwedyk Bab 8.}
+\label{fig:m05_power_bw_ref}
+\end{commfig}
+
+\begin{commfig}
+\begin{tikzpicture}
+\begin{semilogyaxis}[
+  comm plot,
+  comm legend top,
+  legend columns=4,
+  width=0.94\linewidth,
+  height=6.8cm,
+  xlabel={Rasio energi bit terhadap rapat \textit{noise}, $E_b/N_0\ (\text{dB})$},
+  ylabel={Probabilitas bit error, $P_b$},
+  xmin=0, xmax=18.0,
+  ymin=1e-6, ymax=0.5,
+  xtick={0,2,4,6,8,10,12,14,16,18},
+  ytick={1e-6,1e-5,1e-4,1e-3,1e-2,1e-1},
+]
+  % BPSK / QPSK
+  \addplot[curve primary, mark=*, mark size=1.4pt, mark repeat=3] coordinates {
+    (0.0,7.8650e-02) (1.0,5.6282e-02) (2.0,3.7506e-02) (3.0,2.2878e-02)
+    (4.0,1.2501e-02) (5.0,5.9539e-03) (6.0,2.3883e-03) (7.0,7.7267e-04)
+    (8.0,1.9091e-04) (9.0,3.3627e-05) (9.5,1.2109e-05) (10.0,3.8721e-06) (10.5,1.0838e-06)
+  };
+  \addlegendentry{BPSK / QPSK}
+
+  % DPSK
+  \addplot[curve dark, mark=diamond*, mark size=1.4pt, mark repeat=3] coordinates {
+    (0.0,1.8394e-01) (1.0,1.4198e-01) (2.0,1.0248e-01) (3.0,6.7989e-02)
+    (4.0,4.0558e-02) (5.0,2.1165e-02) (6.0,9.3328e-03) (7.0,3.3292e-03)
+    (8.0,9.0940e-04) (9.0,1.7752e-04) (10.0,2.2700e-05) (10.5,6.7005e-06) (11.0,1.7042e-06)
+  };
+  \addlegendentry{DPSK}
+
+  % BFSK/BASK coherent
+  \addplot[curve accent, mark=square*, mark size=1.3pt, mark repeat=3] coordinates {
+    (0.0,1.5866e-01) (1.0,1.3093e-01) (2.0,1.0403e-01) (3.0,7.8896e-02)
+    (4.0,5.6495e-02) (5.0,3.7679e-02) (6.0,2.3007e-02) (7.0,1.2587e-02)
+    (8.0,6.0044e-03) (9.0,2.4133e-03) (10.0,7.8270e-04) (11.0,1.9399e-04)
+    (12.0,3.4303e-05) (12.5,1.2381e-05) (13.0,3.9692e-06) (13.5,1.1143e-06)
+  };
+  \addlegendentry{BFSK/BASK koh.}
+
+  % BFSK noncoherent
+  \addplot[color=CommAccent, dotted, line width=1.15pt] coordinates {
+    (0.0,3.0327e-01) (1.0,2.6644e-01) (2.0,2.2637e-01) (3.0,1.8438e-01)
+    (4.0,1.4240e-01) (5.0,1.0287e-01) (6.0,6.8311e-02) (7.0,4.0800e-02)
+    (8.0,2.1324e-02) (9.0,9.4212e-03) (10.0,3.3690e-03) (11.0,9.2310e-04)
+    (12.0,1.8089e-04) (13.0,2.3244e-05) (13.5,6.8810e-06) (14.0,1.7558e-06)
+  };
+  \addlegendentry{BFSK nonkoh.}
+
+  % 8-PSK
+  \addplot[color=teal, line width=1.10pt, mark=triangle*, mark size=1.4pt, mark repeat=3] coordinates {
+    (0.0,1.1619e-01) (1.0,9.7637e-02) (2.0,7.9321e-02) (3.0,6.1825e-02)
+    (4.0,4.5791e-02) (5.0,3.1843e-02) (6.0,2.0480e-02) (7.0,1.1953e-02)
+    (8.0,6.1811e-03) (9.0,2.7481e-03) (10.0,1.0114e-03) (11.0,2.9373e-04)
+    (12.0,6.3379e-05) (13.0,9.4173e-06) (13.5,3.0659e-06) (14.0,8.7563e-07)
+  };
+  \addlegendentry{$8$-PSK}
+
+  % 16-QAM
+  \addplot[color=blue!70!black, dashed, line width=1.10pt] coordinates {
+    (0.0,1.3916e-01) (1.0,1.1835e-01) (2.0,9.7559e-02) (3.0,7.7415e-02)
+    (4.0,5.8618e-02) (5.0,4.1892e-02) (6.0,2.7871e-02) (7.0,1.6967e-02)
+    (8.0,9.2472e-03) (9.0,4.3903e-03) (10.0,1.7542e-03) (11.0,5.6471e-04)
+    (12.0,1.3866e-04) (13.0,2.4234e-05) (13.5,8.6861e-06) (14.0,2.7632e-06)
+  };
+  \addlegendentry{$16$-QAM}
+
+  % 16-PSK
+  \addplot[curve ref, line width=1.15pt, mark=o, mark size=1.4pt, mark repeat=3] coordinates {
+    (0.0,1.4527e-01) (1.0,1.3396e-01) (2.0,1.2181e-01) (3.0,1.0893e-01)
+    (4.0,9.5456e-02) (5.0,8.1617e-02) (6.0,6.7726e-02) (7.0,5.4178e-02)
+    (8.0,4.1432e-02) (9.0,2.9976e-02) (10.0,2.0249e-02) (11.0,1.2562e-02)
+    (12.0,7.0096e-03) (13.0,3.4273e-03) (14.0,1.4207e-03) (15.0,4.7894e-04)
+    (16.0,1.2460e-04) (17.0,2.3417e-05) (17.5,8.7622e-06) (18.0,2.9251e-06)
+  };
+  \addlegendentry{$16$-PSK}
+\end{semilogyaxis}
+\end{tikzpicture}
+\caption{Kurva \textit{waterfall} probabilitas bit error $P_b$ terhadap $E_b/N_0\text{ (dB)}$ untuk modulasi \textit{bandpass} biner dan \textit{M-ary} berlabel kode Gray di kanal AWGN. QPSK berimpit dengan BPSK dengan efisiensi spektral $2\times$ lebih tinggi, sedangkan $16$-QAM unggul $4{,}00\text{ dB}$ atas $16$-PSK pada $P_b = 10^{-5}$.}
+\label{fig:m05_waterfall_ber}
+\end{commfig}
+
+\begin{commtable}
+\caption{Perbandingan efisiensi daya ($E_b/N_0$ pada $P_b = 10^{-5}$) dan efisiensi lebar pita ($\eta_B = R_b / B_{\text{null}}$) skema modulasi digital \textit{bandpass} biner dan \textit{M-ary} di kanal AWGN.}
+\label{tab:m05_summary_eff}
+\small
+\begin{tabularx}{\linewidth}{@{}l c c c X@{}}
+\toprule
+\textbf{Skema Modulasi} & \textbf{Rumus $P_b$} & \textbf{$E_b/N_0\;(10^{-5})$} & \textbf{$\eta_B = \frac{R_b}{B_{\text{null}}}$} & \textbf{Karakteristik Rekayasa} \\
+\midrule
+BASK (OOK) Koheren & $\Qfunc(\sqrt{E_b/N_0})$ & $12{,}60\text{ dB}$ & $0{,}50\text{ bps/Hz}$ & Amplitudo berubah; boros $3\text{ dB}$ vs BPSK. \\
+BPSK Koheren & $\Qfunc(\sqrt{2E_b/N_0})$ & $9{,}59\text{ dB}$ & $0{,}50\text{ bps/Hz}$ & Efisiensi daya biner terbaik; selubung konstan. \\
+DPSK & $\frac{1}{2}e^{-E_b/N_0}$ & $10{,}34\text{ dB}$ & $0{,}50\text{ bps/Hz}$ & Bebas ambiguitas $180^\circ$; penalti $0{,}75\text{ dB}$. \\
+BFSK Koheren (Sunde) & $\Qfunc(\sqrt{E_b/N_0})$ & $12{,}60\text{ dB}$ & $0{,}40\text{ bps/Hz}$ & $\Delta f = R_b/2$; selubung konstan. \\
+BFSK Nonkoheren & $\frac{1}{2}e^{-E_b/(2N_0)}$ & $13{,}35\text{ dB}$ & $0{,}33\text{ bps/Hz}$ & $\Delta f = R_b$; penerima sangat sederhana. \\
+QPSK Koheren & $\Qfunc(\sqrt{2E_b/N_0})$ & $9{,}59\text{ dB}$ & $1{,}00\text{ bps/Hz}$ & BER = BPSK dengan \textit{bandwidth} separuhnya. \\
+$8$-PSK Koheren & $\approx \frac{2}{3}\Qfunc(\sqrt{6\gamma_b}\sin\frac{\pi}{8})$ & $12{,}97\text{ dB}$ & $1{,}50\text{ bps/Hz}$ & Selubung konstan; cocok penguat nonlinear satelit. \\
+$16$-PSK Koheren & $\approx \frac{1}{2}\Qfunc(\sqrt{8\gamma_b}\sin\frac{\pi}{16})$ & $17{,}44\text{ dB}$ & $2{,}00\text{ bps/Hz}$ & Titik lingkaran terlalu rapat; boros daya. \\
+$16$-QAM Persegi & $\approx \frac{3}{4}\Qfunc(\sqrt{0{,}8\,\gamma_b})$ & $13{,}43\text{ dB}$ & $2{,}00\text{ bps/Hz}$ & Hemat $4{,}00\text{ dB}$ vs $16$-PSK; butuh penguat linear. \\
+$64$-QAM Persegi & $\approx \frac{7}{12}\Qfunc(\sqrt{\frac{2}{7}\gamma_b})$ & $17{,}79\text{ dB}$ & $3{,}00\text{ bps/Hz}$ & Standar Wi-Fi / 4G-5G pada kanal ber-SNR tinggi. \\
+$8$-FSK Ortogonal & $\le 4\Qfunc(\sqrt{3\gamma_b})$ & $8{,}42\text{ dB}$ & $0{,}55\text{ bps/Hz}$ & Hemat daya tinggi (unggul atas BPSK); boros pita. \\
+\bottomrule
+\end{tabularx}
+{\footnotesize\color{CommSlate}\textit{Catatan}: $\gamma_b \triangleq E_b/N_0$. Untuk $8$-FSK ortogonal koheren, $B_{\text{null}} = \frac{M+3}{2\log_2 M}R_b = \frac{11}{6}R_b$ dan nilai $8{,}42\text{ dB}$ berasal dari batas \textit{Union Bound}.}
+\end{commtable}
+
+\begin{commexercise}{5.1}
+Sebuah tautan \textit{bandpass} biner mengirimkan data pada $R_b = 50\text{ kbps}$ dengan daya terima $P_{\text{avg}} = 0{,}5\;\mu\text{W}$ dan $N_0 = 1{,}0 \times 10^{-12}\text{ W/Hz}$. Hitung $E_b/N_0$ (linear dan $\text{dB}$), lalu tentukan $P_b$ apabila digunakan: (a) BPSK koheren, (b) DPSK, (c) BFSK koheren, dan (d) BFSK nonkoheren.
+\commanswer{$E_b/N_0 = 10{,}0$ ($10{,}00\text{ dB}$); (a) BPSK: $\Qfunc(\sqrt{20}) = 3{,}872 \times 10^{-6}$; (b) DPSK: $\frac{1}{2}e^{-10} = 2{,}270 \times 10^{-5}$; (c) BFSK koheren: $\Qfunc(\sqrt{10}) = 7{,}827 \times 10^{-4}$; (d) BFSK nonkoheren: $\frac{1}{2}e^{-5} = 3{,}369 \times 10^{-3}$.}
+\end{commexercise}
+
+\begin{commexercise}{5.2}
+Suatu kanal AWGN beroperasi pada $E_b/N_0 = 12{,}0\text{ dB}$ ($15{,}8489$ linear). Gunakan rumus aproksimasi pengodean Gray untuk menghitung $P_b$ pada: (a) $8$-PSK, (b) $16$-QAM persegi, dan (c) $64$-QAM persegi.
+\commanswer{(a) $8$-PSK: $6{,}338 \times 10^{-5}$; (b) $16$-QAM: $1{,}387 \times 10^{-4}$; (c) $64$-QAM: $9{,}724 \times 10^{-3}$.}
+\end{commexercise}
+
+\end{document}

@@ -1,0 +1,1163 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3016-comm}
+\usepackage{el3016-blocks}
+\commsetchapter{1}
+
+\begin{document}
+
+\makecommheader{BS-01}{Bank Soal 01 $\cdot$ UAS 2021, UAS 2024, \& Kuis 2 2026}{Bank Soal dan Pembahasan Mandiri UAS EL3016 Tahun 2021, 2024, serta Kuis 2 Tahun 2026}{Sumber Naskah: Arsip Resmi UAS ITB \code{[Soal]2021\_UAS\_EL3016.pdf} (27 Mei 2021), \code{EL3016\_UAS\_24.pdf} (SHA256 identik dengan \code{[Soal]2025\_UAS\_EL3016.pdf}), dan \code{[Soal]2026\_Kuis2\_Siskom.jpg} (19 Mei 2026)}
+
+\begin{auditnote}{Metodologi Pemisahan Bagian I--II dan Audit Deduplikasi Arsip UAS 2024/2025}
+Dokumen ini dipisah ketat menjadi \textbf{Bagian~I (Naskah Soal Bersih)} dan \textbf{Bagian~II (Pembahasan Mandiri)}. Setiap penyelesaian pada Bagian~II diawali kotak \textit{Strategi Penyelesaian}, menurunkan setiap langkah ortogonalisasi Gram-Schmidt, aturan keputusan optimum, respons impuls \textit{matched filter}, dan evaluasi fungsi $\Qfunc(\cdot)$ secara mandiri tanpa merujuk dokumen materi maupun pembahasan lain. Seluruh angka suku antara dan hasil akhir telah diverifikasi secara programatik melalui \code{verify\_el3016\_uas\_exams.py}.
+
+Berdasarkan pemeriksaan integritas berkas sumber, \code{EL3016\_UAS\_24.pdf} dan \code{[Soal]2025\_UAS\_EL3016.pdf} memiliki nilai \textit{hash} SHA256 yang 100\% identik (\code{6edb0cd58adb...}); keduanya merupakan empat foto layar dari naskah \code{UAS EL3016 2024.pdf} yang memuat empat butir soal: Soal~1--2 (sinyal \textit{passband} beserta penurunan eksplisit $P_e$ terhadap $E_b/N_0$), Soal~3 (dua pulsa \textit{baseband} ortogonal pada $[0, 0{,}5T_b]$ dan $[0{,}5T_b, T_b]$ yang identik dengan UAS~2021 Soal~2), serta Soal~4 (rekonstruksi \textit{signal-space} yang juga muncul kembali pada naskah UAS~2025/2026). Untuk mencegah duplikasi berulang, Paket~A menyajikan keenam soal UAS~2021 secara utuh, Paket~B membahas tuntas Soal~1--2 khas UAS~2024 termasuk penurunan $P_e(E_b/N_0)$ dan audit ketiadaan parameter $T_b$ pada foto soal, sedangkan Paket~C menyajikan Kuis~2~2026 secara lengkap.
+\end{auditnote}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL BERSIH
+% ==============================================================================
+\commpartbanner{BAGIAN I $\cdot$ NASKAH SOAL BERSIH (UAS 2021, UAS 2024, DAN KUIS 2 2026)}{Kerjakan seluruh soal secara mandiri terlebih dahulu sebelum memeriksa pembahasan lengkap pada Bagian~II.}
+
+% ------------------------------------------------------------------------------
+% PAKET A: UAS EL3016 2020/2021 (27 MEI 2021)
+% ------------------------------------------------------------------------------
+\section{Paket A: UAS EL3016 Semester II 2020/2021 (27 Mei 2021)}
+
+\begin{examproblem}{UAS 2021 -- Soal 1}{Ortogonalisasi Gram-Schmidt Empat Gelombang Pulsa Persegi}
+Empat gelombang sinyal $s_1(t)$, $s_2(t)$, $s_3(t)$, dan $s_4(t)$ beramplitudo satuan ditunjukkan pada Gambar~\ref{fig:bs1_u21_s1}:
+\begin{align*}
+  s_1(t) &= \begin{cases} 1, & 0 \le t \le T/3, \\ 0, & \text{lainnya}, \end{cases} &
+  s_2(t) &= \begin{cases} 1, & 0 \le t \le 2T/3, \\ 0, & \text{lainnya}, \end{cases} \\*
+  s_3(t) &= \begin{cases} 1, & T/3 \le t \le T, \\ 0, & \text{lainnya}, \end{cases} &
+  s_4(t) &= \begin{cases} 1, & 0 \le t \le T, \\ 0, & \text{lainnya}. \end{cases}
+\end{align*}
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  % s1(t)
+  \begin{scope}[xshift=0cm]
+    \draw[const axis] (-0.35,0) -- (2.7,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.25) -- (0,1.75) node[above, font=\footnotesize] {$s_1(t)$};
+    \draw[line width=1.25pt, color=CommViolet] (0,0) -- (0,1.15) -- (0.72,1.15) -- (0.72,0);
+    \node[left, font=\scriptsize] at (0,1.15) {$1$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below, font=\scriptsize] at (0.72,0) {$\frac{T}{3}$};
+  \end{scope}
+  % s2(t)
+  \begin{scope}[xshift=3.85cm]
+    \draw[const axis] (-0.35,0) -- (2.7,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.25) -- (0,1.75) node[above, font=\footnotesize] {$s_2(t)$};
+    \draw[line width=1.25pt, color=CommViolet] (0,0) -- (0,1.15) -- (1.44,1.15) -- (1.44,0);
+    \node[left, font=\scriptsize] at (0,1.15) {$1$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below, font=\scriptsize] at (1.44,0) {$\frac{2T}{3}$};
+  \end{scope}
+  % s3(t)
+  \begin{scope}[xshift=7.70cm]
+    \draw[const axis] (-0.35,0) -- (2.7,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.25) -- (0,1.75) node[above, font=\footnotesize] {$s_3(t)$};
+    \draw[line width=1.25pt, color=CommViolet] (0.72,0) -- (0.72,1.15) -- (2.16,1.15) -- (2.16,0);
+    \node[left, font=\scriptsize] at (0,1.15) {$1$};
+    \draw[dotted, CommSlate] (0,1.15) -- (0.72,1.15);
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below, font=\scriptsize] at (0.72,0) {$\frac{T}{3}$};
+    \node[below, font=\scriptsize] at (2.16,0) {$T$};
+  \end{scope}
+  % s4(t)
+  \begin{scope}[xshift=11.55cm]
+    \draw[const axis] (-0.35,0) -- (2.7,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.25) -- (0,1.75) node[above, font=\footnotesize] {$s_4(t)$};
+    \draw[line width=1.25pt, color=CommViolet] (0,0) -- (0,1.15) -- (2.16,1.15) -- (2.16,0);
+    \node[left, font=\scriptsize] at (0,1.15) {$1$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below, font=\scriptsize] at (2.16,0) {$T$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Keempat gelombang sinyal $\{s_1(t), s_2(t), s_3(t), s_4(t)\}$ pada UAS~2021 Soal~1.}
+\label{fig:bs1_u21_s1}
+\end{commfig}
+
+Keempat sinyal tersebut dapat dinyatakan sebagai kombinasi linear dari sejumlah fungsi basis ortonormal.
+\begin{enumerate}[label=\alph*.]
+  \item Dengan menggunakan prosedur ortogonalisasi Gram-Schmidt, tentukan seluruh fungsi basis ortonormal bagi himpunan sinyal tersebut.
+  \item Nyatakan setiap sinyal $s_i(t)$ ($i = 1, 2, 3, 4$) sebagai kombinasi linear dari fungsi-fungsi basis yang diperoleh pada butir~(a).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2021 -- Soal 2}{Sinyal \textit{Baseband} Ortogonal, Rotasi Sumbu, dan Penerima \textit{Matched Filter} Tunggal}
+Gambar~\ref{fig:bs1_u21_s2} memperlihatkan bentuk gelombang keluaran suatu modulator \textit{baseband} (naskah identik juga muncul pada Soal~3 arsip \code{EL3016\_UAS\_24.pdf}). Diketahui bahwa bit \texttt{0} ($s_1(t)$) dan bit \texttt{1} ($s_2(t)$) memiliki probabilitas kemunculan sama besar, yaitu $P_1 = P_2 = 0{,}5$. Keluaran modulator dikirimkan melalui kanal AWGN dengan rapat spektral daya dua sisi sebesar $N_0/2$.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  % bit "0"
+  \begin{scope}[xshift=0cm]
+    \draw[const axis] (-0.2,0) -- (3.8,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.2) -- (0,1.8) node[above, font=\footnotesize] {$s_1(t)$};
+    \draw[line width=1.3pt, color=CommViolet] (0,0) -- (0,1.25) -- (1.45,1.25) -- (1.45,0) -- (2.9,0);
+    \draw (2.9,0.08) -- (2.9,-0.08);
+    \node[left, font=\scriptsize] at (0,1.25) {$V$};
+    \node[below, font=\scriptsize] at (1.45,-0.05) {$0{,}5T_b$};
+    \node[below, font=\scriptsize] at (2.9,-0.05) {$T_b$};
+    \node[violet label, font=\footnotesize\bfseries] at (1.45,1.65) {bit \texttt{0}};
+  \end{scope}
+  % bit "1"
+  \begin{scope}[xshift=5.6cm]
+    \draw[const axis] (-0.2,0) -- (3.8,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.2) -- (0,1.8) node[above, font=\footnotesize] {$s_2(t)$};
+    \draw[line width=1.3pt, color=CommAccent] (0,0) -- (1.45,0) -- (1.45,1.25) -- (2.9,1.25) -- (2.9,0);
+    \draw[dotted, CommSlate] (0,1.25) -- (1.45,1.25);
+    \node[left, font=\scriptsize] at (0,1.25) {$V$};
+    \node[below, font=\scriptsize] at (1.45,-0.05) {$0{,}5T_b$};
+    \node[below, font=\scriptsize] at (2.9,-0.05) {$T_b$};
+    \node[acc label, font=\footnotesize\bfseries] at (1.45,1.65) {bit \texttt{1}};
+  \end{scope}
+\end{tikzpicture}
+\caption{Himpunan sinyal biner \textit{baseband} untuk representasi bit \texttt{0} ($s_1(t)$) dan bit \texttt{1} ($s_2(t)$) pada UAS~2021 Soal~2.}
+\label{fig:bs1_u21_s2}
+\end{commfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item Tentukan dan gambarkan dua fungsi basis ortonormal $\phi_1(t)$ dan $\phi_2(t)$ yang dapat merepresentasikan kedua sinyal $s_1(t)$ dan $s_2(t)$. Tuliskan persamaan eksak $s_1(t)$ dan $s_2(t)$ sebagai kombinasi linear dari kedua fungsi basis tersebut.
+  \item Tunjukkan lokasi $s_1(t)$ dan $s_2(t)$ pada ruang sinyal (\textit{signal space}) yang direntang oleh $\phi_1(t)$ dan $\phi_2(t)$. Gambarkan batas keputusan optimum dan identifikasi kedua daerah keputusannya.
+  \item Tunjukkan pada diagram ruang sinyal bagaimana rotasi sumbu dilakukan untuk memperoleh fungsi basis baru $\hat{\phi}_1(t)$ dan $\hat{\phi}_2(t)$ agar penerima optimum dapat diimplementasikan hanya dengan satu buah \textit{matched filter}. Gambarkan diagram blok penerima optimum tersebut.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2021 -- Soal 3}{Deteksi \textit{Matched Filter} BPSK pada Kanal AWGN}
+Suatu sistem komunikasi menggunakan deteksi \textit{matched filter} untuk sinyal BPSK dengan probabilitas bit sama besar (\textit{equally likely}) pada kanal AWGN dengan rasio $E_b/N_0$ di penerima sebesar $6{,}8\dB$. Diasumsikan rapat spektral daya AWGN dua sisi bernilai $0{,}1\text{ W/Hz}$ ($N_0/2 = 0{,}1\text{ W/Hz}$) dan durasi simbol bernilai $T = 0{,}001\text{ detik}$.
+\begin{enumerate}[label=\alph*.]
+  \item Tuliskan persamaan sinyal $S_1(t)$ dan $S_2(t)$.
+  \item Tentukan probabilitas \textit{bit error} minimum sistem tersebut.
+  \item Tentukan amplitudo pembawa (\textit{carrier amplitude}) pada sisi penerima.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2021 -- Soal 4}{Autokorelasi, Daya Rata-Rata, dan PSD Gelombang Sinusoidal}
+Suatu gelombang sinusoidal didefinisikan oleh:
+\[
+  x(t) = 10\cos(20\pi t) + 30\cos(40\pi t).
+\]
+\begin{enumerate}[label=\alph*.]
+  \item Tentukan fungsi autokorelasi $R_X(\tau)$.
+  \item Tentukan daya rata-rata ternormalisasi $x(t)$ menggunakan hubungan $P_X = R_X(0)$.
+  \item Gambarkan rapat spektral daya (PSD) $x(t)$, yakni $G_X(f)$.
+  \item Terkait butir~(a), informasi apa saja yang dapat disimpulkan dari fungsi autokorelasi? Berikan penjelasan singkat.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2021 -- Soal 5}{Ortogonalisasi Gram-Schmidt dan Penerima Optimum Sinyal Tak-Ortogonal}
+Tinjau himpunan sinyal $s_1(t)$ dan $s_2(t)$ pada Gambar~\ref{fig:bs1_u21_s5} yang digunakan untuk transmisi data biner melalui kanal AWGN (masing-masing mewakili bit \texttt{0} dan bit \texttt{1} dengan probabilitas sama besar). Himpunan sinyal ini dapat dinyatakan sebagai kombinasi linear dari fungsi basis ortonormal $\Phi_1(t)$ dan $\Phi_2(t)$.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  % s1(t)
+  \begin{scope}[xshift=0cm]
+    \draw[const axis] (-0.35,0) -- (3.6,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.45) -- (0,1.75) node[above, font=\footnotesize] {$s_1(t)$};
+    \draw[line width=1.3pt, color=CommViolet] (0,0) -- (0,1.1) -- (2.6,1.1) -- (2.6,0);
+    \node[left, font=\scriptsize] at (0,1.1) {$A$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below, font=\scriptsize] at (2.6,-0.04) {$T_b$};
+  \end{scope}
+  % s2(t)
+  \begin{scope}[xshift=5.6cm]
+    \draw[const axis] (-0.35,0) -- (3.6,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-1.45) -- (0,1.75) node[above, font=\footnotesize] {$s_2(t)$};
+    \draw[line width=1.3pt, color=CommAccent] (0,0) -- (0,1.1) -- (1.95,1.1) -- (1.95,-1.1) -- (2.6,-1.1) -- (2.6,0);
+    \draw[dotted, CommSlate] (0,-1.1) -- (1.95,-1.1);
+    \node[left, font=\scriptsize] at (0,1.1) {$A$};
+    \node[left, font=\scriptsize] at (0,-1.1) {$-A$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below left, font=\scriptsize] at (1.95,-0.04) {$\frac{3}{4}T_b$};
+    \node[above right, font=\scriptsize] at (2.55,0.04) {$T_b$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Himpunan sinyal biner $\{s_1(t), s_2(t)\}$ dengan transisi polaritas pada $t = \tfrac{3}{4}T_b$ untuk UAS~2021 Soal~5 dan Soal~6.}
+\label{fig:bs1_u21_s5}
+\end{commfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item Tentukan persamaan fungsi basis ortonormal $\Phi_1(t)$ dan $\Phi_2(t)$ bagi himpunan sinyal tersebut, lalu gambarkan bentuk gelombangnya.
+  \item Gambarkan diagram ruang sinyal dan daerah keputusan optimumnya. Tuliskan persamaan aturan keputusan optimumnya.
+  \item Tentukan jarak Euclidean antara $s_1(t)$ dan $s_2(t)$, yaitu $d_{21}$.
+  \item Gambarkan diagram blok penerima yang mengimplementasikan aturan keputusan optimum pada butir~(b).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2021 -- Soal 6}{Laju Bit Maksimum, Penerima Tunggal, dan Optimisasi Bentuk Gelombang}
+Suatu sistem komunikasi digital menggunakan himpunan sinyal biner dengan $s_1(t) = +A$ pada $[0, T_b]$ untuk bit \texttt{0} serta $s_2(t) = +A$ pada $[0, \tfrac{3}{4}T_b)$ dan $s_2(t) = -A$ pada $[\tfrac{3}{4}T_b, T_b]$ untuk bit \texttt{1} (Gambar~\ref{fig:bs1_u21_s5}) melalui kanal AWGN dengan rata-rata nol dan PSD dua sisi $N_0/2$. Kedua bit memiliki probabilitas sama besar ($P_1 = P_2 = 0{,}5$).
+\begin{enumerate}[label=\alph*.]
+  \item Diberikan $A = 1\text{ V}$ dan $N_0 = 10^{-8}\text{ W/Hz}$. Berapakah laju bit maksimum $R_{b,\max}$ yang dapat dikirimkan dengan probabilitas \textit{error} $P[\text{error}] \le 10^{-6}$?
+  \item Gambarkan diagram blok penerima optimum yang hanya menggunakan satu buah korelator atau satu buah \textit{matched filter}.
+  \item Diasumsikan $s_1(t)$ dibuat tetap, sedangkan bentuk gelombang $s_2(t)$ boleh diubah tanpa mengubah energinya ($E_2$ tetap). Modifikasi $s_2(t)$ agar probabilitas \textit{error} sekecil mungkin. Jelaskan alasannya, gambarkan himpunan sinyal baru $\{s_1(t), s_2(t)\}$, dan hitung jarak baru $d_{21}$.
+\end{enumerate}
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PAKET B: UAS EL3016 2023/2024 (EL3016_UAS_24.pdf)
+% ------------------------------------------------------------------------------
+\section{Paket B: UAS EL3016 Tahun 2023/2024 (\code{EL3016\_UAS\_24.pdf})}
+
+\begin{examproblem}{UAS 2024 -- Soal 1 \& 2}{Sinyal \textit{Passband}, Ortogonalisasi Gram-Schmidt, dan $P_e$ sebagai Fungsi $E_b/N_0$}
+Suatu sinyal \textit{passband} dibentuk melalui perkalian $s_i(t) = m_i(t)\cos(2\pi f_c t)$ untuk $i \in \{1, 2\}$ (dengan asumsi pembawa berfrekuensi tinggi $2 f_c T_b \in \mathbb{Z}^+$ atau $f_c T_b \gg 1$), dengan gelombang sinyal pemodulasi $m(t)$ untuk deretan bit \texttt{1, 0, 0, 1, 1, 0} ditunjukkan pada Gambar~\ref{fig:bs1_u24_s12}:
+\begin{itemize}
+  \item Bit \texttt{1} ($s_1(t)$): $m_1(t) = +V$ pada $0 \le t < T_b$.
+  \item Bit \texttt{0} ($s_2(t)$): $m_2(t) = -V$ pada $0 \le t < \tfrac{1}{2}T_b$, dan $m_2(t) = 0$ pada $\tfrac{1}{2}T_b \le t < T_b$.
+\end{itemize}
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \draw[const axis] (-0.35,0) -- (10.3,0) node[right, font=\footnotesize] {$t$};
+  \draw[const axis] (0,-1.35) -- (0,1.55) node[above, font=\footnotesize] {$m(t)$};
+  \foreach \k in {1,2,3,4,5,6} {
+    \draw[dashed, color=CommRule, line width=0.6pt] (1.55*\k,-1.2) -- (1.55*\k,1.35);
+  }
+  \node[left, font=\scriptsize] at (0,0.95) {$+V$};
+  \node[left, font=\scriptsize] at (0,-0.95) {$-V$};
+  \node[below left, font=\scriptsize] at (0,0) {$0$};
+  % Waveform for 1, 0, 0, 1, 1, 0
+  \draw[line width=1.35pt, color=CommViolet]
+    (0,0.95) -- (1.55,0.95)
+    -- (1.55,-0.95) -- (2.325,-0.95) -- (2.325,0) -- (3.10,0)
+    -- (3.10,-0.95) -- (3.875,-0.95) -- (3.875,0) -- (4.65,0)
+    -- (4.65,0.95) -- (6.20,0.95) -- (7.75,0.95)
+    -- (7.75,-0.95) -- (8.525,-0.95) -- (8.525,0) -- (9.30,0);
+  \foreach \k in {1,2,3,4,5,6} {
+    \node[below, font=\scriptsize, fill=white, inner sep=1pt] at (1.55*\k,-0.08) {\ifnum\k=1 $T_b$\else $\k T_b$\fi};
+  }
+  % Bit labels
+  \node[violet label, font=\footnotesize\bfseries] at (0.775,1.32) {1};
+  \node[acc label, font=\footnotesize\bfseries] at (2.325,1.32) {0};
+  \node[acc label, font=\footnotesize\bfseries] at (3.875,1.32) {0};
+  \node[violet label, font=\footnotesize\bfseries] at (5.425,1.32) {1};
+  \node[violet label, font=\footnotesize\bfseries] at (6.975,1.32) {1};
+  \node[acc label, font=\footnotesize\bfseries] at (8.525,1.32) {0};
+  % Half-bit callout
+  \draw[<->, >=Stealth, line width=0.55pt, color=CommAccent] (1.55,-1.18) -- node[below, font=\scriptsize, color=CommAccent] {$T_b/2$} (2.325,-1.18);
+\end{tikzpicture}
+\caption{Bentuk gelombang sinyal pemodulasi $m(t)$ untuk deretan bit \texttt{1, 0, 0, 1, 1, 0} pada UAS~2024 Soal~1 dan~2.}
+\label{fig:bs1_u24_s12}
+\end{commfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{(Soal 1a)} Tuliskan persamaan matematis himpunan sinyal \textit{passband} $\{s_1(t), s_2(t)\}$.
+  \item \textbf{(Soal 1b)} Menggunakan prosedur ortogonalisasi Gram-Schmidt, tentukan fungsi basis ortonormal $\phi_1(t)$ dan $\phi_2(t)$ bagi himpunan sinyal tersebut.
+  \item \textbf{(Soal 1c)} Nyatakan masing-masing $s_1(t)$ dan $s_2(t)$ dalam fungsi basis yang diperoleh pada butir~(b).
+  \item \textbf{(Soal 2a)} Tentukan energi bit \texttt{0} ($E_0 = E_2$), energi bit \texttt{1} ($E_1$), dan energi rata-rata per bit $E_b$ (untuk $P_1 = P_2 = 0{,}5$).
+  \item \textbf{(Soal 2b)} Turunkan persamaan probabilitas \textit{error} $P_e$ secara eksplisit sebagai fungsi dari rasio $E_b/N_0$, lalu bandingkan efisiensi dayanya dalam satuan dB terhadap BPSK dan BFSK ortogonal koheren.
+  \item \textbf{(Soal 2c)} Diberikan $V = 2\text{ V}$, $N_0 = 10^{-10}\text{ W/Hz}$, dan $P_1 = P_2 = 0{,}5$. Nyatakan $P_e$ secara simbolik dalam $T_b$ (mengingat parameter $T_b$ tidak tercetak pada foto naskah asli) dan evaluasi nilai numeriknya pada $T_b = 10^{-10}\text{ s}$, $T_b = 5\times 10^{-10}\text{ s}$, serta $T_b = 10^{-9}\text{ s}$.
+\end{enumerate}
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PAKET C: KUIS 2 EL3016 2025/2026 (19 MEI 2026)
+% ------------------------------------------------------------------------------
+\section{Paket C: Kuis 2 EL3016 (Selasa, 19 Mei 2026)}
+
+\begin{examproblem}{Kuis 2 2026}{Sinyal \textit{Baseband} NRZ vs Bi-Phase, Ruang Sinyal, dan \textit{Matched Filter} Tunggal}
+Gambar~\ref{fig:bs1_k2_2026} memperlihatkan bentuk gelombang tertransmisi $s(t)$ menggunakan suatu skema pensinyalan \textit{baseband} untuk deretan bit \texttt{0, 1, 1, 0, 1, 0}:
+\begin{itemize}
+  \item Bit \texttt{0} ($s_1(t)$): $+V$ sepanjang selang $0 \le t < T_b$.
+  \item Bit \texttt{1} ($s_2(t)$): $+V$ pada paruh pertama $0 \le t < \tfrac{1}{2}T_b$ dan $-V$ pada paruh kedua $\tfrac{1}{2}T_b \le t < T_b$.
+\end{itemize}
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \draw[const axis] (-0.35,0) -- (10.3,0) node[right, font=\footnotesize] {$t$};
+  \draw[const axis] (0,-1.35) -- (0,1.55) node[above, font=\footnotesize] {$s(t)$};
+  \foreach \k in {1,2,3,4,5,6} {
+    \draw[dashed, color=CommRule, line width=0.6pt] (1.55*\k,-1.2) -- (1.55*\k,1.35);
+  }
+  \node[left, font=\scriptsize] at (0,0.95) {$+V$};
+  \node[left, font=\scriptsize] at (0,-0.95) {$-V$};
+  \node[below left, font=\scriptsize] at (0,0) {$0$};
+  % Waveform for 0, 1, 1, 0, 1, 0
+  \draw[line width=1.35pt, color=CommViolet]
+    (0,0.95) -- (1.55,0.95)
+    -- (2.325,0.95) -- (2.325,-0.95) -- (3.10,-0.95)
+    -- (3.10,0.95) -- (3.875,0.95) -- (3.875,-0.95) -- (4.65,-0.95)
+    -- (4.65,0.95) -- (6.20,0.95)
+    -- (6.975,0.95) -- (6.975,-0.95) -- (7.75,-0.95)
+    -- (7.75,0.95) -- (9.30,0.95) -- (9.30,0);
+  \foreach \k in {1,2,3,4,5,6} {
+    \node[below, font=\scriptsize, fill=white, inner sep=1pt] at (1.55*\k,-0.08) {\ifnum\k=1 $T_b$\else $\k T_b$\fi};
+  }
+  % Bit labels
+  \node[violet label, font=\footnotesize\bfseries] at (0.775,1.32) {0};
+  \node[acc label, font=\footnotesize\bfseries] at (2.325,1.32) {1};
+  \node[acc label, font=\footnotesize\bfseries] at (3.875,1.32) {1};
+  \node[violet label, font=\footnotesize\bfseries] at (5.425,1.32) {0};
+  \node[acc label, font=\footnotesize\bfseries] at (6.975,1.32) {1};
+  \node[violet label, font=\footnotesize\bfseries] at (8.525,1.32) {0};
+  \draw[<->, >=Stealth, line width=0.55pt, color=CommAccent] (1.55,-1.18) -- node[below, font=\scriptsize, color=CommAccent] {$\tfrac{1}{2}T_b$} (2.325,-1.18);
+\end{tikzpicture}
+\caption{Gelombang tertransmisi $s(t)$ untuk deretan bit \texttt{0, 1, 1, 0, 1, 0} pada Kuis~2 EL3016 (19 Mei 2026).}
+\label{fig:bs1_k2_2026}
+\end{commfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item Dengan prosedur Gram-Schmidt, tuliskan persamaan dan gambarkan fungsi basis ortonormal $\Phi_1(t)$ dan $\Phi_2(t)$.
+  \item Tuliskan persamaan himpunan sinyal $\{s_1(t), s_2(t)\}$ sebagai kombinasi linear dari kedua fungsi basis tersebut ($s_1(t)$ untuk bit \texttt{0} dan $s_2(t)$ untuk bit \texttt{1}).
+  \item Gambarkan diagram ruang sinyal beserta daerah keputusan optimumnya, lalu tuliskan persamaan aturan keputusan optimum dengan asumsi bit \texttt{0} dan bit \texttt{1} berprobabilitas sama besar.
+  \item Gambarkan diagram blok penerima optimum yang hanya menggunakan satu buah \textit{matched filter}, dan sketsakan respons impuls $h(t)$ \textit{matched filter} tersebut.
+\end{enumerate}
+\end{examproblem}
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN MANDIRI
+% ==============================================================================
+\clearpage
+\commpartbanner{BAGIAN II $\cdot$ PEMBAHASAN MANDIRI LENGKAP (ZERO-GAP SOLUTIONS)}{Setiap pembahasan disusun berdiri sendiri mulai dari prinsip dasar, dilengkapi diagram vektor, plot terverifikasi Python, serta kurva referensi resmi $\Qfunc(z)$ ITB.}
+
+\section{Pembahasan Paket A: UAS EL3016 Tahun 2020/2021}
+
+% --- Pembahasan UAS 2021 Soal 1 ---
+\subsection{Pembahasan UAS 2021 -- Soal 1}
+\strategypath{Terapkan prosedur ortogonalisasi Gram-Schmidt secara berurutan dari $s_1(t)$ hingga $s_4(t)$ dengan rumus $g_k(t) = s_k(t) - \sum_{j=1}^{k-1} s_{kj}\phi_j(t)$ dan $\phi_k(t) = g_k(t)/\sqrt{E_{g_k}}$. Jika suatu sisa $g_k(t) \equiv 0$, sinyal $s_k(t)$ bergantung linear pada basis sebelumnya sehingga tidak menghasilkan dimensi baru. Periksa dimensi akhir $N \le M$ dan verifikasi kombinasi linear keempat sinyal.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Penentuan fungsi basis ortonormal melalui Gram-Schmidt}
+
+\needspace{3\baselineskip}
+\textbf{Langkah 1 (Normalisasi $s_1(t)$):} Energi $s_1(t)$ pada $[0, T/3]$ adalah:
+\[
+  E_1 = \int_0^{T/3} 1^2\,dt = \frac{T}{3} \implies \sqrt{E_1} = \sqrt{\frac{T}{3}}.
+\]
+Fungsi basis ortonormal pertama diperoleh dengan membagi $s_1(t)$ terhadap $\sqrt{E_1}$:
+\[
+  \phi_1(t) = \frac{s_1(t)}{\sqrt{E_1}} = \begin{cases} \sqrt{\dfrac{3}{T}}, & 0 \le t \le \dfrac{T}{3}, \\[6pt] 0, & \text{lainnya}. \end{cases}
+\]
+
+\needspace{3\baselineskip}
+\textbf{Langkah 2 (Ortogonalisasi $s_2(t)$ terhadap $\phi_1(t)$):} Hitung proyeksi $s_{21}$ pada $\phi_1(t)$:
+\[
+  s_{21} = \int_0^{T} s_2(t)\phi_1(t)\,dt = \int_0^{T/3} 1\cdot\sqrt{\frac{3}{T}}\,dt = \sqrt{\frac{T}{3}}.
+\]
+Kurangkan komponen searah $\phi_1(t)$ untuk memperoleh fungsi sisa $g_2(t)$:
+\[
+  g_2(t) = s_2(t) - s_{21}\phi_1(t) = \begin{cases} 1 - 1 = 0, & 0 \le t < \dfrac{T}{3}, \\[4pt] 1 - 0 = 1, & \dfrac{T}{3} \le t \le \dfrac{2T}{3}, \\[4pt] 0, & \text{lainnya}. \end{cases}
+\]
+Energi sisa $g_2(t)$ bernilai $E_{g_2} = \int_{T/3}^{2T/3} 1^2\,dt = T/3$ sehingga basis kedua ialah:
+\[
+  \phi_2(t) = \frac{g_2(t)}{\sqrt{E_{g_2}}} = \begin{cases} \sqrt{\dfrac{3}{T}}, & \dfrac{T}{3} \le t \le \dfrac{2T}{3}, \\[6pt] 0, & \text{lainnya}. \end{cases}
+\]
+
+\needspace{3\baselineskip}
+\textbf{Langkah 3 (Ortogonalisasi $s_3(t)$ terhadap $\phi_1(t)$ dan $\phi_2(t)$):}
+\begin{align*}
+  s_{31} &= \int_0^{T} s_3(t)\phi_1(t)\,dt = 0 \quad (\text{tidak bertumpang tindih}), \\*
+  s_{32} &= \int_{T/3}^{2T/3} 1\cdot\sqrt{\frac{3}{T}}\,dt = \sqrt{\frac{T}{3}}.
+\end{align*}
+Fungsi sisa $g_3(t) = s_3(t) - s_{31}\phi_1(t) - s_{32}\phi_2(t)$ bernilai $1$ pada $[2T/3, T]$ dan $0$ lainnya, dengan energi $E_{g_3} = T/3$. Maka fungsi basis ketiga adalah:
+\[
+  \phi_3(t) = \frac{g_3(t)}{\sqrt{E_{g_3}}} = \begin{cases} \sqrt{\dfrac{3}{T}}, & \dfrac{2T}{3} \le t \le T, \\[6pt] 0, & \text{lainnya}. \end{cases}
+\]
+
+\needspace{3\baselineskip}
+\textbf{Langkah 4 (Pemeriksaan $s_4(t)$ terhadap $\{\phi_1, \phi_2, \phi_3\}$):}
+Proyeksi $s_4(t)$ pada ketiga basis memberikan $s_{41} = s_{42} = s_{43} = \sqrt{T/3}$. Oleh karena itu:
+\[
+  g_4(t) = s_4(t) - \sqrt{\frac{T}{3}}\,\phi_1(t) - \sqrt{\frac{T}{3}}\,\phi_2(t) - \sqrt{\frac{T}{3}}\,\phi_3(t) = 0 \quad \forall\, t \in [0, T].
+\]
+Karena $g_4(t) \equiv 0$, himpunan empat sinyal ini merentang ruang berdimensi $N = 3$ dengan basis ortonormal $\{\phi_1(t), \phi_2(t), \phi_3(t)\}$ yang tidak saling tumpang tindih pada tiga subselang selebar $T/3$ (Gambar~\ref{fig:bs1_u21_s1_basis}).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.90, transform shape]
+  \foreach \idx/\xa/\xb/\col in {1/0/0.8/CommViolet, 2/0.8/1.6/CommAccent, 3/1.6/2.4/CommDarkViolet} {
+    \begin{scope}[xshift={(\idx-1)*4.5cm}]
+      \draw[const axis] (-0.3,0) -- (3.1,0) node[right, font=\footnotesize] {$t$};
+      \draw[const axis] (0,-0.25) -- (0,1.7) node[above, font=\footnotesize] {$\phi_\idx(t)$};
+      \draw[line width=1.3pt, color=\col] (\xa,0) -- (\xa,1.15) -- (\xb,1.15) -- (\xb,0);
+      \draw[dotted, CommSlate] (0,1.15) -- (\xa,1.15);
+      \node[left, font=\scriptsize] at (0,1.15) {$\sqrt{\frac{3}{T}}$};
+      \node[below, font=\scriptsize] at (0.8,-0.04) {$\frac{T}{3}$};
+      \node[below, font=\scriptsize] at (1.6,-0.04) {$\frac{2T}{3}$};
+      \node[below, font=\scriptsize] at (2.4,-0.04) {$T$};
+    \end{scope}
+  }
+\end{tikzpicture}
+\caption{Tiga fungsi basis ortonormal hasil Gram-Schmidt $\{\phi_1(t), \phi_2(t), \phi_3(t)\}$ pada UAS~2021 Soal~1.}
+\label{fig:bs1_u21_s1_basis}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Representasi keempat sinyal dalam basis ortonormal}
+
+Dengan menyatakan setiap sinyal sebagai $s_i(t) = \sum_{j=1}^{3} s_{ij}\phi_j(t)$ dan vektor koordinat $\mathbf{s}_i = [s_{i1}, s_{i2}, s_{i3}]^T$:
+\begin{align*}
+  s_1(t) &= \sqrt{\frac{T}{3}}\,\phi_1(t), & \mathbf{s}_1 &= \left[\sqrt{\frac{T}{3}},\; 0,\; 0\right]^T, \\*
+  s_2(t) &= \sqrt{\frac{T}{3}}\,\phi_1(t) + \sqrt{\frac{T}{3}}\,\phi_2(t), & \mathbf{s}_2 &= \left[\sqrt{\frac{T}{3}},\; \sqrt{\frac{T}{3}},\; 0\right]^T, \\*
+  s_3(t) &= \sqrt{\frac{T}{3}}\,\phi_2(t) + \sqrt{\frac{T}{3}}\,\phi_3(t), & \mathbf{s}_3 &= \left[0,\; \sqrt{\frac{T}{3}},\; \sqrt{\frac{T}{3}}\right]^T, \\*
+  s_4(t) &= \sqrt{\frac{T}{3}}\,\phi_1(t) + \sqrt{\frac{T}{3}}\,\phi_2(t) + \sqrt{\frac{T}{3}}\,\phi_3(t), & \mathbf{s}_4 &= \left[\sqrt{\frac{T}{3}},\; \sqrt{\frac{T}{3}},\; \sqrt{\frac{T}{3}}\right]^T.
+\end{align*}
+
+% --- Pembahasan UAS 2021 Soal 2 ---
+\subsection{Pembahasan UAS 2021 -- Soal 2}
+\strategypath{Uji terlebih dahulu keortogonalan langsung $\int_0^{T_b} s_1(t)s_2(t)\,dt$; karena keduanya tidak bertumpang tindih, normalisasi masing-masing langsung menghasilkan $\phi_1(t)$ dan $\phi_2(t)$. Untuk mereduksi penerima dua cabang menjadi satu \textit{matched filter}, putar sumbu koordinat sebesar $-45^\circ$ agar vektor selisih $\mathbf{s}_1 - \mathbf{s}_2$ sejajar dengan sumbu baru $\hat{\phi}_1$ sehingga komponen sepanjang $\hat{\phi}_2$ identik bagi kedua sinyal dan tidak relevan bagi keputusan.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Fungsi basis ortonormal dan representasi sinyal}
+
+Energi masing-masing sinyal adalah:
+\[
+  E_1 = \int_0^{0{,}5T_b} V^2\,dt = \frac{1}{2}V^2 T_b, \qquad
+  E_2 = \int_{0{,}5T_b}^{T_b} V^2\,dt = \frac{1}{2}V^2 T_b, \qquad
+  \int_0^{T_b} s_1(t)s_2(t)\,dt = 0.
+\]
+Karena $s_1(t)$ dan $s_2(t)$ sudah saling ortogonal, fungsi basis ortonormalnya langsung diperoleh melalui pembagian terhadap $\sqrt{E_i} = V\sqrt{T_b/2}$:
+\[
+  \phi_1(t) = \begin{cases} \sqrt{\dfrac{2}{T_b}}, & 0 \le t \le 0{,}5T_b, \\[6pt] 0, & 0{,}5T_b < t \le T_b, \end{cases} \qquad
+  \phi_2(t) = \begin{cases} 0, & 0 \le t < 0{,}5T_b, \\[6pt] \sqrt{\dfrac{2}{T_b}}, & 0{,}5T_b \le t \le T_b. \end{cases}
+\]
+Representasi sinyal sebagai kombinasi linear fungsi basis:
+\[
+  s_1(t) = V\sqrt{\frac{T_b}{2}}\,\phi_1(t) + 0\cdot\phi_2(t), \qquad
+  s_2(t) = 0\cdot\phi_1(t) + V\sqrt{\frac{T_b}{2}}\,\phi_2(t),
+\]
+dengan vektor koordinat $\mathbf{s}_1 = (V\sqrt{T_b/2},\, 0)$ dan $\mathbf{s}_2 = (0,\, V\sqrt{T_b/2})$, serta jarak Euclidean $d_{12} = \|\mathbf{s}_1 - \mathbf{s}_2\| = V\sqrt{T_b}$.
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Diagram ruang sinyal dan daerah keputusan optimum}
+
+Untuk bit berprobabilitas sama ($P_1 = P_2 = 0{,}5$) pada AWGN, aturan keputusan \textit{maximum likelihood} (ML) meminimalkan jarak kuadrat $\|\mathbf{y} - \mathbf{s}_i\|^2$:
+\[
+  \left(y_1 - V\sqrt{\tfrac{T_b}{2}}\right)^2 + y_2^2 \;\underset{\hat{m}=m_2}{\overset{\hat{m}=m_1}{\lessgtr}}\; y_1^2 + \left(y_2 - V\sqrt{\tfrac{T_b}{2}}\right)^2
+  \iff y_1 \;\underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}}\; y_2.
+\]
+Batas keputusan optimum adalah garis lurus $y_2 = y_1$ yang membagi bidang menjadi dua setengah bidang simetris: daerah keputusan $R_1 = \{(y_1, y_2) : y_1 > y_2\}$ untuk bit \texttt{0} dan $R_2 = \{(y_1, y_2) : y_1 < y_2\}$ untuk bit \texttt{1} (Gambar~\ref{fig:bs1_u21_s2_space}a).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.90, transform shape]
+  % (a) Basis asli phi1, phi2
+  \begin{scope}[xshift=0cm]
+    \fill[CommTint, opacity=0.75] (0,0) -- (2.9,2.9) -- (2.9,-0.6) -- (-0.6,-0.6) -- cycle;
+    \draw[const axis] (-0.7,0) -- (3.1,0) node[right, font=\footnotesize] {$\phi_1$};
+    \draw[const axis] (0,-0.7) -- (0,3.1) node[above, font=\footnotesize] {$\phi_2$};
+    \draw[decision bound] (-0.55,-0.55) -- (2.85,2.85) node[above right, font=\scriptsize, color=CommAccent] {$y_2 = y_1$};
+    \node[const point] (s1) at (2.0,0) {};
+    \node[const point accent] (s2) at (0,2.0) {};
+    \node[below, font=\scriptsize, fill=white, inner sep=1pt] at (2.0,-0.15) {$\mathbf{s}_1 = \bigl(V\sqrt{\tfrac{T_b}{2}}, 0\bigr)$};
+    \node[left, font=\scriptsize, fill=white, inner sep=1pt] at (-0.1,2.0) {$\mathbf{s}_2 = \bigl(0, V\sqrt{\tfrac{T_b}{2}}\bigr)$};
+    \node[violet label, font=\footnotesize\bfseries] at (2.25,1.0) {$R_1$ (bit \texttt{0})};
+    \node[acc label, font=\footnotesize\bfseries] at (0.85,2.55) {$R_2$ (bit \texttt{1})};
+    \node[font=\footnotesize] at (1.2,-1.15) {(a) Ruang sinyal asli $(\phi_1, \phi_2)$};
+  \end{scope}
+  % (b) Rotasi sumbu -45 derajat -> hat_phi1, hat_phi2
+  \begin{scope}[xshift=7.4cm]
+    \fill[CommTint, opacity=0.75] (0,-0.7) rectangle (2.6,2.8);
+    \draw[const axis] (-2.6,0) -- (2.8,0) node[right, font=\footnotesize] {$\hat{\phi}_1$};
+    \draw[const axis] (0,-0.7) -- (0,3.0) node[above, font=\footnotesize] {$\hat{\phi}_2$};
+    \draw[decision bound, line width=1.1pt] (0,-0.65) -- (0,2.85);
+    \node[const point] (rs1) at (1.414,1.414) {};
+    \node[const point accent] (rs2) at (-1.414,1.414) {};
+    \draw[dotted, CommSlate] (-1.414,1.414) -- (1.414,1.414);
+    \draw[dotted, CommSlate] (1.414,0) -- (1.414,1.414);
+    \draw[dotted, CommSlate] (-1.414,0) -- (-1.414,1.414);
+    \node[above right, font=\scriptsize, fill=white, inner sep=1pt] at (1.35,1.48) {$\hat{\mathbf{s}}_1 = \bigl(\tfrac{V\sqrt{T_b}}{2}, \tfrac{V\sqrt{T_b}}{2}\bigr)$};
+    \node[above left, font=\scriptsize, fill=white, inner sep=1pt] at (-1.35,1.48) {$\hat{\mathbf{s}}_2 = \bigl(-\tfrac{V\sqrt{T_b}}{2}, \tfrac{V\sqrt{T_b}}{2}\bigr)$};
+    \node[violet label, font=\footnotesize\bfseries] at (1.35,0.55) {$R_1$ ($\hat{y}_1 > 0$)};
+    \node[acc label, font=\footnotesize\bfseries] at (-1.35,0.55) {$R_2$ ($\hat{y}_1 < 0$)};
+    \node[font=\footnotesize] at (0.1,-1.15) {(b) Setelah rotasi $-45^\circ$ ke $(\hat{\phi}_1, \hat{\phi}_2)$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Diagram ruang sinyal UAS~2021 Soal~2: (a) sebelum rotasi sumbu dengan batas keputusan $y_2 = y_1$; (b) sesudah rotasi sumbu $-45^\circ$ sehingga batas keputusan tepat berimpit dengan sumbu $\hat{\phi}_2$ ($\hat{y}_1 = 0$).}
+\label{fig:bs1_u21_s2_space}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Rotasi sumbu dan penerima \textit{matched filter} tunggal}
+
+Lakukan rotasi sumbu ortonormal sebesar $-45^\circ$ sehingga sumbu $\hat{\phi}_1$ searah vektor selisih $\mathbf{s}_1 - \mathbf{s}_2$ dan sumbu $\hat{\phi}_2$ sejajar batas keputusan:
+\[
+  \hat{\phi}_1(t) = \frac{1}{\sqrt{2}}\bigl[\phi_1(t) - \phi_2(t)\bigr] =
+  \begin{cases}
+    +\dfrac{1}{\sqrt{T_b}}, & 0 \le t < 0{,}5T_b, \\[6pt]
+    -\dfrac{1}{\sqrt{T_b}}, & 0{,}5T_b \le t \le T_b,
+  \end{cases} \qquad
+  \hat{\phi}_2(t) = \frac{1}{\sqrt{2}}\bigl[\phi_1(t) + \phi_2(t)\bigr] = \frac{1}{\sqrt{T_b}}, \quad 0 \le t \le T_b.
+\]
+Dalam basis baru $(\hat{\phi}_1, \hat{\phi}_2)$, koordinat kedua sinyal menjadi $\hat{\mathbf{s}}_1 = (+\tfrac{1}{2}V\sqrt{T_b},\, \tfrac{1}{2}V\sqrt{T_b})$ dan $\hat{\mathbf{s}}_2 = (-\tfrac{1}{2}V\sqrt{T_b},\, \tfrac{1}{2}V\sqrt{T_b})$ (Gambar~\ref{fig:bs1_u21_s2_space}b). Karena proyeksi kedua sinyal pada $\hat{\phi}_2$ sama persis dan komponen \textit{noise} pada $\hat{\phi}_1$ serta $\hat{\phi}_2$ saling bebas, statistik cukup (\textit{sufficient statistic}) hanya bergantung pada $\hat{y}_1 = \int_0^{T_b} r(t)\hat{\phi}_1(t)\,dt$ dengan aturan keputusan $\hat{y}_1 \gtrless 0$.
+
+Implementasi dengan satu \textit{matched filter} menggunakan respons impuls $h(t) = \hat{\phi}_1(T_b - t) = -\hat{\phi}_1(t)$ (yakni $-\tfrac{1}{\sqrt{T_b}}$ pada $[0, 0{,}5T_b)$ dan $+\tfrac{1}{\sqrt{T_b}}$ pada $[0{,}5T_b, T_b]$) yang di-\textit{sampling} pada $t = T_b$ (Gambar~\ref{fig:bs1_u21_s2_rx}).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.95, transform shape, node distance=0.85cm]
+  \node[comm label] (r) {$r(t)$};
+  \node[dspblock, right=0.85cm of r, minimum width=3.1cm] (mf) {\textit{Matched Filter}\\$h(t) = \hat{\phi}_1(T_b - t)$};
+  \node[sampler, right=1.0cm of mf] (sw) {};
+  \node[violet label, below=1pt of sw] {$t = T_b$};
+  \node[decisionblock, right=1.15cm of sw, minimum width=2.9cm] (dec) {Komparator\\$\hat{y}_1 \underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}} 0$};
+  \node[comm label, right=0.85cm of dec] (out) {$\hat{m}$};
+
+  \draw[sigarrow] (r) -- (mf);
+  \draw[plainline] (mf.east) -- (sw.west);
+  \draw[sigarrow] (sw.east) -- node[above=2pt, font=\scriptsize] {$\hat{y}_1$} (dec);
+  \draw[sigarrow] (dec) -- (out);
+\end{tikzpicture}
+\caption{Diagram blok penerima optimum satu \textit{matched filter} untuk UAS~2021 Soal~2.}
+\label{fig:bs1_u21_s2_rx}
+\end{commfig}
+
+% --- Pembahasan UAS 2021 Soal 3 ---
+\subsection{Pembahasan UAS 2021 -- Soal 3}
+\strategypath{Konversikan $E_b/N_0$ dari skala dB ke rasio linear, bedakan ketat antara PSD dua sisi $N_0/2$ dan konstanta $N_0$, evaluasi $P_e = \Qfunc(\sqrt{2E_b/N_0})$ untuk BPSK antipodal, lalu hitung amplitudo pembawa dari relasi energi pulsa kosinus $E_b = \tfrac{1}{2}A_c^2 T$.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Persamaan sinyal BPSK $S_1(t)$ dan $S_2(t)$}
+
+Untuk modulasi BPSK dengan durasi simbol $T = 0{,}001\text{ s}$ dan frekuensi pembawa $f_c \gg 1/T$ (atau $2f_c T \in \mathbb{Z}^+$), kedua sinyal antipodal dinyatakan sebagai:
+\begin{align*}
+  S_1(t) &= +A_c\cos(2\pi f_c t) = +\sqrt{\frac{2E_b}{T}}\cos(2\pi f_c t), \qquad 0 \le t \le T, \\*
+  S_2(t) &= -A_c\cos(2\pi f_c t) = -\sqrt{\frac{2E_b}{T}}\cos(2\pi f_c t), \qquad 0 \le t \le T.
+\end{align*}
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Probabilitas \textit{bit error} minimum}
+
+Konversi $E_b/N_0 = 6{,}8\dB$ ke nilai linear:
+\[
+  \frac{E_b}{N_0} = 10^{6{,}8/10} = 10^{0{,}68} \approx 4{,}786301.
+\]
+Pada BPSK antipodal dengan detektor \textit{matched filter} optimum ($d_{12} = 2\sqrt{E_b}$):
+\begin{align*}
+  \sqrt{\frac{2E_b}{N_0}} &= \sqrt{2 \times 4{,}786301} = \sqrt{9{,}572602} \approx 3{,}093962, \\*
+  P_e &= \Qfunc\!\left(\sqrt{\frac{2E_b}{N_0}}\right) = \Qfunc(3{,}093962) \approx 9{,}875 \times 10^{-4}.
+\end{align*}
+Hasil tersebut dapat langsung diverifikasi secara grafis pada kurva resmi $\Qfunc(z)$ ITB (Gambar~\ref{fig:bs1_qz_ref}): pada $z \approx 3{,}09$, kurva memotong garis tepat di bawah $10^{-3}$.
+
+\begin{commfig}
+\includegraphics[width=0.62\linewidth]{uas_ex01_qz_table.png}
+\caption{Kurva referensi resmi fungsi ekor Gaussian $\Qfunc(z)$ untuk evaluasi probabilitas \textit{bit error} dan pembacaan $\Qfunc^{-1}(P_e)$ pada ujian EL3016. Sumber: Grafik Resmi Fungsi $\Qfunc(z)$ EL3016 Sistem Komunikasi STEI ITB (\code{Qz Table.pdf}, hlm.~1).}
+\label{fig:bs1_qz_ref}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Amplitudo pembawa pada penerima}
+
+Perhatikan bahwa soal menyatakan \textbf{PSD dua sisi} $N_0/2 = 0{,}1\text{ W/Hz}$ sehingga:
+\[
+  N_0 = 2 \times 0{,}1 = 0{,}2\text{ W/Hz}.
+\]
+Energi per bit di penerima adalah:
+\[
+  E_b = \left(\frac{E_b}{N_0}\right) N_0 = 4{,}786301 \times 0{,}2 = 0{,}957260\text{ J}.
+\]
+Dengan $E_b = \int_0^T A_c^2\cos^2(2\pi f_c t)\,dt = \frac{1}{2}A_c^2 T$ dan $T = 0{,}001\text{ s}$:
+\[
+  A_c = \sqrt{\frac{2E_b}{T}} = \sqrt{\frac{2 \times 0{,}957260}{0{,}001}} = \sqrt{1914{,}5204} \approx 43{,}755\text{ V}.
+\]
+
+% --- Pembahasan UAS 2021 Soal 4 ---
+\needspace{7\baselineskip}
+\subsection{Pembahasan UAS 2021 -- Soal 4}
+\strategypath{Untuk jumlah dua kosinus deterministik berfrekuensi berbeda ($f_1 = 10\Hz$, $f_2 = 20\Hz$), gunakan sifat keortogonalan rata-rata waktu sehingga suku silang hilang dan $R_X(\tau) = \sum_k \tfrac{A_k^2}{2}\cos(2\pi f_k \tau)$. Terapkan teorema Wiener-Khinchin $G_X(f) = \fourier\{R_X(\tau)\}$ untuk mendapatkan spektrum garis dua sisi dan periksa kekekalan daya $\int_{-\infty}^\infty G_X(f)\,df = R_X(0)$.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Fungsi autokorelasi $R_X(\tau)$}
+
+Dari $x(t) = 10\cos(20\pi t) + 30\cos(40\pi t)$, frekuensi masing-masing komponen ialah $f_1 = 10\Hz$ ($\omega_1 = 20\pi\text{ rad/s}$) dan $f_2 = 20\Hz$ ($\omega_2 = 40\pi\text{ rad/s}$). Dengan definisi autokorelasi sinyal daya periodik $R_X(\tau) = \lim_{T_0\to\infty}\frac{1}{T_0}\int_{-T_0/2}^{T_0/2} x(t)x(t+\tau)\,dt$:
+\begin{itemize}
+  \item Suku diri kosinus ke-$k$: $\langle A_k\cos(\omega_k t)\,A_k\cos(\omega_k(t+\tau))\rangle = \frac{A_k^2}{2}\cos(\omega_k\tau)$.
+  \item Suku silang antarfrekuensi berbeda ($f_1 \neq f_2$): bernilai $0$ karena $\cos((\omega_1 \pm \omega_2)t + \dots)$ memiliki rata-rata nol sepanjang satu periode bersama $T_0 = 0{,}1\text{ s}$.
+\end{itemize}
+Dengan demikian:
+\[
+  R_X(\tau) = \frac{10^2}{2}\cos(20\pi\tau) + \frac{30^2}{2}\cos(40\pi\tau) = 50\cos(20\pi\tau) + 450\cos(40\pi\tau).
+\]
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Daya rata-rata ternormalisasi $P_X$}
+
+Evaluasi $R_X(\tau)$ pada $\tau = 0$ menghasilkan daya rata-rata pada beban ternormalisasi $1\,\Omega$:
+\[
+  P_X = R_X(0) = 50\cos(0) + 450\cos(0) = 50 + 450 = 500\text{ W}.
+\]
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Rapat spektral daya (PSD) $G_X(f)$}
+
+Melalui transformasi Fourier $\fourier\{\cos(2\pi f_k \tau)\} = \tfrac{1}{2}[\delta(f - f_k) + \delta(f + f_k)]$:
+\[
+  G_X(f) = 25\bigl[\delta(f - 10) + \delta(f + 10)\bigr] + 225\bigl[\delta(f - 20) + \delta(f + 20)\bigr]\;\text{W/Hz}.
+\]
+Pemeriksaan kekekalan daya: $\int_{-\infty}^{\infty} G_X(f)\,df = 25 + 25 + 225 + 225 = 500\text{ W} = R_X(0)$. Spektrum garis PSD dua sisi ditunjukkan pada Gambar~\ref{fig:bs1_u21_s4_psd}.
+
+\begin{commfig}
+\begin{tikzpicture}
+  \begin{axis}[
+    comm plot,
+    width=0.78\linewidth, height=4.8cm,
+    xlabel={Frekuensi $f$ (Hz)},
+    ylabel={$G_X(f)$ (bobot impuls, W)},
+    xmin=-28, xmax=28, ymin=0, ymax=275,
+    xtick={-20,-10,0,10,20},
+    ytick={0,25,100,225},
+    axis x line=bottom, axis y line=center,
+    xlabel style={at={(axis description cs:0.96,-0.12)}, anchor=north east},
+    ylabel style={at={(axis description cs:0.52,1.03)}, anchor=south},
+  ]
+    \addplot[stem primary] coordinates {(-20,225) (-10,25) (10,25) (20,225)};
+    \node[above=2pt, font=\scriptsize, color=CommViolet, fill=white, inner sep=1pt] at (axis cs:-20,225) {$225$};
+    \node[above=2pt, font=\scriptsize, color=CommViolet, fill=white, inner sep=1pt] at (axis cs:-10,25) {$25$};
+    \node[above=2pt, font=\scriptsize, color=CommViolet, fill=white, inner sep=1pt] at (axis cs:10,25) {$25$};
+    \node[above=2pt, font=\scriptsize, color=CommViolet, fill=white, inner sep=1pt] at (axis cs:20,225) {$225$};
+  \end{axis}
+\end{tikzpicture}
+\caption{Rapat spektral daya dua sisi $G_X(f)$ untuk gelombang $x(t) = 10\cos(20\pi t) + 30\cos(40\pi t)$ pada UAS~2021 Soal~4.}
+\label{fig:bs1_u21_s4_psd}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{d. Informasi fisis dari fungsi autokorelasi $R_X(\tau)$}
+
+Dari $R_X(\tau)$ dapat disimpulkan empat informasi fisis utama:
+\begin{enumerate}
+  \item \textbf{Daya rata-rata total:} nilai puncak di asal $R_X(0) = \expval[X^2(t)] = 500\text{ W}$, serta sifat batas $|R_X(\tau)| \le R_X(0)$ dan kesimetrian genap $R_X(-\tau) = R_X(\tau)$.
+  \item \textbf{Komponen periodik dan frekuensinya:} $R_X(\tau)$ bersifat periodik dengan periode dasar $T_0 = 0{,}1\text{ s}$, yang menandakan keberadaan komponen sinusoidal pada $10\Hz$ dan $20\Hz$ (meskipun informasi fasa absolut hilang).
+  \item \textbf{Komponen DC (rata-rata):} karena rata-rata waktu $R_X(\tau)$ nol (tidak memiliki pergeseran konstanta DC $m_X^2$), nilai rata-rata sinyal $m_X = 0$.
+  \item \textbf{Distribusi spektral daya:} laju perubahan $R_X(\tau)$ terhadap $\tau$ mencerminkan sebaran frekuensi sinyal; transformasi Fourier-nya langsung menghasilkan PSD $G_X(f)$ (Wiener-Khinchin).
+\end{enumerate}
+
+% --- Pembahasan UAS 2021 Soal 5 ---
+\subsection{Pembahasan UAS 2021 -- Soal 5}
+\strategypath{Normalisasi $s_1(t)$ untuk memperoleh $\Phi_1(t)$, proyeksikan $s_2(t)$ pada $\Phi_1(t)$, kurangkan proyeksi tersebut untuk mencari sisa $g_2(t)$, lalu normalisasi $g_2(t)$ menjadi $\Phi_2(t)$. Perhatikan bahwa kedua sinyal berenergi sama ($E_1 = E_2 = A^2 T_b$) sehingga batas keputusan ML melalui titik asal $(0,0)$ dan tegak lurus terhadap vektor selisih $\mathbf{s}_1 - \mathbf{s}_2$.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Fungsi basis ortonormal $\Phi_1(t)$ dan $\Phi_2(t)$}
+
+\needspace{3\baselineskip}
+\textbf{Langkah 1 ($\Phi_1(t)$):} Energi sinyal pertama $E_1 = \int_0^{T_b} A^2\,dt = A^2 T_b$ sehingga:
+\[
+  \Phi_1(t) = \frac{s_1(t)}{\sqrt{E_1}} = \frac{1}{\sqrt{T_b}}, \qquad 0 \le t \le T_b.
+\]
+Koordinat $s_1(t)$ adalah $s_{11} = A\sqrt{T_b}$ dan $s_{12} = 0$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah 2 (Proyeksi dan sisa $g_2(t)$):}
+\[
+  s_{21} = \int_0^{T_b} s_2(t)\Phi_1(t)\,dt = \int_0^{\frac{3}{4}T_b} A\cdot\frac{1}{\sqrt{T_b}}\,dt + \int_{\frac{3}{4}T_b}^{T_b} (-A)\cdot\frac{1}{\sqrt{T_b}}\,dt = A\sqrt{T_b}\left(\frac{3}{4} - \frac{1}{4}\right) = \frac{1}{2}A\sqrt{T_b}.
+\]
+Fungsi sisa $g_2(t) = s_2(t) - s_{21}\Phi_1(t)$ bernilai:
+\[
+  g_2(t) = \begin{cases}
+    A - \dfrac{A}{2} = +\dfrac{A}{2}, & 0 \le t < \dfrac{3}{4}T_b, \\[8pt]
+    -A - \dfrac{A}{2} = -\dfrac{3A}{2}, & \dfrac{3}{4}T_b \le t \le T_b.
+  \end{cases}
+\]
+Hitung energi sisa $E_{g_2}$ dengan memeriksa setiap suku penjumlahan:
+\[
+  E_{g_2} = \int_0^{T_b} g_2^2(t)\,dt = \left(\frac{A}{2}\right)^2\!\left(\frac{3}{4}T_b\right) + \left(-\frac{3A}{2}\right)^2\!\left(\frac{1}{4}T_b\right) = \frac{3}{16}A^2 T_b + \frac{9}{16}A^2 T_b = \frac{12}{16}A^2 T_b = \frac{3}{4}A^2 T_b.
+\]
+Dengan norma $\|g_2\| = \sqrt{E_{g_2}} = \frac{\sqrt{3}}{2}A\sqrt{T_b}$, diperoleh basis kedua $\Phi_2(t) = g_2(t)/\|g_2\|$:
+\[
+  \Phi_2(t) = \begin{cases}
+    +\dfrac{1}{\sqrt{3T_b}}, & 0 \le t < \dfrac{3}{4}T_b, \\[8pt]
+    -\dfrac{\sqrt{3}}{\sqrt{T_b}}, & \dfrac{3}{4}T_b \le t \le T_b,
+  \end{cases}
+  \qquad s_{22} = \|g_2\| = \frac{\sqrt{3}}{2}A\sqrt{T_b}.
+\]
+Verifikasi ortonormalitas: $\int_0^{T_b} \Phi_1\Phi_2\,dt = \frac{1}{T_b}(\frac{3}{4\sqrt{3}} - \frac{\sqrt{3}}{4}) = 0$ dan $\int_0^{T_b}\Phi_2^2\,dt = \frac{3}{12} + \frac{3}{4} = 1$ (Gambar~\ref{fig:bs1_u21_s5_basis}).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.90, transform shape]
+  % Phi1
+  \begin{scope}[xshift=0cm]
+    \draw[const axis] (-0.35,0) -- (3.7,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.45) -- (0,1.75) node[above, font=\footnotesize] {$\Phi_1(t)$};
+    \draw[line width=1.3pt, color=CommViolet] (0,0) -- (0,1.0) -- (2.8,1.0) -- (2.8,0);
+    \node[left, font=\scriptsize] at (0,1.0) {$\tfrac{1}{\sqrt{T_b}}$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below, font=\scriptsize] at (2.8,-0.04) {$T_b$};
+  \end{scope}
+  % Phi2
+  \begin{scope}[xshift=5.9cm]
+    \draw[const axis] (-0.35,0) -- (3.7,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-1.85) -- (0,1.45) node[above, font=\footnotesize] {$\Phi_2(t)$};
+    \draw[line width=1.3pt, color=CommAccent] (0,0) -- (0,0.58) -- (2.1,0.58) -- (2.1,-1.55) -- (2.8,-1.55) -- (2.8,0);
+    \draw[dotted, CommSlate] (0,-1.55) -- (2.1,-1.55);
+    \node[left, font=\scriptsize] at (0,0.62) {$+\tfrac{1}{\sqrt{3T_b}}$};
+    \node[left, font=\scriptsize] at (0,-1.55) {$-\tfrac{\sqrt{3}}{\sqrt{T_b}}$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below left, font=\scriptsize] at (2.1,-0.04) {$\tfrac{3}{4}T_b$};
+    \node[above right, font=\scriptsize] at (2.75,0.04) {$T_b$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Fungsi basis ortonormal $\Phi_1(t)$ dan $\Phi_2(t)$ pada UAS~2021 Soal~5.}
+\label{fig:bs1_u21_s5_basis}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Diagram ruang sinyal dan aturan keputusan optimum}
+
+Koordinat kedua vektor sinyal adalah $\mathbf{s}_1 = (A\sqrt{T_b},\, 0)$ dan $\mathbf{s}_2 = (\frac{1}{2}A\sqrt{T_b},\, \frac{\sqrt{3}}{2}A\sqrt{T_b})$, keduanya berjarak $A\sqrt{T_b}$ dari asal dengan sudut pisah $60^\circ$. Karena $E_1 = E_2 = A^2 T_b$ dan $P_1 = P_2 = 0{,}5$, aturan keputusan ML menyederhanakan $\|\mathbf{y} - \mathbf{s}_1\|^2 \lessgtr \|\mathbf{y} - \mathbf{s}_2\|^2$ menjadi perbandingan hasil kali dalam $\mathbf{y}\cdot\mathbf{s}_1 \gtrless \mathbf{y}\cdot\mathbf{s}_2$:
+\begin{align*}
+  y_1\bigl(A\sqrt{T_b}\bigr) &\;\underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}}\; y_1\left(\frac{1}{2}A\sqrt{T_b}\right) + y_2\left(\frac{\sqrt{3}}{2}A\sqrt{T_b}\right) \\*
+  \iff \frac{1}{2}y_1 &\;\underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}}\; \frac{\sqrt{3}}{2}y_2
+  \iff y_1 \;\underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}}\; \sqrt{3}\,y_2.
+\end{align*}
+Batas keputusan adalah garis lurus $y_2 = \frac{1}{\sqrt{3}}y_1$ bersudut $30^\circ$ terhadap sumbu $\Phi_1$ (Gambar~\ref{fig:bs1_u21_s5_space}).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.95, transform shape]
+  \fill[CommTint, opacity=0.75] (-0.9,-0.52) -- (3.3,1.905) -- (3.3,-0.8) -- (-0.9,-0.8) -- cycle;
+  \draw[const axis] (-1.0,0) -- (3.5,0) node[right, font=\footnotesize] {$\Phi_1$};
+  \draw[const axis] (0,-0.85) -- (0,2.85) node[above, font=\footnotesize] {$\Phi_2$};
+  \draw[decision bound] (-0.85,-0.49) -- (3.25,1.876) node[right, font=\scriptsize, color=CommAccent] {$y_1 = \sqrt{3}\,y_2$};
+  \node[const point] (s1) at (2.4,0) {};
+  \node[const point accent] (s2) at (1.2,2.078) {};
+  \draw[const vec] (0,0) -- (s1);
+  \draw[const vec, color=CommAccent] (0,0) -- (s2);
+  \draw[dotted, CommDarkViolet, line width=0.8pt] (s1) -- node[right=2pt, font=\scriptsize, fill=white, inner sep=1pt] {$d_{21}=A\sqrt{T_b}$} (s2);
+  \node[below, font=\scriptsize, fill=white, inner sep=1pt] at (2.4,-0.15) {$\mathbf{s}_1 = (A\sqrt{T_b}, 0)$};
+  \node[above left, font=\scriptsize, fill=white, inner sep=1pt] at (1.15,2.12) {$\mathbf{s}_2 = \bigl(\tfrac{1}{2}A\sqrt{T_b}, \tfrac{\sqrt{3}}{2}A\sqrt{T_b}\bigr)$};
+  \node[violet label, font=\footnotesize\bfseries, fill=white, inner sep=1pt] at (2.85,0.48) {$R_1$ (bit \texttt{0})};
+  \node[acc label, font=\footnotesize\bfseries] at (-0.05,1.75) [anchor=east] {$R_2$ (bit \texttt{1})};
+\end{tikzpicture}
+\caption{Diagram ruang sinyal dan daerah keputusan optimum UAS~2021 Soal~5.}
+\label{fig:bs1_u21_s5_space}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Jarak Euclidean $d_{21}$}
+
+\[
+  d_{21} = \sqrt{(s_{11} - s_{21})^2 + (s_{12} - s_{22})^2} = \sqrt{\left(\frac{1}{2}A\sqrt{T_b}\right)^2 + \left(-\frac{\sqrt{3}}{2}A\sqrt{T_b}\right)^2} = A\sqrt{T_b}\sqrt{\frac{1}{4} + \frac{3}{4}} = A\sqrt{T_b}.
+\]
+
+\needspace{3\baselineskip}
+\noindent\textbf{d. Diagram blok penerima optimum dua cabang (korelator)}
+
+Aturan keputusan $y_1 \gtrless \sqrt{3}\,y_2$ (ekuivalen $y_1 - \sqrt{3}\,y_2 \gtrless 0$) diimplementasikan oleh penerima korelator dua cabang berbasis $\Phi_1(t)$ dan $\Phi_2(t)$ (Gambar~\ref{fig:bs1_u21_s5_rx}).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.90, transform shape]
+  \node[comm label] (r) at (0,0) {$r(t)$};
+  \coordinate (split) at (1.1,0);
+  \node[branchdot] at (split) {};
+  \draw[plainline] (r) -- (split);
+
+  % Branch 1
+  \node[mixer] (m1) at (2.2,1.15) {};
+  \node[comm label] (p1) at (2.2,2.15) {$\Phi_1(t)$};
+  \node[integrator] (int1) at (4.1,1.15) {$\displaystyle\int_0^{T_b}(\cdot)\,dt$};
+  \node[sampler] (sw1) at (5.9,1.15) {};
+  \node[violet label, below=1pt of sw1] {$t=T_b$};
+  \draw[sigarrow] (split) |- (m1.west);
+  \draw[sigarrow] (p1) -- (m1.north);
+  \draw[sigarrow] (m1) -- (int1);
+  \draw[plainline] (int1.east) -- (sw1.west);
+
+  % Branch 2
+  \node[mixer] (m2) at (2.2,-1.15) {};
+  \node[comm label] (p2) at (2.2,-2.15) {$\Phi_2(t)$};
+  \node[integrator] (int2) at (4.1,-1.15) {$\displaystyle\int_0^{T_b}(\cdot)\,dt$};
+  \node[sampler] (sw2) at (5.9,-1.15) {};
+  \node[violet label, below=1pt of sw2] {$t=T_b$};
+  \node[dspblock subtle, minimum width=1.15cm, minimum height=0.72cm] (gain) at (7.65,-1.15) {$\sqrt{3}$};
+  \draw[sigarrow] (split) |- (m2.west);
+  \draw[sigarrow] (p2) -- (m2.south);
+  \draw[sigarrow] (m2) -- (int2);
+  \draw[plainline] (int2.east) -- (sw2.west);
+  \draw[sigarrow] (sw2.east) -- node[above=1pt, font=\scriptsize] {$y_2$} (gain.west);
+
+  % Summing & decision
+  \node[sumjunction] (sum) at (9.1,0) {};
+  \node[slate label, above left=0pt and 2pt of sum] {$+$};
+  \node[slate label, below left=0pt and 2pt of sum] {$-$};
+  \draw[sigarrow] (sw1.east) -- node[above=1pt, font=\scriptsize] {$y_1$} (9.1,1.15) -- (sum.north);
+  \draw[sigarrow] (gain.east) -| (sum.south);
+
+  \node[decisionblock, right=0.85cm of sum, minimum width=2.4cm] (dec) {Komparator\\$z \underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}} 0$};
+  \node[comm label, right=0.7cm of dec] (out) {$\hat{m}$};
+  \draw[sigarrow] (sum) -- node[above=2pt, font=\scriptsize] {$z$} (dec);
+  \draw[sigarrow] (dec) -- (out);
+\end{tikzpicture}
+\caption{Diagram blok penerima korelator dua cabang pengimplementasi aturan $y_1 - \sqrt{3}\,y_2 \gtrless 0$ pada UAS~2021 Soal~5(d).}
+\label{fig:bs1_u21_s5_rx}
+\end{commfig}
+
+% --- Pembahasan UAS 2021 Soal 6 ---
+\subsection{Pembahasan UAS 2021 -- Soal 6}
+\strategypath{Hitung langsung jarak kuadrat $d_{21}^2 = \int_0^{T_b}[s_1(t)-s_2(t)]^2\,dt$, terapkan $P_e = \Qfunc(d_{21}/\sqrt{2N_0}) \le 10^{-6}$ untuk memperoleh $T_{b,\min}$ dan $R_{b,\max} = 1/T_{b,\min}$. Untuk penerima satu cabang, padankan \textit{matched filter} langsung ke sinyal selisih $s_1(t)-s_2(t)$ yang hanya tidak nol pada $[\tfrac{3}{4}T_b, T_b]$. Pada butir~(c), gunakan ketaksamaan Cauchy-Schwarz pada $d_{21}^2 = E_1 + E_2 - 2\langle s_1, s_2\rangle$ untuk membuktikan keoptimalan bentuk antipodal.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Laju bit maksimum $R_{b,\max}$ untuk $P[\text{error}] \le 10^{-6}$}
+
+Hitung sinyal selisih dan jarak kuadratnya dari definisi $s_1(t) = +A$ pada $[0, T_b]$ serta $s_2(t) = +A$ pada $[0, \tfrac{3}{4}T_b)$ dan $-A$ pada $[\tfrac{3}{4}T_b, T_b]$:
+\[
+  s_1(t) - s_2(t) = \begin{cases} 0, & 0 \le t < \dfrac{3}{4}T_b, \\[6pt] +2A, & \dfrac{3}{4}T_b \le t \le T_b, \end{cases}
+  \implies d_{21}^2 = \int_{\frac{3}{4}T_b}^{T_b} (2A)^2\,dt = 4A^2\cdot\frac{T_b}{4} = A^2 T_b.
+\]
+Sehingga $d_{21} = A\sqrt{T_b}$. Untuk bit berprobabilitas sama dalam AWGN ($N_0/2$ dua sisi):
+\[
+  P[\text{error}] = \Qfunc\!\left(\frac{d_{21}}{\sqrt{2N_0}}\right) = \Qfunc\!\left(\frac{A\sqrt{T_b}}{\sqrt{2N_0}}\right) \le 10^{-6}.
+\]
+Karena $\Qfunc(\cdot)$ menurun monoton, syarat menjadi $\frac{A\sqrt{T_b}}{\sqrt{2N_0}} \ge \Qfunc^{-1}(10^{-6})$. Dari evaluasi eksak $\Qfunc^{-1}(10^{-6}) = 4{,}753424$ sehingga $[\Qfunc^{-1}(10^{-6})]^2 = 22{,}595043$:
+\begin{align*}
+  T_b &\ge \frac{2N_0\,[\Qfunc^{-1}(10^{-6})]^2}{A^2} = \frac{2(10^{-8})(22{,}595043)}{1^2} = 4{,}519009 \times 10^{-7}\text{ s}, \\*
+  R_{b,\max} &= \frac{1}{T_{b,\min}} = \frac{1}{4{,}519009 \times 10^{-7}} \approx 2{,}2129 \times 10^{6}\text{ bps} \approx 2{,}213\text{ Mbps}.
+\end{align*}
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Penerima optimum satu \textit{matched filter}}
+
+Karena $E_1 = E_2 = A^2 T_b$ dan $P_1 = P_2$, aturan keputusan optimum ML ekuivalen dengan:
+\[
+  \int_0^{T_b} r(t)\bigl[s_1(t) - s_2(t)\bigr]\,dt \;\underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}}\; \frac{E_1 - E_2}{2} = 0.
+\]
+Normalisasi sinyal selisih $s_1(t) - s_2(t)$ terhadap $d_{21} = A\sqrt{T_b}$ menghasilkan fungsi basis satuan tunggal $\hat{\phi}_1(t) = \frac{2}{\sqrt{T_b}}$ pada $[\tfrac{3}{4}T_b, T_b]$ dan $0$ lainnya. Respons impuls \textit{matched filter} kausalnya adalah:
+\[
+  h(t) = \hat{\phi}_1(T_b - t) = \begin{cases} \dfrac{2}{\sqrt{T_b}}, & 0 \le t \le \dfrac{1}{4}T_b, \\[6pt] 0, & \dfrac{1}{4}T_b < t \le T_b. \end{cases}
+\]
+Secara fisis, karena $s_1(t)$ dan $s_2(t)$ identik pada tiga perempat selang pertama, penerima optimum cukup mengintegralkan $r(t)$ pada seperempat selang terakhir $[\tfrac{3}{4}T_b, T_b]$ dan membandingkan hasilnya terhadap ambang $0$ (Gambar~\ref{fig:bs1_u21_s6_rx}).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.94, transform shape]
+  \node[comm label] (r) at (0,0) {$r(t)$};
+  \node[dspblock, minimum width=3.2cm] (mf) at (2.8,0) {\textit{Matched Filter}\\$h(t)=\tfrac{2}{\sqrt{T_b}}\,\mathbf{1}_{[0,\,T_b/4]}(t)$};
+  \node[sampler] (sw) at (5.65,0) {};
+  \node[violet label, below=1pt of sw] {$t = T_b$};
+  \node[decisionblock, minimum width=2.7cm] (dec) at (8.35,0) {Komparator\\$z \underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}} 0$};
+  \node[comm label] (out) at (10.7,0) {$\hat{m}$};
+
+  \draw[sigarrow] (r) -- (mf);
+  \draw[plainline] (mf.east) -- (sw.west);
+  \draw[sigarrow] (sw.east) -- node[above=2pt, font=\scriptsize] {$z$} (dec);
+  \draw[sigarrow] (dec) -- (out);
+\end{tikzpicture}
+\caption{Diagram blok penerima optimum satu \textit{matched filter} untuk UAS~2021 Soal~6(b).}
+\label{fig:bs1_u21_s6_rx}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Modifikasi $s_2(t)$ berenergi tetap untuk meminimalkan $P_e$}
+
+Dengan $E_1 = A^2 T_b$ dan $E_2 = A^2 T_b$ tetap, jarak kuadrat memenuhi ketaksamaan Cauchy-Schwarz:
+\[
+  d_{21}^2 = E_1 + E_2 - 2\int_0^{T_b} s_1(t)s_2(t)\,dt \le E_1 + E_2 + 2\sqrt{E_1 E_2} = \bigl(\sqrt{E_1} + \sqrt{E_2}\bigr)^2 = 4A^2 T_b.
+\]
+Kesamaan (jarak maksimum dan $P_e$ minimum) tercapai tepat ketika $s_2(t)$ berlawanan tanda secara identik (\textbf{antipodal}) terhadap $s_1(t)$:
+\[
+  s_{2,\text{baru}}(t) = -s_1(t) = -A, \qquad 0 \le t \le T_b.
+\]
+Jarak Euclidean baru meningkat menjadi dua kali lipat:
+\[
+  d_{21,\text{baru}} = \sqrt{4A^2 T_b} = 2A\sqrt{T_b},
+\]
+yang memberikan penguatan efisiensi energi sebesar $10\log_{10}(d_{21,\text{baru}}^2 / d_{21}^2) = 10\log_{10}(4) \approx 6{,}02\dB$ dibanding himpunan sinyal awal (Gambar~\ref{fig:bs1_u21_s6_anti}).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.90, transform shape]
+  \begin{scope}[xshift=0cm]
+    \draw[const axis] (-0.35,0) -- (3.5,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.45) -- (0,1.55) node[above, font=\footnotesize] {$s_1(t)$};
+    \draw[line width=1.3pt, color=CommViolet] (0,0) -- (0,1.0) -- (2.6,1.0) -- (2.6,0);
+    \node[left, font=\scriptsize] at (0,1.0) {$+A$};
+    \node[below, font=\scriptsize] at (2.6,-0.04) {$T_b$};
+  \end{scope}
+  \begin{scope}[xshift=5.6cm]
+    \draw[const axis] (-0.35,0) -- (3.5,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-1.45) -- (0,0.65) node[above, font=\footnotesize] {$s_{2,\text{baru}}(t)$};
+    \draw[line width=1.3pt, color=CommAccent] (0,0) -- (0,-1.0) -- (2.6,-1.0) -- (2.6,0);
+    \node[left, font=\scriptsize] at (0,-1.0) {$-A$};
+    \node[above, font=\scriptsize] at (2.6,0.04) {$T_b$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Himpunan sinyal antipodal optimum $\{s_1(t), s_{2,\text{baru}}(t)\}$ dengan jarak $d_{21,\text{baru}} = 2A\sqrt{T_b}$ pada UAS~2021 Soal~6(c).}
+\label{fig:bs1_u21_s6_anti}
+\end{commfig}
+
+% ==============================================================================
+% PEMBAHASAN PAKET B: UAS 2024
+% ==============================================================================
+\section{Pembahasan Paket B: UAS EL3016 Tahun 2023/2024 (\code{EL3016\_UAS\_24.pdf})}
+
+\subsection{Pembahasan UAS 2024 -- Soal 1 \& 2}
+\strategypath{Manfaatkan identitas energi \textit{passband} $\int_{a}^{b}\cos^2(2\pi f_c t)\,dt = \frac{1}{2}(b-a)$ (karena $f_c T_b \gg 1$ atau $2f_c T_b \in \mathbb{Z}^+$) pada setiap integral Gram-Schmidt. Setelah memperoleh vektor $\mathbf{s}_1, \mathbf{s}_2$ dan $E_b = \tfrac{1}{2}(E_1 + E_0)$, nyatakan $V^2 T_b$ dalam $E_b$ untuk memperoleh rumus tertutup $P_e(E_b/N_0)$ secara eksak, lalu evaluasi numerik pada beberapa nilai $T_b$ representatif.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Ekspresi himpunan sinyal \textit{passband} $\{s_1(t), s_2(t)\}$}
+
+Dari $s_i(t) = m_i(t)\cos(2\pi f_c t)$ dan bentuk gelombang Gambar~\ref{fig:bs1_u24_s12}:
+\[
+  s_1(t) = V\cos(2\pi f_c t), \quad 0 \le t < T_b \quad (\text{bit 1}),
+\]
+\[
+  s_2(t) = \begin{cases}
+    -V\cos(2\pi f_c t), & 0 \le t < \dfrac{T_b}{2}, \\[6pt]
+    0, & \dfrac{T_b}{2} \le t < T_b,
+  \end{cases} \quad (\text{bit 0}).
+\]
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Fungsi basis ortonormal melalui Gram-Schmidt}
+
+\textbf{Langkah 1 ($\phi_1(t)$):} Energi $s_1(t)$ adalah:
+\[
+  E_1 = \int_0^{T_b} V^2\cos^2(2\pi f_c t)\,dt = V^2\int_0^{T_b}\frac{1 + \cos(4\pi f_c t)}{2}\,dt = \frac{1}{2}V^2 T_b.
+\]
+Maka $\sqrt{E_1} = V\sqrt{T_b/2}$ dan fungsi basis pertama adalah:
+\[
+  \phi_1(t) = \frac{s_1(t)}{\sqrt{E_1}} = \sqrt{\frac{2}{T_b}}\cos(2\pi f_c t), \qquad 0 \le t < T_b.
+\]
+
+\textbf{Langkah 2 ($\phi_2(t)$):} Hitung proyeksi $s_2(t)$ pada $\phi_1(t)$:
+\[
+  s_{21} = \int_0^{T_b/2} \bigl[-V\cos(2\pi f_c t)\bigr]\sqrt{\frac{2}{T_b}}\cos(2\pi f_c t)\,dt = -V\sqrt{\frac{2}{T_b}}\cdot\frac{T_b}{4} = -\frac{1}{2}V\sqrt{\frac{T_b}{2}}.
+\]
+Kurangkan komponen searah $\phi_1(t)$ untuk memperoleh fungsi sisa $g_2(t) = s_2(t) - s_{21}\phi_1(t)$:
+\[
+  g_2(t) = \begin{cases}
+    \left(-V + \dfrac{V}{2}\right)\cos(2\pi f_c t) = -\dfrac{V}{2}\cos(2\pi f_c t), & 0 \le t < \dfrac{T_b}{2}, \\[8pt]
+    \left(0 + \dfrac{V}{2}\right)\cos(2\pi f_c t) = +\dfrac{V}{2}\cos(2\pi f_c t), & \dfrac{T_b}{2} \le t < T_b.
+  \end{cases}
+\]
+Energi fungsi sisa adalah:
+\[
+  E_{g_2} = \int_0^{T_b/2}\frac{V^2}{4}\cos^2(2\pi f_c t)\,dt + \int_{T_b/2}^{T_b}\frac{V^2}{4}\cos^2(2\pi f_c t)\,dt = \frac{V^2 T_b}{16} + \frac{V^2 T_b}{16} = \frac{1}{8}V^2 T_b.
+\]
+Normanya $\|g_2\| = \frac{1}{2}V\sqrt{T_b/2}$ sehingga fungsi basis kedua $\phi_2(t) = g_2(t)/\|g_2\|$ ialah:
+\[
+  \phi_2(t) = \begin{cases}
+    -\sqrt{\dfrac{2}{T_b}}\cos(2\pi f_c t), & 0 \le t < \dfrac{T_b}{2}, \\[8pt]
+    +\sqrt{\dfrac{2}{T_b}}\cos(2\pi f_c t), & \dfrac{T_b}{2} \le t < T_b.
+  \end{cases}
+\]
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Representasi vektor sinyal dalam basis $\{\phi_1(t), \phi_2(t)\}$}
+
+\begin{align*}
+  s_1(t) &= V\sqrt{\frac{T_b}{2}}\,\phi_1(t), & \mathbf{s}_1 &= \left[V\sqrt{\frac{T_b}{2}},\; 0\right]^T, \\*
+  s_2(t) &= -\frac{1}{2}V\sqrt{\frac{T_b}{2}}\,\phi_1(t) + \frac{1}{2}V\sqrt{\frac{T_b}{2}}\,\phi_2(t), & \mathbf{s}_2 &= \left[-\frac{1}{2}V\sqrt{\frac{T_b}{2}},\; \frac{1}{2}V\sqrt{\frac{T_b}{2}}\right]^T.
+\end{align*}
+
+\needspace{3\baselineskip}
+\noindent\textbf{d. Energi $E_0$, $E_1$, dan energi rata-rata per bit $E_b$}
+
+\begin{align*}
+  E_1 &= \|\mathbf{s}_1\|^2 = \frac{1}{2}V^2 T_b, \\*
+  E_0 &= E_2 = \|\mathbf{s}_2\|^2 = \left(-\frac{1}{2}V\sqrt{\frac{T_b}{2}}\right)^2 + \left(\frac{1}{2}V\sqrt{\frac{T_b}{2}}\right)^2 = \frac{1}{8}V^2 T_b + \frac{1}{8}V^2 T_b = \frac{1}{4}V^2 T_b, \\*
+  E_b &= \frac{1}{2}(E_1 + E_0) = \frac{1}{2}\left(\frac{1}{2}V^2 T_b + \frac{1}{4}V^2 T_b\right) = \frac{3}{8}V^2 T_b.
+\end{align*}
+
+\needspace{3\baselineskip}
+\noindent\textbf{e. Probabilitas \textit{error} $P_e$ sebagai fungsi $E_b/N_0$ dan perbandingan efisiensi daya}
+
+Hitung jarak Euclidean kuadrat antarvektor sinyal:
+\[
+  d_{12}^2 = (s_{11} - s_{21})^2 + (s_{12} - s_{22})^2 = \left(\frac{3}{2}V\sqrt{\frac{T_b}{2}}\right)^2 + \left(-\frac{1}{2}V\sqrt{\frac{T_b}{2}}\right)^2 = \left(\frac{9}{8} + \frac{1}{8}\right)V^2 T_b = \frac{5}{4}V^2 T_b.
+\]
+Substitusikan $V^2 T_b = \frac{8}{3}E_b$ (dari $E_b = \frac{3}{8}V^2 T_b$) ke dalam $d_{12}^2$:
+\[
+  d_{12}^2 = \frac{5}{4}\cdot\frac{8}{3}E_b = \frac{10}{3}E_b.
+\]
+Untuk bit berprobabilitas sama dalam AWGN ($N_0/2$ dua sisi), probabilitas \textit{error} optimum ialah:
+\[
+  P_e = \Qfunc\!\left(\frac{d_{12}}{\sqrt{2N_0}}\right) = \Qfunc\!\left(\sqrt{\frac{d_{12}^2}{2N_0}}\right) = \Qfunc\!\left(\sqrt{\frac{5}{3}\frac{E_b}{N_0}}\right).
+\]
+Perbandingan efisiensi daya terhadap dua skema biner standar (tervisualisasi pada Gambar~\ref{fig:bs1_u24_ber}):
+\begin{itemize}
+  \item Terhadap \textbf{BPSK} ($P_e = \Qfunc(\sqrt{2E_b/N_0})$): skema UAS~2024 mengalami penalti daya sebesar $10\log_{10}\!\left(\frac{2}{5/3}\right) = 10\log_{10}(1{,}2) \approx 0{,}792\dB$.
+  \item Terhadap \textbf{BFSK ortogonal koheren} ($P_e = \Qfunc(\sqrt{E_b/N_0})$): skema UAS~2024 unggul sebesar $10\log_{10}(5/3) \approx 2{,}218\dB$.
+\end{itemize}
+
+\begin{commfig}
+\begin{tikzpicture}
+  \begin{semilogyaxis}[
+    comm plot,
+    comm legend top,
+    legend columns=3,
+    width=0.84\linewidth, height=5.8cm,
+    xlabel={$E_b/N_0$ (dB)},
+    ylabel={Probabilitas \textit{Bit Error} $P_e$},
+    xmin=0, xmax=14, ymin=1e-7, ymax=2e-1,
+    grid=both,
+    minor grid style={dotted, color=CommRule, opacity=0.45},
+  ]
+    \addplot[curve primary, mark=*, mark size=1.4pt] coordinates {
+      (0,7.8650e-02) (1,5.6282e-02) (2,3.7506e-02) (3,2.2878e-02) (4,1.2501e-02)
+      (5,5.9539e-03) (6,2.3883e-03) (7,7.7267e-04) (8,1.9091e-04) (9,3.3627e-05)
+      (10,3.8721e-06) (11,2.6131e-07)
+    };
+    \addlegendentry{BPSK: $\Qfunc(\sqrt{2E_b/N_0})$}
+
+    \addplot[curve accent, mark=square*, mark size=1.4pt] coordinates {
+      (0,9.8353e-02) (1,7.3736e-02) (2,5.2053e-02) (3,3.4108e-02) (4,2.0374e-02)
+      (5,1.0845e-02) (6,4.9994e-03) (7,1.9251e-03) (8,5.9174e-04) (9,1.3711e-04)
+      (10,2.2279e-05) (11,2.3180e-06) (12,1.3770e-07)
+    };
+    \addlegendentry{UAS 2024: $\Qfunc(\sqrt{\tfrac{5}{3}E_b/N_0})$}
+
+    \addplot[curve dark, mark=triangle*, mark size=1.5pt] coordinates {
+      (0,1.5866e-01) (1,1.3093e-01) (2,1.0403e-01) (3,7.8896e-02) (4,5.6495e-02)
+      (5,3.7679e-02) (6,2.3007e-02) (7,1.2587e-02) (8,6.0044e-03) (9,2.4133e-03)
+      (10,7.8270e-04) (11,1.9399e-04) (12,3.4303e-05) (13,3.9692e-06) (14,2.6951e-07)
+    };
+    \addlegendentry{BFSK Koheren: $\Qfunc(\sqrt{E_b/N_0})$}
+  \end{semilogyaxis}
+\end{tikzpicture}
+\caption{Perbandingan eksak kurva $P_e$ terhadap $E_b/N_0$ antara skema \textit{passband} UAS~2024 Soal~2(b), BPSK, dan BFSK koheren (terverifikasi Python).}
+\label{fig:bs1_u24_ber}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{f. Evaluasi $P_e$ untuk $V = 2\text{ V}$ dan $N_0 = 10^{-10}\text{ W/Hz}$}
+
+Substitusikan $d_{12}^2 = \frac{5}{4}V^2 T_b$, $V = 2\text{ V}$, dan $N_0 = 10^{-10}\text{ W/Hz}$:
+\[
+  P_e(T_b) = \Qfunc\!\left(\sqrt{\frac{5 V^2 T_b}{8 N_0}}\right) = \Qfunc\!\left(\sqrt{\frac{5(4)\,T_b}{8\times 10^{-10}}}\right) = \Qfunc\!\left(\sqrt{2{,}5\times 10^{10}\,T_b}\right) = \Qfunc\!\left(\sqrt{\frac{2{,}5\times 10^{10}}{r_b}}\right).
+\]
+Pada foto naskah asli \code{EL3016\_UAS\_24.pdf}, nilai $T_b$ tidak tercantum. Evaluasi pada tiga nilai $T_b$ kunci menghasilkan:
+\begin{itemize}
+  \item $T_b = 10^{-10}\text{ s}$ ($r_b = 10^{10}\text{ bps}$): $P_e = \Qfunc(\sqrt{2{,}5}) = \Qfunc(1{,}581139) \approx 5{,}692 \times 10^{-2}$.
+  \item $T_b = 5\times 10^{-10}\text{ s}$ ($r_b = 2\times 10^9\text{ bps}$): $P_e = \Qfunc(\sqrt{12{,}5}) = \Qfunc(3{,}535534) \approx 2{,}035 \times 10^{-4}$.
+  \item $T_b = 10^{-9}\text{ s}$ ($r_b = 10^9\text{ bps}$): $P_e = \Qfunc(\sqrt{25}) = \Qfunc(5) \approx 2{,}867 \times 10^{-7}$.
+\end{itemize}
+
+% ==============================================================================
+% PEMBAHASAN PAKET C: KUIS 2 2026
+% ==============================================================================
+\section{Pembahasan Paket C: Kuis 2 EL3016 (19 Mei 2026)}
+
+\subsection{Pembahasan Kuis 2 2026}
+\strategypath{Periksa hasil kali dalam $\langle s_1, s_2\rangle$ terlebih dahulu; karena $s_1(t)$ konstan $+V$ dan $s_2(t)$ simetris $+V/-V$ pada tiap separuh selang bit, keduanya langsung ortogonal dengan energi sama $E_1 = E_2 = V^2 T_b$. Untuk menyederhanakan penerima menjadi satu \textit{matched filter}, bentuk sinyal selisih $s_1(t) - s_2(t)$ yang hanya aktif pada paruh kedua $[T_b/2, T_b]$, lalu balikkan waktunya menjadi $h(t) = \hat{\phi}_1(T_b - t)$.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Fungsi basis ortonormal $\Phi_1(t)$ dan $\Phi_2(t)$}
+
+Dari Gambar~\ref{fig:bs1_k2_2026}, bentuk kedua sinyal dasar adalah:
+\[
+  s_1(t) = +V \quad (0 \le t < T_b), \qquad
+  s_2(t) = \begin{cases} +V, & 0 \le t < \tfrac{1}{2}T_b, \\ -V, & \tfrac{1}{2}T_b \le t < T_b. \end{cases}
+\]
+Hitung energi dan proyeksi Gram-Schmidt:
+\begin{align*}
+  E_1 &= \int_0^{T_b} V^2\,dt = V^2 T_b \implies \Phi_1(t) = \frac{s_1(t)}{\sqrt{E_1}} = \frac{1}{\sqrt{T_b}}, \quad 0 \le t < T_b, \\*
+  s_{21} &= \int_0^{T_b} s_2(t)\Phi_1(t)\,dt = \frac{V}{\sqrt{T_b}}\left(\frac{T_b}{2} - \frac{T_b}{2}\right) = 0.
+\end{align*}
+Karena $s_{21} = 0$, sinyal sisa sama dengan $g_2(t) = s_2(t)$ dengan energi $E_{g_2} = E_2 = V^2 T_b$:
+\[
+  \Phi_2(t) = \frac{s_2(t)}{\sqrt{E_2}} = \begin{cases} +\dfrac{1}{\sqrt{T_b}}, & 0 \le t < \dfrac{T_b}{2}, \\[8pt] -\dfrac{1}{\sqrt{T_b}}, & \dfrac{T_b}{2} \le t < T_b. \end{cases}
+\]
+Bentuk gelombang $\Phi_1(t)$ dan $\Phi_2(t)$ ditampilkan pada Gambar~\ref{fig:bs1_k2_basis}.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.90, transform shape]
+  \begin{scope}[xshift=0cm]
+    \draw[const axis] (-0.35,0) -- (3.5,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.45) -- (0,1.55) node[above, font=\footnotesize] {$\Phi_1(t)$};
+    \draw[line width=1.3pt, color=CommViolet] (0,0) -- (0,1.0) -- (2.6,1.0) -- (2.6,0);
+    \node[left, font=\scriptsize] at (0,1.0) {$\tfrac{1}{\sqrt{T_b}}$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below, font=\scriptsize] at (2.6,-0.04) {$T_b$};
+  \end{scope}
+  \begin{scope}[xshift=5.8cm]
+    \draw[const axis] (-0.35,0) -- (3.5,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-1.45) -- (0,1.55) node[above, font=\footnotesize] {$\Phi_2(t)$};
+    \draw[line width=1.3pt, color=CommAccent] (0,0) -- (0,1.0) -- (1.3,1.0) -- (1.3,-1.0) -- (2.6,-1.0) -- (2.6,0);
+    \draw[dotted, CommSlate] (0,-1.0) -- (1.3,-1.0);
+    \node[left, font=\scriptsize] at (0,1.0) {$+\tfrac{1}{\sqrt{T_b}}$};
+    \node[left, font=\scriptsize] at (0,-1.0) {$-\tfrac{1}{\sqrt{T_b}}$};
+    \node[below left, font=\scriptsize] at (1.3,-0.04) {$\tfrac{T_b}{2}$};
+    \node[above right, font=\scriptsize] at (2.55,0.04) {$T_b$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Fungsi basis ortonormal $\Phi_1(t)$ dan $\Phi_2(t)$ pada Kuis~2~2026.}
+\label{fig:bs1_k2_basis}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Representasi himpunan sinyal $\{s_1(t), s_2(t)\}$}
+
+\[
+  s_1(t) = V\sqrt{T_b}\,\Phi_1(t), \qquad s_2(t) = V\sqrt{T_b}\,\Phi_2(t),
+\]
+dengan koordinat vektor $\mathbf{s}_1 = (V\sqrt{T_b},\, 0)$ dan $\mathbf{s}_2 = (0,\, V\sqrt{T_b})$, energi rata-rata $E_b = V^2 T_b$, serta jarak Euclidean $d_{12} = V\sqrt{2T_b}$.
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Diagram ruang sinyal, daerah keputusan, dan aturan keputusan optimum}
+
+Dengan $P_1 = P_2 = 0{,}5$ dan $E_1 = E_2 = V^2 T_b$, aturan keputusan optimum ML adalah:
+\[
+  \|\mathbf{y} - \mathbf{s}_1\|^2 \;\underset{\text{bit 1}}{\overset{\text{bit 0}}{\lessgtr}}\; \|\mathbf{y} - \mathbf{s}_2\|^2
+  \iff y_1 \;\underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}}\; y_2,
+\]
+dengan $y_1 = \int_0^{T_b} r(t)\Phi_1(t)\,dt$ dan $y_2 = \int_0^{T_b} r(t)\Phi_2(t)\,dt$. Batas keputusan berupa garis diagonal $y_1 = y_2$ yang membagi ruang menjadi $R_1 = \{y_1 > y_2\}$ (bit \texttt{0}) dan $R_2 = \{y_1 < y_2\}$ (bit \texttt{1}), ditunjukkan pada Gambar~\ref{fig:bs1_k2_space}.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  % Left: signal space
+  \begin{scope}[xshift=0cm]
+    \fill[CommTint, opacity=0.75] (-0.5,-0.5) -- (2.8,2.8) -- (2.8,-0.5) -- cycle;
+    \draw[const axis] (-0.65,0) -- (3.1,0) node[right, font=\footnotesize] {$\Phi_1$};
+    \draw[const axis] (0,-0.65) -- (0,3.1) node[above, font=\footnotesize] {$\Phi_2$};
+    \draw[decision bound] (-0.5,-0.5) -- (2.75,2.75) node[above right, font=\scriptsize, color=CommAccent] {$y_1 = y_2$};
+    \node[const point] (s1) at (2.1,0) {};
+    \node[const point accent] (s2) at (0,2.1) {};
+    \draw[dotted, CommDarkViolet] (s1) -- node[above right=-1pt, font=\scriptsize, fill=white, inner sep=1pt] {$d_{12}=V\sqrt{2T_b}$} (s2);
+    \node[below, font=\scriptsize, fill=white, inner sep=1pt] at (2.1,-0.14) {$\mathbf{s}_1 = (V\sqrt{T_b}, 0)$};
+    \node[left, font=\scriptsize, fill=white, inner sep=1pt] at (-0.1,2.1) {$\mathbf{s}_2 = (0, V\sqrt{T_b})$};
+    \node[violet label, font=\footnotesize\bfseries] at (2.15,0.95) {$R_1$ (\texttt{0})};
+    \node[acc label, font=\footnotesize\bfseries] at (0.8,2.5) {$R_2$ (\texttt{1})};
+    \node[font=\footnotesize] at (1.2,-1.05) {(a) Diagram ruang sinyal};
+  \end{scope}
+  % Right: matched filter h(t)
+  \begin{scope}[xshift=6.6cm, yshift=0.35cm]
+    \draw[const axis] (-0.35,0) -- (3.8,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.35) -- (0,2.2) node[above, font=\footnotesize] {$h(t)$};
+    \draw[line width=1.35pt, color=CommViolet] (0,0) -- (0,1.45) -- (1.45,1.45) -- (1.45,0) -- (2.9,0);
+    \draw (2.9,0.08) -- (2.9,-0.08);
+    \node[left, font=\scriptsize] at (0,1.45) {$\sqrt{\tfrac{2}{T_b}}$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below, font=\scriptsize] at (1.45,-0.06) {$\tfrac{T_b}{2}$};
+    \node[below, font=\scriptsize] at (2.9,-0.06) {$T_b$};
+    \node[font=\footnotesize] at (1.6,-1.40) {(b) Respons impuls $h(t)$ ternormalisasi};
+  \end{scope}
+\end{tikzpicture}
+\caption{Diagram ruang sinyal (a) dan sketsa respons impuls \textit{matched filter} tunggal ternormalisasi $h(t)$ (b) pada Kuis~2~2026.}
+\label{fig:bs1_k2_space}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{d. Penerima optimum satu \textit{matched filter} dan respons impuls $h(t)$}
+
+Tulis ulang aturan keputusan $y_1 - y_2 \gtrless 0$ dalam bentuk integral tunggal terhadap sinyal selisih:
+\[
+  y_1 - y_2 = \int_0^{T_b} r(t)\bigl[\Phi_1(t) - \Phi_2(t)\bigr]\,dt \;\underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}}\; 0.
+\]
+Hitung $\Phi_1(t) - \Phi_2(t)$ pada tiap setengah selang bit:
+\[
+  \Phi_1(t) - \Phi_2(t) = \begin{cases}
+    \dfrac{1}{\sqrt{T_b}} - \dfrac{1}{\sqrt{T_b}} = 0, & 0 \le t < \dfrac{T_b}{2}, \\[8pt]
+    \dfrac{1}{\sqrt{T_b}} - \left(-\dfrac{1}{\sqrt{T_b}}\right) = \dfrac{2}{\sqrt{T_b}}, & \dfrac{T_b}{2} \le t < T_b.
+  \end{cases}
+\]
+Menormalisasi terhadap norma $\sqrt{2}$ menghasilkan basis arah keputusan $\hat{\phi}_1(t) = \frac{1}{\sqrt{2}}[\Phi_1(t) - \Phi_2(t)] = \sqrt{\frac{2}{T_b}}$ pada $[\tfrac{T_b}{2}, T_b]$ dan $0$ pada $[0, \tfrac{T_b}{2})$. Oleh karena itu, respons impuls \textit{matched filter} kausal yang di-\textit{sampling} pada $t = T_b$ adalah:
+\[
+  h(t) = \hat{\phi}_1(T_b - t) = \begin{cases}
+    \sqrt{\dfrac{2}{T_b}}, & 0 \le t \le \dfrac{T_b}{2}, \\[8pt]
+    0, & \dfrac{T_b}{2} < t \le T_b,
+  \end{cases}
+\]
+(bentuk tak-ternormalisasi $h_{\text{raw}}(t) = s_1(T_b - t) - s_2(T_b - t) = 2V$ pada $[0, T_b/2]$ dan $0$ selebihnya menghasilkan ambang nol yang identik). Sketsa $h(t)$ ditunjukkan pada Gambar~\ref{fig:bs1_k2_space}(b) dan diagram blok penerimanya pada Gambar~\ref{fig:bs1_k2_rx}.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.94, transform shape]
+  \node[comm label] (r) at (0,0) {$r(t)$};
+  \node[dspblock, minimum width=3.3cm] (mf) at (2.85,0) {\textit{Matched Filter}\\$h(t)=\sqrt{\tfrac{2}{T_b}}\,\mathbf{1}_{[0,\,T_b/2]}(t)$};
+  \node[sampler] (sw) at (5.75,0) {};
+  \node[violet label, below=1pt of sw] {$t = T_b$};
+  \node[decisionblock, minimum width=2.7cm] (dec) at (8.45,0) {Komparator\\$z \underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}} 0$};
+  \node[comm label] (out) at (10.8,0) {$\hat{m}$};
+
+  \draw[sigarrow] (r) -- (mf);
+  \draw[plainline] (mf.east) -- (sw.west);
+  \draw[sigarrow] (sw.east) -- node[above=2pt, font=\scriptsize] {$z$} (dec);
+  \draw[sigarrow] (dec) -- (out);
+\end{tikzpicture}
+\caption{Diagram blok penerima optimum satu \textit{matched filter} untuk Kuis~2~2026.}
+\label{fig:bs1_k2_rx}
+\end{commfig}
+
+\end{document}

@@ -1,0 +1,819 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3016-comm}
+\usepackage{el3016-blocks}
+\commsetchapter{2}
+
+\begin{document}
+
+\makecommheader{BS-02}{Bank Soal 02 $\cdot$ UAS 2025/2026 \& Studi Kasus Nguyen--Shwedyk}{Bank Soal dan Pembahasan Mandiri UAS EL3016 Tahun 2025/2026 serta Studi Kasus Integratif Nguyen--Shwedyk dan Kuliah 6}{Sumber Naskah: Arsip Resmi UAS ITB \code{[Soal]2026\_UAS\_EL3016.pdf} (Audit Silang \code{[Soal]2025\_UAS\_EL3016.pdf}), H.~H.~Nguyen \& E.~Shwedyk (2009) Bab~5, 7, 8, B.~Sklar Ed.~2 Bab~2--4, dan Slide Resmi \code{Kuliah 6a--6f}}
+
+\begin{auditnote}{Audit Ketikan Ulang Naskah Asli (\code{[Soal]2026\_UAS\_EL3016.pdf} \& \code{[Soal]2025\_UAS\_EL3016.pdf})}
+Berdasarkan pemeriksaan forensik terhadap berkas sumber resmi UAS EL3016, terdapat lima temuan penting yang perlu diperhatikan sebelum mengerjakan paket ini:
+\begin{enumerate}
+  \item \textbf{Deduplikasi arsip 2024/2025:} Berkas \code{[Soal]2025\_UAS\_EL3016.pdf} memiliki nilai \textit{hash} SHA256 yang 100\% identik dengan \code{EL3016\_UAS\_24.pdf} (foto layar naskah \code{UAS EL3016 2024.pdf}) sehingga naskah terbaru yang terpisah secara konten adalah \code{[Soal]2026\_UAS\_EL3016.pdf} (UAS Semester 2025/2026, diketik ulang oleh Tim BestieSadiku).
+  \item \textbf{Glif huruf \texttt{y} hilang pada ekstraksi teks (\code{pdftotext}):} Pada berkas ketikan ulang BestieSadiku, peta Unicode huruf \texttt{y} tidak tertanam sehingga penyalinan teks mentah menghasilkan \verbatimexam{s stem}, \verbatimexam{binar}, \verbatimexam{probabilit}, dan \verbatimexam{energ}, meskipun tampil normal pada tampilan gambar. Naskah Bagian~I di bawah ini telah diverifikasi visual langsung dari citra halaman PDF.
+  \item \textbf{Kesalahan label pada Figure~1 Nomor~1:} Ketikan ulang memberi label $\phi_1 = \phi_2$ pada segmen garis putus-putus penghubung $\mathbf{s}_1 = (V\sqrt{T_b}, 0)$ dan $\mathbf{s}_2 = (0, V\sqrt{T_b})$. Merujuk foto naskah asli (\code{UAS EL3016 2024.pdf} Figure~3a), segmen putus-putus tersebut ialah jarak Euclidean $d_{21}$ antarvektor sinyal, sedangkan batas keputusan optimum adalah garis lurus $y_1 = y_2$ yang melalui titik asal tegak lurus terhadap segmen $d_{21}$.
+  \item \textbf{Salah ketik indeks dan eksponen pada Nomor~2:} Naskah menulis \verbatimexam{$s_1(t) = m(t)c(t)$ where $i = 1, 2$} (seharusnya $s_i(t) = m_i(t)c(t)$), serta pada butir~(e) mencetak \verbatimexam{$r_b = 10^{-10}$} (laju bit $r_b$ dalam bps tertukar eksponen dengan $N_0 = 10^{-10}\text{ W/Hz}$). Bila dibaca harfiah $r_b = 10^{-10}\text{ bps}$ ($T_b = 10^{10}\text{ s}$), argumen fungsi $\Qfunc(\cdot)$ mencapai $1{,}58\times 10^{10}$ sehingga $P_e \approx 0$. Secara fisis, parameter yang dimaksud adalah $T_b = 10^{-10}\text{ s}$ (ekuivalen $r_b = 10^{10}\text{ bps}$) yang membuat faktor $10^{-10}$ saling meniadakan dengan $N_0 = 10^{-10}\text{ W/Hz}$ sehingga menghasilkan $P_e = \Qfunc(\sqrt{2{,}5}) \approx 0{,}05692$. Pembahasan Bagian~II menyajikan rumus simbolik eksak $P_e(T_b)$ beserta evaluasi harfiah, koreksi $T_b = 10^{-10}\text{ s}$, dan skenario realistis $r_b = 10^6\text{ bps}$.
+  \item \textbf{Salah eja ringan Nomor~3:} Kata \verbatimexam{ever}, \verbatimexam{denstiy}, dan \verbatimexam{per bits} pada naskah asli masing-masing bermaksud \textit{over}, \textit{density}, dan \textit{per bit}.
+\end{enumerate}
+\end{auditnote}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SOAL BERSIH
+% ==============================================================================
+\commpartbanner{BAGIAN I $\cdot$ NASKAH SOAL BERSIH (UAS 2025/2026 DAN STUDI KASUS NGUYEN--SHWEDYK)}{Kerjakan seluruh soal secara mandiri terlebih dahulu sebelum memeriksa pembahasan lengkap pada Bagian~II.}
+
+% ------------------------------------------------------------------------------
+% PAKET A: UAS EL3016 2025/2026
+% ------------------------------------------------------------------------------
+\section{Paket A: UAS EL3016 Tahun 2025/2026 (\code{[Soal]2026\_UAS\_EL3016.pdf})}
+
+\begin{examproblem}{UAS 2026 -- Nomor 1}{Rekonstruksi Sinyal dari Ruang Sinyal, \textit{Matched Filter} Tunggal, dan $R_{b,\max}$}
+Gambar~\ref{fig:bs2_u26_n1} memperlihatkan diagram ruang sinyal (\textit{signal-space diagram}) beserta dua fungsi basis ortonormal $\{\phi_1(t), \phi_2(t)\}$ bagi sistem transmisi data biner \textit{baseband} melalui kanal AWGN dengan PSD dua sisi $N_0/2$. Sinyal $s_1(t)$ dan $s_2(t)$ masing-masing digunakan untuk mengirimkan bit \texttt{0} dan bit \texttt{1} dengan probabilitas sama besar ($P_1 = P_2 = 0{,}5$).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  % Signal space
+  \begin{scope}[xshift=0cm, yshift=0.3cm]
+    \draw[const axis] (-0.5,0) -- (3.1,0) node[right, font=\footnotesize] {$\phi_1$};
+    \draw[const axis] (0,-0.5) -- (0,2.85) node[above, font=\footnotesize] {$\phi_2$};
+    \node[const point] (s1) at (2.15,0) {};
+    \node[const point accent] (s2) at (0,2.15) {};
+    \draw[dashed, color=CommSlate, line width=0.8pt] (s1) -- node[above right=-1pt, font=\scriptsize, color=CommDarkViolet, fill=white, inner sep=1pt] {$d_{21}$} (s2);
+    \node[below, font=\scriptsize, fill=white, inner sep=1pt] at (2.15,-0.15) {$\mathbf{s}_1 = (V\sqrt{T_b}, 0)$};
+    \node[left, font=\scriptsize, fill=white, inner sep=1pt] at (-0.1,2.15) {$\mathbf{s}_2 = (0, V\sqrt{T_b})$};
+    \node[font=\footnotesize] at (1.1,-0.95) {(a) Diagram ruang sinyal};
+  \end{scope}
+  % phi1(t)
+  \begin{scope}[xshift=4.8cm, yshift=0.8cm]
+    \draw[const axis] (-0.3,0) -- (3.2,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.4) -- (0,1.65) node[above, font=\footnotesize] {$\phi_1(t)$};
+    \draw[line width=1.25pt, color=CommViolet] (0,0) -- (0,1.0) -- (2.3,1.0) -- (2.3,0);
+    \node[left, font=\scriptsize] at (0,1.0) {$\tfrac{1}{\sqrt{T_b}}$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below, font=\scriptsize] at (2.3,-0.04) {$T_b$};
+    \node[font=\footnotesize] at (1.3,-1.45) {(b) Basis $\phi_1(t)$};
+  \end{scope}
+  % phi2(t)
+  \begin{scope}[xshift=9.6cm, yshift=0.8cm]
+    \draw[const axis] (-0.3,0) -- (3.2,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-1.25) -- (0,1.65) node[above, font=\footnotesize] {$\phi_2(t)$};
+    \draw[line width=1.25pt, color=CommAccent] (0,0) -- (0,1.0) -- (1.15,1.0) -- (1.15,-1.0) -- (2.3,-1.0) -- (2.3,0);
+    \draw[dotted, CommSlate] (0,-1.0) -- (1.15,-1.0);
+    \node[left, font=\scriptsize] at (0,1.0) {$+\tfrac{1}{\sqrt{T_b}}$};
+    \node[left, font=\scriptsize] at (0,-1.0) {$-\tfrac{1}{\sqrt{T_b}}$};
+    \node[below left, font=\scriptsize] at (1.15,-0.04) {$\tfrac{T_b}{2}$};
+    \node[above right, font=\scriptsize] at (2.25,0.04) {$T_b$};
+    \node[font=\footnotesize] at (1.3,-1.45) {(c) Basis $\phi_2(t)$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Diagram ruang sinyal (dengan koreksi label segmen $d_{21}$) serta fungsi basis ortonormal $\{\phi_1(t), \phi_2(t)\}$ untuk UAS~2026 Nomor~1.}
+\label{fig:bs2_u26_n1}
+\end{commfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item Gambarkan bentuk gelombang himpunan sinyal $s_1(t)$ dan $s_2(t)$, serta tuliskan ekspresi matematis masing-masing sinyal dalam fungsi basis ortonormal $\phi_1(t)$ dan $\phi_2(t)$.
+  \item Tuliskan persamaan aturan keputusan optimum (\textit{optimum decision rule}) penerima.
+  \item Gambarkan diagram blok penerima optimum yang hanya menggunakan satu buah \textit{matched filter}. Gambarkan pula bentuk gelombang serta tuliskan persamaan respons impuls $h(t)$ \textit{matched filter} tersebut.
+  \item Diberikan $V = 1\text{ V}$ dan $N_0 = 10^{-8}\text{ W/Hz}$. Tentukan laju bit maksimum $R_{b,\max}$ yang dapat dikirimkan dengan syarat probabilitas \textit{error} $P[\text{Error}] \le 10^{-3}$.
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2026 -- Nomor 2}{Modulasi \textit{Passband} $s_i(t) = m_i(t)\cos(2\pi f_c t)$, Gram-Schmidt, dan Audit $r_b$}
+Suatu sinyal \textit{passband} dinyatakan sebagai $s_i(t) = m_i(t)c(t)$ untuk $i \in \{1, 2\}$ (naskah asli tercetak \verbatimexam{$s_1(t) = m(t)c(t)$ where $i = 1,2$}), dengan pembawa $c(t) = \cos(2\pi f_c t)$ ($f_c T_b \gg 1$) dan sinyal pemodulasi $m(t)$ untuk deretan bit \texttt{1, 0, 0, 1, 1, 0} ditunjukkan pada Gambar~\ref{fig:bs2_u26_n2}: bit \texttt{1} ($s_1$) beramplitudo $+V$ pada $[0, T_b)$, sedangkan bit \texttt{0} ($s_2$) beramplitudo $-V$ pada $[0, T_b/2)$ dan $0$ pada $[T_b/2, T_b)$.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \draw[const axis] (-0.35,0) -- (10.3,0) node[right, font=\footnotesize] {$t$};
+  \draw[const axis] (0,-1.35) -- (0,1.55) node[above, font=\footnotesize] {$m(t)$};
+  \foreach \k in {1,2,3,4,5,6} {
+    \draw[dashed, color=CommRule, line width=0.6pt] (1.55*\k,-1.2) -- (1.55*\k,1.35);
+  }
+  \node[left, font=\scriptsize] at (0,0.95) {$+V$};
+  \node[left, font=\scriptsize] at (0,-0.95) {$-V$};
+  \node[below left, font=\scriptsize] at (0,0) {$0$};
+  \draw[line width=1.35pt, color=CommViolet]
+    (0,0.95) -- (1.55,0.95)
+    -- (1.55,-0.95) -- (2.325,-0.95) -- (2.325,0) -- (3.10,0)
+    -- (3.10,-0.95) -- (3.875,-0.95) -- (3.875,0) -- (4.65,0)
+    -- (4.65,0.95) -- (6.20,0.95) -- (7.75,0.95)
+    -- (7.75,-0.95) -- (8.525,-0.95) -- (8.525,0) -- (9.30,0);
+  \foreach \k in {1,2,3,4,5,6} {
+    \node[below, font=\scriptsize, fill=white, inner sep=1pt] at (1.55*\k,-0.08) {\ifnum\k=1 $T_b$\else $\k T_b$\fi};
+  }
+  \node[violet label, font=\footnotesize\bfseries] at (0.775,1.32) {1};
+  \node[acc label, font=\footnotesize\bfseries] at (2.325,1.32) {0};
+  \node[acc label, font=\footnotesize\bfseries] at (3.875,1.32) {0};
+  \node[violet label, font=\footnotesize\bfseries] at (5.425,1.32) {1};
+  \node[violet label, font=\footnotesize\bfseries] at (6.975,1.32) {1};
+  \node[acc label, font=\footnotesize\bfseries] at (8.525,1.32) {0};
+  \draw[<->, >=Stealth, line width=0.55pt, color=CommAccent] (1.55,-1.18) -- node[below, font=\scriptsize, color=CommAccent] {$T_b/2$} (2.325,-1.18);
+\end{tikzpicture}
+\caption{Gelombang sinyal pemodulasi $m(t)$ pada UAS~2026 Nomor~2.}
+\label{fig:bs2_u26_n2}
+\end{commfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item Tuliskan ekspresi himpunan sinyal $\{s_1(t), s_2(t)\}$.
+  \item Menggunakan prosedur ortogonalisasi Gram-Schmidt, tentukan fungsi basis ortonormal untuk himpunan sinyal tersebut.
+  \item Nyatakan masing-masing sinyal $s_1(t)$ dan $s_2(t)$ dalam fungsi basis yang diperoleh pada butir~(b).
+  \item Tentukan energi $E_1$, $E_2$, dan energi rata-rata per bit $E_b$.
+  \item Diberikan $V = 2\text{ V}$, \verbatimexam{$r_b = 10^{-10}$}, dan $N_0 = 10^{-10}\text{ W/Hz}$. Jika $P_1 = P_2 = 0{,}5$, tentukan probabilitas \textit{error} $P_e$ (sertakan rumus simbolik dalam $T_b = 1/r_b$, evaluasi parameter harfiah, koreksi fisis $T_b = 10^{-10}\text{ s}$, serta evaluasi pada laju realistis $r_b = 10^6\text{ bps}$).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{UAS 2026 -- Nomor 3}{Perbandingan Pensinyalan OOK vs Antipodal dengan Pulsa Energi Satuan $p(t)$}
+Suatu sistem komunikasi biner mengirimkan satu bit setiap $T_b$ detik melalui kanal AWGN dengan rapat spektral daya dua sisi $N_0/2$. Sistem memakai pulsa berenergi satuan $p(t)$ yang memenuhi:
+\[
+  \int_0^{T_b} p^2(t)\,dt = 1.
+\]
+Bit \texttt{0} dan bit \texttt{1} diasumsikan berprobabilitas sama besar ($P_0 = P_1 = 0{,}5$) dan $E_b$ menyatakan energi rata-rata per bit. Dua skema pensinyalan dibandingkan:
+\begin{itemize}
+  \item \textbf{Skema A:} $s_0(t) = 0$ dan $s_1(t) = \sqrt{2E_b}\,p(t)$.
+  \item \textbf{Skema B:} $s_0(t) = -\sqrt{E_b}\,p(t)$ dan $s_1(t) = +\sqrt{E_b}\,p(t)$.
+\end{itemize}
+\begin{enumerate}[label=\alph*.]
+  \item Nyatakan jenis pensinyalan dari Skema~A dan Skema~B.
+  \item Gunakan $\varphi_1(t) = p(t)$ sebagai fungsi basis. Tentukan koordinat ruang sinyal kedua skema.
+  \item Gambarkan diagram konstelasi dan ambang keputusan optimum kedua skema.
+  \item Tuliskan aturan keputusan optimum untuk kedua skema.
+  \item Turunkan rumus probabilitas \textit{error} $P_e$ untuk kedua skema.
+  \item Untuk $N_0 = 10^{-9}\text{ W/Hz}$ dan syarat $P[\text{Error}] \le 10^{-5}$, tentukan energi per bit minimum $E_b$ yang dibutuhkan oleh kedua skema.
+  \item Jelaskan skema mana yang lebih efisien secara daya beserta alasannya secara kuantitatif.
+\end{enumerate}
+\end{examproblem}
+
+% ------------------------------------------------------------------------------
+% PAKET B: STUDI KASUS INTEGRATIF NGUYEN & SHWEDYK / KULIAH 6
+% ------------------------------------------------------------------------------
+\section{Paket B: Studi Kasus Integratif Nguyen--Shwedyk \& Slide \code{Kuliah 6}}
+
+\begin{examproblem}{Studi Kasus 1 (Nguyen Bab 7 \& Kuliah 6b/6c/6c2)}{Perbandingan Modulasi \textit{Bandpass} Biner Koheren vs Nonkoheren}
+Sebuah sistem komunikasi digital \textit{passband} biner mengirimkan data pada laju $R_b = 1\text{ Mbps}$ melalui kanal AWGN ber-PSD dua sisi $N_0/2$. Empat kandidat skema modulasi dibandingkan: (i)~BPSK koheren, (ii)~DPSK (\textit{differentially coherent}), (iii)~BFSK ortogonal koheren (dan BASK/OOK koheren), serta (iv)~BFSK ortogonal nonkoheren.
+\begin{enumerate}[label=\alph*.]
+  \item Tuliskan persamaan sinyal, dimensi ruang sinyal $N$, jarak Euclidean minimum $d_{\min}$ (untuk skema koheren), dan ekspresi probabilitas \textit{bit error} $P_b$ bagi keempat skema.
+  \item Hitung nilai $P_b$ masing-masing skema pada $E_b/N_0 = 10\dB$, lalu plot kurva $P_b$ terhadap $E_b/N_0 \in [0, 15]\dB$ pada grafik semilog.
+  \item Tentukan nilai $E_b/N_0$ (dalam dB) yang dibutuhkan setiap skema untuk mencapai target $P_b = 10^{-5}$, serta hitung penalti daya nonkoheren vs koheren.
+  \item Gambarkan diagram blok penerima nonkoheren BFSK (detektor selubung dua cabang) dan jelaskan mengapa pemisahan frekuensi minimum $\Delta f_{\min}$ nonkoheren adalah $1/T_b$ (dua kali nilai koheren $1/(2T_b)$).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Studi Kasus 2 (Nguyen Bab 8 \& Kuliah 6f)}{Modulasi $M$-ary QPSK, 8-PSK, dan 16-QAM dengan Pemetaan Gray}
+Sebuah kanal komunikasi pita terbatas memiliki lebar pita tersedia $B = 6\text{ MHz}$ dan menerapkan pembentukan pulsa \textit{raised-cosine} dengan faktor \textit{roll-off} $\alpha = 0{,}20$ untuk mentransmisikan data biner pada laju $R_b = 20\text{ Mbps}$. Tiga skema modulasi koheren berpemetaan Gray dipertimbangkan: QPSK ($M=4$), 8-PSK ($M=8$), dan 16-QAM persegi ($M=16$).
+\begin{enumerate}[label=\alph*.]
+  \item Hitung efisiensi spektral minimum yang disyaratkan kanal ($\eta_{\text{req}} = R_b/B$) dan efisiensi spektral masing-masing kandidat $\eta_B = (\log_2 M)/(1+\alpha)$. Skema mana yang memenuhi batas lebar pita $6\text{ MHz}$?
+  \item Gambarkan konstelasi 2D berpemetaan Gray untuk QPSK dan 16-QAM persegi, serta turunkan hubungan $E_s$, $E_b$, dan jarak minimum $d_{\min}$ dalam fungsi $E_b$.
+  \item Evaluasi probabilitas \textit{symbol error} $P_s$ dan \textit{bit error} $P_b$ (Gray) ketiga skema pada $E_b/N_0 = 12\dB$, serta bandingkan kebutuhan $E_b/N_0$ (dB) untuk mencapai $P_b = 10^{-5}$.
+  \item Buktikan keunggulan SNR 16-QAM dibanding 16-PSK melalui rasio $\kappa_{16} = \frac{3/(M-1)}{2\sin^2(\pi/M)}$ (dalam dB) dan jelaskan posisi QPSK, 8-PSK, serta 16-QAM pada bidang efisiensi lebar pita ($r_b/W$ vs $E_b/N_0$).
+\end{enumerate}
+\end{examproblem}
+
+\begin{examproblem}{Studi Kasus 3 (Nguyen Bab 5 \& Sklar Bab 2--3)}{Deteksi MAP Non-Equiprobable dan Analisis PSD \textit{Line Coding}}
+\begin{enumerate}[label=\alph*.]
+  \item Suatu sistem \textit{baseband} antipodal mengirimkan $s_0(t) = -\sqrt{E_b}\,\phi_1(t)$ dengan probabilitas \textit{a priori} $P_0 = 0{,}25$ dan $s_1(t) = +\sqrt{E_b}\,\phi_1(t)$ dengan $P_1 = 0{,}75$ melalui kanal AWGN ($N_0/2$ dua sisi) pada $E_b/N_0 = 6\dB$. Turunkan ambang keputusan optimum MAP $\gamma_{\text{MAP}}$, hitung probabilitas \textit{error} total $P_{e,\text{MAP}}$, dan bandingkan terhadap detektor ML ($\gamma_{\text{ML}} = 0$).
+  \item Sebuah tautan \textit{baseband} mentransmisikan data pada $R_b = 2\text{ Mbps}$. Bandingkan lebar pita \textit{null-to-null} $B_{\text{null}}$, keberadaan komponen DC, dan kemampuan sinkronisasi detak (\textit{clock recovery}) untuk \textit{Polar NRZ}, \textit{Manchester (Bi-Phase)}, dan \textit{Bipolar AMI}, lalu hitung pula lebar pita kanal menggunakan pulsa \textit{raised-cosine} bebas ISI dengan $\alpha = 0{,}25$ dan $\alpha = 0{,}50$.
+\end{enumerate}
+\end{examproblem}
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN MANDIRI
+% ==============================================================================
+\clearpage
+\commpartbanner{BAGIAN II $\cdot$ PEMBAHASAN MANDIRI LENGKAP (ZERO-GAP SOLUTIONS)}{Setiap pembahasan dibuka dengan Strategi Penyelesaian, disusun berdiri sendiri dari prinsip dasar, dan memuat seluruh verifikasi numerik Python serta figur referensi 300 DPI resmi.}
+
+\section{Pembahasan Paket A: UAS EL3016 Tahun 2025/2026}
+
+% --- Pembahasan UAS 2026 Nomor 1 ---
+\subsection{Pembahasan UAS 2026 -- Nomor 1}
+\strategypath{Rekonstruksi langsung bentuk gelombang $s_i(t) = s_{i1}\phi_1(t) + s_{i2}\phi_2(t)$ dari koordinat titik konstelasi pada diagram ruang sinyal. Untuk mereduksi penerima menjadi satu \textit{matched filter}, gunakan vektor selisih $\mathbf{s}_1 - \mathbf{s}_2$, normalisasi fungsinya menjadi $\hat{\phi}_1(t)$, balikkan waktu menjadi $h(t) = \hat{\phi}_1(T_b - t)$, lalu selesaikan $P_e = \Qfunc(d_{21}/\sqrt{2N_0}) \le 10^{-3}$ untuk $T_{b,\min}$ dan $R_{b,\max}$.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Rekonstruksi dan sketsa himpunan sinyal $s_1(t)$ dan $s_2(t)$}
+
+Dari diagram ruang sinyal Gambar~\ref{fig:bs2_u26_n1}(a), koordinat kedua vektor sinyal adalah $\mathbf{s}_1 = (V\sqrt{T_b},\, 0)$ dan $\mathbf{s}_2 = (0,\, V\sqrt{T_b})$. Kombinasi linearnya terhadap basis ortonormal $\{\phi_1(t), \phi_2(t)\}$ memberikan:
+\begin{align*}
+  s_1(t) &= V\sqrt{T_b}\,\phi_1(t) + 0\cdot\phi_2(t) = V\sqrt{T_b}\cdot\frac{1}{\sqrt{T_b}} = +V, \qquad 0 \le t \le T_b, \\*
+  s_2(t) &= 0\cdot\phi_1(t) + V\sqrt{T_b}\,\phi_2(t) = \begin{cases}
+    +V, & 0 \le t < \dfrac{T_b}{2}, \\[6pt]
+    -V, & \dfrac{T_b}{2} \le t \le T_b.
+  \end{cases}
+\end{align*}
+Sketsa kedua gelombang ditampilkan pada Gambar~\ref{fig:bs2_u26_n1_sol}(a)--(b).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  % s1(t)
+  \begin{scope}[xshift=0cm]
+    \draw[const axis] (-0.3,0) -- (3.4,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-1.15) -- (0,1.45) node[above, font=\footnotesize] {$s_1(t)$};
+    \draw[line width=1.3pt, color=CommViolet] (0,0) -- (0,0.95) -- (2.4,0.95) -- (2.4,0);
+    \node[left, font=\scriptsize] at (0,0.95) {$+V$};
+    \node[below, font=\scriptsize] at (2.4,-0.04) {$T_b$};
+    \node[font=\footnotesize] at (1.3,-1.45) {(a) Gelombang $s_1(t)$ (bit \texttt{0})};
+  \end{scope}
+  % s2(t)
+  \begin{scope}[xshift=4.9cm]
+    \draw[const axis] (-0.3,0) -- (3.4,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-1.15) -- (0,1.45) node[above, font=\footnotesize] {$s_2(t)$};
+    \draw[line width=1.3pt, color=CommAccent] (0,0) -- (0,0.95) -- (1.2,0.95) -- (1.2,-0.95) -- (2.4,-0.95) -- (2.4,0);
+    \draw[dotted, CommSlate] (0,-0.95) -- (1.2,-0.95);
+    \node[left, font=\scriptsize] at (0,0.95) {$+V$};
+    \node[left, font=\scriptsize] at (0,-0.95) {$-V$};
+    \node[below left, font=\scriptsize] at (1.2,-0.04) {$\tfrac{T_b}{2}$};
+    \node[above right, font=\scriptsize] at (2.35,0.04) {$T_b$};
+    \node[font=\footnotesize] at (1.3,-1.45) {(b) Gelombang $s_2(t)$ (bit \texttt{1})};
+  \end{scope}
+  % h(t)
+  \begin{scope}[xshift=9.9cm]
+    \draw[const axis] (-0.3,0) -- (3.4,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-1.15) -- (0,1.45) node[above, font=\footnotesize] {$h(t)$};
+    \draw[line width=1.35pt, color=CommDarkViolet] (0,0) -- (0,1.05) -- (1.2,1.05) -- (1.2,0) -- (2.4,0);
+    \draw (2.4,0.07) -- (2.4,-0.07);
+    \node[left, font=\scriptsize] at (0,1.05) {$\sqrt{\tfrac{2}{T_b}}$};
+    \node[below, font=\scriptsize] at (1.2,-0.04) {$\tfrac{T_b}{2}$};
+    \node[below, font=\scriptsize] at (2.4,-0.04) {$T_b$};
+    \node[font=\footnotesize] at (1.3,-1.45) {(c) Respons impuls $h(t)$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Rekonstruksi sinyal $s_1(t)$ (a), $s_2(t)$ (b), serta respons impuls \textit{matched filter} tunggal ternormalisasi $h(t)$ (c) pada UAS~2026 Nomor~1.}
+\label{fig:bs2_u26_n1_sol}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Aturan keputusan optimum}
+
+Kedua sinyal berenergi sama ($E_1 = E_2 = V^2 T_b$) dan berprobabilitas sama ($P_1 = P_2 = 0{,}5$). Aturan keputusan \textit{maximum likelihood} (ML) meminimalkan $\|\mathbf{y} - \mathbf{s}_i\|^2$:
+\[
+  (y_1 - V\sqrt{T_b})^2 + y_2^2 \;\underset{\text{bit 1}}{\overset{\text{bit 0}}{\lessgtr}}\; y_1^2 + (y_2 - V\sqrt{T_b})^2
+  \iff y_1 \;\underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}}\; y_2,
+\]
+dengan $y_j = \int_0^{T_b} r(t)\phi_j(t)\,dt$ ($j = 1, 2$). Garis batas keputusan optimum adalah $y_1 = y_2$ yang membagi kuadran pertama secara simetris (tegak lurus terhadap segmen jarak $d_{21}$ yang menghubungkan $\mathbf{s}_1$ dan $\mathbf{s}_2$).
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Penerima optimum satu \textit{matched filter} dan respons impuls $h(t)$}
+
+Aturan keputusan $y_1 - y_2 \gtrless 0$ dapat ditulis sebagai satu integral terhadap sinyal selisih $\phi_1(t) - \phi_2(t)$:
+\[
+  \phi_1(t) - \phi_2(t) = \begin{cases} 0, & 0 \le t < \dfrac{T_b}{2}, \\[6pt] \dfrac{2}{\sqrt{T_b}}, & \dfrac{T_b}{2} \le t \le T_b. \end{cases}
+\]
+Menormalisasi ke energi satuan (membagi dengan norma $\sqrt{2}$) menghasilkan fungsi basis keputusan $\hat{\phi}_1(t) = \sqrt{\frac{2}{T_b}}$ pada $[\tfrac{T_b}{2}, T_b]$ dan $0$ lainnya. Respons impuls \textit{matched filter} kausal yang di-\textit{sampling} pada $t = T_b$ adalah:
+\[
+  h(t) = \hat{\phi}_1(T_b - t) = \begin{cases}
+    \sqrt{\dfrac{2}{T_b}}, & 0 \le t \le \dfrac{T_b}{2}, \\[8pt]
+    0, & \dfrac{T_b}{2} < t \le T_b,
+  \end{cases}
+\]
+(sketsa pada Gambar~\ref{fig:bs2_u26_n1_sol}c; versi tak-ternormalisasi $h_{\text{raw}}(t) = s_1(T_b-t)-s_2(T_b-t) = 2V$ pada $[0, T_b/2]$ dan $0$ selebihnya juga sah dengan ambang nol yang sama). Diagram blok penerima ditunjukkan pada Gambar~\ref{fig:bs2_u26_n1_rx}.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.94, transform shape]
+  \node[comm label] (r) at (0,0) {$r(t)$};
+  \node[dspblock, minimum width=3.3cm] (mf) at (2.85,0) {\textit{Matched Filter}\\$h(t)=\sqrt{\tfrac{2}{T_b}}\,\mathbf{1}_{[0,\,T_b/2]}(t)$};
+  \node[sampler] (sw) at (5.75,0) {};
+  \node[violet label, below=1pt of sw] {$t = T_b$};
+  \node[decisionblock, minimum width=2.7cm] (dec) at (8.45,0) {Komparator\\$z \underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}} 0$};
+  \node[comm label] (out) at (10.8,0) {$\hat{m}$};
+
+  \draw[sigarrow] (r) -- (mf);
+  \draw[plainline] (mf.east) -- (sw.west);
+  \draw[sigarrow] (sw.east) -- node[above=2pt, font=\scriptsize] {$z$} (dec);
+  \draw[sigarrow] (dec) -- (out);
+\end{tikzpicture}
+\caption{Diagram blok penerima optimum satu \textit{matched filter} untuk UAS~2026 Nomor~1(c).}
+\label{fig:bs2_u26_n1_rx}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{d. Laju bit maksimum $R_{b,\max}$ untuk $P[\text{Error}] \le 10^{-3}$}
+
+Jarak Euclidean kedua vektor sinyal adalah $d_{21} = \sqrt{(V\sqrt{T_b})^2 + (V\sqrt{T_b})^2} = V\sqrt{2T_b}$ sehingga probabilitas \textit{error} adalah:
+\[
+  P[\text{Error}] = \Qfunc\!\left(\frac{d_{21}}{\sqrt{2N_0}}\right) = \Qfunc\!\left(\frac{V\sqrt{2T_b}}{\sqrt{2N_0}}\right) = \Qfunc\!\left(V\sqrt{\frac{T_b}{N_0}}\right) \le 10^{-3}.
+\]
+Dengan $\Qfunc^{-1}(10^{-3}) = 3{,}090232$ dan $[\Qfunc^{-1}(10^{-3})]^2 = 9{,}549536$:
+\begin{align*}
+  V\sqrt{\frac{T_b}{N_0}} &\ge 3{,}090232 \implies T_b \ge \frac{N_0\,(3{,}090232)^2}{V^2} = \frac{10^{-8}\times 9{,}549536}{1^2} = 9{,}549536 \times 10^{-8}\text{ s}, \\*
+  R_{b,\max} &= \frac{1}{T_{b,\min}} = \frac{1}{9{,}549536 \times 10^{-8}} \approx 1{,}0472 \times 10^{7}\text{ bps} \approx 10{,}47\text{ Mbps}.
+\end{align*}
+
+% --- Pembahasan UAS 2026 Nomor 2 ---
+\subsection{Pembahasan UAS 2026 -- Nomor 2}
+\strategypath{Terapkan identitas integral pembawa berfrekuensi tinggi $\int_a^b \cos^2(2\pi f_c t)\,dt = \frac{1}{2}(b-a)$ pada ortogonalisasi Gram-Schmidt. Setelah memperoleh vektor $\mathbf{s}_1, \mathbf{s}_2$ dan energi $E_1, E_2, E_b$, nyatakan $P_e$ secara simbolik dalam $T_b = 1/r_b$, lalu tampilkan ketiga evaluasi numerik (harfiah, koreksi $T_b = 10^{-10}\text{ s}$, dan $r_b = 10^6\text{ bps}$) untuk meluruskan salah ketik naskah.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Ekspresi himpunan sinyal $\{s_1(t), s_2(t)\}$}
+
+Dari $s_i(t) = m_i(t)\cos(2\pi f_c t)$ dan bentuk gelombang Gambar~\ref{fig:bs2_u26_n2}:
+\[
+  s_1(t) = +V\cos(2\pi f_c t), \quad 0 \le t < T_b \quad (\text{bit 1}),
+\]
+\[
+  s_2(t) = \begin{cases}
+    -V\cos(2\pi f_c t), & 0 \le t < \dfrac{T_b}{2}, \\[6pt]
+    0, & \dfrac{T_b}{2} \le t < T_b,
+  \end{cases} \quad (\text{bit 0}).
+\]
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Fungsi basis ortonormal melalui Gram-Schmidt}
+
+\textbf{Langkah 1 ($\phi_1(t)$):} Energi $s_1(t)$ adalah $E_1 = \int_0^{T_b} V^2\cos^2(2\pi f_c t)\,dt = \frac{1}{2}V^2 T_b$ sehingga:
+\[
+  \phi_1(t) = \frac{s_1(t)}{\sqrt{E_1}} = \sqrt{\frac{2}{T_b}}\cos(2\pi f_c t), \qquad 0 \le t < T_b.
+\]
+
+\textbf{Langkah 2 ($\phi_2(t)$):} Proyeksi $s_2(t)$ pada $\phi_1(t)$ dan sisa ortogonal $g_2(t) = s_2(t) - s_{21}\phi_1(t)$ adalah:
+\begin{align*}
+  s_{21} &= \int_0^{T_b/2} \bigl[-V\cos(2\pi f_c t)\bigr]\sqrt{\frac{2}{T_b}}\cos(2\pi f_c t)\,dt = -V\sqrt{\frac{2}{T_b}}\cdot\frac{T_b}{4} = -\frac{1}{2}V\sqrt{\frac{T_b}{2}}, \\*
+  g_2(t) &= \begin{cases}
+    -\dfrac{V}{2}\cos(2\pi f_c t), & 0 \le t < \dfrac{T_b}{2}, \\[6pt]
+    +\dfrac{V}{2}\cos(2\pi f_c t), & \dfrac{T_b}{2} \le t < T_b.
+  \end{cases}
+\end{align*}
+Energi sisa $E_{g_2} = \frac{V^2}{4}\cdot\frac{T_b}{4} + \frac{V^2}{4}\cdot\frac{T_b}{4} = \frac{1}{8}V^2 T_b$ dengan norma $\|g_2\| = \frac{1}{2}V\sqrt{T_b/2}$, menghasilkan:
+\[
+  \phi_2(t) = \frac{g_2(t)}{\|g_2\|} = \begin{cases}
+    -\sqrt{\dfrac{2}{T_b}}\cos(2\pi f_c t), & 0 \le t < \dfrac{T_b}{2}, \\[8pt]
+    +\sqrt{\dfrac{2}{T_b}}\cos(2\pi f_c t), & \dfrac{T_b}{2} \le t < T_b.
+  \end{cases}
+\]
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Representasi sinyal dalam $\{\phi_1(t), \phi_2(t)\}$}
+
+\begin{align*}
+  s_1(t) &= V\sqrt{\frac{T_b}{2}}\,\phi_1(t), & \mathbf{s}_1 &= \left[V\sqrt{\frac{T_b}{2}},\; 0\right]^T, \\*
+  s_2(t) &= -\frac{1}{2}V\sqrt{\frac{T_b}{2}}\,\phi_1(t) + \frac{1}{2}V\sqrt{\frac{T_b}{2}}\,\phi_2(t), & \mathbf{s}_2 &= \left[-\frac{1}{2}V\sqrt{\frac{T_b}{2}},\; \frac{1}{2}V\sqrt{\frac{T_b}{2}}\right]^T.
+\end{align*}
+
+\needspace{3\baselineskip}
+\noindent\textbf{d. Energi $E_1$, $E_2$, dan $E_b$}
+
+\[
+  E_1 = \frac{1}{2}V^2 T_b, \qquad
+  E_2 = \left(-\frac{1}{2}V\sqrt{\frac{T_b}{2}}\right)^2 + \left(\frac{1}{2}V\sqrt{\frac{T_b}{2}}\right)^2 = \frac{1}{4}V^2 T_b, \qquad
+  E_b = \frac{E_1 + E_2}{2} = \frac{3}{8}V^2 T_b.
+\]
+
+\needspace{3\baselineskip}
+\noindent\textbf{e. Probabilitas \textit{error} $P_e$ beserta audit salah ketik \verbatimexam{$r_b = 10^{-10}$}}
+
+Jarak kuadrat kedua vektor sinyal adalah:
+\[
+  d_{12}^2 = \left(\frac{3}{2}V\sqrt{\frac{T_b}{2}}\right)^2 + \left(-\frac{1}{2}V\sqrt{\frac{T_b}{2}}\right)^2 = \left(\frac{9}{8} + \frac{1}{8}\right)V^2 T_b = \frac{5}{4}V^2 T_b.
+\]
+Substitusi $V = 2\text{ V}$ dan $N_0 = 10^{-10}\text{ W/Hz}$ ke dalam rumus $P_e = \Qfunc(d_{12}/\sqrt{2N_0})$ menghasilkan persamaan simbolik eksak dalam $T_b = 1/r_b$:
+\[
+  P_e = \Qfunc\!\left(\sqrt{\frac{5 V^2 T_b}{8 N_0}}\right) = \Qfunc\!\left(\sqrt{\frac{5(4)\,T_b}{8\times 10^{-10}}}\right) = \Qfunc\!\left(\sqrt{2{,}5\times 10^{10}\,T_b}\right) = \Qfunc\!\left(\sqrt{\frac{2{,}5\times 10^{10}}{r_b}}\right).
+\]
+Evaluasi tiga interpretasi parameter yang mungkin ditanyakan pada koreksi ujian:
+\begin{enumerate}
+  \item \textbf{Interpretasi harfiah tercetak ($r_b = 10^{-10}\text{ bps} \Rightarrow T_b = 10^{10}\text{ s}$):} Argumen $\Qfunc(\cdot)$ bernilai $\sqrt{2{,}5\times 10^{20}} \approx 1{,}581\times 10^{10}$ sehingga $P_e \approx 0$ (tidak realistis secara fisis karena 1 bit memakan waktu 317 tahun).
+  \item \textbf{Koreksi fisis maksud pembuat soal ($T_b = 10^{-10}\text{ s} \iff r_b = 10^{10}\text{ bps}$):} Faktor $10^{-10}$ saling meniadakan dengan $N_0 = 10^{-10}\text{ W/Hz}$ sehingga:
+  \[
+    P_e = \Qfunc\!\left(\sqrt{2{,}5\times 10^{10}\times 10^{-10}}\right) = \Qfunc(\sqrt{2{,}5}) = \Qfunc(1{,}581139) \approx 5{,}692 \times 10^{-2}.
+  \]
+  \item \textbf{Skenario laju bit realistis ($r_b = 10^6\text{ bps} \Rightarrow T_b = 10^{-6}\text{ s}$):} Pada tegangan tinggi $V = 2\text{ V}$ dengan $N_0 = 10^{-10}\text{ W/Hz}$, rasio SNR sangat besar ($\sqrt{2{,}5\times 10^4} = 158{,}11$) sehingga $P_e = \Qfunc(158{,}11) \approx 0$.
+\end{enumerate}
+
+% --- Pembahasan UAS 2026 Nomor 3 ---
+\subsection{Pembahasan UAS 2026 -- Nomor 3}
+\strategypath{Manfaatkan sifat energi satuan $\int_0^{T_b} p^2(t)\,dt = 1$ sehingga ruang sinyal kedua skema berdimensi satu ($N = 1$) dengan basis $\varphi_1(t) = p(t)$. Tentukan koordinat titik konstelasi, letakkan ambang keputusan optimum tepat di titik tengah kedua simbol (karena $P_0 = P_1 = 0{,}5$), turunkan $P_e = \Qfunc(d/(2\sigma))$ dengan $\sigma = \sqrt{N_0/2}$, lalu bandingkan kebutuhan $E_b$ minimum untuk $P_e \le 10^{-5}$.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Jenis pensinyalan Skema A dan Skema B}
+
+\begin{itemize}
+  \item \textbf{Skema A} ($s_0(t) = 0$, $s_1(t) = \sqrt{2E_b}\,p(t)$): \textbf{Pensinyalan Unipolar / \textit{On-Off Keying} (OOK)} (salah satu bit dipancarkan sebagai energi nol, bit lain membawa energi $2E_b$ agar rata-rata energi per bit tetap $\frac{1}{2}(0 + 2E_b) = E_b$).
+  \item \textbf{Skema B} ($s_0(t) = -\sqrt{E_b}\,p(t)$, $s_1(t) = +\sqrt{E_b}\,p(t)$): \textbf{Pensinyalan Bipolar / Antipodal} (ekuivalen \textit{Polar NRZ} pada \textit{baseband} atau BPSK pada \textit{passband}; kedua sinyal simetris berlawanan tanda dengan energi masing-masing $E_b$).
+\end{itemize}
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Koordinat ruang sinyal pada basis $\varphi_1(t) = p(t)$}
+
+Karena $s_{i1} = \int_0^{T_b} s_i(t)\varphi_1(t)\,dt$ dan $\int_0^{T_b} p^2(t)\,dt = 1$:
+\begin{itemize}
+  \item \textbf{Skema A (OOK):} $s_{0} = 0$, $s_{1} = \sqrt{2E_b}$ (jarak Euclidean $d_A = \sqrt{2E_b}$).
+  \item \textbf{Skema B (Antipodal):} $s_{0} = -\sqrt{E_b}$, $s_{1} = +\sqrt{E_b}$ (jarak Euclidean $d_B = 2\sqrt{E_b}$).
+\end{itemize}
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Diagram konstelasi dan ambang keputusan optimum}
+
+Untuk $P_0 = P_1 = 0{,}5$ dalam AWGN simetris, ambang keputusan optimum berada di titik tengah $\gamma = \frac{s_0 + s_1}{2}$:
+\[
+  \gamma_A = \frac{0 + \sqrt{2E_b}}{2} = \sqrt{\frac{E_b}{2}}, \qquad
+  \gamma_B = \frac{-\sqrt{E_b} + \sqrt{E_b}}{2} = 0.
+\]
+Diagram konstelasi kedua skema ditampilkan pada Gambar~\ref{fig:bs2_u26_n3_const}.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.90, transform shape]
+  % Schema A (OOK)
+  \begin{scope}[xshift=0cm]
+    \draw[const axis] (-0.75,0) -- (3.7,0) node[right, font=\footnotesize] {$\varphi_1$};
+    \draw[decision bound, line width=1.0pt] (1.35,-0.85) -- (1.35,0.95) node[above, font=\scriptsize, color=CommAccent] {$\gamma_A = \sqrt{\tfrac{E_b}{2}}$};
+    \node[const point accent] (a0) at (0,0) {};
+    \node[const point] (a1) at (2.70,0) {};
+    \node[below=5pt, font=\scriptsize] at (a0) {$s_0 = 0$};
+    \node[below=5pt, font=\scriptsize] at (a1) {$s_1 = \sqrt{2E_b}$};
+    \draw[<->, >=Stealth, line width=0.6pt, color=CommDarkViolet] (0,-0.62) -- node[below, font=\scriptsize] {$d_A = \sqrt{2E_b}$} (2.70,-0.62);
+    \node[font=\footnotesize\bfseries, color=CommDarkViolet] at (1.35,-1.28) {(a) Skema A: Unipolar / OOK};
+  \end{scope}
+  % Schema B (Antipodal)
+  \begin{scope}[xshift=7.75cm]
+    \draw[const axis] (-2.45,0) -- (2.65,0) node[right, font=\footnotesize] {$\varphi_1$};
+    \draw[decision bound, line width=1.0pt] (0,-0.85) -- (0,0.95) node[above, font=\scriptsize, color=CommAccent] {$\gamma_B = 0$};
+    \node[const point accent] (b0) at (-1.85,0) {};
+    \node[const point] (b1) at (1.85,0) {};
+    \node[below=5pt, font=\scriptsize] at (b0) {$s_0 = -\sqrt{E_b}$};
+    \node[below=5pt, font=\scriptsize] at (b1) {$s_1 = +\sqrt{E_b}$};
+    \draw[<->, >=Stealth, line width=0.6pt, color=CommDarkViolet] (-1.85,-0.62) -- node[below, font=\scriptsize] {$d_B = 2\sqrt{E_b}$} (1.85,-0.62);
+    \node[font=\footnotesize\bfseries, color=CommDarkViolet] at (0.0,-1.28) {(b) Skema B: Bipolar / Antipodal};
+  \end{scope}
+\end{tikzpicture}
+\caption{Konstelasi satu dimensi dan ambang keputusan optimum untuk Skema~A (OOK) dan Skema~B (Antipodal) pada UAS~2026 Nomor~3.}
+\label{fig:bs2_u26_n3_const}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{d. Aturan keputusan optimum}
+
+Dengan statistik uji keluaran korelator/\textit{matched filter} $y = \int_0^{T_b} r(t)p(t)\,dt$:
+\[
+  \textbf{Skema A:}\quad y \;\underset{\text{bit 0}}{\overset{\text{bit 1}}{\gtrless}}\; \sqrt{\frac{E_b}{2}}, \qquad\qquad
+  \textbf{Skema B:}\quad y \;\underset{\text{bit 0}}{\overset{\text{bit 1}}{\gtrless}}\; 0.
+\]
+
+\needspace{3\baselineskip}
+\noindent\textbf{e. Penurunan probabilitas \textit{error} kedua skema}
+
+Proyeksi AWGN pada basis energi satuan $p(t)$ menghasilkan variabel acak Gaussian $n = \int_0^{T_b} w(t)p(t)\,dt \sim \mathcal{N}(0, \sigma^2)$ dengan variansi $\sigma^2 = N_0/2$ ($\sigma = \sqrt{N_0/2}$).
+\begin{itemize}
+  \item \textbf{Skema A:} Saat bit \texttt{0} dikirim, $y = n \sim \mathcal{N}(0, N_0/2)$ sehingga $P(e|0) = \Prob(n > \sqrt{E_b/2}) = \Qfunc\!\left(\frac{\sqrt{E_b/2}}{\sqrt{N_0/2}}\right) = \Qfunc\!\left(\sqrt{\frac{E_b}{N_0}}\right)$. Dengan kesimetrian terhadap $\gamma_A$, $P(e|1) = \Qfunc(\sqrt{E_b/N_0})$, maka:
+  \[
+    P_{e,A} = \frac{1}{2}P(e|0) + \frac{1}{2}P(e|1) = \Qfunc\!\left(\sqrt{\frac{E_b}{N_0}}\right).
+  \]
+  \item \textbf{Skema B:} Saat bit \texttt{0} dikirim, $y = -\sqrt{E_b} + n \sim \mathcal{N}(-\sqrt{E_b}, N_0/2)$ sehingga $P(e|0) = \Prob(n > \sqrt{E_b}) = \Qfunc\!\left(\frac{\sqrt{E_b}}{\sqrt{N_0/2}}\right) = \Qfunc\!\left(\sqrt{\frac{2E_b}{N_0}}\right)$. Karena simetris terhadap $\gamma_B = 0$:
+  \[
+    P_{e,B} = \Qfunc\!\left(\sqrt{\frac{2E_b}{N_0}}\right).
+  \]
+\end{itemize}
+
+\needspace{3\baselineskip}
+\noindent\textbf{f. Energi per bit minimum $E_b$ untuk $N_0 = 10^{-9}\text{ W/Hz}$ dan $P[\text{Error}] \le 10^{-5}$}
+
+Dari evaluasi eksak $\Qfunc^{-1}(10^{-5}) = 4{,}264891$, diperoleh $[\Qfunc^{-1}(10^{-5})]^2 = 18{,}189293$:
+\begin{align*}
+  \text{\textbf{Skema A (OOK):}}\quad \frac{E_b}{N_0} \ge 18{,}1893 &\implies E_{b,\min,A} = 1{,}8189 \times 10^{-8}\text{ J} \;(18{,}19\text{ nJ}), \\*
+  \text{\textbf{Skema B (Antipodal):}}\quad \frac{2E_b}{N_0} \ge 18{,}1893 &\implies E_{b,\min,B} = 9{,}0946 \times 10^{-9}\text{ J} \;(9{,}095\text{ nJ}).
+\end{align*}
+Dalam skala dB, Skema~A membutuhkan $E_b/N_0 = 10\log_{10}(18{,}1893) \approx 12{,}598\dB$, sedangkan Skema~B hanya membutuhkan $10\log_{10}(9{,}0946) \approx 9{,}588\dB$.
+
+\needspace{3\baselineskip}
+\noindent\textbf{g. Skema yang lebih efisien secara daya beserta penjelasan}
+
+\textbf{Skema~B (Antipodal)} jauh lebih efisien secara daya dengan keunggulan tepat sebesar $2\times$ atau $10\log_{10}(2) \approx \mathbf{3{,}01\dB}$ dibandingkan Skema~A (OOK). Secara geometris, untuk energi rata-rata per bit $E_b$ yang sama, penempatan simetris berlawanan tanda pada Skema~B menghasilkan jarak kuadrat $d_B^2 = 4E_b$, tepat dua kali lipat dari $d_A^2 = 2E_b$ milik Skema~A (yang setengah energinya terbuang sebagai komponen DC tak-membawa-informasi).
+
+% ==============================================================================
+% PEMBAHASAN PAKET B: STUDI KASUS NGUYEN & SHWEDYK / KULIAH 6
+% ==============================================================================
+\section{Pembahasan Paket B: Studi Kasus Integratif Nguyen--Shwedyk \& \code{Kuliah 6}}
+
+% --- Pembahasan Studi Kasus 1 ---
+\subsection{Pembahasan Studi Kasus 1 (BASK, BPSK, DPSK, \& BFSK Koheren vs Nonkoheren)}
+\strategypath{Tabulasikan seluruh parameter geometris ruang sinyal dan rumus $P_b$ setiap skema biner, evaluasi pada $E_b/N_0 = 10\dB$ ($10\times$ linear), lalu balikkan fungsi $\Qfunc(\cdot)$ dan $\frac{1}{2}\exp(-\cdot)$ untuk menemukan kebutuhan $E_b/N_0$ pada target $P_b = 10^{-5}$.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Persamaan sinyal, dimensi basis, jarak minimum, dan rumus $P_b$}
+
+Ringkasan lengkap keempat skema modulasi \textit{passband} biner tercantum pada Tabel~\ref{tab:bs2_sc1_bin}.
+
+\begin{commtable}
+\caption{Perbandingan lengkap skema modulasi \textit{bandpass} biner pada kanal AWGN ($R_b = 1/T_b$).}
+\label{tab:bs2_sc1_bin}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}lccccX@{}}
+\toprule
+\textbf{Skema} & \textbf{Dimensi $N$} & \textbf{$d_{\min}$} & \textbf{Rumus $P_b$} & \textbf{$B_{\text{null}}$} & \textbf{Catatan Deteksi} \\
+\midrule
+BPSK Koheren & $1$ & $2\sqrt{E_b}$ & $\Qfunc\!\left(\sqrt{\frac{2E_b}{N_0}}\right)$ & $2R_b$ & Antipodal; perlu sinkronisasi fasa pembawa \\
+DPSK & $2$ (per $2T_b$) & -- & $\frac{1}{2}\exp\!\left(-\frac{E_b}{N_0}\right)$ & $2R_b$ & Fasa referensi dari bit sebelumnya \\
+BFSK Koheren & $2$ & $\sqrt{2E_b}$ & $\Qfunc\!\left(\sqrt{\frac{E_b}{N_0}}\right)$ & $2R_b + \Delta f$ & Ortogonal $\Delta f_{\min} = \frac{1}{2T_b}$; identik BASK koheren \\
+BFSK Nonkoheren & $4$ (I/Q) & -- & $\frac{1}{2}\exp\!\left(-\frac{E_b}{2N_0}\right)$ & $2R_b + \Delta f$ & Detektor selubung; $\Delta f_{\min} = \frac{1}{T_b}$ \\
+\bottomrule
+\end{tabularx}
+\end{commtable}
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Evaluasi $P_b$ pada $E_b/N_0 = 10\dB$ dan kurva BER semilog}
+
+Pada $E_b/N_0 = 10\dB \iff \gamma_b = 10$:
+\begin{align*}
+  P_{b,\text{BPSK}} &= \Qfunc(\sqrt{20}) = \Qfunc(4{,}4721) \approx 3{,}872 \times 10^{-6}, \\*
+  P_{b,\text{DPSK}} &= \frac{1}{2}e^{-10} \approx 2{,}270 \times 10^{-5}, \\*
+  P_{b,\text{BFSK-coh}} &= P_{b,\text{BASK-coh}} = \Qfunc(\sqrt{10}) = \Qfunc(3{,}1623) \approx 7{,}827 \times 10^{-4}, \\*
+  P_{b,\text{BFSK-nc}} &= \frac{1}{2}e^{-5} \approx 3{,}369 \times 10^{-3}.
+\end{align*}
+Kurva eksak $P_b$ terhadap $E_b/N_0$ diplot pada Gambar~\ref{fig:bs2_sc1_ber}.
+
+\begin{commfig}
+\begin{tikzpicture}
+  \begin{semilogyaxis}[
+    comm plot,
+    comm legend top,
+    legend columns=2,
+    width=0.86\linewidth, height=6.1cm,
+    xlabel={$E_b/N_0$ (dB)},
+    ylabel={Probabilitas \textit{Bit Error} $P_b$},
+    xmin=0, xmax=15, ymin=1e-7, ymax=4e-1,
+    grid=both,
+    minor grid style={dotted, color=CommRule, opacity=0.45},
+  ]
+    \addplot[curve primary, mark=*, mark size=1.4pt] coordinates {
+      (0,7.8650e-02) (1,5.6282e-02) (2,3.7506e-02) (3,2.2878e-02) (4,1.2501e-02)
+      (5,5.9539e-03) (6,2.3883e-03) (7,7.7267e-04) (8,1.9091e-04) (9,3.3627e-05)
+      (10,3.8721e-06) (11,2.6131e-07)
+    };
+    \addlegendentry{BPSK Koheren}
+
+    \addplot[curve dark, mark=diamond*, mark size=1.5pt] coordinates {
+      (0,1.8394e-01) (1,1.4198e-01) (2,1.0248e-01) (3,6.7989e-02) (4,4.0558e-02)
+      (5,2.1165e-02) (6,9.3328e-03) (7,3.3292e-03) (8,9.0940e-04) (9,1.7752e-04)
+      (10,2.2700e-05) (11,1.7042e-06) (12,6.5443e-08)
+    };
+    \addlegendentry{DPSK}
+
+    \addplot[curve accent, mark=square*, mark size=1.4pt] coordinates {
+      (0,1.5866e-01) (1,1.3093e-01) (2,1.0403e-01) (3,7.8896e-02) (4,5.6495e-02)
+      (5,3.7679e-02) (6,2.3007e-02) (7,1.2587e-02) (8,6.0044e-03) (9,2.4133e-03)
+      (10,7.8270e-04) (11,1.9399e-04) (12,3.4303e-05) (13,3.9692e-06) (14,2.6951e-07)
+    };
+    \addlegendentry{BFSK / BASK Koheren}
+
+    \addplot[curve ref, line width=1.15pt, mark=triangle*, mark size=1.5pt] coordinates {
+      (0,3.0327e-01) (1,2.6644e-01) (2,2.2637e-01) (3,1.8438e-01) (4,1.4240e-01)
+      (5,1.0287e-01) (6,6.8311e-02) (7,4.0800e-02) (8,2.1324e-02) (9,9.4212e-03)
+      (10,3.3690e-03) (11,9.2310e-04) (12,1.8089e-04) (13,2.3244e-05) (14,1.7558e-06)
+      (15,6.7947e-08)
+    };
+    \addlegendentry{BFSK Nonkoheren}
+
+    \draw[dashed, color=CommSlate, line width=0.65pt] (axis cs:0,1e-5) -- (axis cs:15,1e-5);
+    \node[above right, font=\scriptsize, color=CommSlate, fill=white, inner sep=1pt] at (axis cs:0.4,1.1e-5) {Target $P_b = 10^{-5}$};
+  \end{semilogyaxis}
+\end{tikzpicture}
+\caption{Kurva perbandingan $P_b$ terhadap $E_b/N_0$ bagi modulasi \textit{passband} biner koheren dan nonkoheren (terverifikasi Python).}
+\label{fig:bs2_sc1_ber}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Kebutuhan $E_b/N_0$ untuk $P_b = 10^{-5}$ dan penalti nonkoheren}
+
+Dengan $[\Qfunc^{-1}(10^{-5})]^2 = 18{,}189293$ dan $-\ln(2\times 10^{-5}) = 10{,}819778$:
+\begin{itemize}
+  \item \textbf{BPSK Koheren:} $E_b/N_0 = \frac{1}{2}(18{,}1893) = 9{,}0946 \implies \mathbf{9{,}588\dB}$.
+  \item \textbf{DPSK:} $E_b/N_0 = -\ln(2\times 10^{-5}) = 10{,}8198 \implies \mathbf{10{,}342\dB}$ (penalti $+0{,}754\dB$ terhadap BPSK).
+  \item \textbf{BFSK / BASK Koheren:} $E_b/N_0 = 18{,}1893 \implies \mathbf{12{,}598\dB}$ (penalti tepat $+3{,}010\dB$ terhadap BPSK).
+  \item \textbf{BFSK Nonkoheren:} $E_b/N_0 = -2\ln(2\times 10^{-5}) = 21{,}6396 \implies \mathbf{13{,}352\dB}$ (penalti $+0{,}754\dB$ terhadap BFSK koheren, dan $+3{,}764\dB$ terhadap BPSK).
+\end{itemize}
+
+\needspace{3\baselineskip}
+\noindent\textbf{d. Penerima BFSK nonkoheren dan syarat $\Delta f_{\min} = 1/T_b$}
+
+Penerima BFSK nonkoheren melewatkan $r(t)$ ke dua filter \textit{bandpass} berpusat di $f_1$ dan $f_2$ diikuti detektor selubung (\textit{envelope detector}) dan \textit{sampler} pada $t = T_b$, lalu memilih cabang dengan keluaran selubung terbesar (Gambar~\ref{fig:bs2_sc1_nc_rx}). Karena fasa awal $\theta$ tidak diketahui di penerima, kedua nada harus tetap ortogonal untuk sebarang fasa acak $\theta$, yaitu $\int_0^{T_b}\cos(2\pi f_1 t + \theta_1)\cos(2\pi f_2 t + \theta_2)\,dt = 0$ sekaligus $\int_0^{T_b}\cos(2\pi f_1 t + \theta_1)\sin(2\pi f_2 t + \theta_2)\,dt = 0$. Kondisi ortogonalitas tak-bergantung fasa ini mensyaratkan $\sin(2\pi\Delta f T_b) = 0$ dan $1 - \cos(2\pi\Delta f T_b) = 0$ sehingga $\Delta f_{\min} = 1/T_b$ (dua kali lebih besar dari syarat koheren $\Delta f_{\min} = 1/(2T_b)$).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.90, transform shape]
+  \node[comm label] (r) at (0,0) {$r(t)$};
+  \coordinate (sp) at (1.05,0);
+  \node[branchdot] at (sp) {};
+  \draw[plainline] (r) -- (sp);
+
+  % Upper branch f1
+  \node[dspblock, minimum width=1.95cm] (bpf1) at (2.8,0.95) {BPF ($f_1$)};
+  \node[dspblock subtle, minimum width=2.2cm] (env1) at (5.55,0.95) {Detektor\\Selubung};
+  \node[sampler] (sw1) at (7.65,0.95) {};
+  \node[violet label, below=1pt of sw1] {$t=T_b$};
+  \draw[sigarrow] (sp) |- (bpf1.west);
+  \draw[sigarrow] (bpf1) -- (env1);
+  \draw[plainline] (env1.east) -- (sw1.west);
+
+  % Lower branch f2
+  \node[dspblock, minimum width=1.95cm] (bpf2) at (2.8,-0.95) {BPF ($f_2$)};
+  \node[dspblock subtle, minimum width=2.2cm] (env2) at (5.55,-0.95) {Detektor\\Selubung};
+  \node[sampler] (sw2) at (7.65,-0.95) {};
+  \node[violet label, below=1pt of sw2] {$t=T_b$};
+  \draw[sigarrow] (sp) |- (bpf2.west);
+  \draw[sigarrow] (bpf2) -- (env2);
+  \draw[plainline] (env2.east) -- (sw2.west);
+
+  % Comparator
+  \node[decisionblock, minimum width=2.3cm, minimum height=2.2cm] (dec) at (10.1,0) {Pilih\\Terbesar\\$z_1 \underset{\text{bit 0}}{\overset{\text{bit 1}}{\gtrless}} z_2$};
+  \node[comm label] (out) at (12.15,0) {$\hat{m}$};
+  \draw[sigarrow] (sw1.east) -- node[above=1pt, font=\scriptsize] {$z_1$} (dec.west |- sw1.east);
+  \draw[sigarrow] (sw2.east) -- node[above=1pt, font=\scriptsize] {$z_2$} (dec.west |- sw2.east);
+  \draw[sigarrow] (dec) -- (out);
+\end{tikzpicture}
+\caption{Diagram blok penerima detektor selubung dua cabang untuk BFSK nonkoheren pada Studi Kasus~1(d).}
+\label{fig:bs2_sc1_nc_rx}
+\end{commfig}
+
+% --- Pembahasan Studi Kasus 2 ---
+\subsection{Pembahasan Studi Kasus 2 (QPSK, 8-PSK, dan 16-QAM dengan Pemetaan Gray)}
+\strategypath{Uji kelayakan spektral terlebih dahulu melalui $\eta_B = (\log_2 M)/(1+\alpha) \ge R_b/B$. Selanjutnya bangun konstelasi 2D Gray-coded, hitung energi rata-rata $E_s = (\log_2 M)E_b$ dan jarak minimum $d_{\min}$, evaluasi $P_s$ serta $P_b$ pada $12\dB$ dan $P_b = 10^{-5}$, lalu tautkan dengan arsitektur modulator/demodulator I/Q serta bidang efisiensi lebar pita Nguyen--Shwedyk.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Evaluasi efisiensi spektral dan kelayakan kanal $6\text{ MHz}$}
+
+Efisiensi spektral minimum yang dibutuhkan kanal adalah:
+\[
+  \eta_{\text{req}} = \frac{R_b}{B} = \frac{20\text{ Mbps}}{6\text{ MHz}} = 3{,}3333\text{ bps/Hz}.
+\]
+Dengan pulsa \textit{raised-cosine} ber-\textit{roll-off} $\alpha = 0{,}20$, lebar pita \textit{passband} adalah $B_{\text{sig}} = R_s(1 + \alpha) = \frac{R_b}{\log_2 M}(1 + \alpha)$ sehingga efisiensi spektral masing-masing skema ialah:
+\begin{itemize}
+  \item \textbf{QPSK ($M = 4, k = 2$):} $\eta_{\text{QPSK}} = \frac{2}{1{,}20} = 1{,}6667\text{ bps/Hz}$ ($B_{\text{sig}} = 12{,}0\text{ MHz} > 6\text{ MHz}$, \textbf{tidak lolos}).
+  \item \textbf{8-PSK ($M = 8, k = 3$):} $\eta_{\text{8-PSK}} = \frac{3}{1{,}20} = 2{,}5000\text{ bps/Hz}$ ($B_{\text{sig}} = 8{,}0\text{ MHz} > 6\text{ MHz}$, \textbf{tidak lolos}).
+  \item \textbf{16-QAM ($M = 16, k = 4$):} $\eta_{\text{16-QAM}} = \frac{4}{1{,}20} = 3{,}3333\text{ bps/Hz}$ ($B_{\text{sig}} = 6{,}0\text{ MHz} \le 6\text{ MHz}$, \textbf{lolos tepat pada batas}).
+\end{itemize}
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Konstelasi Gray 2D, energi $E_s$, dan jarak minimum $d_{\min}$}
+
+Pada basis kuadratur $\phi_I(t) = \sqrt{\frac{2}{T_s}}\cos(2\pi f_c t)$ dan $\phi_Q(t) = \sqrt{\frac{2}{T_s}}\sin(2\pi f_c t)$:
+\begin{itemize}
+  \item \textbf{QPSK ($E_s = 2E_b$):} Titik berada di $(\pm\sqrt{E_b}, \pm\sqrt{E_b})$ sehingga $d_{\min} = 2\sqrt{E_b} = \sqrt{2E_s}$.
+  \item \textbf{8-PSK ($E_s = 3E_b$):} Titik berada pada lingkaran berjari-jari $\sqrt{E_s} = \sqrt{3E_b}$ sehingga $d_{\min} = 2\sqrt{E_s}\sin(\pi/8) = 2\sqrt{3E_b}\sin(22{,}5^\circ)$.
+  \item \textbf{16-QAM persegi ($E_s = 4E_b$):} Titik berada di kisi $\{ \pm d, \pm 3d \} \times \{ \pm d, \pm 3d \}$ dengan jarak antartetangga $d_{\min} = 2d$. Energi rata-rata tiap sumbu adalah $\frac{1}{2}(d^2 + 9d^2) = 5d^2$ sehingga $E_s = 5d^2 + 5d^2 = 10d^2 = 4E_b \implies d^2 = \frac{2}{5}E_b$ dan $d_{\min} = 2d = \sqrt{\frac{8}{5}E_b} = \sqrt{1{,}6\,E_b}$.
+\end{itemize}
+Diagram konstelasi Gray-coded untuk QPSK dan 16-QAM ditampilkan pada Gambar~\ref{fig:bs2_sc2_const}, sedangkan arsitektur modulator/demodulator I/Q persegi resmi dari Nguyen--Shwedyk ditunjukkan pada Gambar~\ref{fig:bs2_sc2_qam_arch}.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  % QPSK
+  \begin{scope}[xshift=0cm]
+    \draw[const axis] (-2.2,0) -- (2.4,0) node[right, font=\footnotesize] {$\phi_I$};
+    \draw[const axis] (0,-2.2) -- (0,2.4) node[above, font=\footnotesize] {$\phi_Q$};
+    \draw[dashed, CommRule] (0,0) circle (1.7);
+    \foreach \ang/\lbl/\pos in {45/00/above right, 135/01/above left, 225/11/below left, 315/10/below right} {
+      \node[const point] at (\ang:1.7) {};
+      \node[\pos=2pt, font=\scriptsize, color=CommDarkViolet, fill=white, inner sep=1pt] at (\ang:1.7) {\texttt{\lbl}};
+    }
+    \node[font=\footnotesize] at (0,-2.65) {(a) QPSK Gray ($d_{\min} = 2\sqrt{E_b}$)};
+  \end{scope}
+  % 16-QAM
+  \begin{scope}[xshift=7.4cm]
+    \draw[const axis] (-2.6,0) -- (2.8,0) node[right, font=\footnotesize] {$\phi_I$};
+    \draw[const axis] (0,-2.6) -- (0,2.8) node[above, font=\footnotesize] {$\phi_Q$};
+    % Grid coordinates: -1.95, -0.65, +0.65, +1.95
+    \foreach \x/\bx in {-1.95/00, -0.65/01, 0.65/11, 1.95/10} {
+      \foreach \y/\by in {1.95/00, 0.65/01, -0.65/11, -1.95/10} {
+        \node[const point accent, inner sep=1.9pt] at (\x,\y) {};
+        \node[above=2pt, font=\tiny, color=CommInk, fill=white, inner sep=0.5pt] at (\x,\y) {\texttt{\bx\by}};
+      }
+    }
+    \draw[<->, >=Stealth, line width=0.55pt, color=CommViolet] (0.65,-2.25) -- node[below, font=\scriptsize, color=CommViolet] {$2d$} (1.95,-2.25);
+    \node[font=\footnotesize] at (0,-2.82) {(b) 16-QAM Persegi Gray ($d_{\min} = 2d = \sqrt{1{,}6\,E_b}$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Konstelasi 2D dengan pemetaan Gray untuk QPSK (a) dan 16-QAM persegi (b) pada Studi Kasus~2(b).}
+\label{fig:bs2_sc2_const}
+\end{commfig}
+
+\begin{commfig}
+\includegraphics[width=0.72\linewidth]{uas_ex02_nguyen_fig8_19_qam_arch.png}
+\caption{Implementasi modulator dan demodulator korelator dua cabang I/Q untuk modulasi $M$-QAM persegi (termasuk 16-QAM). Sumber: H.~H.~Nguyen \& E.~Shwedyk, \textit{A First Course in Digital Communications} (Cambridge Univ. Press, 2009), Fig.~8.19, hlm.~319 (PDF hlm.~337).}
+\label{fig:bs2_sc2_qam_arch}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Evaluasi $P_s$ dan $P_b$ pada $E_b/N_0 = 12\dB$ serta kebutuhan $E_b/N_0$ untuk $P_b = 10^{-5}$}
+
+Pada $E_b/N_0 = 12\dB \iff \gamma_b = 10^{1{,}2} = 15{,}848932$:
+\begin{itemize}
+  \item \textbf{QPSK:} $P_b = \Qfunc(\sqrt{2\gamma_b}) = \Qfunc(5{,}6301) \approx \mathbf{9{,}006 \times 10^{-9}}$ dan $P_s = 1 - (1 - P_b)^2 \approx \mathbf{1{,}801 \times 10^{-8}}$.
+  \item \textbf{8-PSK (Gray):} Argumen $\sqrt{6\gamma_b}\sin(\pi/8) = \sqrt{95{,}0936}\,(0{,}382683) = 3{,}7318$ sehingga $P_s \approx 2\Qfunc(3{,}7318) \approx \mathbf{1{,}901 \times 10^{-4}}$ dan $P_b \approx P_s/3 \approx \mathbf{6{,}338 \times 10^{-5}}$.
+  \item \textbf{16-QAM persegi (Gray):} Setiap cabang 4-ASK berenergi $E_s/2$ memiliki $P_{\sqrt{M}} = 2(1-\tfrac{1}{4})\Qfunc(\sqrt{\tfrac{3\cdot 4}{15}\gamma_b}) = 1{,}5\,\Qfunc(\sqrt{0{,}8\gamma_b})$. Pada $\gamma_b = 15{,}8489$, $\sqrt{0{,}8\gamma_b} = 3{,}5608$ dan $P_{\sqrt{M}} = 2{,}7732\times 10^{-4}$ sehingga:
+  \[
+    P_s = 1 - (1 - P_{\sqrt{M}})^2 \approx \mathbf{5{,}546 \times 10^{-4}}, \qquad
+    P_b \approx \frac{P_s}{4} \approx \frac{3}{4}\Qfunc\!\left(\sqrt{0{,}8\,\gamma_b}\right) \approx \mathbf{1{,}387 \times 10^{-4}}.
+  \]
+\end{itemize}
+Untuk target $P_b = 10^{-5}$ (terverifikasi Python dan ditunjukkan pada Gambar~\ref{fig:bs2_sc2_ber}):
+\begin{itemize}
+  \item \textbf{QPSK:} $\gamma_b = \frac{1}{2}[\Qfunc^{-1}(10^{-5})]^2 = 9{,}0946 \implies \mathbf{9{,}588\dB}$.
+  \item \textbf{8-PSK:} $\gamma_b = \frac{[\Qfunc^{-1}(1{,}5\times 10^{-5})]^2}{6\sin^2(\pi/8)} = 19{,}825 \implies \mathbf{12{,}972\dB}$.
+  \item \textbf{16-QAM:} $\gamma_b = \frac{[\Qfunc^{-1}(\frac{4}{3}\times 10^{-5})]^2}{0{,}8} = 22{,}052 \implies \mathbf{13{,}435\dB}$.
+\end{itemize}
+
+\begin{commfig}
+\begin{tikzpicture}
+  \begin{semilogyaxis}[
+    comm plot,
+    comm legend top,
+    legend columns=3,
+    width=0.86\linewidth, height=5.8cm,
+    xlabel={$E_b/N_0$ (dB)},
+    ylabel={Probabilitas \textit{Bit Error} $P_b$ (Gray)},
+    xmin=0, xmax=16, ymin=1e-7, ymax=2e-1,
+    grid=both,
+    minor grid style={dotted, color=CommRule, opacity=0.45},
+  ]
+    \addplot[curve primary, mark=*, mark size=1.4pt] coordinates {
+      (0,7.8650e-02) (1,5.6282e-02) (2,3.7506e-02) (3,2.2878e-02) (4,1.2501e-02)
+      (5,5.9539e-03) (6,2.3883e-03) (7,7.7267e-04) (8,1.9091e-04) (9,3.3627e-05)
+      (10,3.8721e-06) (11,2.6131e-07)
+    };
+    \addlegendentry{QPSK ($M=4$)}
+
+    \addplot[curve dark, mark=diamond*, mark size=1.5pt] coordinates {
+      (0,1.1619e-01) (1,9.7637e-02) (2,7.9321e-02) (3,6.1825e-02) (4,4.5791e-02)
+      (5,3.1843e-02) (6,2.0480e-02) (7,1.1953e-02) (8,6.1811e-03) (9,2.7481e-03)
+      (10,1.0114e-03) (11,2.9373e-04) (12,6.3379e-05) (13,9.4173e-06) (14,8.7563e-07)
+      (15,4.5161e-08)
+    };
+    \addlegendentry{8-PSK ($M=8$)}
+
+    \addplot[curve accent, mark=square*, mark size=1.4pt] coordinates {
+      (0,1.3916e-01) (1,1.1835e-01) (2,9.7559e-02) (3,7.7415e-02) (4,5.8618e-02)
+      (5,4.1892e-02) (6,2.7871e-02) (7,1.6967e-02) (8,9.2472e-03) (9,4.3903e-03)
+      (10,1.7542e-03) (11,5.6471e-04) (12,1.3866e-04) (13,2.4234e-05) (14,2.7632e-06)
+      (15,1.8419e-07)
+    };
+    \addlegendentry{16-QAM ($M=16$)}
+  \end{semilogyaxis}
+\end{tikzpicture}
+\caption{Kurva $P_b$ pemetaan Gray terhadap $E_b/N_0$ untuk QPSK, 8-PSK, dan 16-QAM (terverifikasi Python).}
+\label{fig:bs2_sc2_ber}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{d. Keunggulan SNR 16-QAM terhadap 16-PSK dan bidang efisiensi lebar pita}
+
+Perbandingan kuadrat argumen fungsi $\Qfunc(\cdot)$ antara $M$-QAM persegi dan $M$-PSK pada $M = 16$ adalah:
+\[
+  \kappa_{16} = \frac{3/(M-1)}{2\sin^2(\pi/M)} = \frac{3/15}{2\sin^2(11{,}25^\circ)} = \frac{0{,}20}{2(0{,}195090)^2} = \frac{0{,}20}{0{,}076120} \approx 2{,}6274 \implies 10\log_{10}(\kappa_{16}) \approx \mathbf{4{,}195\dB}.
+\]
+Dengan memanfaatkan variasi amplitudo dan fasa secara serentak pada bidang 2D (tidak memadatkan seluruh 16 titik pada satu lingkaran berjari-jari sama seperti 16-PSK), 16-QAM menghemat daya sebesar $4{,}20\dB$ pada efisiensi spektral identik. Hal ini tampak jelas pada bidang efisiensi lebar pita ($r_b/W$ vs $E_b/N_0$) Gambar~\ref{fig:bs2_sc2_bwplane}: kurva QAM berada jauh lebih kiri (lebih hemat daya) menuju batas kapasitas Shannon dibandingkan kurva PSK untuk seluruh $M \ge 16$.
+
+\begin{commfig}
+\includegraphics[width=0.72\linewidth]{uas_ex03_nguyen_fig8_26_bw_plane.png}
+\caption{Bidang efisiensi lebar pita ($r_b/W$ terhadap $E_b/N_0$ pada $P_s = 10^{-5}$) yang menunjukkan keunggulan QAM terhadap PSK di daerah \textit{bandwidth-limited} ($r_b/W > 1$) dan keunggulan FSK di daerah \textit{power-limited} ($r_b/W < 1$). Sumber: H.~H.~Nguyen \& E.~Shwedyk, \textit{A First Course in Digital Communications} (Cambridge Univ. Press, 2009), Fig.~8.26, hlm.~330 (PDF hlm.~348).}
+\label{fig:bs2_sc2_bwplane}
+\end{commfig}
+
+% --- Pembahasan Studi Kasus 3 ---
+\subsection{Pembahasan Studi Kasus 3 (Deteksi MAP Non-Equiprobable \& PSD \textit{Line Coding})}
+\strategypath{Turunkan ambang keputusan MAP langsung dari perbandingan rapat probabilitas posterior $P_1 f_{Y|1}(y) \gtrless P_0 f_{Y|0}(y)$ dengan $f_{Y|i}(y) = \frac{1}{\sqrt{\pi N_0}}\exp[-(y-s_i)^2/N_0]$, lalu evaluasi masing-masing ekor kesalahan $P(e|0)$ dan $P(e|1)$ secara terpisah karena ambang tidak lagi simetris di nol. Untuk butir~(b), kaitkan sifat DC dan lebar pita tiap \textit{line code} dengan grafik PSD resmi Sklar.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Ambang keputusan MAP $\gamma_{\text{MAP}}$ dan penurunan $P_e$ terhadap ML}
+
+Aturan MAP memilih bit \texttt{1} bila $P_1\exp\!\left(-\frac{(y-\sqrt{E_b})^2}{N_0}\right) > P_0\exp\!\left(-\frac{(y+\sqrt{E_b})^2}{N_0}\right)$. Mengambil logaritma natural kedua ruas:
+\[
+  -\frac{y^2 - 2y\sqrt{E_b} + E_b}{N_0} + \frac{y^2 + 2y\sqrt{E_b} + E_b}{N_0} > \ln\!\left(\frac{P_0}{P_1}\right)
+  \iff \frac{4y\sqrt{E_b}}{N_0} > \ln\!\left(\frac{P_0}{P_1}\right).
+\]
+Sehingga ambang keputusan optimum MAP adalah:
+\[
+  \gamma_{\text{MAP}} = \frac{N_0}{4\sqrt{E_b}}\ln\!\left(\frac{P_0}{P_1}\right) = \frac{\sqrt{E_b}}{4(E_b/N_0)}\ln\!\left(\frac{P_0}{P_1}\right).
+\]
+Pada $E_b/N_0 = 6\dB \iff \gamma_b = 10^{0{,}6} = 3{,}98107$, $P_0 = 0{,}25$, dan $P_1 = 0{,}75$ ($\ln(P_0/P_1) = -\ln 3 = -1{,}09861$):
+\begin{align*}
+  \frac{\gamma_{\text{MAP}}}{\sqrt{E_b}} &= \frac{-1{,}09861}{4\times 3{,}98107} = -0{,}068990, \qquad
+  \frac{\sigma}{\sqrt{E_b}} = \frac{1}{\sqrt{2\gamma_b}} = \frac{1}{\sqrt{7{,}96214}} = 0{,}354393.
+\end{align*}
+Karena $P_1 > P_0$, ambang bergeser ke kiri (menuju $s_0 = -\sqrt{E_b}$) guna memperluas daerah keputusan bit \texttt{1}. Evaluasi probabilitas \textit{error} bersyarat:
+\begin{align*}
+  P(e|0) &= \Qfunc\!\left(\frac{\gamma_{\text{MAP}} - (-\sqrt{E_b})}{\sigma}\right) = \Qfunc\!\left(\frac{1 - 0{,}068990}{0{,}354393}\right) = \Qfunc(2{,}62706) = 4{,}30635 \times 10^{-3}, \\*
+  P(e|1) &= \Qfunc\!\left(\frac{\sqrt{E_b} - \gamma_{\text{MAP}}}{\sigma}\right) = \Qfunc\!\left(\frac{1 + 0{,}068990}{0{,}354393}\right) = \Qfunc(3{,}01640) = 1{,}27899 \times 10^{-3}.
+\end{align*}
+Probabilitas \textit{error} rata-rata MAP dibandingkan ML ($\gamma_{\text{ML}} = 0$):
+\begin{align*}
+  P_{e,\text{MAP}} &= 0{,}25(4{,}30635\times 10^{-3}) + 0{,}75(1{,}27899\times 10^{-3}) = 1{,}07659\times 10^{-3} + 0{,}95924\times 10^{-3} = \mathbf{2{,}0358 \times 10^{-3}}, \\*
+  P_{e,\text{ML}} &= \Qfunc(\sqrt{2\gamma_b}) = \Qfunc(2{,}82173) = \mathbf{2{,}3883 \times 10^{-3}}.
+\end{align*}
+Detektor MAP menurunkan probabilitas \textit{error} sebesar $\mathbf{14{,}76\%}$ dibanding detektor ML dengan memanfaatkan informasi probabilitas \textit{a priori}.
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Perbandingan PSD \textit{line coding} dan lebar pita \textit{raised-cosine} ($R_b = 2\text{ Mbps}$)}
+
+Berdasarkan profil spektral daya ternormalisasi Sklar (Gambar~\ref{fig:bs2_sc3_psd}):
+\begin{itemize}
+  \item \textbf{Polar NRZ:} PSD berbentuk $S(f) \propto \sinc^2(f T_b)$ dengan lebar pita \textit{null-to-null} $B_{\text{null}} = R_b = \mathbf{2{,}00\text{ MHz}}$; komponen DC bernilai $0$ hanya jika $P_0 = P_1 = 0{,}5$, tetapi rapat spektral di $f = 0$ sangat tinggi dan rawan kehilangan sinkronisasi detak pada deretan bit identik panjang.
+  \item \textbf{Manchester (\textit{Bi-Phase}):} PSD berbentuk $S(f) \propto \sinc^2(f T_b/2)\sin^2(\pi f T_b/2)$ dengan $S(0) = 0$ (nol DC mutlak bahkan untuk data tak-seimbang) dan jaminan satu transisi per bit sehingga sinkronisasi detak unggul; konsekuensinya lebar pita \textit{null-to-null} dua kali lipat, $B_{\text{null}} = 2R_b = \mathbf{4{,}00\text{ MHz}}$.
+  \item \textbf{Bipolar AMI:} Memiliki $S(0) = 0$ (nol DC karena polaritas bit \texttt{1} bergantian $+V/-V$) serta lebar pita \textit{null-to-null} $B_{\text{null}} = R_b = \mathbf{2{,}00\text{ MHz}}$ sekaligus mampu mendeteksi pelanggaran polaritas tunggal, meskipun masih rawan deretan \texttt{0} panjang.
+  \item \textbf{Pulsa \textit{Raised-Cosine} bebas ISI:} Lebar pita \textit{baseband} adalah $B_{\text{RC}} = \frac{R_b}{2}(1 + \alpha)$ sehingga:
+  \[
+    \alpha = 0{,}25 \implies B_{\text{RC}} = \frac{2{,}0}{2}(1{,}25) = \mathbf{1{,}25\text{ MHz}}, \qquad
+    \alpha = 0{,}50 \implies B_{\text{RC}} = \frac{2{,}0}{2}(1{,}50) = \mathbf{1{,}50\text{ MHz}}.
+  \]
+\end{itemize}
+
+\begin{commfig}
+\includegraphics[width=0.72\linewidth]{uas_ex04_sklar_fig2_23_psd.png}
+\caption{Rapat spektral daya (PSD) ternormalisasi terhadap frekuensi ternormalisasi $WT$ untuk berbagai format \textit{line coding} PCM (NRZ, \textit{Bi-phase}/Manchester, \textit{Duobinary}, \textit{Delay}, dan \textit{Dicode}). Sumber: B.~Sklar, \textit{Digital Communications: Fundamentals and Applications}, 2nd Ed. (Prentice Hall, 2001), Fig.~2.23, hlm.~90 (PDF hlm.~113).}
+\label{fig:bs2_sc3_psd}
+\end{commfig}
+
+\end{document}

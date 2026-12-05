@@ -1,0 +1,543 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3016-comm}
+\usepackage{el3016-blocks}
+\commsetchapter{4}
+
+\begin{document}
+
+\makecommheader{MOD-04}{Bab 4 $\cdot$ Analisis \textit{Noise} dan FOM}{Analisis \textit{Noise} dan \textit{Figure of Merit} Sistem AM dan FM}{Referensi Utama: Simon Haykin (\textit{Communication Systems}, 4th Ed., Bab 2), Hwei P.\ Hsu (\textit{Schaum's Outline of Analog and Digital Communications}, Bab 5), serta Silabus SIX 53273 dan Slide Kuliah 3c EL3016 Sistem Komunikasi ITB.}
+
+% ==============================================================================
+% SEKSI 4.1: MODEL KANAL BAKU, SNR_C, SNR_O, DAN FOM
+% ==============================================================================
+\section{Model Kanal Baku, \texorpdfstring{$\text{SNR}_C$}{SNR\_C}, dan \textit{Figure of Merit}}
+
+Setiap teknik modulasi analog (DSB-SC, SSB, Full AM, dan FM) menggunakan lebar pita transmisi $B_T$ yang berbeda dan arsitektur demodulator yang berbeda pula. Agar kekebalan terhadap \textit{noise} kanal dari seluruh sistem tersebut dapat dibandingkan secara objektif dan adil, perancang menetapkan satu tolok ukur baku yang sama: \textbf{sistem \textit{baseband} acuan} yang menerima daya sinyal rata-rata identik $P_T$ ($\text{W}$) di dalam kanal AWGN ber-PSD dua sisi $S_W(f) = \frac{N_0}{2}$ ($\text{W/Hz}$) lalu dilewatkan melalui LPF ideal berlebar pita sama dengan lebar pita pesan $W$ ($\text{Hz}$).
+
+Pada sistem \textit{baseband} acuan tersebut, daya sinyal keluaran bernilai $P_T$ dan daya \textit{noise} keluaran bernilai $\int_{-W}^{W} \frac{N_0}{2}\,df = N_0 W$. Rasio sinyal terhadap \textit{noise} pada sistem acuan ini disebut \textbf{Channel SNR} ($\text{SNR}_C$):
+\begin{equation}
+  \text{SNR}_C = \frac{P_T}{N_0 W},
+  \label{eq:snrc_def}
+\end{equation}
+dengan $P_T$ adalah daya rata-rata sinyal termodulasi yang tiba di masukan penerima ($\text{W}$), $N_0$ adalah rapat spektral daya \textit{noise} satu sisi ($\text{W/Hz}$), dan $W$ adalah lebar pita pesan \textit{baseband} ($\text{Hz}$).
+
+Di sisi lain, \textbf{Output SNR} ($\text{SNR}_O$) didefinisikan sebagai perbandingan daya rata-rata komponen sinyal pesan keluaran $P_{S,\text{out}}$ terhadap daya rata-rata komponen \textit{noise} keluaran $P_{N,\text{out}}$ pada terminal akhir penerima (sesudah BPF penerima berlebar pita $B_T$, demodulator, dan LPF pesan berlebar pita $W$, seperti pada Gambar~\ref{fig:rx_noise_model}):
+\begin{equation}
+  \text{SNR}_O = \frac{P_{S,\text{out}}}{P_{N,\text{out}}}.
+  \label{eq:snro_def}
+\end{equation}
+Perbandingan kinerja aktual suatu sistem modulasi terhadap tolok ukur \textit{baseband} dinyatakan oleh \textbf{\textit{Figure of Merit}} (FOM):
+\begin{equation}
+  \text{FOM} = \frac{\text{SNR}_O}{\text{SNR}_C}.
+  \label{eq:fom_def}
+\end{equation}
+Nilai $\text{FOM}$ memiliki makna fisis langsung: $\text{FOM} = 1$ ($0\dB$) berarti sistem sama efisiennya secara daya dengan transmisi \textit{baseband} murni; $\text{FOM} < 1$ ($< 0\dB$) menandakan adanya penalti daya (sebagian daya pancar tidak menghasilkan sinyal pesan di keluaran); dan $\text{FOM} > 1$ ($> 0\dB$) berarti sistem berhasil menukar pelebaran pita transmisi ($B_T > 2W$) untuk meraih penguatan rasio sinyal terhadap \textit{noise}.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \node[comm label, align=center] (S) {$s(t)$\\(daya $P_T$)};
+  \node[adder, right=0.65cm of S] (ADD) {};
+  \node[acc label, align=center, above=0.62cm of ADD] (W) {AWGN $w(t)$\\($S_W(f) = N_0/2$)};
+  \node[dspblock, right=0.65cm of ADD, minimum width=1.80cm] (BPF) {BPF Penerima\\(lebar $B_T$)};
+  \node[dspblock accent, right=1.80cm of BPF, minimum width=1.95cm] (DEM) {Demodulator\\(AM / FM)};
+  \node[dspblock subtle, right=0.65cm of DEM, minimum width=1.40cm] (LPF) {LPF\\(lebar $W$)};
+  \node[comm label, align=center, right=0.55cm of LPF] (Y) {$y_o(t)$\\($\text{SNR}_O$)};
+
+  \draw[sigarrow] (S) -- (ADD);
+  \draw[sigarrow accent] (W) -- (ADD);
+  \draw[sigarrow] (ADD) -- (BPF);
+  \draw[sigarrow] (BPF) -- node[above=3pt, slate label, align=center] {$x(t) =$\\$s(t)+n(t)$} (DEM);
+  \draw[sigarrow] (DEM) -- (LPF);
+  \draw[sigarrow] (LPF) -- (Y);
+\end{tikzpicture}
+\caption{Model kanal AWGN dan arsitektur penerima baku untuk penurunan $\text{SNR}_O$ dan \textit{Figure of Merit} ($\text{FOM} = \text{SNR}_O / \text{SNR}_C$).}
+\label{fig:rx_noise_model}
+\end{commfig}
+
+% ==============================================================================
+% SEKSI 4.2: ANALISIS NOISE DSB-SC DAN SSB KOHEREN
+% ==============================================================================
+\section{Analisis \textit{Noise} Penerima Koheren DSB-SC dan SSB}
+
+Detektor koheren bersifat linear terhadap jumlahan sinyal dan \textit{noise} sehingga komponen sinyal pesan dan komponen \textit{noise} pada keluaran penerima tetap terpisah secara aditif pada seluruh tingkat $\text{SNR}_C$ tanpa pernah mengalami efek ambang (\textit{threshold effect}).
+
+\subsection{Penurunan Lengkap DSB-SC Koheren}
+
+Pada penerima DSB-SC, BPF berpusat di $\pm f_c$ memiliki lebar pita $B_T = 2W$. Sinyal masukan demodulator adalah jumlahan sinyal DSB-SC dan \textit{narrowband noise} kanonik $n(t) = n_I(t)\cos(2\pi f_c t) - n_Q(t)\sin(2\pi f_c t)$:
+\begin{equation}
+  x(t) = A_c m(t)\cos(2\pi f_c t) + n_I(t)\cos(2\pi f_c t) - n_Q(t)\sin(2\pi f_c t),
+  \label{eq:dsbsc_rx_in}
+\end{equation}
+dengan daya sinyal diterima $P_T = \frac{A_c^2}{2} P_m$ dan PSD komponen \textit{noise} \textit{baseband} simetris $S_{n_I}(f) = S_{n_Q}(f) = N_0$ untuk $|f| \le B_T/2 = W$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah 1 (Perkalian osilator lokal koheren dan penyaringan LPF).}
+Kalikan $x(t)$ dengan $2\cos(2\pi f_c t)$ lalu gunakan identitas $2\cos^2\alpha = 1 + \cos 2\alpha$ dan $2\sin\alpha\cos\alpha = \sin 2\alpha$:
+\begin{align}
+  v(t) &= x(t)\cdot 2\cos(2\pi f_c t) \nonumber \\*
+       &= \left[A_c m(t) + n_I(t)\right]\left[1 + \cos(4\pi f_c t)\right] - n_Q(t)\sin(4\pi f_c t).
+  \label{eq:dsbsc_noise_prod}
+\end{align}
+Seluruh suku berfrekuensi tinggi di sekitar $2f_c$, termasuk seluruh komponen \textit{noise} kuadratur $n_Q(t)\sin(4\pi f_c t)$, ditolak sempurna oleh LPF berlebar pita $W$. Keluaran LPF hanya menyisakan:
+\begin{equation}
+  y_o(t) = A_c m(t) + n_I(t).
+  \label{eq:dsbsc_noise_out}
+\end{equation}
+
+\needspace{3\baselineskip}
+\textbf{Langkah 2 (Perhitungan daya sinyal, daya \textit{noise}, dan FOM).}
+Dari Persamaan~\eqref{eq:dsbsc_noise_out}:
+\begin{align}
+  P_{S,\text{out}} &= \expval\!\left[A_c^2 m^2(t)\right] = A_c^2 P_m = 2 P_T, \label{eq:dsbsc_ps_out} \\*
+  P_{N,\text{out}} &= \expval\!\left[n_I^2(t)\right] = \int_{-W}^{W} S_{n_I}(f)\,df = \int_{-W}^{W} N_0\,df = 2 N_0 W. \label{eq:dsbsc_pn_out}
+\end{align}
+Substitusi Persamaan~\eqref{eq:dsbsc_ps_out} dan~\eqref{eq:dsbsc_pn_out} ke definisi $\text{SNR}_O$ dan $\text{FOM}$ menghasilkan:
+\begin{equation}
+  \text{SNR}_{O,\text{DSB-SC}} = \frac{2 P_T}{2 N_0 W} = \frac{P_T}{N_0 W} = \text{SNR}_C
+  \quad \Longrightarrow \quad
+  \text{FOM}_{\text{DSB-SC}} = 1 \quad (0\dB).
+  \label{eq:dsbsc_fom}
+\end{equation}
+
+\subsection{Penurunan Lengkap SSB Koheren dan Kesetaraannya dengan DSB-SC}
+
+Tinjau sistem SSB (pita sisi atas, USB) dengan BPF penerima meloloskan tepat rentang satu pita sisi $[f_c, f_c + W]$ dan $[-f_c - W, -f_c]$ selebar $B_T = W$. Sinyal USB adalah $s(t) = \frac{A_c}{2}[m(t)\cos(2\pi f_c t) - \hat{m}(t)\sin(2\pi f_c t)]$. Karena Transformasi Hilbert memenuhi $|H_H(f)|^2 = 1$ (sehingga $\expval[\hat{m}^2(t)] = \expval[m^2(t)] = P_m$) dan $\expval[m(t)\hat{m}(t)] = 0$, daya sinyal SSB diterima adalah:
+\begin{equation}
+  P_T = \frac{A_c^2}{4}\left[\frac{1}{2}P_m + \frac{1}{2}P_m\right] = \frac{A_c^2}{4} P_m.
+  \label{eq:ssb_pt}
+\end{equation}
+Sesudah perkalian dengan $2\cos(2\pi f_c t)$ dan LPF selebar $W$, komponen $\hat{m}(t)$ dan $n_Q(t)$ berpindah ke $2f_c$ lalu terbuang oleh LPF, meninggalkan:
+\begin{equation}
+  y_o(t) = \frac{A_c}{2}m(t) + n_I(t).
+  \label{eq:ssb_noise_out}
+\end{equation}
+Sebagaimana dibuktikan pada Subbab 3.4, karena BPF SSB hanya meloloskan satu pita sisi di atas $f_c$ (dan pencerminannya di bawah $-f_c$), penjumlahan pergeseran spektrum $S_{n_I}(f) = S_N(f-f_c) + S_N(f+f_c)$ tidak bertumpuk melainkan bersisian di $[-W, 0]$ dan $[0, W]$ dengan tinggi masing-masing tepat $S_{n_I}(f) = \frac{N_0}{2}$ pada $|f| \le W$. Maka:
+\begin{align}
+  P_{S,\text{out}} &= \frac{A_c^2}{4} P_m = P_T, \qquad
+  P_{N,\text{out}} = \int_{-W}^{W} \frac{N_0}{2}\,df = N_0 W, \label{eq:ssb_ps_pn} \\*
+  \text{SNR}_{O,\text{SSB}} &= \frac{P_T}{N_0 W} = \text{SNR}_C
+  \quad \Longrightarrow \quad
+  \text{FOM}_{\text{SSB}} = 1 \quad (0\dB).
+  \label{eq:ssb_fom}
+\end{align}
+
+\textbf{Intuisi fisis kesetaraan DSB-SC dan SSB.} Meskipun lebar pita transmisi DSB-SC ($2W$) dua kali lebih lebar dibanding SSB ($W$) sehingga daya \textit{noise} masukan BPF DSB-SC dua kali lebih besar, kedua sistem menghasilkan $\text{FOM} = 1$ yang persis identik. Penyebabnya adalah korelasi sinyal versus ketidakkorelasi \textit{noise}: pada deteksi koheren DSB-SC, USB dan LSB sinyal pesan identik sehingga menjumlah secara koheren (amplitudo naik $2\times$, daya naik $4\times$, menghasilkan $P_{S,\text{out}} = 2 P_T$ versus $P_T$ pada SSB), sedangkan \textit{noise} pada USB dan LSB saling independen sehingga hanya menjumlah secara daya ($2\times$, menghasilkan $P_{N,\text{out}} = 2 N_0 W$ versus $N_0 W$ pada SSB). Faktor $2$ pada pembilang dan penyebut saling meniadakan secara tepat.
+
+\begin{commexample}{4.1}{Perbandingan Daya Pancar dan Lebar Pita DSB-SC versus SSB}
+Suatu tautan komunikasi analog menyalurkan sinyal pesan berlebar pita $W = 4\kHz$ melalui kanal AWGN dengan $S_W(f) = \frac{N_0}{2} = 1{,}0 \times 10^{-11}\text{ W/Hz}$. Penerima dituntut mencapai rasio sinyal terhadap \textit{noise} keluaran minimal $\text{SNR}_O = 30\dB$. Bandingkan daya terima minimum $P_T$, daya sinyal keluaran $P_{S,\text{out}}$, daya \textit{noise} keluaran $P_{N,\text{out}}$, dan lebar pita transmisi $B_T$ antara penerima koheren DSB-SC dan SSB.
+
+\commsolution
+Dari $N_0/2 = 1{,}0 \times 10^{-11}\text{ W/Hz}$, diperoleh $N_0 = 2{,}0 \times 10^{-11}\text{ W/Hz}$. Target $\text{SNR}_O = 30\dB$ dalam skala linear adalah $10^{30/10} = 1000$. Karena baik DSB-SC maupun SSB memiliki $\text{FOM} = 1$ ($\text{SNR}_O = \text{SNR}_C = P_T / (N_0 W)$), keduanya memerlukan daya terima minimum yang persis sama:
+\begin{equation*}
+  P_T = \text{SNR}_O \cdot N_0 W = (1000)(2{,}0 \times 10^{-11})(4000) = 8{,}00 \times 10^{-5}\text{ W} = 80{,}00\ \mu\text{W}.
+\end{equation*}
+Perbedaan antar keduanya tampak pada sinyal internal dan lebar pita transmisi:
+\begin{itemize}
+  \item \textbf{DSB-SC}: $B_T = 2W = 8{,}0\kHz$, $P_{S,\text{out}} = 2 P_T = 160{,}00\ \mu\text{W}$, $P_{N,\text{out}} = 2 N_0 W = 0{,}16\ \mu\text{W}$, menghasilkan $\text{SNR}_O = 160 / 0{,}16 = 1000$ ($30{,}0\dB$).
+  \item \textbf{SSB}: $B_T = W = 4{,}0\kHz$, $P_{S,\text{out}} = P_T = 80{,}00\ \mu\text{W}$, $P_{N,\text{out}} = N_0 W = 0{,}08\ \mu\text{W}$, menghasilkan $\text{SNR}_O = 80 / 0{,}08 = 1000$ ($30{,}0\dB$).
+\end{itemize}
+SSB menghemat $50\%$ lebar pita tanpa mengorbankan satu desibel pun kinerja \textit{noise}.
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 4.3: ANALISIS NOISE FULL AM DAN THRESHOLD EFFECT
+% ==============================================================================
+\section{Analisis \textit{Noise} Full AM dengan Detektor Selubung}
+
+Pada penerima Full AM berdetektor selubung ($B_T = 2W$), sinyal masukan detektor adalah:
+\begin{equation}
+  x(t) = \left[A_c(1 + k_a m(t)) + n_I(t)\right]\cos(2\pi f_c t) - n_Q(t)\sin(2\pi f_c t),
+  \label{eq:am_rx_in}
+\end{equation}
+dengan daya sinyal terima total $P_T = \frac{A_c^2}{2}(1 + k_a^2 P_m)$ dan $S_{n_I}(f) = S_{n_Q}(f) = N_0$ untuk $|f| \le W$. Karena detektor selubung merupakan perangkat nonlinear yang mengekstrak magnituda fasor sesaat, keluarannya adalah:
+\begin{equation}
+  r(t) = \sqrt{\left[A_c(1 + k_a m(t)) + n_I(t)\right]^2 + n_Q^2(t)}.
+  \label{eq:am_env_exact}
+\end{equation}
+
+\subsection{Kasus SNR Tinggi dan \textit{Figure of Merit} Full AM}
+
+Pada rezim operasi normal (\textbf{SNR masukan tinggi}, yakni $A_c \gg \sigma_N$ hampir sepanjang waktu), suku kuadrat kuadratur $n_Q^2(t)$ sangat kecil dibandingkan suku sefasa $[A_c(1 + k_a m(t)) + n_I(t)]^2$. Dengan aproksimasi deret binomial $\sqrt{a^2 + b^2} \approx |a|$ untuk $|a| \gg |b|$ dan syarat tanpa \textit{overmodulation} $1 + k_a m(t) \ge 0$, Persamaan~\eqref{eq:am_env_exact} terlinearisasi menjadi:
+\begin{equation}
+  r(t) \approx A_c + A_c k_a m(t) + n_I(t).
+  \label{eq:am_env_highsnr}
+\end{equation}
+Sesudah kapasitor pemblokir DC membuang komponen konstan $A_c$, keluaran penerima adalah $y_o(t) = A_c k_a m(t) + n_I(t)$. Maka daya sinyal keluaran dan daya \textit{noise} keluaran berturut-turut adalah:
+\begin{equation}
+  P_{S,\text{out}} = A_c^2 k_a^2 P_m, \qquad
+  P_{N,\text{out}} = \int_{-W}^{W} N_0\,df = 2 N_0 W.
+  \label{eq:am_ps_pn}
+\end{equation}
+Karena $P_T = \frac{A_c^2}{2}(1 + k_a^2 P_m) \implies A_c^2 = \frac{2 P_T}{1 + k_a^2 P_m}$, substitusi ke $\text{SNR}_O$ menghasilkan:
+\begin{align}
+  \text{SNR}_{O,\text{AM}} &= \frac{A_c^2 k_a^2 P_m}{2 N_0 W}
+                            = \frac{k_a^2 P_m}{1 + k_a^2 P_m} \cdot \frac{P_T}{N_0 W}
+                            = \frac{k_a^2 P_m}{1 + k_a^2 P_m}\,\text{SNR}_C.
+  \label{eq:am_snro}
+\end{align}
+Nyatakan sinyal pesan dalam bentuk ternormalisasi $m(t) = |m(t)|_{\max} m_n(t)$ dengan $|m_n(t)|_{\max} = 1$, daya ternormalisasi $P_{m_n} = \expval[m_n^2(t)]$, dan indeks modulasi $\mu = k_a |m(t)|_{\max} \le 1$. Maka \textit{Figure of Merit} Full AM adalah:
+\begin{equation}
+  \text{FOM}_{\text{AM}} = \frac{k_a^2 P_m}{1 + k_a^2 P_m} = \frac{\mu^2 P_{m_n}}{1 + \mu^2 P_{m_n}}.
+  \label{eq:am_fom_gen}
+\end{equation}
+Untuk sinyal pesan \textbf{nada tunggal} $m_n(t) = \cos(2\pi f_m t)$, daya ternormalisasinya adalah $P_{m_n} = \frac{1}{2}$ sehingga:
+\begin{equation}
+  \text{FOM}_{\text{AM, nada tunggal}} = \frac{\mu^2}{2 + \mu^2} \le \frac{1}{3} \quad (-4{,}77\dB \text{ pada } \mu = 1).
+  \label{eq:am_fom_tone}
+\end{equation}
+Bentuk Persamaan~\eqref{eq:am_fom_tone} identik dengan efisiensi daya transmisi $\eta = \frac{\mu^2}{2+\mu^2}$. Kesimpulannya jelas: pada SNR tinggi, penerima Full AM dengan modulasi nada tunggal $100\%$ selalu mengalami penalti SNR minimal $4{,}77\dB$ (membutuhkan $3\times$ daya pancar) dibandingkan DSB-SC atau SSB karena dua pertiga daya pancar terbuang pada pembawa.
+
+\subsection{Efek Ambang AM (\textit{AM Threshold Effect})}
+
+Apabila rasio pembawa terhadap \textit{noise} di masukan detektor selubung turun menjadi sangat rendah ($\sigma_N \gg A_c$), aproksimasi Persamaan~\eqref{eq:am_env_highsnr} runtuh total. Menyatakan \textit{noise} dalam bentuk polar $n(t) = r_n(t)\cos(2\pi f_c t + \psi(t))$ (dengan $r_n(t) \gg A_c$) memberikan pendekatan selubung di rezim SNR rendah:
+\begin{equation}
+  r(t) = \sqrt{r_n^2(t) + A_c^2[1 + k_a m(t)]^2 + 2 r_n(t) A_c[1 + k_a m(t)]\cos\psi(t)}
+       \approx r_n(t) + A_c\left[1 + k_a m(t)\right]\cos\psi(t).
+  \label{eq:am_threshold}
+\end{equation}
+Karena fasa \textit{noise} $\psi(t)$ acak seragam pada $[0, 2\pi)$ dan berubah acak secara cepat, pesan $m(t)$ terkalikan secara multiplikatif oleh faktor acak $\cos\psi(t)$ sehingga informasinya hancur sama sekali (disebut \textit{mutilasi pesan}). Akibatnya, $\text{SNR}_O$ merosot jauh lebih curam di bawah garis linear $\text{FOM}_{\text{AM}}\cdot\text{SNR}_C$ ketika $\text{CNR}$ turun di bawah sekitar $10\dB$. Deteksi koheren pada Full AM dapat menghindari efek ambang ini, tetapi menghilangkan alasan ekonomis penggunaan Full AM itu sendiri.
+
+\begin{commexample}{4.2}{Penalti Daya Full AM Terhadap DSB-SC pada Target $\text{SNR}_O$ Tetap}
+Suatu kanal AWGN memiliki $W = 5\kHz$ dan $N_0 = 4{,}0 \times 10^{-11}\text{ W/Hz}$. Tentukan daya terima $P_T$ yang dibutuhkan agar penerima menghasilkan $\text{SNR}_O = 40\dB$ untuk sistem: (a) DSB-SC atau SSB koheren, serta (b) Full AM nada tunggal berdetektor selubung dengan $\mu = 1{,}0$, $\mu = 0{,}8$, dan $\mu = 0{,}5$.
+
+\commsolution
+Target $\text{SNR}_O = 40\dB$ ekuivalen dengan $10^4 = 10\,000$.
+
+\textbf{(a) DSB-SC / SSB koheren ($\text{FOM} = 1$).}
+\begin{equation*}
+  P_{T,\text{DSB-SC}} = \text{SNR}_O \cdot N_0 W = (10^4)(4{,}0 \times 10^{-11})(5000) = 2{,}0000 \times 10^{-3}\text{ W} = 2{,}00\text{ mW}.
+\end{equation*}
+
+\textbf{(b) Full AM nada tunggal ($\text{FOM} = \frac{\mu^2}{2+\mu^2}$).}
+Karena $P_{T,\text{AM}} = P_{T,\text{DSB-SC}} / \text{FOM}_{\text{AM}}$:
+\begin{itemize}
+  \item $\mu = 1{,}0$: $\text{FOM} = \frac{1{,}00}{3{,}00} = 0{,}3333$ ($-4{,}77\dB$) $\Rightarrow P_T = 2{,}00 / 0{,}3333 = 6{,}0000\text{ mW}$ ($3{,}00\times$ atau $+4{,}77\dB$).
+  \item $\mu = 0{,}8$: $\text{FOM} = \frac{0{,}64}{2{,}64} = 0{,}2424$ ($-6{,}15\dB$) $\Rightarrow P_T = 2{,}00 / 0{,}2424 = 8{,}2500\text{ mW}$ ($4{,}125\times$ atau $+6{,}15\dB$).
+  \item $\mu = 0{,}5$: $\text{FOM} = \frac{0{,}25}{2{,}25} = 0{,}1111$ ($-9{,}54\dB$) $\Rightarrow P_T = 2{,}00 / 0{,}1111 = 18{,}0000\text{ mW}$ ($9{,}00\times$ atau $+9{,}54\dB$).
+\end{itemize}
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 4.4: ANALISIS NOISE FM, THRESHOLD, DAN PRE-EMPHASIS / DE-EMPHASIS
+% ==============================================================================
+\section{Analisis \textit{Noise} Penerima FM, Efek Ambang, dan \textit{Pre-Emphasis / De-Emphasis}}
+
+Berbeda dari seluruh keluarga AM yang nilai $\text{FOM}$-nya tidak pernah melampaui $1$, sistem FM sanggup mencapai $\text{FOM} \gg 1$ dengan memperbesar indeks modulasi $\beta$ (menukar lebar pita transmisi dengan kekebalan \textit{noise}). Penurunan berikut membuktikan bagaimana diferensiator FM membentuk spektrum \textit{noise} parabolik yang menjadi kunci kinerja unggul FM.
+
+\subsection{Penurunan Lengkap PSD \textit{Noise} Parabolik dan \texorpdfstring{$\text{FOM}_{\text{FM}}$}{FOM\_FM}}
+
+Di keluaran BPF tingkat IF selebar $B_T$, sinyal FM plus \textit{narrowband noise} adalah:
+\begin{equation}
+  x(t) = A_c \cos\!\left[2\pi f_c t + \phi(t)\right] + n_I(t)\cos(2\pi f_c t) - n_Q(t)\sin(2\pi f_c t),
+  \label{eq:fm_rx_in}
+\end{equation}
+dengan $\phi(t) = 2\pi k_f \int_{-\infty}^{t} m(\tau)\,d\tau$, daya sinyal terima $P_T = \frac{A_c^2}{2}$, dan $S_{n_I}(f) = S_{n_Q}(f) = N_0$ untuk $|f| \le B_T/2$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah 1 (Model fasor pada CNR tinggi dan eliminasi variasi amplitudo).}
+Pada kondisi \textbf{CNR tinggi} ($A_c \gg \sigma_N$), prinsip superposisi berlaku secara aproksimatif di sekitar pembawa: untuk menghitung daya \textit{noise} keluaran, cukup tinjau kasus pembawa tak termodulasi ($\phi(t) = 0$) ditambah \textit{narrowband noise} (Gambar~\ref{fig:fm_noise_phasor}). \textit{Hard limiter} membuang komponen amplitudo $A_c + n_I(t)$ sehingga hanya sudut fasa sesaat total yang diteruskan ke diskriminator:
+\begin{equation}
+  \theta_n(t) = \arctan\!\left(\frac{n_Q(t)}{A_c + n_I(t)}\right) \approx \frac{n_Q(t)}{A_c} \qquad (A_c \gg |n_I|, |n_Q|).
+  \label{eq:fm_phase_noise}
+\end{equation}
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.95]
+  \draw[->, color=CommSlate, line width=0.55pt] (-0.3,0) -- (5.8,0) node[right, font=\footnotesize] {Sumbu I};
+  \draw[->, color=CommSlate, line width=0.55pt] (0,-0.6) -- (0,2.2) node[above, font=\footnotesize] {Sumbu Q};
+
+  % Carrier Ac
+  \draw[sigarrow, line width=1.2pt] (0,0) -- (4.0,0) node[midway, below=3pt, comm label] {Pembawa $A_c$};
+  % n_I horizontal, n_Q vertical
+  \draw[sigarrow violet] (4.0,0) -- (4.85,0) node[midway, below=3pt, violet label] {$n_I(t)$};
+  \draw[sigarrow violet] (4.85,0) -- (4.85,1.35) coordinate (R) node[midway, right=2pt, violet label] {$n_Q(t)$};
+  % Resultant
+  \draw[sigarrow accent, line width=1.1pt] (0,0) -- (R) node[midway, above=4pt, sloped, acc label] {Resultan $x(t)$};
+  % Angle arc
+  \draw[->, color=CommAccent, line width=0.75pt] (1.75,0) arc[start angle=0, end angle=15.5, radius=1.75];
+  \node[acc label, fill=white, inner sep=1pt] at (2.80,0.40) {$\theta_n(t) \approx n_Q(t)/A_c$};
+\end{tikzpicture}
+\caption{Diagram fasor sinyal FM ditambah \textit{narrowband noise} pada kondisi CNR tinggi ($A_c \gg \sigma_N$): deviasi fasa akibat \textit{noise} hanya dipicu oleh komponen kuadratur $n_Q(t)$ yang teredam faktor $1/A_c$.}
+\label{fig:fm_noise_phasor}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\textbf{Langkah 2 (Transformasi PSD \textit{noise} oleh diferensiator FM menjadi parabolik).}
+Diskriminator FM ideal menghasilkan tegangan sebanding dengan $\frac{1}{2\pi}\frac{d\theta_i(t)}{dt}$. Untuk sinyal plus \textit{noise} pada CNR tinggi, keluaran diskriminator sebelum LPF adalah:
+\begin{equation}
+  v_d(t) = k_f m(t) + n_d(t), \qquad n_d(t) = \frac{1}{2\pi}\frac{d\theta_n(t)}{dt} = \frac{1}{2\pi A_c}\frac{dn_Q(t)}{dt}.
+  \label{eq:fm_disc_out}
+\end{equation}
+Operasi diferensiasi $\frac{d}{dt}$ adalah filter LTI dengan fungsi alih $H_{\text{diff}}(f) = j2\pi f$ sehingga $|H_{\text{diff}}(f)|^2 = (2\pi f)^2$. Menerapkan relasi PSD filter LTI $S_Y(f) = |H(f)|^2 S_X(f)$ pada $n_d(t)$ menghasilkan \textbf{PSD \textit{noise} parabolik}:
+\begin{equation}
+  S_{n_d}(f) = \left(\frac{1}{2\pi A_c}\right)^2 (2\pi f)^2 S_{n_Q}(f)
+             = \frac{f^2}{A_c^2} N_0, \qquad |f| \le \frac{B_T}{2}.
+  \label{eq:fm_parabolic_psd}
+\end{equation}
+Persamaan~\eqref{eq:fm_parabolic_psd} memperlihatkan sifat fisis khas FM: \textit{noise} keluaran sangat kecil di dekat DC ($f \approx 0$) dan meningkat secara kuadratik ($\propto f^2$) menuju tepi pita pesan $|f| = W$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah 3 (Integrasi daya \textit{noise} di dalam LPF pesan dan penurunan $\text{FOM}_{\text{FM}}$).}
+LPF pesan ideal meloloskan tepat rentang $[-W, W]$ (dengan $W < B_T/2$). Daya \textit{noise} keluaran akhir adalah:
+\begin{align}
+  P_{N,\text{out}} &= \int_{-W}^{W} S_{n_d}(f)\,df
+                    = \int_{-W}^{W} \frac{N_0 f^2}{A_c^2}\,df
+                    = \frac{N_0}{A_c^2}\left[\frac{f^3}{3}\right]_{-W}^{W}
+                    = \frac{2 N_0 W^3}{3 A_c^2}.
+  \label{eq:fm_pn_out}
+\end{align}
+Daya sinyal pesan di keluaran LPF adalah $P_{S,\text{out}} = k_f^2 P_m$. Substitusi $A_c^2 = 2 P_T$ ke rasio $P_{S,\text{out}} / P_{N,\text{out}}$ memberikan:
+\begin{align}
+  \text{SNR}_{O,\text{FM}} &= \frac{k_f^2 P_m}{\dfrac{2 N_0 W^3}{3 A_c^2}}
+                            = \frac{3 A_c^2 k_f^2 P_m}{2 N_0 W^3}
+                            = \frac{3 k_f^2 P_m}{W^2}\cdot\frac{P_T}{N_0 W}
+                            = \frac{3 k_f^2 P_m}{W^2}\,\text{SNR}_C.
+  \label{eq:fm_snro}
+\end{align}
+Dengan pesan ternormalisasi $m(t) = |m(t)|_{\max} m_n(t)$, deviasi puncak $\Delta f = k_f |m(t)|_{\max}$, dan rasio deviasi $D = \Delta f / W$, diperoleh rumus emas \textit{Figure of Merit} FM:
+\begin{equation}
+  \text{FOM}_{\text{FM}} = 3 D^2 P_{m_n}.
+  \label{eq:fm_fom_gen}
+\end{equation}
+Untuk sinyal pesan \textbf{nada tunggal} $m_n(t) = \cos(2\pi f_m t)$ dengan $f_m = W$, $D = \beta$, dan $P_{m_n} = \frac{1}{2}$:
+\begin{equation}
+  \text{FOM}_{\text{FM, nada tunggal}} = \frac{3}{2}\beta^2.
+  \label{eq:fm_fom_tone}
+\end{equation}
+Dari Persamaan~\eqref{eq:fm_fom_tone}, FM mulai mengungguli DSB-SC dan SSB ($\text{FOM}_{\text{FM}} > 1$) begitu $\frac{3}{2}\beta^2 > 1$, yaitu $\beta > \sqrt{2/3} \approx 0{,}8165$. Setiap penggandaan indeks modulasi $\beta$ melipatempatkan $\text{SNR}_O$ (kenaikan $+6\dB$) dengan harga pelebaran pita transmisi $B_T \approx 2W(\beta + 1)$.
+
+\subsection{Efek Ambang FM (\textit{FM Threshold Effect}) dan Perluasan Ambang}
+
+Pertukaran lebar pita dengan $\text{SNR}_O$ pada Persamaan~\eqref{eq:fm_fom_tone} tidak dapat diteruskan tanpa batas. Semakin besar $\beta$, semakin lebar $B_T \approx 2W(\beta+1)$ yang harus diloloskan BPF IF sehingga daya \textit{noise} masukan diskriminator $\sigma_N^2 = N_0 B_T$ ikut membesar dan \textbf{rasio pembawa terhadap \textit{noise}} di masukan diskriminator menyusut:
+\begin{equation}
+  \text{CNR} = \frac{P_T}{N_0 B_T} = \frac{W}{B_T}\,\text{SNR}_C \approx \frac{\text{SNR}_C}{2(\beta + 1)}.
+  \label{eq:fm_cnr}
+\end{equation}
+Ketika $\text{CNR}$ turun di bawah nilai ambang kritis sekitar $10$--$13\dB$ (yaitu $\text{SNR}_C \lesssim 20(\beta + 1)$), amplitudo sesaat \textit{noise} sering melampaui $A_c$ sehingga ujung fasor resultan melingkari titik asal $(0,0)$. Setiap lintasan mengelilingi titik asal memicu loncatan fasa mendadak sebesar $\pm 2\pi\text{ rad}$, yang sesudah didiferensiasikan diskriminator muncul sebagai pulsa impuls tajam (\textbf{\textit{click noise}} berdistribusi Poisson, Gambar~\ref{fig:m04_fm_clicks_ref}) dan menjatuhkan $\text{SNR}_O$ secara curam (Gambar~\ref{fig:fm_threshold_curves}). Semakin tinggi $\beta$, semakin tinggi pula nilai $\text{SNR}_C$ ambang yang dibutuhkan.
+
+\begin{commfig}
+\includegraphics[width=0.66\linewidth]{uts_m04_fm_clicks.png}
+\caption{Mekanisme fisik efek ambang FM: (a) loncatan fasa $\pm 2\pi\text{ rad}$ pada $\theta(t)$ ketika fasor \textit{noise} melingkari titik asal, dan (b) pulsa impuls \textit{click noise} pada keluaran diferensiator $\theta'(t) = d\theta/dt$. Sumber: Simon Haykin, \textit{Communication Systems}, 4th Ed., Fig.~2.44(a)--(b), hlm.~150.}
+\label{fig:m04_fm_clicks_ref}
+\end{commfig}
+
+Untuk menurunkan ambang operasi sebesar $5$--$7\dB$ pada komunikasi satelit berdaya lemah, digunakan teknik \textbf{\textit{FM Threshold Extension}}, yakni penerima \textbf{FM dengan Umpan Balik} (\textit{FMFB}) atau \textbf{\textit{Phase-Locked Loop}} (PLL), yang secara efektif mempersempit lebar pita pelacakan IF di sekitar frekuensi sesaat sinyal.
+
+\begin{commfig}
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=2,
+  width=0.88\linewidth,
+  height=6.2cm,
+  xlabel={$\text{SNR}_C = P_T / (N_0 W)$ ($\text{dB}$)},
+  ylabel={$\text{SNR}_O$ ($\text{dB}$)},
+  xmin=5, xmax=40,
+  ymin=0, ymax=60,
+  xtick={5,10,15,20,25,30,35,40},
+  ytick={0,10,20,30,40,50,60}
+]
+  % FM beta=5 (exact Rice-Haykin click model)
+  \addplot[curve primary, smooth] coordinates {
+    (5.0,5.72) (7.0,6.88) (9.0,8.48) (11.0,10.76) (13.0,14.07) (15.0,18.91)
+    (17.0,25.74) (19.0,33.12) (21.0,36.69) (23.0,38.74) (25.0,40.74) (27.0,42.74)
+    (29.0,44.74) (31.0,46.74) (33.0,48.74) (35.0,50.74) (37.0,52.74) (39.0,54.74)
+  };
+  \addlegendentry{FM ($\beta = 5$, $\text{FOM}=+15{,}74\dB$)}
+
+  % FM beta=2 (exact Rice-Haykin click model)
+  \addplot[curve accent, smooth] coordinates {
+    (5.0,2.36) (7.0,4.28) (9.0,6.98) (11.0,10.79) (13.0,15.93) (15.0,21.37)
+    (17.0,24.68) (19.0,26.78) (21.0,28.78) (23.0,30.78) (25.0,32.78) (27.0,34.78)
+    (29.0,36.78) (31.0,38.78) (33.0,40.78) (35.0,42.78) (37.0,44.78) (39.0,46.78)
+  };
+  \addlegendentry{FM ($\beta = 2$, $\text{FOM}=+7{,}78\dB$)}
+
+  % Baseband / DSB-SC / SSB
+  \addplot[curve dark, domain=5:40] {x};
+  \addlegendentry{Baseband / DSB-SC / SSB ($\text{FOM}=0\dB$)}
+
+  % Full AM mu=1 above threshold
+  \addplot[curve ref, line width=1.1pt] coordinates {
+    (12.0,7.23) (14.0,9.23) (16.0,11.23) (18.0,13.23) (20.0,15.23) (22.0,17.23)
+    (24.0,19.23) (26.0,21.23) (28.0,23.23) (30.0,25.23) (32.0,27.23) (34.0,29.23)
+    (36.0,31.23) (38.0,33.23) (40.0,35.23)
+  };
+  \addlegendentry{Full AM ($\mu=1$, $\text{FOM}=-4{,}77\dB$)}
+
+  \addplot[symmark] coordinates {(20.0,35.0) (15.0,21.37)};
+  \node[violet label, fill=white, inner sep=1pt, anchor=south east] at (axis cs:19.5,35.8) {Ambang $\beta=5$};
+  \node[acc label, fill=white, inner sep=1pt, anchor=south east] at (axis cs:14.8,22.8) {Ambang $\beta=2$};
+\end{axis}
+\end{tikzpicture}
+\caption{Perbandingan kinerja $\text{SNR}_O$ terhadap $\text{SNR}_C$ (skala dB) pada sinyal nada tunggal untuk FM ($\beta = 5$ dan $\beta = 2$ dengan model klik Rice--Haykin), DSB-SC/SSB, serta Full AM ($\mu = 1$).}
+\label{fig:fm_threshold_curves}
+\end{commfig}
+
+\subsection{\textit{Pre-Emphasis} dan \textit{De-Emphasis} pada Sistem FM}
+
+Persamaan~\eqref{eq:fm_parabolic_psd} mengungkap ketimpangan serius pada FM: PSD \textit{noise} keluaran diskriminator justru paling tinggi pada ujung frekuensi pesan ($|f| \approx W$), padahal pada sinyal audio suara dan musik nyata, sebagian besar energi informasi justru terkonsentrasi di frekuensi rendah ($< 2\kHz$) sementara komponen frekuensi tinggi jauh lebih lemah. Akibatnya, komponen frekuensi tinggi audio tenggelam oleh \textit{noise} parabolik.
+
+Teknik \textbf{\textit{Pre-Emphasis} dan \textit{De-Emphasis}} memecahkan masalah tersebut dengan sangat efektif tanpa memperbesar lebar pita maupun daya pancar:
+\begin{enumerate}
+  \item Di \textbf{pemancar} (sebelum modulator FM), dipasang filter penguat frekuensi tinggi (\textbf{\textit{pre-emphasis}}) dengan fungsi alih:
+  \begin{equation}
+    H_{\text{pe}}(f) = 1 + j\frac{f}{f_1}, \qquad f_1 = \frac{1}{2\pi \tau},
+    \label{eq:h_pe}
+  \end{equation}
+  yang mengangkat komponen audio frekuensi tinggi di atas frekuensi sudut $f_1$ sebelum modulasi.
+  \item Di \textbf{penerima} (sesudah diskriminator FM), dipasang filter pelemah komplementer (\textbf{\textit{de-emphasis}}) berupa LPF RC orde-1 sederhana:
+  \begin{equation}
+    H_{\text{de}}(f) = \frac{1}{H_{\text{pe}}(f)} = \frac{1}{1 + j(f/f_1)}, \qquad
+    \left|H_{\text{de}}(f)\right|^2 = \frac{1}{1 + (f/f_1)^2}.
+    \label{eq:h_de}
+  \end{equation}
+\end{enumerate}
+
+Karena $H_{\text{pe}}(f) H_{\text{de}}(f) = 1$, sinyal pesan $m(t)$ kembali persis ke bentuk aslinya tanpa distorsi, sedangkan \textit{noise} keluaran diskriminator $n_d(t)$ hanya melewati $H_{\text{de}}(f)$ sehingga PSD paraboliknya terpotong tajam pada frekuensi tinggi (Gambar~\ref{fig:deemphasis_psd}):
+\begin{equation}
+  P_{N,\text{de}} = \int_{-W}^{W} \frac{N_0 f^2 / A_c^2}{1 + (f/f_1)^2}\,df
+                  = \frac{2 N_0 f_1^3}{A_c^2}\int_{0}^{W/f_1} \frac{u^2}{1 + u^2}\,du
+                  = \frac{2 N_0 f_1^3}{A_c^2}\left[\frac{W}{f_1} - \arctan\!\left(\frac{W}{f_1}\right)\right],
+  \label{eq:pn_de}
+\end{equation}
+memakai identitas $\frac{u^2}{1+u^2} = 1 - \frac{1}{1+u^2}$. \textbf{Faktor perbaikan SNR} (\textit{Improvement Factor}, $I$) akibat \textit{pre-emphasis/de-emphasis} adalah rasio daya \textit{noise} tanpa \textit{de-emphasis} terhadap daya \textit{noise} dengan \textit{de-emphasis}:
+\begin{equation}
+  I = \frac{P_{N,\text{out}}}{P_{N,\text{de}}}
+    = \frac{\dfrac{2 N_0 W^3}{3 A_c^2}}{\dfrac{2 N_0 f_1^3}{A_c^2}\left[\dfrac{W}{f_1} - \arctan\!\left(\dfrac{W}{f_1}\right)\right]}
+    = \frac{(W/f_1)^3}{3\left[\dfrac{W}{f_1} - \arctan\!\left(\dfrac{W}{f_1}\right)\right]}.
+  \label{eq:deemph_improv}
+\end{equation}
+Untuk standar siaran FM komersial Amerika Utara ($\tau = 75\ \mu\text{s} \Rightarrow f_1 = 2{,}122\kHz$, $W = 15\kHz$), Persamaan~\eqref{eq:deemph_improv} memberikan perbaikan luar biasa sebesar $I = 20{,}88$ ($+13{,}20\dB$), sedangkan standar Eropa ($\tau = 50\ \mu\text{s} \Rightarrow f_1 = 3{,}183\kHz$) menghasilkan $I = 10{,}41$ ($+10{,}17\dB$).
+
+\begin{commfig}
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=2,
+  width=0.86\linewidth,
+  height=5.4cm,
+  xlabel={Frekuensi pesan $f$ ($\text{kHz}$)},
+  ylabel={PSD \textit{noise} ternormalisasi $S(f) / (N_0 W^2 / A_c^2)$},
+  xmin=0, xmax=15.5,
+  ymin=0, ymax=1.15,
+  xtick={0,3,6,9,12,15},
+  ytick={0,0.2,0.4,0.6,0.8,1.0}
+]
+  \addplot[curve primary, smooth] coordinates {
+    (0.0,0.0000) (0.5,0.0011) (1.0,0.0044) (1.5,0.0100) (2.0,0.0178) (2.5,0.0278)
+    (3.0,0.0400) (3.5,0.0544) (4.0,0.0711) (4.5,0.0900) (5.0,0.1111) (5.5,0.1344)
+    (6.0,0.1600) (6.5,0.1878) (7.0,0.2178) (7.5,0.2500) (8.0,0.2844) (8.5,0.3211)
+    (9.0,0.3600) (9.5,0.4011) (10.0,0.4444) (10.5,0.4900) (11.0,0.5378) (11.5,0.5878)
+    (12.0,0.6400) (12.5,0.6944) (13.0,0.7511) (13.5,0.8100) (14.0,0.8711) (14.5,0.9344)
+    (15.0,1.0000)
+  };
+  \addlegendentry{Tanpa \textit{de-emphasis} (parabolik $\propto f^2$)}
+
+  \addplot[curve accent, smooth] coordinates {
+    (0.0,0.0000) (0.5,0.0011) (1.0,0.0036) (1.5,0.0067) (2.0,0.0094) (2.5,0.0116)
+    (3.0,0.0133) (3.5,0.0146) (4.0,0.0156) (4.5,0.0164) (5.0,0.0170) (5.5,0.0174)
+    (6.0,0.0178) (6.5,0.0181) (7.0,0.0183) (7.5,0.0185) (8.0,0.0187) (8.5,0.0188)
+    (9.0,0.0190) (9.5,0.0191) (10.0,0.0192) (10.5,0.0192) (11.0,0.0193) (11.5,0.0194)
+    (12.0,0.0194) (12.5,0.0195) (13.0,0.0195) (13.5,0.0195) (14.0,0.0196) (14.5,0.0196)
+    (15.0,0.0196)
+  };
+  \addlegendentry{Dengan \textit{de-emphasis} ($\tau = 75\ \mu\text{s}$, $I = +13{,}20\dB$)}
+
+  \node[acc label, fill=white, inner sep=1pt, anchor=south west] at (axis cs:6.8,0.06) {Reduksi daya \textit{noise} $20{,}88\times$};
+\end{axis}
+\end{tikzpicture}
+\caption{Perbandingan PSD \textit{noise} keluaran diskriminator FM sebelum dan sesudah filter \textit{de-emphasis} ($\tau = 75\ \mu\text{s}$, $f_1 = 2{,}122\kHz$, $W = 15\kHz$).}
+\label{fig:deemphasis_psd}
+\end{commfig}
+
+Realisasi rangkaian praktis kedua filter dengan konstanta waktu $\tau = Cr$ ($R \ll r$) ditunjukkan pada Gambar~\ref{fig:m04_pre_de_ref}.
+
+\begin{commfig}
+\includegraphics[width=0.72\linewidth]{uts_m04_pre_de_emphasis.png}
+\caption{Realisasi rangkaian fisik (a) filter \textit{pre-emphasis} RC-penguat di pemancar FM ($R \ll r$, $f_1 = 1/(2\pi Cr)$) dan (b) filter \textit{de-emphasis} RC lolos rendah di penerima FM. Sumber: Simon Haykin, \textit{Communication Systems}, 4th Ed., Fig.~2.50(a)--(b), hlm.~156.}
+\label{fig:m04_pre_de_ref}
+\end{commfig}
+
+\begin{commtable}
+\caption{Ringkasan perbandingan lebar pita transmisi, \textit{Figure of Merit}, dan keberadaan efek ambang seluruh sistem modulasi analog.}
+\label{tab:analog_fom_summary}
+\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Skema Modulasi & Demodulator & Lebar Pita $B_T$ & FOM (Nada Tunggal) & Efek Ambang \\
+\midrule
+Baseband Acuan & LPF & $W$ & $1$ ($0\dB$) & Tidak ada \\
+DSB-SC & Koheren & $2W$ & $1$ ($0\dB$) & Tidak ada \\
+SSB & Koheren & $W$ & $1$ ($0\dB$) & Tidak ada \\
+Full AM & Selubung & $2W$ & $\dfrac{\mu^2}{2+\mu^2} \le \dfrac{1}{3}$ ($\le -4{,}77\dB$) & Ada ($\text{CNR} < 10\dB$) \\
+FM (tanpa \textit{de-emph.}) & Diskriminator & $2W(\beta + 1)$ & $\dfrac{3}{2}\beta^2$ ($> 1$ jika $\beta > 0{,}8165$) & Ada ($\text{CNR} < 13\dB$) \\
+\bottomrule
+\end{tabular}
+\end{commtable}
+
+\begin{commexample}{4.3}{Evaluasi Menyeluruh Sistem FM Komersial dengan \textit{Pre-Emphasis / De-Emphasis}}
+Suatu sistem siaran FM komersial beroperasi dengan $\Delta f = 75\kHz$, $W = 15\kHz$ (nada tunggal penuh $\beta = 5{,}0$), dan menerima kanal pada $\text{SNR}_C = 30{,}0\dB$.
+(a) Periksa apakah penerima beroperasi aman di atas ambang FM ($\text{CNR}_{\text{th}} = 13\dB$) menggunakan lebar pita Aturan Carson.
+(b) Hitung $\text{FOM}_{\text{FM}}$ dan $\text{SNR}_O$ tanpa \textit{de-emphasis}, lalu bandingkan keunggulannya dalam $\text{dB}$ terhadap DSB-SC dan Full AM ($\mu = 1$).
+(c) Hitung faktor perbaikan $I$ dan $\text{SNR}_O$ total apabila ditambahkan filter \textit{pre-emphasis/de-emphasis} standar $\tau = 75\ \mu\text{s}$.
+
+\commsolution
+\textbf{(a) Pemeriksaan kondisi di atas ambang FM.}
+Dengan $B_T = 2(\Delta f + W) = 2(75 + 15) = 180\kHz$ dan $\text{SNR}_C = 10^{30/10} = 1000$:
+\begin{align*}
+  \text{CNR} &= \text{SNR}_C \cdot \frac{W}{B_T} = 1000 \cdot \frac{15}{180} = 83{,}3333 \quad (19{,}21\dB).
+\end{align*}
+Karena $\text{CNR} = 19{,}21\dB > 13\dB$, penerima beroperasi jauh di atas ambang FM sehingga rumus linear Persamaan~\eqref{eq:fm_fom_tone} berlaku valid.
+
+\textbf{(b) $\text{FOM}_{\text{FM}}$, $\text{SNR}_O$, dan perbandingan terhadap DSB-SC serta Full AM.}
+\begin{align*}
+  \text{FOM}_{\text{FM}} &= \frac{3}{2}\beta^2 = \frac{3}{2}(5{,}0)^2 = 37{,}50 \quad (+15{,}74\dB), \\*
+  \text{SNR}_{O,\text{FM}} &= 30{,}00 + 15{,}74 = 45{,}74\dB.
+\end{align*}
+Pada $\text{SNR}_C = 30{,}00\dB$ yang sama, DSB-SC menghasilkan $\text{SNR}_O = 30{,}00\dB$ dan Full AM ($\mu = 1$) menghasilkan $\text{SNR}_O = 30{,}00 - 4{,}77 = 25{,}23\dB$. Jadi FM tanpa \textit{de-emphasis} unggul $+15{,}74\dB$ atas DSB-SC dan $+20{,}51\dB$ atas Full AM.
+
+\textbf{(c) Perbaikan \textit{pre-emphasis/de-emphasis} ($\tau = 75\ \mu\text{s}$).}
+Frekuensi sudut dan rasio $W/f_1$ adalah:
+\begin{align*}
+  f_1 &= \frac{1}{2\pi(75 \times 10^{-6})} = 2122{,}07\Hz, \qquad
+  \frac{W}{f_1} = \frac{15\,000}{2122{,}0659} = 7{,}06858.
+\end{align*}
+Substitusi ke Persamaan~\eqref{eq:deemph_improv} dengan $\arctan(7{,}06858) = 1{,}43026\text{ rad}$:
+\begin{align*}
+  I &= \frac{(7{,}06858)^3}{3\left(7{,}06858 - 1{,}43026\right)}
+     = \frac{353{,}1809}{3(5{,}63833)} = 20{,}8798 \quad (+13{,}20\dB), \\*
+  \text{SNR}_{O,\text{total}} &= 45{,}74 + 13{,}20 = 58{,}94\dB.
+\end{align*}
+\end{commexample}
+
+% ==============================================================================
+% LATIHAN TERSTRUKTUR BAB 4
+% ==============================================================================
+\section{Latihan Terstruktur}
+
+Kerjakan soal-soal berikut secara mandiri untuk menguji pemahaman penurunan $\text{SNR}_O$, \textit{Figure of Merit}, serta perbaikan \textit{pre-emphasis/de-emphasis} pada sistem AM dan FM.
+
+\begin{commexercise}{4.1}
+Sebuah penerima Full AM berdetektor selubung menerima sinyal nada tunggal dengan indeks modulasi $\mu = 0{,}75$ pada kanal ber-$\text{SNR}_C = 35{,}0\dB$. Tentukan nilai $\text{FOM}_{\text{AM}}$ (linear dan $\text{dB}$) serta $\text{SNR}_O$ keluaran penerima.
+\commanswer{$\text{FOM}_{\text{AM}} = 0{,}2195$ ($-6{,}59\dB$); $\text{SNR}_O = 28{,}41\dB$.}
+\end{commexercise}
+
+\begin{commexercise}{4.2}
+Suatu sistem FM nada tunggal (tanpa \textit{de-emphasis}, di atas ambang) dirancang agar memiliki $\text{SNR}_O$ tepat $18{,}0\dB$ lebih tinggi dibandingkan sistem DSB-SC pada daya terima dan kanal yang sama. Tentukan indeks modulasi minimum $\beta_{\min}$ yang diperlukan.
+\commanswer{$\frac{3}{2}\beta^2 = 10^{1{,}8} = 63{,}0957 \Rightarrow \beta_{\min} = 6{,}4857$.}
+\end{commexercise}
+
+\begin{commexercise}{4.3}
+Suatu sistem FM mengirimkan sinyal bicara nonsinusoidal yang memiliki daya ternormalisasi $P_{m_n} = 0{,}15$ dengan rasio deviasi $D = 4{,}0$. Tentukan $\text{FOM}_{\text{FM}}$ dalam skala linear dan $\text{dB}$.
+\commanswer{$\text{FOM}_{\text{FM}} = 7{,}2000$ ($+8{,}57\dB$).}
+\end{commexercise}
+
+\begin{commexercise}{4.4}
+Sebuah sistem FM berlebar pita pesan $W = 10\kHz$ memasang pasangan filter \textit{pre-emphasis/de-emphasis} dengan frekuensi sudut $f_1 = 2{,}0\kHz$. Hitung faktor perbaikan SNR $I$ dalam skala linear dan $\text{dB}$.
+\commanswer{$I = 11{,}4892$ ($+10{,}60\dB$).}
+\end{commexercise}
+
+\end{document}

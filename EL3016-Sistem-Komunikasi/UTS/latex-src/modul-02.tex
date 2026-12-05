@@ -1,0 +1,617 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3016-comm}
+\usepackage{el3016-blocks}
+\commsetchapter{2}
+
+\begin{document}
+
+\makecommheader{MOD-02}{Bab 2 $\cdot$ Modulasi Sudut FM dan PM}{Modulasi Sudut (FM dan PM), Aturan Carson, serta Kurva Bessel}{Referensi Utama: Simon Haykin (\textit{Communication Systems}, 4th Ed., Bab 2), Hwei P.\ Hsu (\textit{Schaum's Outline of Analog and Digital Communications}, Bab 3), serta Silabus SIX 53273 dan Slide Kuliah 2d--2e EL3016 Sistem Komunikasi ITB.}
+
+% ==============================================================================
+% SEKSI 2.1: SUDUT SESAAT, FREKUENSI SESAAT, PM, DAN FM
+% ==============================================================================
+\section{Sudut Sesaat, Frekuensi Sesaat, PM, dan FM}
+
+Pada modulasi amplitudo, informasi disimpan di dalam perubahan amplitudo gelombang pembawa sehingga setiap gangguan aditif maupun variasi redaman kanal langsung merusak amplitudo informasi tersebut. Pendekatan alternatif yang jauh lebih kebal terhadap gangguan amplitudo adalah mempertahankan amplitudo pembawa $A_c$ tetap konstan dan menyisipkan sinyal pesan $m(t)$ ke dalam sudut fasa gelombang pembawa. Teknik ini disebut \textbf{modulasi sudut} (\textit{angle modulation}), yang mencakup \textbf{Modulasi Fasa} (\textit{Phase Modulation}, PM) dan \textbf{Modulasi Frekuensi} (\textit{Frequency Modulation}, FM).
+
+\subsection{Definisi Sudut Sesaat dan Frekuensi Sesaat}
+
+Bentuk umum gelombang termodulasi sudut beramplitudo konstan adalah:
+\begin{equation}
+  s(t) = A_c \cos\!\left[\theta_i(t)\right],
+  \label{eq:angle_gen}
+\end{equation}
+dengan $s(t)$ adalah gelombang termodulasi ($\text{V}$), $A_c$ adalah amplitudo konstan pembawa ($\text{V}$), dan $\theta_i(t)$ adalah \textbf{sudut fasa sesaat} (\textit{instantaneous phase angle}, $\text{rad}$). Apabila gelombang tidak termodulasi, $\theta_i(t) = 2\pi f_c t + \phi_0$ bertumbuh linear terhadap waktu dengan kemiringan konstan $2\pi f_c$. Oleh sebab itu, \textbf{frekuensi sesaat} (\textit{instantaneous frequency}) $f_i(t)$ ($\text{Hz}$) didefinisikan sebagai laju perubahan sudut sesaat per $2\pi$:
+\begin{equation}
+  f_i(t) = \frac{1}{2\pi}\frac{d\theta_i(t)}{dt}, \qquad
+  \theta_i(t) = 2\pi \int_{-\infty}^{t} f_i(\tau)\,d\tau.
+  \label{eq:inst_freq}
+\end{equation}
+
+Berdasarkan cara pesan $m(t)$ ($\text{V}$) memengaruhi $\theta_i(t)$ dan $f_i(t)$, modulasi sudut terbagi atas dua skema:
+\begin{enumerate}
+  \item \textbf{Modulasi Fasa (PM)}: sudut fasa sesaat berubah linear terhadap sinyal pesan $m(t)$:
+  \begin{equation}
+    \theta_i(t) = 2\pi f_c t + k_p m(t)
+    \quad \Longrightarrow \quad
+    s_{\text{PM}}(t) = A_c \cos\!\left[2\pi f_c t + k_p m(t)\right],
+    \label{eq:pm_def}
+  \end{equation}
+  dengan $k_p$ adalah sensitivitas fasa modulator ($\text{rad/V}$). Deviasi fasa puncak adalah $\Delta\theta = k_p |m(t)|_{\max}$ ($\text{rad}$), sedangkan frekuensi sesaatnya menurut Persamaan~\eqref{eq:inst_freq} bergantung pada turunan waktu pesan:
+  \begin{equation}
+    f_{i,\text{PM}}(t) = f_c + \frac{k_p}{2\pi}\frac{dm(t)}{dt}.
+    \label{eq:pm_fi}
+  \end{equation}
+
+  \item \textbf{Modulasi Frekuensi (FM)}: frekuensi sesaat berubah linear terhadap sinyal pesan $m(t)$:
+  \begin{equation}
+    f_{i,\text{FM}}(t) = f_c + k_f m(t),
+    \label{eq:fm_fi}
+  \end{equation}
+  dengan $k_f$ adalah sensitivitas frekuensi modulator ($\text{Hz/V}$). Integrasi Persamaan~\eqref{eq:fm_fi} memberikan sudut sesaat dan sinyal domain waktu FM:
+  \begin{equation}
+    \theta_i(t) = 2\pi f_c t + 2\pi k_f \int_{-\infty}^{t} m(\tau)\,d\tau
+    \quad \Longrightarrow \quad
+    s_{\text{FM}}(t) = A_c \cos\!\left[2\pi f_c t + 2\pi k_f \int_{-\infty}^{t} m(\tau)\,d\tau\right].
+    \label{eq:fm_def}
+  \end{equation}
+  \textbf{Deviasi frekuensi puncak} (\textit{peak frequency deviation}) dinyatakan oleh $\Delta f = k_f |m(t)|_{\max}$ ($\text{Hz}$).
+\end{enumerate}
+
+Perbandingan Persamaan~\eqref{eq:pm_fi} dan~\eqref{eq:fm_def} mengungkap sifat dualitas yang erat: sinyal PM identik dengan sinyal FM yang pesannya terlebih dahulu didiferensiasikan ($\dot{m}(t)$), dan sebaliknya sinyal FM identik dengan sinyal PM yang pesannya terlebih dahulu diintegralkan ($\int m(\tau)\,d\tau$), seperti diperlihatkan pada Gambar~\ref{fig:pm_fm_duality}.
+
+\begin{commfig}
+\begin{tikzpicture}[node distance=0.85cm]
+  % Top row: FM from PM
+  \node[comm label] (M1) {$m(t)$};
+  \node[dspblock, right=0.65cm of M1, minimum width=1.95cm] (INT) {Integrator\\$\int_{-\infty}^{t}(\cdot)\,d\tau$};
+  \node[dspblock accent, right=0.85cm of INT, minimum width=2.25cm] (PMM) {Modulator PM\\($k_p = 2\pi k_f$)};
+  \node[comm label, right=0.75cm of PMM] (FMOUT) {$s_{\text{FM}}(t)$};
+
+  \draw[sigarrow] (M1) -- (INT);
+  \draw[sigarrow] (INT) -- (PMM);
+  \draw[sigarrow] (PMM) -- (FMOUT);
+
+  % Bottom row: PM from FM
+  \node[comm label, below=1.25cm of M1] (M2) {$m(t)$};
+  \node[dspblock, right=0.65cm of M2, minimum width=1.95cm] (DIFF) {Diferensiator\\$\dfrac{d}{dt}(\cdot)$};
+  \node[dspblock accent, right=0.85cm of DIFF, minimum width=2.25cm] (FMM) {Modulator FM\\($k_f = k_p / (2\pi)$)};
+  \node[comm label, right=0.75cm of FMM] (PMOUT) {$s_{\text{PM}}(t)$};
+
+  \draw[sigarrow] (M2) -- (DIFF);
+  \draw[sigarrow] (DIFF) -- (FMM);
+  \draw[sigarrow] (FMM) -- (PMOUT);
+\end{tikzpicture}
+\caption{Dualitas fungsional antara pembangkitan gelombang FM dan PM melalui blok integrator serta diferensiator.}
+\label{fig:pm_fm_duality}
+\end{commfig}
+
+\subsection{Indeks Modulasi \texorpdfstring{$\beta$}{beta} dan Rasio Deviasi \texorpdfstring{$D$}{D}}
+
+Tinjau sinyal pesan sinusoidal nada tunggal $m(t) = A_m \cos(2\pi f_m t)$ ($\text{V}$). Untuk FM, deviasi frekuensi puncak adalah $\Delta f = k_f A_m$, dan integral pesan memberikan $\int_0^t A_m \cos(2\pi f_m \tau)\,d\tau = \frac{A_m}{2\pi f_m}\sin(2\pi f_m t)$. Substitusi ke Persamaan~\eqref{eq:fm_def} menghasilkan:
+\begin{equation}
+  s_{\text{FM}}(t) = A_c \cos\!\left[2\pi f_c t + \beta \sin(2\pi f_m t)\right],
+  \qquad
+  \beta = \frac{\Delta f}{f_m} = \frac{k_f A_m}{f_m},
+  \label{eq:fm_tone}
+\end{equation}
+dengan $\beta$ adalah \textbf{indeks modulasi FM} ($\text{rad}$, tak berdimensi) yang sekaligus menyatakan deviasi fasa puncak gelombang FM nada tunggal. Berbeda dengan PM yang memiliki deviasi fasa $\beta_p = k_p A_m$ konstan terhadap $f_m$ (sehingga deviasi frekuensinya $\Delta f_{\text{PM}} = \beta_p f_m$ naik sebanding dengan $f_m$), indeks modulasi FM $\beta = \Delta f / f_m$ justru berbanding terbalik terhadap $f_m$ karena $\Delta f = k_f A_m$ bernilai tetap.
+
+Untuk sinyal pesan pita lebar atau multinada sembarang dengan lebar pita maksimum $W$ ($\text{Hz}$) dan deviasi frekuensi puncak $\Delta f = k_f |m(t)|_{\max}$, besaran analog dari indeks modulasi disebut \textbf{rasio deviasi} (\textit{deviation ratio}):
+\begin{equation}
+  D = \frac{\Delta f}{W} = \frac{k_f |m(t)|_{\max}}{W}.
+  \label{eq:dev_ratio}
+\end{equation}
+Sebagai contoh, pada siaran radio FM komersial standar, $\Delta f = 75\kHz$ dan $W = 15\kHz$ sehingga $D = 75/15 = 5{,}0$.
+
+\begin{commexample}{2.1}{Perbandingan Deviasi FM dan PM Terhadap Perubahan Frekuensi Pesan}
+Sebuah sinyal pesan nada tunggal $m(t) = 2\cos(2\pi f_m t)\text{ V}$ memodulasi pembawa $f_c = 100\MHz$ pada dua sistem terpisah: (i) sistem FM dengan $k_f = 10\kHz/\text{V}$, dan (ii) sistem PM dengan $k_p = 5\text{ rad/V}$.
+(a) Hitung deviasi frekuensi puncak $\Delta f$ dan deviasi fasa puncak (indeks modulasi) kedua sistem ketika $f_m = 2\kHz$.
+(b) Ulangi perhitungan ketika frekuensi pesan digandakan menjadi $f_m = 4\kHz$ (amplitudo tetap $A_m = 2\text{ V}$) dan jelaskan perbedaan perilaku keduanya.
+
+\commsolution
+\textbf{(a) Kondisi $f_m = 2\kHz$ ($A_m = 2\text{ V}$).}
+\begin{itemize}
+  \item \textbf{Sistem FM}: deviasi frekuensi puncak $\Delta f_{\text{FM}} = k_f A_m = (10\kHz/\text{V})(2\text{ V}) = 20{,}0\kHz$, dan indeks modulasi $\beta = \Delta f_{\text{FM}} / f_m = 20{,}0 / 2{,}0 = 10{,}0\text{ rad}$.
+  \item \textbf{Sistem PM}: deviasi fasa puncak $\beta_p = k_p A_m = (5\text{ rad/V})(2\text{ V}) = 10{,}0\text{ rad}$. Dari Persamaan~\eqref{eq:pm_fi}, $\frac{dm}{dt} = -2\pi f_m A_m \sin(2\pi f_m t)$ sehingga deviasi frekuensi puncaknya adalah $\Delta f_{\text{PM}} = \frac{k_p}{2\pi}(2\pi f_m A_m) = \beta_p f_m = (10{,}0)(2{,}0\kHz) = 20{,}0\kHz$.
+\end{itemize}
+Pada $f_m = 2\kHz$, kedua sinyal memiliki $\Delta f$ dan deviasi fasa puncak identik.
+
+\needspace{3\baselineskip}
+\textbf{(b) Kondisi $f_m = 4\kHz$ ($A_m = 2\text{ V}$).}
+\begin{itemize}
+  \item \textbf{Sistem FM}: $\Delta f_{\text{FM}} = k_f A_m = 20{,}0\kHz$ (tetap konstan), sedangkan indeks modulasi menyusut separuh menjadi $\beta = 20{,}0 / 4{,}0 = 5{,}0\text{ rad}$.
+  \item \textbf{Sistem PM}: deviasi fasa puncak tetap $\beta_p = k_p A_m = 10{,}0\text{ rad}$, sedangkan deviasi frekuensi puncak berlipat ganda menjadi $\Delta f_{\text{PM}} = \beta_p f_m = (10{,}0)(4{,}0\kHz) = 40{,}0\kHz$.
+\end{itemize}
+Sifat ini menegaskan bahwa lebar pita PM jauh lebih sensitif terhadap komponen frekuensi tinggi di dalam $m(t)$ dibandingkan FM.
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 2.2: NBFM VS WBFM DAN FUNGSI BESSEL
+% ==============================================================================
+\section{Narrowband FM, Wideband FM, dan Ekspansi Fungsi Bessel}
+
+Karena $m(t)$ masuk sebagai argumen fungsi kosinus pada Persamaan~\eqref{eq:fm_def}, modulasi sudut bersifat \textbf{nonlinear}: prinsip superposisi tidak berlaku bagi spektrumnya. Analisis spektral FM nada tunggal dibagi menjadi dua rezim berdasarkan besar indeks modulasi $\beta$: \textbf{Narrowband FM} (NBFM, $\beta \ll 1$) dan \textbf{Wideband FM} (WBFM, $\beta$ sembarang).
+
+\subsection{Narrowband FM (NBFM) dan Perbandingan Fasor terhadap AM}
+
+Mulai dari Persamaan~\eqref{eq:fm_tone}, uraikan argumen jumlah menggunakan identitas $\cos(A+B) = \cos A \cos B - \sin A \sin B$:
+\begin{equation}
+  s_{\text{FM}}(t) = A_c \cos(2\pi f_c t)\cos\!\left[\beta\sin(2\pi f_m t)\right]
+                     - A_c \sin(2\pi f_c t)\sin\!\left[\beta\sin(2\pi f_m t)\right].
+  \label{eq:fm_trig_split}
+\end{equation}
+Apabila $\beta \ll 1$ (secara praktis $\beta < 0{,}3\text{ rad}$), pendekatan deret Taylor orde pertama memberikan $\cos(\beta\sin\omega_m t) \approx 1$ dan $\sin(\beta\sin\omega_m t) \approx \beta\sin\omega_m t$ (dengan $\omega_m = 2\pi f_m$). Substitusi aproksimasi tersebut ke Persamaan~\eqref{eq:fm_trig_split} menghasilkan persamaan \textbf{Narrowband FM}:
+\begin{align}
+  s_{\text{NBFM}}(t)
+  &\approx A_c \cos(2\pi f_c t) - \beta A_c \sin(2\pi f_c t)\sin(2\pi f_m t) \nonumber \\*
+  &= A_c \cos(2\pi f_c t)
+     + \frac{\beta A_c}{2}\cos\!\left[2\pi(f_c + f_m)t\right]
+     - \frac{\beta A_c}{2}\cos\!\left[2\pi(f_c - f_m)t\right],
+  \label{eq:nbfm_approx}
+\end{align}
+setelah memakai identitas $-\sin A \sin B = \frac{1}{2}[\cos(A+B) - \cos(A-B)]$.
+
+Bandingkan Persamaan~\eqref{eq:nbfm_approx} secara langsung dengan Full AM nada tunggal $s_{\text{AM}}(t) = A_c\cos(2\pi f_c t) + \frac{\mu A_c}{2}\cos[2\pi(f_c+f_m)t] + \frac{\mu A_c}{2}\cos[2\pi(f_c-f_m)t]$: keduanya sama-sama hanya memiliki pembawa dan sepasang pita sisi di $f_c \pm f_m$ dengan lebar pita $B_T = 2f_m$. Perbedaan fundamentalnya terletak pada \textbf{tanda minus pada pita sisi bawah (LSB)} NBFM, yang memutar fasa LSB sebesar $180^\circ$. Akibat perbedaan tanda tunggal tersebut, perilaku fasor keduanya bertolak belakang secara geometris (Gambar~\ref{fig:am_vs_nbfm_phasor}):
+\begin{itemize}
+  \item Pada \textbf{Full AM}, kedua fasor pita sisi berputar berlawanan arah dengan kecepatan sudut $\pm 2\pi f_m$ sedemikian hingga resultannya selalu \textbf{sejajar} dengan fasor pembawa $A_c$, mengubah panjang (amplitudo) resultan tanpa menggeser sudut fasa.
+  \item Pada \textbf{NBFM}, pembalikan tanda LSB memaksa resultan kedua fasor pita sisi selalu \textbf{tegak lurus ($90^\circ$)} terhadap fasor pembawa $A_c$, menghasilkan ayunan sudut fasa $\Delta\theta \approx \beta\sin(2\pi f_m t)$ disertai sedikit perubahan amplitudo residual $\sqrt{1 + \beta^2\sin^2(2\pi f_m t)} \approx 1$ untuk $\beta \ll 1$.
+\end{itemize}
+
+\begin{commfig}
+\subcaptionbox{Full AM: resultan USB + LSB sejajar pembawa (variasi amplitudo murni).\label{fig:phasor_am}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.92]
+  \draw[->, color=CommSlate, line width=0.55pt] (-0.3,0) -- (4.7,0);
+  \draw[->, color=CommSlate, line width=0.55pt] (0,-1.2) -- (0,1.4);
+  % Carrier phasor
+  \draw[sigarrow, line width=1.15pt] (0,0) -- (2.8,0) node[midway, below=3pt, comm label] {$A_c$};
+  % USB (+omega_m t) and LSB (-omega_m t)
+  \draw[sigarrow violet] (2.8,0) -- ++(50:1.05) coordinate (P1) node[midway, left=3pt, violet label, fill=white, inner sep=1pt] {USB};
+  \draw[sigarrow violet] (P1) -- ++(-50:1.05) coordinate (P2) node[midway, right=2pt, violet label] {LSB};
+  % Resultant collinear
+  \draw[sigarrow accent, line width=1.1pt] (0,-0.16) -- (4.15,-0.16) node[pos=0.82, below=3pt, acc label] {Resultan};
+  \draw[dotted, color=CommSlate] (2.8,0) -- (2.8,1.15);
+  \node[slate label, fill=white, inner sep=1pt] at (3.45,1.35) {$+\omega_m t / -\omega_m t$};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{NBFM: tanda minus LSB memutar resultan $90^\circ$ (variasi fasa dominan).\label{fig:phasor_nbfm}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.92]
+  \draw[->, color=CommSlate, line width=0.55pt] (-0.3,0) -- (4.2,0);
+  \draw[->, color=CommSlate, line width=0.55pt] (0,-1.0) -- (0,1.8);
+  % Carrier phasor
+  \draw[sigarrow, line width=1.15pt] (0,0) -- (2.8,0) node[midway, below=3pt, comm label] {$A_c$};
+  % USB (+50 deg) and -LSB (+130 deg) -> vertical resultant!
+  \draw[sigarrow violet] (2.8,0) -- ++(50:0.95) coordinate (Q1) node[midway, right=2pt, violet label] {USB};
+  \draw[sigarrow violet] (Q1) -- ++(130:0.95) coordinate (Q2) node[midway, right=2pt, violet label] {$-\text{LSB}$};
+  % Resultant rotated by angle theta
+  \draw[sigarrow accent, line width=1.1pt] (0,0) -- (Q2) node[midway, above=5pt, sloped, acc label] {Resultan};
+  \draw[dotted, color=CommSlate] (2.8,0) -- (Q2);
+  \draw[->, color=CommAccent, line width=0.7pt] (1.15,0) arc[start angle=0, end angle=27.5, radius=1.15];
+  \node[acc label] at (1.55,0.34) {$\phi(t)$};
+\end{tikzpicture}%
+}
+\caption{Perbandingan diagram fasor (dalam kerangka berputar $\omega_c$) antara (a) Full AM dan (b) Narrowband FM ($\beta \ll 1$).}
+\label{fig:am_vs_nbfm_phasor}
+\end{commfig}
+
+\subsection{Wideband FM (WBFM) dan Fungsi Bessel Jenis Pertama \texorpdfstring{$J_n(\beta)$}{Jn(beta)}}
+
+Ketika $\beta$ tidak lagi kecil (misalnya $\beta \ge 0{,}5$), aproksimasi Taylor tidak berlaku. Untuk memperoleh spektrum eksak bagi $\beta$ sembarang, tulis Persamaan~\eqref{eq:fm_tone} menggunakan bagian real dari selubung kompleks (\textit{complex envelope}):
+\begin{equation}
+  s_{\text{FM}}(t) = \Real\left\{ A_c e^{j\beta\sin(2\pi f_m t)} \, e^{j2\pi f_c t} \right\}
+                   = \Real\left\{ \tilde{s}(t)\, e^{j2\pi f_c t} \right\},
+  \label{eq:wbfm_complex}
+\end{equation}
+dengan $\tilde{s}(t) = A_c e^{j\beta\sin(2\pi f_m t)}$ bersifat periodik terhadap waktu dengan periode $T_m = 1/f_m$. Setiap fungsi periodik berperiode $T_m$ dapat diuraikan ke dalam deret Fourier kompleks:
+\begin{equation}
+  \tilde{s}(t) = \sum_{n=-\infty}^{\infty} c_n e^{j2\pi n f_m t},
+  \qquad
+  c_n = f_m \int_{-1/(2f_m)}^{1/(2f_m)} A_c e^{j\beta\sin(2\pi f_m t)} e^{-j2\pi n f_m t}\,dt.
+  \label{eq:wbfm_fs}
+\end{equation}
+Lakukan substitusi variabel $x = 2\pi f_m t$ (sehingga $dt = \frac{dx}{2\pi f_m}$ dan batas integral menjadi $[-\pi, \pi]$):
+\begin{equation}
+  c_n = A_c \cdot \underbrace{\frac{1}{2\pi}\int_{-\pi}^{\pi} e^{j(\beta\sin x - n x)}\,dx}_{J_n(\beta)} = A_c J_n(\beta),
+  \label{eq:bessel_def}
+\end{equation}
+dengan $J_n(\beta)$ adalah \textbf{Fungsi Bessel jenis pertama orde-$n$} (\textit{Bessel function of the first kind of order $n$}), yang bernilai real untuk setiap $\beta \in \mathbb{R}$ dan $n \in \mathbb{Z}$. Substitusi kembali $c_n = A_c J_n(\beta)$ ke Persamaan~\eqref{eq:wbfm_complex} menghasilkan ekspansi eksak gelombang FM nada tunggal dan spektrumnya:
+\begin{align}
+  s_{\text{FM}}(t) &= A_c \sum_{n=-\infty}^{\infty} J_n(\beta)\cos\!\left[2\pi(f_c + n f_m)t\right], \label{eq:wbfm_time} \\*
+  S_{\text{FM}}(f) &= \frac{A_c}{2}\sum_{n=-\infty}^{\infty} J_n(\beta)\left[\delta(f - f_c - n f_m) + \delta(f + f_c + n f_m)\right]. \label{eq:wbfm_spec}
+\end{align}
+
+Tiga sifat fundamental Fungsi Bessel yang selalu digunakan pada analisis dan soal ujian FM adalah:
+\begin{enumerate}
+  \item \textbf{Simetri orde negatif}: $J_{-n}(\beta) = (-1)^n J_n(\beta)$. Dengan demikian, pita sisi berorde genap ($n = \pm 2, \pm 4, \ldots$) memiliki tanda sama, sedangkan pita sisi berorde ganjil ($n = \pm 1, \pm 3, \ldots$) berlawanan tanda (konsisten dengan NBFM untuk $n = \pm 1$).
+  \item \textbf{Konservasi daya (Identitas Parseval)}:
+  \begin{equation}
+    \sum_{n=-\infty}^{\infty} J_n^2(\beta) = J_0^2(\beta) + 2\sum_{n=1}^{\infty} J_n^2(\beta) = 1.
+    \label{eq:bessel_parseval}
+  \end{equation}
+  Akibatnya, daya rata-rata gelombang FM selalu konstan dan sepenuhnya independen terhadap $\beta$ maupun sinyal pesan:
+  \begin{equation}
+    P_{\text{FM}} = \frac{A_c^2}{2}\sum_{n=-\infty}^{\infty} J_n^2(\beta) = \frac{A_c^2}{2}.
+    \label{eq:fm_power_const}
+  \end{equation}
+  Kenaikan indeks modulasi $\beta$ tidak menambah daya total, melainkan hanya meredistribusikan daya dari komponen pembawa ($n = 0$) ke pita sisi orde tinggi ($|n| \ge 1$).
+  \item \textbf{Nol pembawa (\textit{carrier null})}: komponen pembawa $J_0(\beta)$ bernilai tepat nol pada akar-akar $J_0(\beta) = 0$, yaitu $\beta \approx 2{,}4048;\; 5{,}5201;\; 8{,}6537;\ldots$. Pada titik ini seluruh daya FM berpindah ke pita sisi, yang dimanfaatkan di laboratorium untuk mengalibrasi deviasi frekuensi $\Delta f$ secara presisi.
+\end{enumerate}
+
+Nilai eksak $J_n(\beta)$ hasil evaluasi numerik dirangkum pada Tabel~\ref{tab:bessel_values}, sementara perilaku osilasi teredam $J_0(\beta)$ hingga $J_3(\beta)$ diplot pada Gambar~\ref{fig:bessel_plot} dan evolusi spektrum garis diskret FM terhadap kenaikan $\beta$ diperlihatkan pada Gambar~\ref{fig:m02_fm_spectra_ref}.
+
+\begin{commfig}
+\includegraphics[width=0.52\linewidth]{uts_m02_fm_spectra_bessel.png}
+\caption{Spektrum amplitudo diskret sinyal FM ternormalisasi terhadap amplitudo pembawa untuk frekuensi pesan tetap $f_m$ dengan variasi indeks modulasi (a) $\beta = 1{,}0$, (b) $\beta = 2{,}0$, dan (c) $\beta = 5{,}0$. Sumber: Simon Haykin, \textit{Communication Systems}, 4th Ed., Fig.~2.24(a)--(c), hlm.~116.}
+\label{fig:m02_fm_spectra_ref}
+\end{commfig}
+
+\begin{commtable}
+\caption{Nilai eksak Fungsi Bessel jenis pertama $J_n(\beta)$ untuk sejumlah indeks modulasi $\beta$ penting.}
+\label{tab:bessel_values}
+\small
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+$\beta$ & $J_0(\beta)$ & $J_1(\beta)$ & $J_2(\beta)$ & $J_3(\beta)$ & $J_4(\beta)$ & $J_5(\beta)$ & $J_6(\beta)$ & $J_7(\beta)$ & $J_8(\beta)$ \\
+\midrule
+$0{,}2$ & $+0{,}9900$ & $+0{,}0995$ & $+0{,}0050$ & $+0{,}0002$ & $0{,}0000$ & $0{,}0000$ & $0{,}0000$ & $0{,}0000$ & $0{,}0000$ \\
+$0{,}5$ & $+0{,}9385$ & $+0{,}2423$ & $+0{,}0306$ & $+0{,}0026$ & $+0{,}0002$ & $0{,}0000$ & $0{,}0000$ & $0{,}0000$ & $0{,}0000$ \\
+$1{,}0$ & $+0{,}7652$ & $+0{,}4401$ & $+0{,}1149$ & $+0{,}0196$ & $+0{,}0025$ & $+0{,}0002$ & $0{,}0000$ & $0{,}0000$ & $0{,}0000$ \\
+$2{,}0$ & $+0{,}2239$ & $+0{,}5767$ & $+0{,}3528$ & $+0{,}1289$ & $+0{,}0340$ & $+0{,}0070$ & $+0{,}0012$ & $+0{,}0002$ & $0{,}0000$ \\
+$2{,}4048$ & $0{,}0000$ & $+0{,}5192$ & $+0{,}4318$ & $+0{,}1990$ & $+0{,}0647$ & $+0{,}0164$ & $+0{,}0034$ & $+0{,}0006$ & $+0{,}0001$ \\
+$5{,}0$ & $-0{,}1776$ & $-0{,}3276$ & $+0{,}0466$ & $+0{,}3648$ & $+0{,}3912$ & $+0{,}2611$ & $+0{,}1310$ & $+0{,}0534$ & $+0{,}0184$ \\
+$8{,}0$ & $+0{,}1717$ & $+0{,}2346$ & $-0{,}1130$ & $-0{,}2911$ & $-0{,}1054$ & $+0{,}1858$ & $+0{,}3376$ & $+0{,}3206$ & $+0{,}2235$ \\
+\bottomrule
+\end{tabular}
+\end{commtable}
+
+\begin{commfig}
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=4,
+  width=0.88\linewidth,
+  height=5.6cm,
+  xlabel={Indeks modulasi $\beta$ ($\text{rad}$)},
+  ylabel={Nilai fungsi $J_n(\beta)$},
+  xmin=0, xmax=10,
+  ymin=-0.50, ymax=1.15,
+  xtick={0,1,2,3,4,5,6,7,8,9,10},
+  ytick={-0.4,-0.2,0,0.2,0.4,0.6,0.8,1.0}
+]
+  \draw[color=CommSlate, line width=0.55pt] (axis cs:0,0) -- (axis cs:10,0);
+  \addplot[curve primary, smooth] coordinates {
+    (0.00,1.0000) (0.20,0.9900) (0.40,0.9604) (0.60,0.9120) (0.80,0.8463) (1.00,0.7652)
+    (1.20,0.6711) (1.40,0.5669) (1.60,0.4554) (1.80,0.3400) (2.00,0.2239) (2.20,0.1104)
+    (2.40,0.0025) (2.60,-0.0968) (2.80,-0.1850) (3.00,-0.2601) (3.20,-0.3202) (3.40,-0.3643)
+    (3.60,-0.3918) (3.80,-0.4026) (4.00,-0.3971) (4.20,-0.3766) (4.40,-0.3423) (4.60,-0.2961)
+    (4.80,-0.2404) (5.00,-0.1776) (5.20,-0.1103) (5.40,-0.0412) (5.60,0.0270) (5.80,0.0917)
+    (6.00,0.1506) (6.20,0.2017) (6.40,0.2433) (6.60,0.2740) (6.80,0.2931) (7.00,0.3001)
+    (7.20,0.2951) (7.40,0.2786) (7.60,0.2516) (7.80,0.2154) (8.00,0.1717) (8.20,0.1222)
+    (8.40,0.0692) (8.60,0.0146) (8.80,-0.0392) (9.00,-0.0903) (9.20,-0.1367) (9.40,-0.1768)
+    (9.60,-0.2090) (9.80,-0.2323) (10.00,-0.2459)
+  };
+  \addlegendentry{$J_0(\beta)$}
+
+  \addplot[curve accent, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.0995) (0.40,0.1960) (0.60,0.2867) (0.80,0.3688) (1.00,0.4401)
+    (1.20,0.4983) (1.40,0.5419) (1.60,0.5699) (1.80,0.5815) (2.00,0.5767) (2.20,0.5560)
+    (2.40,0.5202) (2.60,0.4708) (2.80,0.4097) (3.00,0.3391) (3.20,0.2613) (3.40,0.1792)
+    (3.60,0.0955) (3.80,0.0128) (4.00,-0.0660) (4.20,-0.1386) (4.40,-0.2028) (4.60,-0.2566)
+    (4.80,-0.2985) (5.00,-0.3276) (5.20,-0.3432) (5.40,-0.3453) (5.60,-0.3343) (5.80,-0.3110)
+    (6.00,-0.2767) (6.20,-0.2329) (6.40,-0.1816) (6.60,-0.1250) (6.80,-0.0652) (7.00,-0.0047)
+    (7.20,0.0543) (7.40,0.1096) (7.60,0.1592) (7.80,0.2014) (8.00,0.2346) (8.20,0.2580)
+    (8.40,0.2708) (8.60,0.2728) (8.80,0.2641) (9.00,0.2453) (9.20,0.2174) (9.40,0.1816)
+    (9.60,0.1395) (9.80,0.0928) (10.00,0.0435)
+  };
+  \addlegendentry{$J_1(\beta)$}
+
+  \addplot[curve dark, smooth] coordinates {
+    (0.00,0.0000) (0.20,0.0050) (0.40,0.0197) (0.60,0.0437) (0.80,0.0758) (1.00,0.1149)
+    (1.20,0.1593) (1.40,0.2074) (1.60,0.2570) (1.80,0.3061) (2.00,0.3528) (2.20,0.3951)
+    (2.40,0.4310) (2.60,0.4590) (2.80,0.4777) (3.00,0.4861) (3.20,0.4835) (3.40,0.4697)
+    (3.60,0.4448) (3.80,0.4093) (4.00,0.3641) (4.20,0.3105) (4.40,0.2501) (4.60,0.1846)
+    (4.80,0.1161) (5.00,0.0466) (5.20,-0.0217) (5.40,-0.0867) (5.60,-0.1464) (5.80,-0.1990)
+    (6.00,-0.2429) (6.20,-0.2769) (6.40,-0.3001) (6.60,-0.3119) (6.80,-0.3123) (7.00,-0.3014)
+    (7.20,-0.2800) (7.40,-0.2490) (7.60,-0.2097) (7.80,-0.1638) (8.00,-0.1130) (8.20,-0.0593)
+    (8.40,-0.0047) (8.60,0.0488) (8.80,0.0993) (9.00,0.1448) (9.20,0.1840) (9.40,0.2154)
+    (9.60,0.2380) (9.80,0.2512) (10.00,0.2546)
+  };
+  \addlegendentry{$J_2(\beta)$}
+
+  \addplot[curve ref, smooth, line width=1.05pt] coordinates {
+    (0.00,0.0000) (0.20,0.0002) (0.40,0.0013) (0.60,0.0044) (0.80,0.0102) (1.00,0.0196)
+    (1.20,0.0329) (1.40,0.0505) (1.60,0.0725) (1.80,0.0988) (2.00,0.1289) (2.20,0.1623)
+    (2.40,0.1981) (2.60,0.2353) (2.80,0.2727) (3.00,0.3091) (3.20,0.3431) (3.40,0.3734)
+    (3.60,0.3988) (3.80,0.4180) (4.00,0.4302) (4.20,0.4344) (4.40,0.4301) (4.60,0.4171)
+    (4.80,0.3952) (5.00,0.3648) (5.20,0.3265) (5.40,0.2811) (5.60,0.2298) (5.80,0.1738)
+    (6.00,0.1148) (6.20,0.0543) (6.40,-0.0059) (6.60,-0.0641) (6.80,-0.1185) (7.00,-0.1676)
+    (7.20,-0.2099) (7.40,-0.2442) (7.60,-0.2696) (7.80,-0.2853) (8.00,-0.2911) (8.20,-0.2869)
+    (8.40,-0.2730) (8.60,-0.2501) (8.80,-0.2190) (9.00,-0.1809) (9.20,-0.1374) (9.40,-0.0900)
+    (9.60,-0.0403) (9.80,0.0097) (10.00,0.0584)
+  };
+  \addlegendentry{$J_3(\beta)$}
+
+  \addplot[symmark] coordinates {(2.4048,0) (5.5201,0) (8.6537,0)};
+  \node[violet label, fill=white, inner sep=1pt, anchor=north east] at (axis cs:2.35,-0.06) {$\beta=2{,}40$};
+  \node[violet label, fill=white, inner sep=1pt, anchor=south] at (axis cs:5.52,0.07) {$\beta=5{,}52$};
+\end{axis}
+\end{tikzpicture}
+\caption{Kurva eksak Fungsi Bessel jenis pertama $J_0(\beta), J_1(\beta), J_2(\beta), J_3(\beta)$ pada rentang $\beta \in [0, 10]$ beserta titik \textit{carrier null} $J_0(\beta) = 0$.}
+\label{fig:bessel_plot}
+\end{commfig}
+
+\begin{commexample}{2.2}{Spektrum Garis dan Distribusi Daya WBFM Nada Tunggal}
+Sebuah pemancar FM menghasilkan gelombang $s(t) = 10\cos\!\left[2\pi(50 \times 10^6)t + \beta\sin(2\pi \cdot 10\,000\,t)\right]\text{ V}$ dengan beban $1\ \Omega$.
+(a) Untuk $\beta = 2{,}0$, tentukan daya total $P_{\text{FM}}$, daya komponen pembawa $P_c$, jumlah pasangan pita sisi signifikan menurut kriteria amplitudo $1\%$ ($|J_n(\beta)| \ge 0{,}01$), serta persentase daya total yang tercakup oleh komponen signifikan tersebut.
+(b) Ulangi untuk $\beta = 5{,}0$ dan bandingkan lebar pita $1\%$ Bessel terhadap Aturan Carson.
+
+\commsolution
+\textbf{(a) Kasus $\beta = 2{,}0$.}
+Daya total FM konstan menurut Persamaan~\eqref{eq:fm_power_const}:
+\begin{equation*}
+  P_{\text{FM}} = \frac{A_c^2}{2} = \frac{10^2}{2} = 50{,}00\text{ W}.
+\end{equation*}
+Dari Tabel~\ref{tab:bessel_values} pada $\beta = 2{,}0$, komponen yang memenuhi $|J_n(2{,}0)| \ge 0{,}01$ berakhir pada $n_{\max} = 4$ (karena $|J_4(2{,}0)| = 0{,}0340 \ge 0{,}01$ sedangkan $|J_5(2{,}0)| = 0{,}0070 < 0{,}01$):
+\begin{align*}
+  P_0 &= P_{\text{FM}} J_0^2(2{,}0) = 50(0{,}2239)^2 = 2{,}5064\text{ W}, \\*
+  P_{\pm 1} &= 2 P_{\text{FM}} J_1^2(2{,}0) = 100(0{,}5767)^2 = 33{,}2612\text{ W}, \\*
+  P_{\pm 2} &= 2 P_{\text{FM}} J_2^2(2{,}0) = 100(0{,}3528)^2 = 12{,}4492\text{ W}, \\*
+  P_{\pm 3} &= 2 P_{\text{FM}} J_3^2(2{,}0) = 100(0{,}1289)^2 = 1{,}6626\text{ W}, \\*
+  P_{\pm 4} &= 2 P_{\text{FM}} J_4^2(2{,}0) = 100(0{,}0340)^2 = 0{,}1156\text{ W}.
+\end{align*}
+Jumlah daya komponen signifikan (dari nilai tak terbulatkan $2{,}50635 + 33{,}26115 + 12{,}44919 + 1{,}66264 + 0{,}11557$) adalah $P_{\text{sig}} = 49{,}9949\text{ W}$, yang menangkap $99{,}99\%$ daya total FM. Lebar pita $1\%$ Bessel adalah $B_T(1\%) = 2 n_{\max} f_m = 2(4)(10\kHz) = 80{,}0\kHz$, sedangkan Aturan Carson memberi $B_T(\text{Carson}) = 2 f_m(\beta + 1) = 2(10)(3) = 60{,}0\kHz$.
+
+\textbf{(b) Kasus $\beta = 5{,}0$.}
+Pada $\beta = 5{,}0$, kriteria $|J_n(5{,}0)| \ge 0{,}01$ mencakup $n_{\max} = 8$ ($J_8(5{,}0) = 0{,}0184$). Komponen pembawa menyusut menjadi $P_0 = 50(-0{,}1776)^2 = 1{,}5770\text{ W}$, sementara daya terbesar justru berada pada pasangan pita sisi $n = \pm 4$ ($P_{\pm 4} = 15{,}3063\text{ W}$) dan $n = \pm 3$ ($P_{\pm 3} = 13{,}3102\text{ W}$). Jumlah daya hingga $n = 8$ adalah $P_{\text{sig}} = 49{,}9967\text{ W}$ ($99{,}99\%$ daya total), dengan $B_T(1\%) = 2(8)(10\kHz) = 160{,}0\kHz$ versus $B_T(\text{Carson}) = 2(10)(5+1) = 120{,}0\kHz$.
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 2.3: LEBAR PITA TRANSMISI FM (CARSON, 1% BESSEL, KURVA UNIVERSAL)
+% ==============================================================================
+\section{Lebar Pita Transmisi FM: Aturan Carson dan Kurva Universal}
+
+Meskipun Persamaan~\eqref{eq:wbfm_spec} menunjukkan bahwa spektrum FM secara matematis terbentang dari $-\infty$ hingga $+\infty$, besaran $|J_n(\beta)|$ meluruh secara eksponensial begitu orde $|n|$ melampaui $\beta$. Oleh karena itu, sistem FM praktis cukup menyediakan lebar pita efektif $B_T$ yang mencakup hampir seluruh daya sinyal agar distorsi harmonik hasil pemotongan pita sisi tetap dapat diabaikan.
+
+Tiga pendekatan baku untuk menentukan $B_T$ adalah:
+\begin{enumerate}
+  \item \textbf{Aturan Carson (\textit{Carson's Rule})}: aproksimasi analitis paling populer yang menjamin tercakupnya minimal $98\%$ daya FM pada seluruh rentang $\beta$:
+  \begin{equation}
+    B_{T,\text{Carson}} \approx 2(\Delta f + f_m) = 2 f_m(\beta + 1) \qquad (\text{nada tunggal}),
+    \label{eq:carson_tone}
+  \end{equation}
+  dan untuk sinyal pesan pita lebar berpita $W$ dengan rasio deviasi $D = \Delta f / W$:
+  \begin{equation}
+    B_{T,\text{Carson}} \approx 2(\Delta f + W) = 2 W(D + 1) = 2\Delta f\left(1 + \frac{1}{D}\right).
+    \label{eq:carson_wide}
+  \end{equation}
+  Aturan Carson tepat pada kedua batas ekstrem: saat $\beta \ll 1$ (NBFM) menghasilkan $B_T \to 2f_m$, dan saat $\beta \gg 1$ (WBFM ekstrem) menghasilkan $B_T \to 2\Delta f$.
+
+  \item \textbf{Kriteria Amplitudo $1\%$ dan $10\%$ Bessel}: memilih indeks maksimum $n_{\max}$ sehingga seluruh pita sisi dengan $|J_n(\beta)| \ge 0{,}01$ (kriteria $1\%$, sangat ketat, mencakup $> 99{,}9\%$ daya) atau $|J_n(\beta)| \ge 0{,}10$ (kriteria $10\%$) dipertahankan:
+  \begin{equation}
+    B_{T,\text{Bessel}} = 2 n_{\max} f_m.
+    \label{eq:bessel_bw}
+  \end{equation}
+
+  \item \textbf{Kurva Universal Lebar Pita FM}: memplot rasio ternormalisasi $B_T / \Delta f$ (atau $B_T / W$) sebagai fungsi indeks modulasi $\beta$ atau rasio deviasi $D$ sehingga perancang dapat langsung membaca $B_T$ untuk kriteria $1\%$ maupun Aturan Carson tanpa mencari akar Bessel secara manual (Gambar~\ref{fig:universal_fm_bw}). Perhatikan bahwa kurva Aturan Carson $B_T / \Delta f = 2(1 + 1/\beta)$ selalu berada di antara kurva $1\%$ Bessel (yang lebih konservatif) dan batas asimtotik $2$ saat $\beta \to \infty$.
+\end{enumerate}
+
+\begin{commfig}
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=3,
+  width=0.86\linewidth,
+  height=5.6cm,
+  xlabel={Indeks modulasi $\beta$ atau rasio deviasi $D$},
+  ylabel={Rasio lebar pita $B_T / \Delta f$},
+  xmin=0.4, xmax=10.2,
+  ymin=1.5, ymax=11.5,
+  xtick={1,2,3,4,5,6,7,8,9,10},
+  ytick={2,4,6,8,10}
+]
+  \addplot[curve primary, mark=*, mark size=1.6pt] coordinates {
+    (0.4,10.000) (0.6,6.667) (0.8,7.500) (1.0,6.000) (1.5,5.333) (2.0,4.000)
+    (2.5,4.000) (3.0,4.000) (4.0,3.500) (5.0,3.200) (6.0,3.000) (7.0,2.857)
+    (8.0,2.750) (9.0,2.889) (10.0,2.800)
+  };
+  \addlegendentry{Kriteria $1\%$ Bessel ($|J_n|\ge 0{,}01$)}
+
+  \addplot[curve accent, smooth] coordinates {
+    (0.4,7.000) (0.6,5.333) (0.8,4.500) (1.0,4.000) (1.5,3.333) (2.0,3.000)
+    (2.5,2.800) (3.0,2.667) (4.0,2.500) (5.0,2.400) (6.0,2.333) (7.0,2.286)
+    (8.0,2.250) (9.0,2.222) (10.0,2.200)
+  };
+  \addlegendentry{Aturan Carson $2(1 + 1/\beta)$}
+
+  \addplot[curve ref, domain=0.4:10.2] {2.0};
+  \addlegendentry{Asimtot WBFM ($B_T/\Delta f = 2$)}
+
+  \node[violet label, fill=white, inner sep=1pt, anchor=south west] at (axis cs:5.1,3.45) {$D=5 \Rightarrow 3{,}20$};
+  \node[acc label, fill=white, inner sep=1pt, anchor=south east] at (axis cs:4.9,2.52) {$D=5 \Rightarrow 2{,}40$};
+\end{axis}
+\end{tikzpicture}
+\caption{Kurva universal perbandingan rasio lebar pita ternormalisasi $B_T / \Delta f$ terhadap indeks modulasi $\beta$ (atau rasio deviasi $D$) menurut kriteria $1\%$ Bessel dan Aturan Carson.}
+\label{fig:universal_fm_bw}
+\end{commfig}
+
+Untuk rentang indeks modulasi yang lebih lebar hingga $\beta = 40$ pada skala logaritmik standar buku teks, kurva universal kriteria $1\%$ Bessel ditunjukkan pada Gambar~\ref{fig:m02_universal_bw_ref}.
+
+\begin{commfig}
+\includegraphics[width=0.68\linewidth]{uts_m02_universal_bw.png}
+\caption{Kurva universal standar untuk menentukan lebar pita transmisi kriteria $1\%$ ($B_T / \Delta f$) sinyal FM terhadap indeks modulasi $\beta$ (atau rasio deviasi $D$) pada rentang $\beta \in [0{,}1;\; 40]$. Sumber: Simon Haykin, \textit{Communication Systems}, 4th Ed., Fig.~2.26, hlm.~119.}
+\label{fig:m02_universal_bw_ref}
+\end{commfig}
+
+\begin{commexample}{2.3}{Perbandingan Lebar Pita FM Siaran Komersial dan Radio Komunikasi Suara}
+Hitung lebar pita transmisi $B_T$ memakai (i) Aturan Carson dan (ii) kriteria $1\%$ Bessel (Kurva Universal) untuk dua sistem FM berikut:
+(a) siaran FM komersial standar dengan $\Delta f = 75\kHz$ dan $W = 15\kHz$, serta
+(b) radio komunikasi dua arah pita sempit dengan $\Delta f = 5\kHz$ dan $W = 3\kHz$.
+
+\commsolution
+\textbf{(a) Siaran FM komersial ($\Delta f = 75\kHz, W = 15\kHz$).}
+Rasio deviasinya adalah $D = \Delta f / W = 75 / 15 = 5{,}00$.
+\begin{align*}
+  B_{T,\text{Carson}} &= 2(\Delta f + W) = 2(75 + 15) = 180{,}0\kHz \qquad (B_T/\Delta f = 2{,}40), \\*
+  B_{T,1\%} &= 2 n_{\max} W = 2(8)(15) = 240{,}0\kHz \qquad (n_{\max} = 8,\; B_T/\Delta f = 3{,}20).
+\end{align*}
+Dalam alokasi regulasi radio FM komersial, tiap stasiun diberi jarak antarkanal standar $200\kHz$ (berada di antara $180\kHz$ dan $240\kHz$), yang memadai karena komponen audio di atas $10\kHz$ pada musik beramplitudo jauh lebih kecil dibanding puncak penuh.
+
+\textbf{(b) Radio komunikasi suara ($\Delta f = 5\kHz, W = 3\kHz$).}
+Rasio deviasinya adalah $D = 5 / 3 = 1{,}6667$.
+\begin{align*}
+  B_{T,\text{Carson}} &= 2(5 + 3) = 16{,}00\kHz \qquad (B_T/\Delta f = 3{,}20), \\*
+  B_{T,1\%} &= 2(4)(3) = 24{,}00\kHz \qquad (|J_4(1{,}67)| \approx 0{,}017 \ge 0{,}01,\; B_T/\Delta f = 4{,}80).
+\end{align*}
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 2.4: PEMBANGKITAN DAN DEMODULASI FM
+% ==============================================================================
+\section{Pembangkitan dan Demodulasi Sinyal FM}
+
+Karena modulasi sudut melibatkan integrasi pesan dan pergeseran frekuensi presisi, perangkat keras pemancar dan penerima FM dirancang dengan arsitektur khusus yang berbeda dari sistem AM.
+
+\subsection{Pembangkitan FM: Metode Tidak Langsung (Armstrong) vs Metode Langsung}
+
+\textbf{1. FM Tidak Langsung (Metode Armstrong).}
+Osilator kristal memiliki kestabilan frekuensi pembawa sangat tinggi, tetapi tidak mudah digeser frekuensinya secara lebar. Edwin Armstrong mengatasi keterbatasan ini dengan terlebih dahulu membangkitkan sinyal \textbf{NBFM} stabil kristal berfrekuensi rendah $f_1$ dan deviasi kecil $\Delta f_1$ (memakai modulator seimbang dan integrator sesuai Persamaan~\eqref{eq:nbfm_approx}), lalu melewatkannya melalui rangkaian \textbf{pengali frekuensi} (\textit{frequency multiplier}) dan \textbf{\textit{mixer} penggeser frekuensi} (Gambar~\ref{fig:armstrong_fm}).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \node[comm label] (M) {$m(t)$};
+  \node[dspblock, right=0.45cm of M, minimum width=1.85cm] (NBFM) {Modulator\\NBFM Kristal\\($f_1,\;\Delta f_1$)};
+  \node[dspblock accent, right=0.50cm of NBFM, minimum width=1.40cm] (MULT1) {Pengali\\$\times n_1$};
+  \node[mixer, right=1.05cm of MULT1] (MIX) {};
+  \node[dspblock, right=0.55cm of MIX, minimum width=1.20cm] (BPF) {BPF\\($f_3$)};
+  \node[dspblock accent, right=1.05cm of BPF, minimum width=1.40cm] (MULT2) {Pengali\\$\times n_2$};
+  \node[comm label, align=center, right=0.45cm of MULT2] (OUT) {$s_{\text{WBFM}}(t)$\\($f_c,\;\Delta f$)};
+
+  \node[oscillator, below=0.85cm of MIX, minimum size=0.82cm] (LO) {LO\\$f_{\text{LO}}$};
+
+  \draw[sigarrow] (M) -- (NBFM);
+  \draw[sigarrow] (NBFM) -- (MULT1);
+  \draw[sigarrow] (MULT1) -- node[above=2pt, slate label, align=center] {$f_2,\;\Delta f_2$} (MIX);
+  \draw[sigarrow] (MIX) -- (BPF);
+  \draw[sigarrow] (BPF) -- node[above=2pt, slate label, align=center] {$f_3,\;\Delta f_2$} (MULT2);
+  \draw[sigarrow] (MULT2) -- (OUT);
+  \draw[sigarrow violet] (LO) -- (MIX);
+\end{tikzpicture}
+\caption{Diagram blok pemancar WBFM tidak langsung metode Armstrong dengan dua tingkat pengali frekuensi ($\times n_1$, $\times n_2$) dan pencampur penggeser frekuensi ($f_{\text{LO}}$).}
+\label{fig:armstrong_fm}
+\end{commfig}
+
+Perbedaan efek antara \textbf{pengali frekuensi} dan \textbf{\textit{mixer}} wajib diingat secara tajam:
+\begin{itemize}
+  \item \textbf{Pengali frekuensi ($\times n$)}: rangkaian nonlinear (diikuti BPF harmonik ke-$n$) yang mengalikan seluruh sudut sesaat $\theta_i(t)$ dengan $n$. Akibatnya, \textbf{baik frekuensi pembawa maupun deviasi frekuensi dikalikan $n$}:
+  \begin{equation}
+    f_2 = n_1 f_1, \qquad \Delta f_2 = n_1 \Delta f_1.
+    \label{eq:armstrong_mult}
+  \end{equation}
+  \item \textbf{\textit{Mixer} penggeser frekuensi}: mencampur sinyal dengan osilator lokal kristal $f_{\text{LO}}$ lalu menyaring selisih $|f_2 - f_{\text{LO}}|$ atau jumlah $f_2 + f_{\text{LO}}$. Operasi ini \textbf{hanya menggeser frekuensi pembawa $f_3 = |f_2 \pm f_{\text{LO}}|$, sementara deviasi frekuensi $\Delta f_2$ sama sekali tidak berubah}.
+\end{itemize}
+Setelah pengali tahap kedua ($\times n_2$), diperoleh keluaran WBFM akhir dengan $f_c = n_2 f_3$ dan $\Delta f = n_1 n_2 \Delta f_1$.
+
+\textbf{2. FM Langsung (\textit{Direct FM}).}
+Pada metode langsung, pesan $m(t)$ langsung mengubah frekuensi resonansi osilator kendali tegangan (\textit{Voltage-Controlled Oscillator}, VCO) melalui \textbf{dioda \textit{varactor}} yang kapasitansi sambungannya berubah terhadap tegangan bias balik: $C(t) = C_0 - k_v m(t)$. Untuk variasi kecil $|k_v m(t)| \ll C_0$, frekuensi sesaat osilator LC tangki adalah:
+\begin{equation}
+  f_i(t) = \frac{1}{2\pi\sqrt{L\left[C_0 - k_v m(t)\right]}}
+         = f_c\left(1 - \frac{k_v}{C_0}m(t)\right)^{-1/2}
+         \approx f_c\left(1 + \frac{k_v}{2C_0}m(t)\right),
+  \label{eq:varactor_fm}
+\end{equation}
+dengan $f_c = \frac{1}{2\pi\sqrt{LC_0}}$ dan $k_f = \frac{f_c k_v}{2 C_0}$. Keunggulan FM langsung adalah deviasi lebar tanpa rangkaian pengali panjang, tetapi frekuensi tengah $f_c$ cenderung melayang (\textit{drift}) sehingga memerlukan lup kendali frekuensi otomatis (\textit{Automatic Frequency Control}, AFC) berbasis referensi kristal.
+
+\subsection{Demodulasi FM: Pembatas--Diskriminator dan \textit{Phase-Locked Loop} (PLL)}
+
+Demodulator FM ideal harus menghasilkan tegangan keluaran yang sebanding lurus dengan penyimpangan frekuensi sesaat $f_i(t) - f_c = k_f m(t)$ dan sama sekali tidak peka terhadap variasi amplitudo gelombang datang. Dua arsitektur utama mendominasi sistem penerima FM:
+
+\textbf{1. Pembatas Amplitudo + Diskriminator Frekuensi (\textit{Slope Discriminator}).}
+Sebelum didemodulasi, sinyal FM dari tingkat IF dilewatkan melalui \textbf{pembatas amplitudo keras} (\textit{hard amplitude limiter}) beserta BPF untuk membuang seluruh fluktuasi amplitudo akibat \textit{fading} kanal dan \textit{noise} aditif (Gambar~\ref{fig:fm_discriminator}). Selanjutnya sinyal melewati \textbf{diferensiator} ideal yang mengubah variasi frekuensi menjadi variasi amplitudo (konversi FM $\to$ AM+FM):
+\begin{align}
+  v_1(t) = \frac{d}{dt}\left\{A_c\cos\!\left[2\pi f_c t + 2\pi k_f \int_{-\infty}^{t} m(\tau)\,d\tau\right]\right\}
+         = -2\pi A_c\left[f_c + k_f m(t)\right]\sin\!\left[\theta_i(t)\right].
+  \label{eq:fm_diff}
+\end{align}
+Karena syarat pita sempit menjamin $f_c + k_f m(t) > 0$ selalu positif, selubung sinyal $v_1(t)$ bernilai tepat $2\pi A_c[f_c + k_f m(t)]$. Detektor selubung diikuti kapasitor pemblokir DC segera memulihkan pesan $v_o(t) = 2\pi A_c k_f m(t)$. Dalam rangkaian praktis, diferensiator diwujudkan memakai diskriminator seimbang (\textit{balanced slope detector} atau \textit{Foster--Seeley / ratio detector}) yang memiliki daerah linear lebar dan simetris di sekitar $f_{\text{IF}}$.
+
+\begin{commfig}
+\begin{tikzpicture}[node distance=0.65cm]
+  \node[comm label] (IN) {$s_{\text{FM}}(t)$};
+  \node[dspblock, right=0.55cm of IN, minimum width=1.85cm] (LIM) {Hard Limiter\\+ BPF ($f_{\text{IF}}$)};
+  \node[dspblock accent, right=0.65cm of LIM, minimum width=1.85cm] (DIFF) {Diferensiator\\[2pt]$\frac{d}{dt}(\cdot)$};
+  \node[dspblock, right=0.65cm of DIFF, minimum width=1.75cm] (ENV) {Detektor\\Selubung};
+  \node[dspblock subtle, right=0.65cm of ENV, minimum width=1.45cm] (DC) {Blok DC\\+ LPF ($W$)};
+  \node[comm label, right=0.55cm of DC] (OUT) {$v_o(t) \propto m(t)$};
+
+  \draw[sigarrow] (IN) -- (LIM);
+  \draw[sigarrow] (LIM) -- (DIFF);
+  \draw[sigarrow] (DIFF) -- node[above=2pt, slate label] {$v_1(t)$} (ENV);
+  \draw[sigarrow] (ENV) -- (DC);
+  \draw[sigarrow] (DC) -- (OUT);
+\end{tikzpicture}
+\caption{Diagram blok demodulator FM berbasis pembatas amplitudo (\textit{hard limiter}), diferensiator frekuensi, dan detektor selubung.}
+\label{fig:fm_discriminator}
+\end{commfig}
+
+\textbf{2. Demodulator \textit{Phase-Locked Loop} (PLL).}
+Sebuah PLL terdiri atas tiga komponen dalam lup umpan balik tertutup: detektor fasa (\textit{phase detector}, berupa pengali), \textit{loop filter} $H(s)$, dan VCO bersensitivitas $k_v$ ($\text{rad}/(\text{s}\cdot\text{V})$). Misalkan sinyal FM masukan memiliki deviasi fasa $\phi_1(t) = 2\pi k_f \int m(\tau)\,d\tau$ dan keluaran VCO memiliki fasa $\phi_2(t) = k_v \int v_o(\tau)\,d\tau$. Ketika PLL berada dalam kondisi terkunci (\textit{phase-locked}), kesalahan fasa $\phi_e(t) = \phi_1(t) - \phi_2(t)$ bernilai kecil sehingga $\sin\phi_e(t) \approx \phi_e(t)$, menghasilkan model lup tertutup linear di domain-$s$:
+\begin{equation}
+  \frac{V_o(s)}{\Phi_1(s)} = \frac{s\, K_d H(s)}{s + K_d k_v H(s)},
+  \label{eq:pll_tf}
+\end{equation}
+dengan $K_d$ adalah penguatan detektor fasa ($\text{V/rad}$). Di dalam pita pesan $|f| \le W$, penguatan lup dirancang sangat besar ($|K_d k_v H(j2\pi f)| \gg 2\pi f$) sehingga Persamaan~\eqref{eq:pll_tf} disederhanakan menjadi:
+\begin{equation}
+  V_o(s) \approx \frac{s\,\Phi_1(s)}{k_v} \quad \Longleftrightarrow \quad v_o(t) \approx \frac{1}{k_v}\frac{d\phi_1(t)}{dt} = \frac{2\pi k_f}{k_v} m(t).
+  \label{eq:pll_demod}
+\end{equation}
+Tegangan kendali VCO $v_o(t)$ langsung menjadi replika linear sinyal pesan $m(t)$, sekaligus memberi keunggulan \textit{FM threshold extension} pada kondisi SNR rendah.
+
+\begin{commexample}{2.4}{Perancangan Pemancar WBFM Tidak Langsung Metode Armstrong}
+Suatu pemancar FM metode Armstrong (Gambar~\ref{fig:armstrong_fm}) menggunakan modulator NBFM kristal pada frekuensi $f_1 = 200\kHz$ dengan deviasi frekuensi maksimum $\Delta f_1 = 25\Hz$. Pemancar harus menghasilkan siaran WBFM pada $f_c = 91{,}2\MHz$ dengan deviasi frekuensi minimal $75\kHz$. Dipilih pengali tahap pertama $n_1 = 64$ (enam buah pengganda $\times 2$) dan tahap kedua $n_2 = 48$ (empat pengganda $\times 2$ dan satu $\times 3$).
+(a) Hitung frekuensi pembawa $f_2$ dan deviasi $\Delta f_2$ sesudah pengali pertama, serta deviasi keluaran akhir $\Delta f$.
+(b) Tentukan frekuensi $f_3$ yang harus dipilih BPF sesudah \textit{mixer} dan dua alternatif frekuensi osilator lokal $f_{\text{LO}}$.
+
+\commsolution
+\textbf{(a) Tahap pengali pertama dan deviasi akhir.}
+Dengan $n_1 = 64$ dan $n_2 = 48$ (faktor pengalian total $N = n_1 n_2 = 3072$):
+\begin{align*}
+  f_2 &= n_1 f_1 = 64 \times 200\kHz = 12{,}80\MHz, \\*
+  \Delta f_2 &= n_1 \Delta f_1 = 64 \times 25\Hz = 1{,}60\kHz, \\*
+  \Delta f &= n_2 \Delta f_2 = 48 \times 1{,}60\kHz = 76{,}80\kHz \ge 75\kHz.
+\end{align*}
+
+\textbf{(b) Frekuensi antara $f_3$ dan osilator lokal $f_{\text{LO}}$.}
+Agar pengali kedua ($\times 48$) menghasilkan pembawa tepat $f_c = 91{,}2\MHz$, frekuensi keluaran BPF sesudah \textit{mixer} wajib bernilai:
+\begin{equation*}
+  f_3 = \frac{f_c}{n_2} = \frac{91{,}2\MHz}{48} = 1{,}90\MHz.
+\end{equation*}
+Karena \textit{mixer} memenuhi $|f_2 - f_{\text{LO}}| = f_3$ tanpa mengubah $\Delta f_2 = 1{,}60\kHz$, dua pilihan frekuensi kristal osilator lokal yang sah adalah:
+\begin{align*}
+  f_{\text{LO},1} &= f_2 - f_3 = 12{,}80 - 1{,}90 = 10{,}90\MHz \quad (\text{injeksi bawah}), \\*
+  f_{\text{LO},2} &= f_2 + f_3 = 12{,}80 + 1{,}90 = 14{,}70\MHz \quad (\text{injeksi atas}).
+\end{align*}
+\end{commexample}
+
+% ==============================================================================
+% LATIHAN TERSTRUKTUR BAB 2
+% ==============================================================================
+\section{Latihan Terstruktur}
+
+\begin{commexercise}{2.1}
+Suatu gelombang FM dinyatakan oleh $s(t) = 12\cos\!\left[2\pi(100 \times 10^6)t + 5\sin(2\pi \cdot 4000\,t)\right]\text{ V}$ pada beban $1\ \Omega$. Tentukan deviasi frekuensi puncak $\Delta f$, daya rata-rata total $P_{\text{FM}}$, lebar pita transmisi menurut Aturan Carson, dan lebar pita menurut kriteria $1\%$ Bessel.
+\commanswer{$\Delta f = 20{,}0\kHz$; $P_{\text{FM}} = 72{,}0\text{ W}$; $B_{T,\text{Carson}} = 48{,}0\kHz$; $B_{T,1\%} = 64{,}0\kHz$ ($n_{\max} = 8$).}
+\end{commexercise}
+
+\begin{commexercise}{2.2}
+Sebuah modulator FM memiliki sensitivitas $k_f = 12\kHz/\text{V}$ dan diberi masukan nada tunggal berfrekuensi $f_m = 5\kHz$. Tentukan amplitudo tegangan pesan terkecil $A_m$ yang menyebabkan komponen pembawa pada $f_c$ tepat lenyap (\textit{carrier null} pertama, $J_0(\beta) = 0$).
+\commanswer{$\beta_1 = 2{,}4048 \Rightarrow A_m = 1{,}0020\text{ V}$.}
+\end{commexercise}
+
+\begin{commexercise}{2.3}
+Pemancar FM Armstrong dimulai dari NBFM $f_1 = 100\kHz$ dan $\Delta f_1 = 20\Hz$. Dengan memilih pengali $n_1 = 81$ dan $n_2 = 48$, pemancar hendak memancarkan sinyal pada $f_c = 100{,}8\MHz$. Tentukan $f_2$, $f_3$, dua kemungkinan nilai $f_{\text{LO}}$, serta deviasi frekuensi keluaran akhir $\Delta f$.
+\commanswer{$f_2 = 8{,}10\MHz$; $f_3 = 2{,}10\MHz$; $f_{\text{LO}} = 6{,}00\MHz$ atau $10{,}20\MHz$; $\Delta f = 77{,}76\kHz$.}
+\end{commexercise}
+
+\end{document}

@@ -1,0 +1,523 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3016-comm}
+\usepackage{el3016-blocks}
+\commsetchapter{3}
+
+\begin{document}
+
+\makecommheader{MOD-03}{Bab 3 $\cdot$ Proses Acak, Autokorelasi, dan PSD}{Proses Acak Stasioner (WSS), Autokorelasi, dan \textit{Power Spectral Density}}{Referensi Utama: Simon Haykin (\textit{Communication Systems}, 4th Ed., Bab 1), Hwei P.\ Hsu (\textit{Schaum's Outline of Analog and Digital Communications}, Bab 4), serta Silabus SIX 53273 dan Slide Kuliah 3a--3b EL3016 Sistem Komunikasi ITB.}
+
+% ==============================================================================
+% SEKSI 3.1: ENSEMBEL, WSS, DAN SIFAT AUTOKORELASI
+% ==============================================================================
+\section{Proses Acak, Ensembel, dan Stasioneritas Arti Luas (WSS)}
+
+Dalam sistem komunikasi nyata, baik sinyal informasi yang dikirim (suara manusia, data biner) maupun gangguan yang muncul di kanal (\textit{noise} termal pergerakan elektron pada resistor) tidak dapat diprediksi secara deterministik sebelum diamati. Karena itu, sinyal acak yang berubah terhadap waktu dimodelkan sebagai \textbf{proses acak} (\textit{random process} atau \textit{stochastic process}).
+
+Secara matematis, sebuah proses acak $X(t, s)$ adalah aturan yang memetakan setiap hasil percobaan acak $s$ di dalam ruang sampel $S$ menjadi satu fungsi waktu deterministik $x_k(t)$ yang disebut \textbf{fungsi sampel} (\textit{sample function}) atau realisasi. Himpunan seluruh fungsi sampel yang mungkin terjadi disebut \textbf{ensembel} (\textit{ensemble}). Pandangan dua sisi ini sangat penting:
+\begin{itemize}
+  \item Jika hasil percobaan $s = s_k$ ditetapkan, $X(t, s_k) = x_k(t)$ adalah sebuah gelombang waktu biasa.
+  \item Jika waktu pengamatan $t = t_1$ ditetapkan, $X(t_1, s) = X(t_1)$ adalah sebuah \textbf{variabel acak} biasa yang mencacah nilai lintas ensembel pada saat $t_1$ dengan fungsi rapat probabilitas (\textit{Probability Density Function}, PDF) $f_{X(t_1)}(x)$.
+\end{itemize}
+Untuk ringkasnya, notasi $s$ umumnya disembunyikan sehingga proses acak cukup ditulis $X(t)$.
+
+\subsection{Rata-Rata, Autokorelasi, Syarat WSS, dan Ergodisitas}
+
+Dua besaran statistik terpenting yang merangkum perilaku orde pertama dan kedua suatu proses acak real $X(t)$ ($\text{V}$) adalah \textbf{fungsi rata-rata} (\textit{mean function}) dan \textbf{fungsi autokorelasi} (\textit{autocorrelation function}):
+\begin{align}
+  \mu_X(t) &= \expval\!\left[X(t)\right] = \int_{-\infty}^{\infty} x\, f_{X(t)}(x)\,dx, \label{eq:mean_def} \\*
+  R_X(t_1, t_2) &= \expval\!\left[X(t_1) X(t_2)\right] = \int_{-\infty}^{\infty}\!\!\int_{-\infty}^{\infty} x_1 x_2\, f_{X(t_1), X(t_2)}(x_1, x_2)\,dx_1\,dx_2, \label{eq:autocorr_def}
+\end{align}
+dengan $\expval[\cdot]$ adalah operator nilai harapan statistik (\textit{statistical expectation}), $\mu_X(t)$ bersatuan $\text{V}$, $R_X(t_1, t_2)$ bersatuan $\text{V}^2$ (atau $\text{W}$ pada beban ternormalisasi $1\ \Omega$), dan $f_{X(t_1), X(t_2)}(x_1, x_2)$ adalah PDF bersama (\textit{joint PDF}) pada dua waktu $t_1$ dan $t_2$. Besaran terkait yang menghilangkan komponen rata-rata adalah \textbf{fungsi autokovariansi}:
+\begin{equation}
+  C_X(t_1, t_2) = \expval\!\left[(X(t_1) - \mu_X(t_1))(X(t_2) - \mu_X(t_2))\right] = R_X(t_1, t_2) - \mu_X(t_1)\mu_X(t_2).
+  \label{eq:autocov_def}
+\end{equation}
+
+Suatu proses acak disebut \textbf{stasioner arti ketat} (\textit{Strict-Sense Stationary}, SSS) apabila seluruh PDF bersama berorde berapa pun tetap tak berubah terhadap pergeseran asal waktu. Syarat SSS terlalu ketat untuk diuji secara praktis. Dalam rekayasa komunikasi, cukup digunakan syarat \textbf{stasioner arti luas} (\textit{Wide-Sense Stationary}, WSS) yang hanya membatasi momen orde pertama dan kedua:
+\begin{enumerate}
+  \item Fungsi rata-rata bernilai konstan, tidak bergantung waktu:
+  \begin{equation}
+    \mu_X(t) = \mu_X = \text{konstan} \qquad \forall t \in \mathbb{R}.
+    \label{eq:wss_cond1}
+  \end{equation}
+  \item Fungsi autokorelasi hanya bergantung pada selisih waktu (\textit{lag}) $\tau = t_1 - t_2$, bukan pada waktu absolut $t_1$ atau $t_2$:
+  \begin{equation}
+    R_X(t + \tau, t) = \expval\!\left[X(t + \tau) X(t)\right] = R_X(\tau) \qquad \forall t, \tau \in \mathbb{R},
+    \label{eq:wss_cond2}
+  \end{equation}
+  disertai syarat daya rata-rata berhingga $\expval[X^2(t)] = R_X(0) < \infty$.
+\end{enumerate}
+Setiap proses SSS dengan variansi berhingga pasti WSS, tetapi kebalikannya tidak selalu berlaku, kecuali pada \textbf{proses Gaussian} yang distribusi bersamanya sepenuhnya ditentukan oleh rata-rata dan autokorelasi sehingga bagi proses Gaussian berlaku $\text{WSS} \Longleftrightarrow \text{SSS}$.
+
+Dalam pengukuran laboratorium, pengamat umumnya hanya memiliki satu fungsi sampel $x(t)$ panjang, bukan ribuan realisasi paralel. Proses WSS disebut \textbf{ergodik} (\textit{ergodic}) apabila rata-rata waktu sepanjang satu realisasi identik dengan rata-rata ensembel (dengan probabilitas 1):
+\begin{equation}
+  \langle x(t) \rangle = \lim_{T\to\infty}\frac{1}{2T}\int_{-T}^{T} x(t)\,dt = \mu_X, \qquad
+  \langle x(t+\tau)x(t) \rangle = \lim_{T\to\infty}\frac{1}{2T}\int_{-T}^{T} x(t+\tau)x(t)\,dt = R_X(\tau).
+  \label{eq:ergodic_def}
+\end{equation}
+
+\subsection{Sifat-Sifat Fundamental Fungsi Autokorelasi \texorpdfstring{$R_X(\tau)$}{RX(tau)}}
+
+Untuk setiap proses acak real yang WSS, fungsi autokorelasi $R_X(\tau)$ mematuhi empat sifat utama yang menjadi pondasi analisis spektral:
+\begin{enumerate}
+  \item \textbf{Nilai pada $\tau = 0$ adalah daya rata-rata total ternormalisasi}:
+  \begin{equation}
+    R_X(0) = \expval\!\left[X^2(t)\right] = P_X \ge 0.
+    \label{eq:rx_prop_power}
+  \end{equation}
+  \item \textbf{Simetri genap}: dengan menukar indeks waktu $t' = t - \tau$, diperoleh:
+  \begin{equation}
+    R_X(-\tau) = \expval\!\left[X(t - \tau)X(t)\right] = \expval\!\left[X(t')X(t' + \tau)\right] = R_X(\tau).
+    \label{eq:rx_prop_even}
+  \end{equation}
+  \item \textbf{Nilai maksimum selalu dicapai di titik asal ($\tau = 0$)}:
+  \begin{equation}
+    \left|R_X(\tau)\right| \le R_X(0) \qquad \forall \tau \in \mathbb{R}.
+    \label{eq:rx_prop_max}
+  \end{equation}
+  \textit{Bukti}: karena kuadrat besaran real selalu nonnegatif, untuk tanda plus maupun minus berlaku:
+  \begin{align*}
+    \expval\!\left[\left(X(t+\tau) \pm X(t)\right)^2\right]
+    &= \expval\!\left[X^2(t+\tau)\right] \pm 2\expval\!\left[X(t+\tau)X(t)\right] + \expval\!\left[X^2(t)\right] \\*
+    &= 2 R_X(0) \pm 2 R_X(\tau) \ge 0 \quad \Longrightarrow \quad -R_X(0) \le R_X(\tau) \le R_X(0).
+  \end{align*}
+  \item \textbf{Perilaku asimtotik komponen DC}: jika $X(t)$ tidak mengandung komponen periodik, sampel pada jeda sangat jauh menjadi tidak berkorelasi sehingga $\lim_{|\tau|\to\infty} R_X(\tau) = \mu_X^2$ (daya DC), sedangkan selisih $R_X(0) - \mu_X^2 = \sigma_X^2$ adalah daya AC (variansi).
+\end{enumerate}
+
+\begin{commexample}{3.1}{Uji WSS Sinusoida Fasa Acak dan Sinyal AM Termodulasi Acak}
+Misalkan $\Theta$ adalah variabel acak berdistribusi seragam pada $(-\pi, \pi)$ dengan PDF $f_\Theta(\theta) = \frac{1}{2\pi}$ untuk $-\pi < \theta < \pi$, dan $f_c$ adalah frekuensi pembawa tetap.
+(a) Buktikan secara lengkap bahwa proses $X(t) = A\cos(2\pi f_c t + \Theta)$ bersifat WSS dan tentukan $R_X(\tau)$.
+(b) Sekarang tinjau sinyal DSB-SC acak $Y(t) = A M(t)\cos(2\pi f_c t + \Theta)$, dengan $M(t)$ adalah proses pesan WSS yang independen secara statistik terhadap $\Theta$, memiliki rata-rata $\mu_M = 0$, dan autokorelasi $R_M(\tau) = 9 e^{-2000|\tau|}\text{ W}$. Jika $A = 4\text{ V}$ dan $f_c = 100\kHz$, buktikan $Y(t)$ bersifat WSS serta hitung $R_Y(0)$ dan $R_Y(0{,}25\text{ ms})$.
+
+\commsolution
+\textbf{(a) Pembuktian WSS untuk $X(t) = A\cos(\omega_c t + \Theta)$ ($\omega_c = 2\pi f_c$).}
+\needspace{3\baselineskip}
+\textbf{Langkah 1 (Nilai rata-rata).}
+\begin{equation*}
+  \mu_X(t) = \expval\!\left[A\cos(\omega_c t + \Theta)\right]
+           = \int_{-\pi}^{\pi} A\cos(\omega_c t + \theta)\frac{1}{2\pi}\,d\theta
+           = \frac{A}{2\pi}\left[\sin(\omega_c t + \theta)\right]_{-\pi}^{\pi} = 0,
+\end{equation*}
+karena integral kosinus sepanjang satu periode penuh $2\pi$ selalu nol. Nilai $\mu_X(t) = 0$ konstan terhadap $t$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah 2 (Fungsi autokorelasi).}
+Gunakan identitas trigonometri $\cos\alpha\cos\beta = \frac{1}{2}[\cos(\alpha - \beta) + \cos(\alpha + \beta)]$ dengan $\alpha = \omega_c(t+\tau) + \Theta$ dan $\beta = \omega_c t + \Theta$:
+\begin{align*}
+  R_X(t+\tau, t)
+  &= \expval\!\left[A^2\cos(\omega_c t + \omega_c \tau + \Theta)\cos(\omega_c t + \Theta)\right] \\*
+  &= \frac{A^2}{2}\expval\!\left[\cos(\omega_c \tau) + \cos(2\omega_c t + \omega_c \tau + 2\Theta)\right] \\*
+  &= \frac{A^2}{2}\cos(\omega_c \tau) + \frac{A^2}{2}\int_{-\pi}^{\pi}\cos(2\omega_c t + \omega_c \tau + 2\theta)\frac{1}{2\pi}\,d\theta.
+\end{align*}
+Suku integral kedua melintasi dua periode penuh fungsi kosinus sehingga bernilai tepat nol. Oleh karena itu:
+\begin{equation*}
+  R_X(\tau) = \frac{A^2}{2}\cos(2\pi f_c \tau).
+\end{equation*}
+Karena $\mu_X = 0$ konstan dan $R_X(t+\tau, t)$ hanya bergantung pada $\tau$, proses $X(t)$ terbukti \textbf{WSS}.
+
+\textbf{(b) Analisis proses termodulasi acak $Y(t) = A M(t)\cos(\omega_c t + \Theta)$.}
+Karena $M(t)$ independen terhadap $\Theta$, operator ekspektasi dapat dipisahkan menjadi hasil kali ekspektasi masing-masing:
+\begin{align*}
+  \mu_Y(t) &= A\,\expval\!\left[M(t)\right]\expval\!\left[\cos(\omega_c t + \Theta)\right] = A(0)(0) = 0, \\*
+  R_Y(t+\tau, t) &= A^2 \expval\!\left[M(t+\tau)M(t)\right] \expval\!\left[\cos(\omega_c(t+\tau)+\Theta)\cos(\omega_c t+\Theta)\right] \\*
+                 &= \frac{A^2}{2} R_M(\tau)\cos(2\pi f_c \tau) = R_Y(\tau).
+\end{align*}
+Maka $Y(t)$ juga \textbf{WSS}. Substitusi $A = 4\text{ V}$, $R_M(\tau) = 9 e^{-2000|\tau|}$, dan $f_c = 100\kHz$:
+\begin{align*}
+  P_Y = R_Y(0) &= \frac{4^2}{2}(9)(1) = 8 \times 9 = 72{,}0000\text{ W}, \\*
+  R_Y(0{,}25\text{ ms}) &= 72\, e^{-2000(0{,}25 \times 10^{-3})}\cos\!\left(2\pi \cdot 10^5 \cdot 0{,}25 \times 10^{-3}\right) \\*
+                       &= 72\, e^{-0{,}5}\cos(50\pi) = 72(0{,}606531)(+1) = 43{,}6702\text{ W}.
+\end{align*}
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 3.2: TEOREMA WIENER-KHINCHIN DAN PSD
+% ==============================================================================
+\section{Teorema Wiener--Khinchin dan \textit{Power Spectral Density}}
+
+Sebuah proses acak WSS berlanjut sepanjang $-\infty < t < \infty$ dengan daya rata-rata konstan $P_X = R_X(0) > 0$ sehingga energi totalnya $\int_{-\infty}^{\infty} X^2(t)\,dt$ bernilai tak terhingga dan setiap fungsi sampelnya tidak memiliki Transformasi Fourier secara langsung. Kendati demikian, dalam perancangan filter penerima, perancang tetap membutuhkan peta distribusi daya sinyal terhadap frekuensi $f$.
+
+Kunci fisis yang menjembatani domain waktu dan frekuensi tersebut adalah fungsi autokorelasi $R_X(\tau)$. Apabila sinyal acak berubah sangat lambat terhadap waktu (didominasi frekuensi rendah), nilainya pada $t$ dan $t + \tau$ tetap mirip hingga jeda $\tau$ besar sehingga $R_X(\tau)$ meluruh lambat (lebar). Sebaliknya, apabila sinyal berfluktuasi sangat cepat (kaya komponen frekuensi tinggi), nilai pada $t$ dan $t+\tau$ segera kehilangan kemiripan sehingga $R_X(\tau)$ menyempit tajam di sekitar $\tau = 0$. Keterkaitan lebar-waktu versus lebar-frekuensi ini diformalkan oleh \textbf{Teorema Wiener--Khinchin}: \textbf{Rapat Spektral Daya} (\textit{Power Spectral Density}, PSD) $S_X(f)$ ($\text{W/Hz}$) dan fungsi autokorelasi $R_X(\tau)$ ($\text{W}$) dari proses WSS membentuk pasangan Transformasi Fourier eksak:
+\begin{align}
+  S_X(f) &= \fourier\{R_X(\tau)\} = \int_{-\infty}^{\infty} R_X(\tau)\, e^{-j2\pi f\tau}\,d\tau, \label{eq:wk_forward} \\*
+  R_X(\tau) &= \fourier^{-1}\{S_X(f)\} = \int_{-\infty}^{\infty} S_X(f)\, e^{j2\pi f\tau}\,df. \label{eq:wk_inverse}
+\end{align}
+
+Dari sifat Transformasi Fourier dan properti $R_X(\tau)$, PSD $S_X(f)$ untuk proses acak real selalu memenuhi tiga hukum kekal:
+\begin{enumerate}
+  \item \textbf{Real dan simetri genap}: karena $R_X(\tau)$ real dan genap, maka $S_X(f) = 2\int_0^\infty R_X(\tau)\cos(2\pi f\tau)\,d\tau$ bernilai real dan memenuhi $S_X(-f) = S_X(f)$.
+  \item \textbf{Nonnegatif di seluruh frekuensi}: $S_X(f) \ge 0$ untuk semua $f \in \mathbb{R}$ (rapat daya fisis mustahil negatif).
+  \item \textbf{Luas total di bawah kurva PSD sama dengan daya rata-rata total}: menetapkan $\tau = 0$ pada Persamaan~\eqref{eq:wk_inverse} memberikan:
+  \begin{equation}
+    P_X = R_X(0) = \expval\!\left[X^2(t)\right] = \int_{-\infty}^{\infty} S_X(f)\,df.
+    \label{eq:psd_total_power}
+  \end{equation}
+\end{enumerate}
+
+Sebagai penerapan langsung Persamaan~\eqref{eq:wk_forward} pada sinyal DSB-SC acak Contoh 3.1 yang memiliki $R_Y(\tau) = \frac{A^2}{2}R_M(\tau)\cos(2\pi f_c \tau)$, penerapan identitas Euler bagi faktor kosinus menghasilkan pergeseran spektrum PSD sinyal termodulasi acak:
+\begin{equation}
+  S_Y(f) = \frac{A^2}{4}\left[S_M(f - f_c) + S_M(f + f_c)\right],
+  \label{eq:psd_modulated}
+\end{equation}
+dengan $S_M(f) = \fourier\{R_M(\tau)\}$ adalah PSD sinyal pesan.
+
+\begin{commexample}{3.2}{Pasangan Wiener--Khinchin Autokorelasi Eksponensial dan Spektrum Lorentzian}
+Sebuah proses acak WSS $X(t)$ (misalnya gelombang telegraf acak Poisson atau \textit{white noise} terfilter RC) memiliki fungsi autokorelasi $R_X(\tau) = P_0 e^{-\alpha|\tau|}$, dengan $P_0 = 10\text{ W}$ dan laju peluruhan $\alpha = 2000\text{ s}^{-1}$.
+(a) Turunkan ekspresi PSD $S_X(f)$ secara lengkap memakai Teorema Wiener--Khinchin.
+(b) Hitung nilai puncak $S_X(0)$, frekuensi setengah daya $f_{\text{3dB}}$, serta buktikan bahwa pita $|f| \le f_{\text{3dB}}$ memuat tepat $50\%$ daya total $P_0$.
+
+\commsolution
+\textbf{(a) Penurunan PSD $S_X(f)$.}
+Pecah integral Persamaan~\eqref{eq:wk_forward} menjadi $\tau < 0$ (dengan $|\tau| = -\tau$) dan $\tau \ge 0$ (dengan $|\tau| = \tau$):
+\begin{align*}
+  S_X(f) &= \int_{-\infty}^{0} P_0 e^{(\alpha - j2\pi f)\tau}\,d\tau + \int_{0}^{\infty} P_0 e^{-(\alpha + j2\pi f)\tau}\,d\tau \\*
+         &= \frac{P_0}{\alpha - j2\pi f} + \frac{P_0}{\alpha + j2\pi f}
+          = \frac{2\alpha P_0}{\alpha^2 + (2\pi f)^2}\text{ W/Hz}.
+\end{align*}
+
+\textbf{(b) Puncak PSD, frekuensi $-3\dB$, dan fraksi daya.}
+Pada $f = 0$:
+\begin{equation*}
+  S_X(0) = \frac{2 P_0}{\alpha} = \frac{2(10)}{2000} = 0{,}0100\text{ W/Hz} = 10{,}00\text{ mW/Hz}.
+\end{equation*}
+Titik setengah daya $S_X(f_{\text{3dB}}) = \frac{1}{2}S_X(0)$ terjadi ketika $(2\pi f_{\text{3dB}})^2 = \alpha^2$, yaitu:
+\begin{equation*}
+  f_{\text{3dB}} = \frac{\alpha}{2\pi} = \frac{2000}{2\pi} = 318{,}31\Hz.
+\end{equation*}
+Daya yang tercakup dalam rentang $|f| \le f_{\text{3dB}}$ dihitung melalui substitusi $u = 2\pi f / \alpha$ ($df = \frac{\alpha}{2\pi}du$):
+\begin{align*}
+  P_{|f|\le f_{\text{3dB}}} &= \int_{-f_{\text{3dB}}}^{f_{\text{3dB}}} \frac{2\alpha P_0}{\alpha^2 + (2\pi f)^2}\,df
+                             = \frac{P_0}{\pi}\int_{-1}^{1}\frac{du}{1 + u^2} \\*
+                            &= \frac{P_0}{\pi}\left[\arctan(1) - \arctan(-1)\right]
+                             = \frac{P_0}{\pi}\left(\frac{\pi}{4} + \frac{\pi}{4}\right) = \frac{P_0}{2} = 5{,}00\text{ W} \quad (50{,}00\%).
+\end{align*}
+Bentuk eksak pasangan $R_X(\tau)$ dan $S_X(f)$ diperlihatkan pada Gambar~\ref{fig:wk_lorentzian}.
+\end{commexample}
+
+\begin{commfig}
+\subcaptionbox{Autokorelasi $R_X(\tau) = 10 e^{-2000|\tau|}$.\label{fig:wk_rx}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  width=\linewidth,
+  height=4.7cm,
+  xlabel={Jeda waktu $\tau$ ($\text{ms}$)},
+  ylabel={$R_X(\tau)$ ($\text{W}$)},
+  xmin=-2.0, xmax=2.0,
+  ymin=0, ymax=11.5,
+  xtick={-2,-1,0,1,2},
+  ytick={0,2,4,6,8,10}
+]
+  \addplot[curve primary] coordinates {
+    (-2.00,0.183) (-1.80,0.273) (-1.60,0.408) (-1.40,0.608) (-1.20,0.907)
+    (-1.00,1.353) (-0.80,2.019) (-0.60,3.012) (-0.40,4.493) (-0.20,6.703)
+    (-0.10,8.187) (0.00,10.000) (0.10,8.187) (0.20,6.703) (0.40,4.493)
+    (0.60,3.012) (0.80,2.019) (1.00,1.353) (1.20,0.907) (1.40,0.608)
+    (1.60,0.408) (1.80,0.273) (2.00,0.183)
+  };
+  \node[violet label, fill=white, inner sep=1pt, anchor=west] at (axis cs:0.15,10.0) {$R_X(0)=10\text{ W}$};
+\end{axis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{PSD Lorentzian $S_X(f)$ ($\text{mW/Hz}$).\label{fig:wk_sx}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  width=\linewidth,
+  height=4.7cm,
+  xlabel={Frekuensi $f$ ($\text{kHz}$)},
+  ylabel={$S_X(f)$ ($\text{mW/Hz}$)},
+  xmin=-1.5, xmax=1.5,
+  ymin=0, ymax=11.5,
+  xtick={-1.5,-1.0,-0.5,0,0.5,1.0,1.5},
+  ytick={0,2,4,6,8,10}
+]
+  \addplot[curve primary, smooth] coordinates {
+    (-1.50,0.431) (-1.30,0.566) (-1.10,0.773) (-0.90,1.112) (-0.70,1.713)
+    (-0.50,2.884) (-0.40,3.877) (-0.30,5.296) (-0.20,7.170) (-0.10,9.102)
+    (-0.05,9.759) (0.00,10.000) (0.05,9.759) (0.10,9.102) (0.20,7.170)
+    (0.30,5.296) (0.40,3.877) (0.50,2.884) (0.70,1.713) (0.90,1.112)
+    (1.10,0.773) (1.30,0.566) (1.50,0.431)
+  };
+  \draw[dashed, color=CommAccent, line width=0.95pt] (axis cs:-0.3183,0) -- (axis cs:-0.3183,5.0) -- (axis cs:0.3183,5.0) -- (axis cs:0.3183,0);
+  \node[acc label, fill=white, inner sep=1pt, anchor=west] at (axis cs:0.36,5.3) {$f_{\text{3dB}}=0{,}318\kHz$};
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Pasangan Teorema Wiener--Khinchin pada Contoh 3.2: (a) autokorelasi eksponensial $R_X(\tau)$ dan (b) PSD Lorentzian $S_X(f)$ dengan pita setengah daya $\pm 318{,}3\Hz$.}
+\label{fig:wk_lorentzian}
+\end{commfig}
+
+% ==============================================================================
+% SEKSI 3.3: TRANSMISI PROSES WSS MELALUI FILTER LTI
+% ==============================================================================
+\section{Transmisi Proses WSS Melalui Filter LTI}
+
+Ketika proses acak WSS $X(t)$ dilewatkan melalui filter \textit{Linear Time-Invariant} (LTI) stabil dengan respons impuls real $h(t)$ dan fungsi alih frekuensi $H(f) = \fourier\{h(t)\}$, keluaran $Y(t)$ diberikan oleh integral konvolusi:
+\begin{equation}
+  Y(t) = h(t) * X(t) = \int_{-\infty}^{\infty} h(u)\, X(t - u)\,du.
+  \label{eq:lti_conv}
+\end{equation}
+Karena ekspektasi bersifat linear dan dapat dipertukarkan dengan integral pada proses daya berhingga, statistik keluaran $Y(t)$ dapat diturunkan secara langsung:
+\begin{enumerate}
+  \item \textbf{Nilai rata-rata keluaran}:
+  \begin{equation}
+    \mu_Y(t) = \expval\!\left[\int_{-\infty}^{\infty} h(u)\,X(t-u)\,du\right]
+             = \int_{-\infty}^{\infty} h(u)\,\mu_X\,du = \mu_X H(0),
+    \label{eq:lti_mean}
+  \end{equation}
+  yang bernilai konstan ($H(0) = \int_{-\infty}^{\infty} h(u)\,du$ adalah penguatan DC filter).
+  \item \textbf{Fungsi korelasi silang (\textit{cross-correlation}) dan autokorelasi keluaran}:
+  \begin{align}
+    R_{YX}(\tau) &= \expval\!\left[Y(t+\tau)X(t)\right] = \int_{-\infty}^{\infty} h(u)\,R_X(\tau - u)\,du = h(\tau) * R_X(\tau), \label{eq:lti_ryx} \\*
+    R_Y(\tau) &= \expval\!\left[Y(t+\tau)Y(t)\right] = h(\tau) * h(-\tau) * R_X(\tau). \label{eq:lti_ry}
+  \end{align}
+  Karena $\mu_Y$ konstan dan $R_Y$ hanya bergantung pada $\tau$, \textbf{keluaran filter LTI stabil atas proses WSS selalu kembali bersifat WSS} (dan bersama $X(t)$ bersifat \textit{jointly WSS}).
+  \item \textbf{Hubungan PSD masukan--keluaran}: menerapkan Transformasi Fourier pada Persamaan~\eqref{eq:lti_ry} menggunakan $\fourier\{h(-\tau)\} = H^*(f)$ dan $H(f)H^*(f) = |H(f)|^2$ menghasilkan persamaan emas analisis \textit{noise}:
+  \begin{equation}
+    S_Y(f) = \left|H(f)\right|^2 S_X(f), \qquad
+    P_Y = R_Y(0) = \int_{-\infty}^{\infty} \left|H(f)\right|^2 S_X(f)\,df.
+    \label{eq:lti_psd}
+  \end{equation}
+\end{enumerate}
+
+\subsection{Proses Gaussian, AWGN, dan \textit{Noise Equivalent Bandwidth}}
+
+\textbf{Proses Gaussian} adalah proses acak yang setiap himpunan sampel waktunya $X(t_1), X(t_2), \ldots, X(t_n)$ berdistribusi bersama Gaussian multivariat. Dua sifat istimewa proses Gaussian membuatnya menjadi tulang punggung pemodelan \textit{noise}: (i) transformasi linear atau filter LTI apa pun atas proses Gaussian selalu menghasilkan proses keluaran yang tetap Gaussian, dan (ii) bagi variabel acak Gaussian, sifat tak berkorelasi ($C_X(t_1, t_2) = 0$) ekuivalen sepenuhnya dengan independensi statistik.
+
+Model \textit{noise} kanal paling fundamental adalah \textbf{Additive White Gaussian Noise} (AWGN) $W(t)$ yang memodelkan agitasi termal elektron (Johnson--Nyquist) dengan rata-rata nol ($\mu_W = 0$) dan PSD dua sisi konstan di seluruh spektrum frekuensi yang diminati:
+\begin{equation}
+  S_W(f) = \frac{N_0}{2}\text{ W/Hz} \qquad (-\infty < f < \infty),
+  \qquad
+  R_W(\tau) = \fourier^{-1}\!\left\{\frac{N_0}{2}\right\} = \frac{N_0}{2}\delta(\tau),
+  \label{eq:awgn_def}
+\end{equation}
+dengan $N_0 = k_B T_e$ adalah rapat spektral daya satu sisi ($\text{W/Hz}$), $k_B = 1{,}38 \times 10^{-23}\text{ J/K}$ adalah konstanta Boltzmann, dan $T_e$ adalah suhu \textit{noise} ekuivalen ($\text{K}$). Bentuk impuls $R_W(\tau) = \frac{N_0}{2}\delta(\tau)$ menyatakan bahwa dua sampel AWGN yang berjarak waktu sekecil apa pun ($\tau \neq 0$) sepenuhnya tidak berkorelasi dan saling independen.
+
+Untuk membandingkan daya \textit{noise} keluaran filter fisik sembarang $H(f)$ terhadap filter kotak ideal berpenguatan puncak $|H_{\max}|$ (biasanya $|H(0)|$ untuk LPF), didefinisikan \textbf{lebar pita ekuivalen \textit{noise}} (\textit{Noise Equivalent Bandwidth}, $B_N$, $\text{Hz}$):
+\begin{equation}
+  B_N = \frac{\int_{0}^{\infty} \left|H(f)\right|^2 df}{\left|H_{\max}\right|^2}
+  \quad \Longrightarrow \quad
+  P_Y = \int_{-\infty}^{\infty} \frac{N_0}{2}\left|H(f)\right|^2 df = N_0 \left|H_{\max}\right|^2 B_N.
+  \label{eq:noise_eq_bw}
+\end{equation}
+
+\begin{commexample}{3.3}{AWGN Melalui Filter LPF RC Orde-1 dan Lebar Pita Ekuivalen \textit{Noise}}
+\textit{White noise} $W(t)$ dengan PSD dua sisi $S_W(f) = \frac{N_0}{2} = 1{,}0 \times 10^{-6}\text{ W/Hz}$ dilewatkan melalui filter LPF RC orde-1 dengan $R = 1\text{ k}\Omega$ dan $C = 100\text{ nF}$ sehingga $H(f) = \frac{1}{1 + j(f/f_0)}$ dengan $f_0 = \frac{1}{2\pi RC}$.
+(a) Turunkan PSD keluaran $S_Y(f)$, lebar pita ekuivalen \textit{noise} $B_N$, dan daya \textit{noise} keluaran $P_Y$.
+(b) Tentukan fungsi autokorelasi keluaran $R_Y(\tau)$ dan periksa kecocokan $R_Y(0)$ dengan $P_Y$.
+
+\commsolution
+\textbf{(a) PSD keluaran, $B_N$, dan daya keluaran $P_Y$.}
+Konstanta waktu dan frekuensi potong $-3\dB$ filter adalah:
+\begin{equation*}
+  RC = (10^3)(100 \times 10^{-9}) = 100{,}0\ \mu\text{s}, \qquad
+  f_0 = \frac{1}{2\pi RC} = \frac{1}{2\pi(10^{-4})} = 1591{,}55\Hz.
+\end{equation*}
+Karena $|H(f)|^2 = \frac{1}{1 + (f/f_0)^2}$ dan $|H(0)| = 1$, Persamaan~\eqref{eq:lti_psd} memberikan:
+\begin{equation*}
+  S_Y(f) = \frac{N_0/2}{1 + (f/f_0)^2}\text{ W/Hz}.
+\end{equation*}
+Lebar pita ekuivalen \textit{noise} (Persamaan~\eqref{eq:noise_eq_bw}) dengan substitusi $u = f/f_0$:
+\begin{align*}
+  B_N &= \int_{0}^{\infty} \frac{df}{1 + (f/f_0)^2}
+       = f_0 \left[\arctan(u)\right]_{0}^{\infty}
+       = f_0 \cdot \frac{\pi}{2} = \frac{\pi}{2} f_0 = \frac{1}{4RC}.
+\end{align*}
+Substitusi angka menghasilkan $B_N = \frac{1}{4(10^{-4})} = 2500{,}00\Hz$ (yakni $1{,}5708$ kali lebih lebar daripada frekuensi potong $f_0 = 1591{,}55\Hz$ karena ekor filter RC meluruh lambat). Dengan $N_0 = 2 \times 10^{-6}\text{ W/Hz}$:
+\begin{equation*}
+  P_Y = N_0 B_N = (2{,}0 \times 10^{-6})(2500{,}00) = 5{,}0000 \times 10^{-3}\text{ W} = 5{,}00\text{ mW}.
+\end{equation*}
+
+\textbf{(b) Fungsi autokorelasi keluaran $R_Y(\tau)$.}
+Dari pasangan Fourier Contoh 3.2 dengan $\alpha = 2\pi f_0 = 1/(RC)$, invers Fourier dari $S_Y(f) = \frac{(N_0/2)\alpha^2}{\alpha^2 + (2\pi f)^2}$ adalah:
+\begin{equation*}
+  R_Y(\tau) = \frac{N_0 \alpha}{4}\, e^{-\alpha|\tau|} = \frac{N_0}{4RC}\, e^{-|\tau|/(RC)} = 5{,}00\, e^{-10^4|\tau|}\text{ mW}.
+\end{equation*}
+Pada $\tau = 0$, diperoleh $R_Y(0) = 5{,}00\text{ mW} = P_Y$ secara eksak.
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 3.4: DEKOMPOSISI KANONIK NARROWBAND NOISE
+% ==============================================================================
+\section{Dekomposisi Kanonik \textit{Narrowband / Bandpass Noise}}
+
+Pada setiap penerima modulasi pembawa (AM, DSB-SC, SSB, maupun FM), AWGN dari kanal pertama kali disaring oleh BPF tingkat RF dan IF yang berpusat di frekuensi pembawa $\pm f_c$ dengan lebar pita $B_T \ll 2f_c$. \textit{Noise} keluaran BPF tersebut dinamakan \textbf{\textit{narrowband noise}} (atau \textit{bandpass noise}) $n(t)$. Agar $n(t)$ mudah digabungkan dengan gelombang sinyal termodulasi $A_c\cos(2\pi f_c t + \phi(t))$ pada Bab 4, $n(t)$ dinyatakan dalam \textbf{dekomposisi kanonik sefasa--kuadratur}:
+\begin{equation}
+  n(t) = n_I(t)\cos(2\pi f_c t) - n_Q(t)\sin(2\pi f_c t),
+  \label{eq:nb_noise_iq}
+\end{equation}
+dengan $n_I(t)$ adalah komponen sefasa (\textit{in-phase}) dan $n_Q(t)$ adalah komponen kuadratur (\textit{quadrature}), keduanya merupakan proses Gaussian \textit{baseband} dengan rata-rata nol yang bervariasi lambat (pita frekuensi $|f| \le B_T/2$).
+
+\subsection{Pembuktian Eksplisit Faktor-2 pada Daya dan PSD \texorpdfstring{$n_I(t), n_Q(t)$}{nI(t), nQ(t)}}
+
+Salah satu sumber kesalahan paling sering terjadi dalam ujian EL3016 adalah kesalahan faktor $2$ saat memindahkan PSD \textit{noise} dua sisi $S_N(f) = N_0/2$ di sekitar $\pm f_c$ menjadi PSD komponen \textit{baseband} $S_{n_I}(f)$ dan $S_{n_Q}(f)$. Berikut pembuktian eksak langkah demi langkah agar tidak terjadi kesalahan faktor $2$:
+
+\needspace{3\baselineskip}
+\textbf{Langkah 1 (Daya total \textit{narrowband noise} $\sigma_N^2$ melalui integrasi dua sisi).}
+Misalkan AWGN $S_W(f) = \frac{N_0}{2}$ melewati BPF ideal berpenguatan satuan selebar $B_T$ yang berpusat di $+f_c$ dan $-f_c$. Maka PSD $n(t)$ bernilai $S_N(f) = \frac{N_0}{2}$ pada dua pita terpisah: $[-f_c - B_T/2,\; -f_c + B_T/2]$ dan $[f_c - B_T/2,\; f_c + B_T/2]$. Daya total (variansi) $n(t)$ adalah jumlah luas \textbf{kedua} persegi panjang tersebut:
+\begin{align}
+  \sigma_N^2 = \expval\!\left[n^2(t)\right]
+             &= \int_{-f_c - B_T/2}^{-f_c + B_T/2} \frac{N_0}{2}\,df + \int_{f_c - B_T/2}^{f_c + B_T/2} \frac{N_0}{2}\,df \nonumber \\*
+             &= \frac{N_0}{2} B_T + \frac{N_0}{2} B_T = N_0 B_T.
+  \label{eq:nb_noise_power_exact}
+\end{align}
+
+\needspace{3\baselineskip}
+\textbf{Langkah 2 (PSD komponen \textit{baseband} $S_{n_I}(f)$ dan $S_{n_Q}(f)$).}
+Melalui analisis proses pembentuk $n_I(t)$ dan $n_Q(t)$ (yakni mengalikan $n(t)$ dengan $2\cos(2\pi f_c t)$ atau $-2\sin(2\pi f_c t)$ diikuti LPF $B_T/2$, seperti skema \textit{analyzer} dan \textit{synthesizer} pada Gambar~\ref{fig:m03_nb_iq_ref}), PSD kedua komponen \textit{baseband} identik dan merupakan hasil penjumlahan pergeseran spektrum positif dan negatif $S_N(f)$ ke titik asal $f = 0$:
+\begin{equation}
+  S_{n_I}(f) = S_{n_Q}(f) =
+  \begin{cases}
+    S_N(f - f_c) + S_N(f + f_c), & |f| \le \dfrac{B_T}{2}, \\[6pt]
+    0, & \text{lainnya}.
+  \end{cases}
+  \label{eq:sni_snq_general}
+\end{equation}
+Untuk kasus BPF simetris di sekitar $\pm f_c$ dengan tinggi $S_N(f) = \frac{N_0}{2}$ pada kedua pita sisi (Gambar~\ref{fig:nb_noise_psd}), kedua salinan yang digeser ke $|f| \le B_T/2$ saling menumpuk sehingga tingginya berlipat ganda menjadi:
+\begin{equation}
+  S_{n_I}(f) = S_{n_Q}(f) = \frac{N_0}{2} + \frac{N_0}{2} = N_0 \qquad \text{untuk } |f| \le \frac{B_T}{2}.
+  \label{eq:sni_snq_rect}
+\end{equation}
+Integrasi Persamaan~\eqref{eq:sni_snq_rect} sepanjang $[-B_T/2, B_T/2]$ langsung memverifikasi kesamaan variansi secara eksak:
+\begin{equation}
+  \sigma_{n_I}^2 = \sigma_{n_Q}^2 = \int_{-B_T/2}^{B_T/2} N_0\,df = N_0 B_T = \sigma_N^2.
+  \label{eq:nb_variance_identity}
+\end{equation}
+Perhatikan pula pengecualian krusial untuk penerima \textbf{SSB} (Bab 4): apabila BPF hanya meloloskan satu pita sisi selebar $W$ di $[f_c, f_c + W]$ dan $[-f_c - W, -f_c]$, maka pada daerah $0 < f < W$ hanya suku $S_N(f + f_c) = N_0/2$ yang hadir (sedangkan $S_N(f - f_c) = 0$), dan pada $-W < f < 0$ hanya $S_N(f - f_c) = N_0/2$ yang hadir sehingga untuk SSB berlaku $S_{n_I}(f) = S_{n_Q}(f) = \frac{N_0}{2}$ pada $|f| \le W$, dengan variansi $\sigma_{n_I}^2 = \int_{-W}^{W} \frac{N_0}{2}\,df = N_0 W = \sigma_N^2$.
+
+\begin{commfig}
+\subcaptionbox{PSD dua sisi \textit{bandpass noise} $S_N(f)$ keluaran BPF ($B_T$).\label{fig:nb_psd_bp}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.92]
+  \draw[->] (-3.3,0) -- (3.4,0) node[right, font=\footnotesize] {$f$};
+  \draw[->] (0,0) -- (0,2.3) node[above, font=\footnotesize] {$S_N(f)$};
+  % Negative & positive bands
+  \fill[CommTint] (-2.6,0) rectangle (-1.2,1.1);
+  \draw[line width=1.0pt, color=CommViolet] (-2.6,0) -- (-2.6,1.1) -- (-1.2,1.1) -- (-1.2,0);
+  \fill[CommTint] (1.2,0) rectangle (2.6,1.1);
+  \draw[line width=1.0pt, color=CommViolet] (1.2,0) -- (1.2,1.1) -- (2.6,1.1) -- (2.6,0);
+  % Ticks & labels
+  \draw[dashed, color=CommSlate] (-1.9,0) -- (-1.9,1.35) (1.9,0) -- (1.9,1.35);
+  \node[below, font=\scriptsize] at (-1.9,0) {$-f_c$};
+  \node[below, font=\scriptsize] at (1.9,0) {$+f_c$};
+  \node[below, font=\scriptsize] at (0,0) {$0$};
+  \draw[<->, color=CommAccent, line width=0.7pt] (1.2,1.45) -- (2.6,1.45) node[midway, above=1pt, acc label] {$B_T$};
+  \node[left, font=\scriptsize, color=CommDarkViolet] at (0,1.1) {$\dfrac{N_0}{2}$};
+  \draw[dotted, color=CommSlate] (-1.2,1.1) -- (1.2,1.1);
+  \node[slate label, fill=CommTint, inner sep=1pt] at (1.9,0.52) {$\frac{N_0}{2}B_T$};
+  \node[slate label, fill=CommTint, inner sep=1pt] at (-1.9,0.52) {$\frac{N_0}{2}B_T$};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{PSD \textit{baseband} komponen $S_{n_I}(f) = S_{n_Q}(f)$.\label{fig:nb_psd_iq}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.92]
+  \draw[->] (-2.8,0) -- (2.9,0) node[right, font=\footnotesize] {$f$};
+  \draw[->] (0,0) -- (0,2.5) node[above, font=\footnotesize] {$S_{n_I}(f), S_{n_Q}(f)$};
+  % Folded baseband rectangle height N0 = 2.0, wider so label fits cleanly inside
+  \fill[CommTint] (-1.45,0) rectangle (1.45,2.0);
+  \draw[line width=1.0pt, color=CommViolet] (-1.45,0) -- (-1.45,2.0) -- (1.45,2.0) -- (1.45,0);
+  \node[below, font=\scriptsize] at (-1.45,0) {$-\frac{B_T}{2}$};
+  \node[below, font=\scriptsize] at (1.45,0) {$+\frac{B_T}{2}$};
+  \node[below, font=\scriptsize] at (0,0) {$0$};
+  \node[above right, font=\scriptsize, color=CommDarkViolet] at (0.04,1.98) {$N_0$};
+  \node[violet label, fill=white, inner sep=1.5pt] at (0,1.0) {Luas $= N_0 B_T = \sigma_N^2$};
+\end{tikzpicture}%
+}
+\caption{Pemetaan spektral \textit{narrowband noise}: dua persegi panjang berluas $\frac{N_0}{2}B_T$ pada $\pm f_c$ terlipat menjadi satu persegi panjang \textit{baseband} setinggi $N_0$ selebar $B_T$, mempertahankan daya total $\sigma_N^2 = \sigma_{n_I}^2 = \sigma_{n_Q}^2 = N_0 B_T$.}
+\label{fig:nb_noise_psd}
+\end{commfig}
+
+Selain kesamaan variansi, komponen $n_I(t)$ dan $n_Q(t)$ pada saat bersamaan selalu tidak berkorelasi ($R_{n_I n_Q}(0) = 0$) sehingga independen secara statistik. Bila $S_N(f)$ simetris lokal terhadap $\pm f_c$, keduanya bahkan tidak berkorelasi untuk seluruh jeda $\tau$ ($R_{n_I n_Q}(\tau) = 0$).
+
+\subsection{Representasi Selubung--Fasa dan Distribusi Rayleigh}
+
+Persamaan~\eqref{eq:nb_noise_iq} dapat ditulis ulang dalam bentuk polar (selubung dan fasa):
+\begin{equation}
+  n(t) = r(t)\cos\!\left[2\pi f_c t + \psi(t)\right],
+  \qquad
+  r(t) = \sqrt{n_I^2(t) + n_Q^2(t)},
+  \qquad
+  \psi(t) = \arctan\!\left(\frac{n_Q(t)}{n_I(t)}\right).
+  \label{eq:nb_polar}
+\end{equation}
+Karena pada setiap waktu $t$, $n_I(t)$ dan $n_Q(t)$ adalah dua variabel acak Gaussian independen dengan rata-rata nol dan bervariansi sama $\sigma_N^2$, transformasi Jacobian ke koordinat polar ($dn_I\,dn_Q = r\,dr\,d\psi$, Gambar~\ref{fig:m03_nb_polar_ref}) menghasilkan bahwa $r(t)$ dan $\psi(t)$ saling independen, dengan fasa $\psi(t) \sim \mathcal{U}(0, 2\pi)$ dan selubung $r(t)$ mengikuti \textbf{distribusi Rayleigh}:
+\begin{equation}
+  f_R(r) = \frac{r}{\sigma_N^2}\exp\!\left(-\frac{r^2}{2\sigma_N^2}\right), \qquad r \ge 0,
+  \label{eq:rayleigh_pdf}
+\end{equation}
+dengan rata-rata $\expval[r] = \sigma_N\sqrt{\pi/2}$ dan probabilitas pelampauan ambang $r_0 \ge 0$:
+\begin{equation}
+  \Prob(r > r_0) = \int_{r_0}^{\infty} \frac{r}{\sigma_N^2}e^{-r^2/(2\sigma_N^2)}\,dr = \exp\!\left(-\frac{r_0^2}{2\sigma_N^2}\right).
+  \label{eq:rayleigh_tail}
+\end{equation}
+
+\begin{commfig}
+\includegraphics[width=0.76\linewidth]{uts_m03_nb_noise_iq.png}
+\caption{Skema kanonik \textit{narrowband noise}: (a) \textit{analyzer} untuk mengekstrak komponen sefasa $n_I(t)$ dan kuadratur $n_Q(t)$, serta (b) \textit{synthesizer} untuk merekonstruksi $n(t)$. Sumber: Simon Haykin, \textit{Communication Systems}, 4th Ed., Fig.~1.19(a)--(b), hlm.~65.}
+\label{fig:m03_nb_iq_ref}
+\end{commfig}
+
+\begin{commfig}
+\includegraphics[width=0.66\linewidth]{uts_m03_nb_noise_polar.png}
+\caption{Geometri elemen luas diferensial dalam transformasi koordinat (a) Kartesius $(n_I, n_Q)$ ke (b) polar selubung--fasa $(r, \psi)$ yang menghasilkan Jacobian $r\,dr\,d\psi$ dan distribusi Rayleigh. Sumber: Simon Haykin, \textit{Communication Systems}, 4th Ed., Fig.~1.21(a)--(b), hlm.~68.}
+\label{fig:m03_nb_polar_ref}
+\end{commfig}
+
+\begin{commexample}{3.4}{Daya, PSD Komponen I/Q, dan Pelampauan Selubung \textit{Narrowband Noise}}
+AWGN dengan PSD dua sisi $S_W(f) = \frac{N_0}{2} = 1{,}0 \times 10^{-10}\text{ W/Hz}$ melewati BPF tingkat IF penerima FM ideal dengan frekuensi tengah $f_c = 10{,}7\MHz$ dan lebar pita $B_T = 200\kHz$.
+(a) Hitung daya total \textit{noise} $\sigma_N^2$ di keluaran BPF dan tegangan RMS $\sigma_N$ (beban $1\ \Omega$).
+(b) Nyatakan PSD komponen \textit{baseband} $S_{n_I}(f)$ dan $S_{n_Q}(f)$ beserta batas frekuensinya, lalu verifikasi $\sigma_{n_I}^2 = \sigma_N^2$.
+(c) Tentukan rata-rata selubung $\expval[r(t)]$ serta probabilitas selubung \textit{noise} melampaui ambang $r_0 = 15\text{ mV}$.
+
+\commsolution
+\textbf{(a) Daya total dan tegangan RMS \textit{noise}.}
+Dari $S_W(f) = N_0/2 = 1{,}0 \times 10^{-10}\text{ W/Hz}$, diperoleh $N_0 = 2{,}0 \times 10^{-10}\text{ W/Hz}$. Menggunakan integrasi dua sisi Persamaan~\eqref{eq:nb_noise_power_exact}:
+\begin{align*}
+  \sigma_N^2 &= 2 \cdot \left(\frac{N_0}{2}\right) B_T = N_0 B_T
+              = (2{,}0 \times 10^{-10})(200 \times 10^3) = 4{,}00 \times 10^{-5}\text{ W} = 40{,}00\ \mu\text{W}, \\*
+  \sigma_N &= \sqrt{4{,}00 \times 10^{-5}} = 6{,}3246 \times 10^{-3}\text{ V} = 6{,}3246\text{ mV}.
+\end{align*}
+
+\textbf{(b) PSD komponen sefasa dan kuadratur.}
+Karena BPF simetris di sekitar $\pm 10{,}7\MHz$ dengan lebar $B_T = 200\kHz$, Persamaan~\eqref{eq:sni_snq_rect} memberikan:
+\begin{equation*}
+  S_{n_I}(f) = S_{n_Q}(f) = N_0 = 2{,}0 \times 10^{-10}\text{ W/Hz}, \qquad |f| \le \frac{B_T}{2} = 100\kHz.
+\end{equation*}
+Integrasi luas spektrum pada $[-100\kHz,\; +100\kHz]$ memberikan $\sigma_{n_I}^2 = (2{,}0 \times 10^{-10})(200 \times 10^3) = 40{,}00\ \mu\text{W} = \sigma_N^2$.
+
+\textbf{(c) Rata-rata selubung dan probabilitas pelampauan ambang.}
+Dari Persamaan~\eqref{eq:rayleigh_pdf} dan~\eqref{eq:rayleigh_tail}:
+\begin{align*}
+  \expval\!\left[r(t)\right] &= \sigma_N\sqrt{\frac{\pi}{2}} = (6{,}3246\text{ mV})(1{,}253314) = 7{,}9267\text{ mV}, \\*
+  \Prob(r > 15\text{ mV}) &= \exp\!\left(-\frac{(15 \times 10^{-3})^2}{2(4{,}00 \times 10^{-5})}\right)
+                          = \exp\!\left(-\frac{2{,}25 \times 10^{-4}}{8{,}00 \times 10^{-5}}\right)
+                          = e^{-2{,}8125} = 0{,}0601 \quad (6{,}01\%).
+\end{align*}
+\end{commexample}
+
+% ==============================================================================
+% LATIHAN TERSTRUKTUR BAB 3
+% ==============================================================================
+\section{Latihan Terstruktur}
+
+\begin{commexercise}{3.1}
+Sebuah proses acak didefinisikan oleh $X(t) = 6\cos(2\pi \cdot 50\,000\,t + \Theta) + 2\text{ V}$, dengan $\Theta \sim \mathcal{U}(-\pi, \pi)$. Tentukan nilai rata-rata $\mu_X$, fungsi autokorelasi $R_X(\tau)$, daya DC, daya AC, dan daya rata-rata total $P_X$.
+\commanswer{$\mu_X = 2\text{ V}$; $R_X(\tau) = 4 + 18\cos(2\pi \cdot 50\,000\,\tau)\text{ W}$; daya DC $4\text{ W}$; daya AC $18\text{ W}$; $P_X = 22\text{ W}$.}
+\end{commexercise}
+
+\begin{commexercise}{3.2}
+Suatu proses acak WSS memiliki autokorelasi $R_X(\tau) = 16\sinc(4000\tau)\text{ W}$, dengan $\sinc(u) = \frac{\sin(\pi u)}{\pi u}$. Tentukan PSD $S_X(f)$ beserta batas frekuensinya serta daya rata-rata total $P_X$.
+\commanswer{$S_X(f) = 4{,}0\text{ mW/Hz}$ untuk $|f| \le 2{,}0\kHz$ dan $0$ di luar itu; $P_X = 16{,}0\text{ W}$.}
+\end{commexercise}
+
+\begin{commexercise}{3.3}
+AWGN dengan PSD dua sisi $S_W(f) = \frac{N_0}{2} = 2{,}0 \times 10^{-9}\text{ W/Hz}$ melewati filter LPF RC orde-1 berfrekuensi potong $-3\dB$ sebesar $f_0 = 10\kHz$ dan penguatan DC satuan. Hitung lebar pita ekuivalen \textit{noise} $B_N$ dan daya \textit{noise} keluaran $P_Y$.
+\commanswer{$B_N = 15{,}7080\kHz$; $P_Y = 62{,}8319\ \mu\text{W}$.}
+\end{commexercise}
+
+\begin{commexercise}{3.4}
+\textit{Narrowband noise} dihasilkan dari AWGN bersuhu ekuivalen dengan $N_0 = 5{,}0 \times 10^{-11}\text{ W/Hz}$ yang melewati BPF tingkat IF AM ideal pada $f_c = 455\kHz$ dan lebar pita $B_T = 10\kHz$. Tentukan daya \textit{noise} total $\sigma_N^2$ serta tinggi dan rentang frekuensi PSD $S_{n_I}(f)$.
+\commanswer{$\sigma_N^2 = 0{,}50\ \mu\text{W}$; $S_{n_I}(f) = 5{,}0 \times 10^{-11}\text{ W/Hz}$ pada $|f| \le 5{,}0\kHz$.}
+\end{commexercise}
+
+\end{document}

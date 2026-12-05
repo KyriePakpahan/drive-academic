@@ -1,0 +1,567 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3016-comm}
+\usepackage{el3016-blocks}
+\commsetchapter{2}
+
+\begin{document}
+
+\makecommheader{MOD-02}{Bab 2 $\cdot$ Ortogonalisasi Gram-Schmidt dan Representasi Signal Space}{Ortogonalisasi Gram-Schmidt dan Representasi Ruang Sinyal}{Referensi Utama: Simon Haykin (\textit{Communication Systems}, Ed.\ 4, Bab 5.1--5.3), Ha H.\ Nguyen \& Ed Shwedyk (\textit{A First Course in Digital Communications}, Bab 5), Bernard Sklar (\textit{Digital Communications}, Ed.\ 2, Bab 3.1), dan Slide Kuliah EL3016 ITB (\textit{Kuliah 4a--4b})}
+
+% ==============================================================================
+% SEKSI 2.1: REPRESENTASI VEKTOR SINYAL DAN GEOMETRI RUANG EUCLIDEAN
+% ==============================================================================
+\section{Representasi Vektor Sinyal Kontinu dan Geometri Ruang Sinyal}
+
+Pada sistem komunikasi digital $M$-ary, pemancar mengirimkan salah satu dari $M$ buah bentuk gelombang deterministik real berenergi berhingga $s_1(t), s_2(t), \dots, s_M(t)$ yang terdefinisi pada selang durasi simbol $[0, T]$. Menganalisis dan merancang penerima optimum secara langsung terhadap $M$ bentuk gelombang waktu kontinu yang beragam (pulsa persegi, segitiga, gelombang sinus termodulasi fasa, atau kombinasi frekuensi) akan terasa sangat rumit apabila setiap modulasi diperlakukan sebagai kasus terpisah. Terobosan besar teori komunikasi modern yang diperkenalkan oleh Kotelnikov, Shannon, dan Wozencraft--Jacobs adalah \textbf{analisis ruang sinyal} (\textit{signal-space analysis}): himpunan $M$ bentuk gelombang kontinu tersebut dapat dipetakan secara eksak dan satu-ke-satu ke himpunan $M$ titik vektor di ruang Euclidean berdimensi berhingga $\mathbb{R}^N$ dengan $N \le M$. Setelah berada di ruang vektor $\mathbb{R}^N$, seluruh analisis energi, jarak antarsimbol, daerah keputusan, dan probabilitas error dapat diselesaikan secara geometris seragam untuk semua jenis modulasi \textit{baseband} maupun \textit{passband}.
+
+\subsection{Hasil Kali Dalam, Energi Sinyal, dan Identitas Parseval}
+
+Tinjau ruang fungsi real berenergi berhingga $L^2[0, T]$. Untuk sebarang dua sinyal real $x(t)$ dan $y(t)$ yang terdefinisi pada $[0, T]$, didefinisikan operasi \textbf{hasil kali dalam} (\textit{inner product}):
+\begin{equation}
+  \langle x, y \rangle \triangleq \int_{0}^{T} x(t)\,y(t)\,dt,
+  \label{eq:m02_inner_product}
+\end{equation}
+dengan $t$ adalah waktu ($\text{s}$) dan $T$ adalah durasi simbol ($\text{s}$). Apabila $x(t)$ dan $y(t)$ dinyatakan dalam satuan tegangan ($\text{V}$) pada beban normatif $1\;\Omega$, maka $\langle x, y\rangle$ bersatuan energi ($\text{J} = \text{V}^2\cdot\text{s}$). Norma dan energi sinyal $x(t)$ didefinisikan langsung dari hasil kali dalam dengan dirinya sendiri:
+\begin{equation}
+  \|x\| \triangleq \sqrt{\langle x, x \rangle} = \sqrt{\int_{0}^{T} x^2(t)\,dt}, \qquad
+  E_x = \|x\|^2 = \int_{0}^{T} x^2(t)\,dt.
+  \label{eq:m02_norm_energy}
+\end{equation}
+Dua sinyal dikatakan \textbf{ortogonal} apabila $\langle x, y \rangle = 0$, dan suatu himpunan fungsi $\{\phi_1(t), \phi_2(t), \dots, \phi_N(t)\}$ disebut \textbf{basis ortonormal} apabila setiap pasangan fungsi memenuhi:
+\begin{equation}
+  \langle \phi_j, \phi_k \rangle = \int_{0}^{T} \phi_j(t)\,\phi_k(t)\,dt = \delta_{jk} =
+  \begin{cases}
+    1, & j = k, \\
+    0, & j \neq k.
+  \end{cases}
+  \label{eq:m02_orthonormal}
+\end{equation}
+
+Jika himpunan $M$ sinyal $\{s_1(t), \dots, s_M(t)\}$ direntang (\textit{spanned}) oleh basis ortonormal $\{\phi_1(t), \dots, \phi_N(t)\}$ ($N \le M$), maka setiap sinyal dapat dinyatakan secara eksak sebagai kombinasi linear (\textbf{persamaan sintesis}):
+\begin{equation}
+  s_i(t) = \sum_{k=1}^{N} s_{ik}\,\phi_k(t), \qquad 0 \le t \le T, \qquad i = 1, 2, \dots, M,
+  \label{eq:m02_synthesis}
+\end{equation}
+dengan koefisien koordinat $s_{ik} \in \mathbb{R}$ diperoleh melalui proyeksi integral (\textbf{persamaan analisis}):
+\begin{equation}
+  s_{ik} = \langle s_i, \phi_k \rangle = \int_{0}^{T} s_i(t)\,\phi_k(t)\,dt, \qquad k = 1, 2, \dots, N.
+  \label{eq:m02_analysis}
+\end{equation}
+Bukti kesahihan Persamaan~\eqref{eq:m02_analysis} diperoleh dengan mengalikan kedua ruas Persamaan~\eqref{eq:m02_synthesis} dengan $\phi_j(t)$, mengintegrasikan pada $[0, T]$, dan menerapkan sifat ortonormalitas~\eqref{eq:m02_orthonormal}:
+\begin{equation}
+  \int_{0}^{T} s_i(t)\,\phi_j(t)\,dt
+  = \sum_{k=1}^{N} s_{ik} \int_{0}^{T} \phi_k(t)\,\phi_j(t)\,dt
+  = \sum_{k=1}^{N} s_{ik}\,\delta_{kj} = s_{ij}.
+  \label{eq:m02_analysis_proof}
+\end{equation}
+Dengan demikian, sinyal waktu kontinu $s_i(t)$ berkorespondensi secara unik dengan vektor kolom berdimensi $N$:
+\begin{equation}
+  \mathbf{s}_i =
+  \begin{bmatrix}
+    s_{i1} \\ s_{i2} \\ \vdots \\ s_{iN}
+  \end{bmatrix} \in \mathbb{R}^N.
+  \label{eq:m02_signal_vector}
+\end{equation}
+Diagram blok realisasi sintesis di pemancar dan analisis proyeksi di penerima diperlihatkan pada Gambar~\ref{fig:m02_synth_anal}, sedangkan interpretasi geometris proyeksi dua sinyal ke pasangan basis ortonormal $(\phi_1, \phi_2)$ ditampilkan pada Gambar~\ref{fig:m02_signal_proj}.
+
+\begin{commfig}
+\includegraphics[width=0.46\linewidth]{uas_m02_signal_projection.png}
+\caption{Interpretasi geometris ruang sinyal dua dimensi: setiap sinyal kontinu $s_1(t)$ dan $s_2(t)$ direpresentasikan secara eksak sebagai vektor koordinat $(s_{11}, s_{12})$ dan $(s_{21}, s_{22})$ melalui proyeksi ke basis ortonormal $\phi_1(t)$ dan $\phi_2(t)$. Sumber: Ha H.\ Nguyen \& Ed Shwedyk, \textit{A First Course in Digital Communications} (hlm.\ 173, Gbr.\ 5.2).}
+\label{fig:m02_signal_proj}
+\end{commfig}
+
+\begin{commfig}
+\subcaptionbox{Sintesis bentuk gelombang $s_i(t) = \sum_{k=1}^{N} s_{ik}\phi_k(t)$.\label{fig:m02_synth}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.82, transform shape]
+  \node[comm label] (s1) at (0, 1.50) {$s_{i1}$};
+  \node[comm label] (s2) at (0, 0.35) {$s_{i2}$};
+  \node[comm label] (sd) at (0,-0.85) {$\vdots$};
+  \node[comm label] (sN) at (0,-1.65) {$s_{iN}$};
+
+  \node[mixer] (m1) at (1.55, 1.50) {};
+  \node[mixer] (m2) at (1.55, 0.35) {};
+  \node[mixer] (mN) at (1.55,-1.65) {};
+
+  \node[violet label, above=0.30cm] (p1) at (m1.north) {$\phi_1(t)$};
+  \node[violet label, below=0.26cm] (p2) at (m2.south) {$\phi_2(t)$};
+  \node[violet label, below=0.30cm] (pN) at (mN.south) {$\phi_N(t)$};
+
+  \node[adder] (sum) at (3.65, 0.05) {};
+  \node[comm label, right=0.55cm] (out) at (sum.east) {$s_i(t)$};
+
+  \draw[sigarrow] (s1) -- (m1);
+  \draw[sigarrow] (s2) -- (m2);
+  \draw[sigarrow] (sN) -- (mN);
+  \draw[sigarrow violet] (p1.south) -- (m1.north);
+  \draw[sigarrow violet] (p2.north) -- (m2.south);
+  \draw[sigarrow violet] (pN.north) -- (mN.south);
+  \draw[sigarrow] (m1.east) -- (2.75, 1.50) |- (sum.north);
+  \draw[sigarrow] (m2.east) -- (2.75, 0.35) |- (sum.west);
+  \draw[sigarrow] (mN.east) -- (2.75,-1.65) |- (sum.south);
+  \draw[sigarrow] (sum.east) -- (out.west);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Analisis proyeksi $s_{ik} = \int_0^T s_i(t)\phi_k(t)\,dt$.\label{fig:m02_anal}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.82, transform shape]
+  \node[comm label] (in) at (0, 0.05) {$s_i(t)$};
+  \node[branchdot] (tap) at (0.95, 0.05) {};
+
+  \node[mixer] (m1) at (2.15, 1.50) {};
+  \node[mixer] (m2) at (2.15, 0.35) {};
+  \node[comm label] (md) at (2.15,-0.85) {$\vdots$};
+  \node[mixer] (mN) at (2.15,-1.65) {};
+
+  \node[violet label, above=0.30cm] (p1) at (m1.north) {$\phi_1(t)$};
+  \node[violet label, below=0.26cm] (p2) at (m2.south) {$\phi_2(t)$};
+  \node[violet label, below=0.30cm] (pN) at (mN.south) {$\phi_N(t)$};
+
+  \node[integrator, minimum width=1.15cm, minimum height=0.72cm] (i1) at (3.85, 1.50) {$\int_0^T (\cdot)\,dt$};
+  \node[integrator, minimum width=1.15cm, minimum height=0.72cm] (i2) at (3.85, 0.35) {$\int_0^T (\cdot)\,dt$};
+  \node[integrator, minimum width=1.15cm, minimum height=0.72cm] (iN) at (3.85,-1.65) {$\int_0^T (\cdot)\,dt$};
+
+  \node[comm label, right=0.45cm] (o1) at (i1.east) {$s_{i1}$};
+  \node[comm label, right=0.45cm] (o2) at (i2.east) {$s_{i2}$};
+  \node[comm label, right=0.45cm] (oN) at (iN.east) {$s_{iN}$};
+
+  \draw[plainline] (in) -- (tap);
+  \draw[sigarrow] (tap) |- (m1.west);
+  \draw[sigarrow] (tap) |- (m2.west);
+  \draw[sigarrow] (tap) |- (mN.west);
+  \draw[sigarrow violet] (p1.south) -- (m1.north);
+  \draw[sigarrow violet] (p2.north) -- (m2.south);
+  \draw[sigarrow violet] (pN.north) -- (mN.south);
+  \draw[sigarrow] (m1.east) -- (i1.west);
+  \draw[sigarrow] (m2.east) -- (i2.west);
+  \draw[sigarrow] (mN.east) -- (iN.west);
+  \draw[sigarrow] (i1.east) -- (o1.west);
+  \draw[sigarrow] (i2.east) -- (o2.west);
+  \draw[sigarrow] (iN.east) -- (oN.west);
+\end{tikzpicture}%
+}
+\caption{Pemetaan isometrik antara sinyal waktu kontinu $s_i(t)$ dan vektor ruang sinyal $\mathbf{s}_i = (s_{i1}, \dots, s_{iN})^T$: (a) bank sintesis di pemancar; (b) bank analisis korelator di penerima.}
+\label{fig:m02_synth_anal}
+\end{commfig}
+
+Keunggulan utama pemetaan ortonormal adalah sifat \textbf{isometri} (pelestarian hasil kali dalam, energi, dan jarak):
+\begin{align}
+  \text{Hasil kali dalam:} \qquad & \langle s_i, s_j \rangle = \int_{0}^{T} s_i(t)\,s_j(t)\,dt = \sum_{k=1}^{N} s_{ik} s_{jk} = \mathbf{s}_i^T \mathbf{s}_j, \label{eq:m02_parseval_ip} \\
+  \text{Identitas Parseval (energi):} \qquad & E_i = \int_{0}^{T} s_i^2(t)\,dt = \sum_{k=1}^{N} s_{ik}^2 = \|\mathbf{s}_i\|^2, \label{eq:m02_parseval_energy} \\
+  \text{Jarak Euclidean:} \qquad & d_{ij} = \|\mathbf{s}_i - \mathbf{s}_j\| = \sqrt{\int_{0}^{T} \bigl[s_i(t) - s_j(t)\bigr]^2 dt} = \sqrt{E_i + E_j - 2\langle s_i, s_j \rangle}. \label{eq:m02_euclid_dist}
+\end{align}
+Bukti Persamaan~\eqref{eq:m02_parseval_energy} langsung mengikuti substitusi Persamaan~\eqref{eq:m02_synthesis} ke integral energi:
+\[
+  E_i = \int_{0}^{T} \left(\sum_{j=1}^{N} s_{ij}\phi_j(t)\right)\left(\sum_{k=1}^{N} s_{ik}\phi_k(t)\right)dt
+      = \sum_{j=1}^{N}\sum_{k=1}^{N} s_{ij}s_{ik}\underbrace{\int_{0}^{T}\phi_j(t)\phi_k(t)\,dt}_{\delta_{jk}}
+      = \sum_{k=1}^{N} s_{ik}^2.
+\]
+Jika himpunan $M$ sinyal dikirimkan dengan probabilitas \textit{a priori} $P_1, \dots, P_M$ dan setiap simbol membawa $k = \log_2 M$ bit, maka \textbf{energi simbol rata-rata} $E_s$ dan \textbf{energi bit rata-rata} $E_b$ adalah:
+\begin{equation}
+  E_s = \sum_{i=1}^{M} P_i E_i = \sum_{i=1}^{M} P_i \|\mathbf{s}_i\|^2, \qquad
+  E_b = \frac{E_s}{\log_2 M}.
+  \label{eq:m02_avg_energy}
+\end{equation}
+Koefisien korelasi ternormalisasi antara sebarang pasangan simbol didefinisikan sebagai $\rho_{ij} = \frac{\langle s_i, s_j\rangle}{\sqrt{E_i E_j}} = \frac{\mathbf{s}_i^T \mathbf{s}_j}{\|\mathbf{s}_i\|\,\|\mathbf{s}_j\|} \in [-1, 1]$, yang tepat merupakan kosinus sudut antara vektor $\mathbf{s}_i$ dan $\mathbf{s}_j$ di ruang sinyal.
+
+% ==============================================================================
+% SEKSI 2.2: PROSEDUR ORTOGONALISASI GRAM-SCHMIDT
+% ==============================================================================
+\section{Prosedur Ortogonalisasi Gram-Schmidt Langkah demi Langkah}
+
+Apabila diberikan $M$ bentuk gelombang sembarang $\{s_1(t), s_2(t), \dots, s_M(t)\}$ pada $[0, T]$, bagaimana cara membangun himpunan basis ortonormal $\{\phi_1(t), \dots, \phi_N(t)\}$ secara sistematis? Jawabannya adalah \textbf{Prosedur Ortogonalisasi Gram-Schmidt}, sebuah algoritma rekursif yang mengekstrak komponen baru yang saling tegak lurus dari setiap sinyal secara berurutan.
+
+\subsection{Algoritma Formal dan Penanganan Sinyal Bergantung Linear}
+
+Misalkan sekurang-kurangnya satu sinyal bernilai tak nol (pilih indeks pertama $s_1(t)$ dengan $E_1 > 0$). Algoritma berjalan dalam langkah terurut berikut:
+
+\needspace{3\baselineskip}
+\textbf{Langkah 1 (Normalisasi sinyal pertama).}
+Hitung energi $E_1 = \int_0^T s_1^2(t)\,dt$. Definisikan fungsi basis ortonormal pertama dengan membagi $s_1(t)$ terhadap akarnya:
+\begin{equation}
+  \phi_1(t) = \frac{s_1(t)}{\sqrt{E_1}}, \qquad \text{sehingga } s_{11} = \sqrt{E_1} \text{ dan } s_1(t) = s_{11}\,\phi_1(t).
+  \label{eq:m02_gs_step1}
+\end{equation}
+
+\needspace{3\baselineskip}
+\textbf{Langkah 2 (Ekstraksi komponen ortogonal sinyal kedua).}
+Hitung proyeksi $s_2(t)$ pada arah $\phi_1(t)$:
+\begin{equation}
+  s_{21} = \int_{0}^{T} s_2(t)\,\phi_1(t)\,dt.
+  \label{eq:m02_gs_s21}
+\end{equation}
+Kurangkan proyeksi tersebut dari $s_2(t)$ untuk memperoleh fungsi antara (\textit{intermediate function}) $g_2(t)$ yang dijamin ortogonal terhadap $\phi_1(t)$:
+\begin{equation}
+  g_2(t) = s_2(t) - s_{21}\,\phi_1(t).
+  \label{eq:m02_gs_g2}
+\end{equation}
+Periksa apakah $g_2(t) \equiv 0$ pada seluruh $[0, T]$ (atau ekuivalen $\|g_2\|^2 = \int_0^T g_2^2(t)\,dt = 0$). Jika $g_2(t) \not\equiv 0$, normalisasi $g_2(t)$ untuk membentuk fungsi basis kedua:
+\begin{equation}
+  \phi_2(t) = \frac{g_2(t)}{\sqrt{\int_0^T g_2^2(t)\,dt}} = \frac{g_2(t)}{\|g_2\|},
+  \label{eq:m02_gs_phi2}
+\end{equation}
+sehingga $s_{22} = \|g_2\| = \sqrt{E_2 - s_{21}^2}$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah $k$ umum ($k = 2, 3, \dots, M$) dan penanganan ketergantungan linear.}
+Misalkan hingga langkah $k-1$ telah terbentuk $m$ buah fungsi basis ortonormal $\{\phi_1(t), \dots, \phi_m(t)\}$ ($m \le k-1$). Untuk sinyal $s_k(t)$:
+\begin{enumerate}
+  \item Hitung seluruh proyeksi terhadap basis yang sudah ada:
+  \begin{equation}
+    s_{kj} = \int_{0}^{T} s_k(t)\,\phi_j(t)\,dt, \qquad j = 1, 2, \dots, m.
+    \label{eq:m02_gs_proj}
+  \end{equation}
+  \item Bentuk fungsi sisa $g_k(t)$ dengan menyingkirkan seluruh komponen yang sudah terwakili oleh basis lama:
+  \begin{equation}
+    g_k(t) = s_k(t) - \sum_{j=1}^{m} s_{kj}\,\phi_j(t).
+    \label{eq:m02_gs_gk}
+  \end{equation}
+  \item \textbf{Uji ketergantungan linear:}
+  \begin{itemize}
+    \item Apabila $\|g_k\|^2 = \int_0^T g_k^2(t)\,dt > 0$, sinyal $s_k(t)$ membawa arah baru yang bebas linear; bentuk fungsi basis baru $\phi_{m+1}(t) = g_k(t)/\|g_k\|$, naikkan jumlah basis $m \leftarrow m + 1$, dan tetapkan koordinat baru $s_{k,m} = \|g_k\|$.
+    \item Apabila $g_k(t) \equiv 0$ (ekuivalen $\|g_k\| = 0$), maka $s_k(t) = \sum_{j=1}^m s_{kj}\phi_j(t)$ merupakan \textbf{kombinasi linear} dari sinyal-sinyal sebelumnya. \textbf{Jangan pernah membagi dengan nol}: tidak ada fungsi basis baru yang ditambahkan, dimensi tetap $m$, dan proses langsung berlanjut ke sinyal $s_{k+1}(t)$.
+  \end{itemize}
+\end{enumerate}
+Setelah seluruh $M$ sinyal selesai diproses, jumlah total fungsi basis $N = m$ merupakan dimensi minimum (peringkat) ruang sinyal ($N \le M$). Catatan penting: urutan sinyal $\{s_1, \dots, s_M\}$ yang berbeda akan menghasilkan sistem sumbu $\{\phi_1, \dots, \phi_N\}$ yang terotasi, tetapi \textbf{seluruh energi $\|\mathbf{s}_i\|^2$, hasil kali dalam $\mathbf{s}_i^T\mathbf{s}_j$, dan jarak Euclidean $d_{ij}$ tetap 100\% invarian}. Ilustrasi geometris prosedur Gram-Schmidt untuk pasangan bentuk gelombang kontinu tak konstan (pulsa persegi $s_1(t)$ dan pulsa segitiga $s_2(t)$ yang berkorelasi $\rho = \sqrt{3}/2$) diperlihatkan pada Gambar~\ref{fig:m02_gs_tri}.
+
+\begin{commfig}
+\includegraphics[width=0.66\linewidth]{uas_m02_gram_schmidt_tri.png}
+\caption{Contoh ortogonalisasi Gram-Schmidt bentuk gelombang kontinu: (a) pasangan pulsa persegi $s_1(t)$ dan segitiga $s_2(t)$ berenergi sama $E = V^2 T_b$; (b) pasangan fungsi basis ortonormal hasil Gram-Schmidt $\phi_1(t)$ dan $\phi_2(t)$. Sumber: Ha H.\ Nguyen \& Ed Shwedyk, \textit{A First Course in Digital Communications} (hlm.\ 180, Gbr.\ 5.10).}
+\label{fig:m02_gs_tri}
+\end{commfig}
+
+\begin{commexample}{2.1}{Gram-Schmidt Sinyal Pulsa \textit{Baseband} Bertingkat ($M = 4, N = 3$) dengan Ketergantungan Linear}
+Diberikan empat buah sinyal pulsa \textit{baseband} bertingkat pada selang $[0, 3]\text{ s}$ yang konstan pada setiap subinterval berdurasi $1\text{ s}$ (satuan amplitudo $\text{V}$):
+\begin{align*}
+  s_1(t) &=
+  \begin{cases}
+    1, & 0 \le t < 2,\\
+    0, & 2 \le t \le 3,
+  \end{cases}
+  &
+  s_2(t) &=
+  \begin{cases}
+    2, & 0 \le t < 1,\\
+    0, & 1 \le t \le 3,
+  \end{cases}
+  \\[4pt]
+  s_3(t) &=
+  \begin{cases}
+    0, & 0 \le t < 1,\\
+    2, & 1 \le t < 2,\\
+    0, & 2 \le t \le 3,
+  \end{cases}
+  &
+  s_4(t) &=
+  \begin{cases}
+    1, & 0 \le t < 2,\\
+    2, & 2 \le t \le 3.
+  \end{cases}
+\end{align*}
+Gunakan prosedur Gram-Schmidt untuk menentukan: (a) himpunan basis ortonormal $\{\phi_k(t)\}$ dan dimensi $N$, (b) vektor koordinat $\mathbf{s}_1, \dots, \mathbf{s}_4$ beserta verifikasi Identitas Parseval, dan (c) energi simbol rata-rata $E_s$, energi bit rata-rata $E_b$ (asumsi \textit{equiprobable}), serta jarak minimum $d_{\min}$.
+
+\commsolution
+Karena seluruh sinyal konstan pada tiga subinterval satuan $[0, 1)$, $[1, 2)$, dan $[2, 3]$, setiap integral $\int_0^3 x(t)y(t)\,dt$ dapat dihitung eksak sebagai penjumlahan tiga luas persegi panjang berlebar $\Delta t = 1\text{ s}$. Gunakan notasi tupel $(a, b, c)$ untuk menyatakan nilai fungsi pada subinterval $[0,1)$, $[1,2)$, dan $[2,3]$ berturut-turut: $s_1 \leftrightarrow (1, 1, 0)$, $s_2 \leftrightarrow (2, 0, 0)$, $s_3 \leftrightarrow (0, 2, 0)$, dan $s_4 \leftrightarrow (1, 1, 2)$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah 1: Memproses $s_1(t) \leftrightarrow (1, 1, 0)$.}
+Hitung energi $s_1(t)$:
+\[
+  E_1 = \int_{0}^{3} s_1^2(t)\,dt = 1^2(1) + 1^2(1) + 0^2(1) = 2\text{ J} \implies \|s_1\| = \sqrt{2}.
+\]
+Fungsi basis pertama adalah:
+\[
+  \phi_1(t) = \frac{s_1(t)}{\sqrt{2}} \leftrightarrow \left(\frac{1}{\sqrt{2}},\; \frac{1}{\sqrt{2}},\; 0\right).
+\]
+
+\needspace{3\baselineskip}
+\textbf{Langkah 2: Memproses $s_2(t) \leftrightarrow (2, 0, 0)$.}
+Proyeksi $s_2(t)$ pada $\phi_1(t)$:
+\[
+  s_{21} = \int_{0}^{3} s_2(t)\,\phi_1(t)\,dt = (2)\!\left(\frac{1}{\sqrt{2}}\right)(1) + (0)\!\left(\frac{1}{\sqrt{2}}\right)(1) + (0)(0)(1) = \sqrt{2}.
+\]
+Fungsi antara $g_2(t) = s_2(t) - s_{21}\phi_1(t)$:
+\[
+  g_2(t) \leftrightarrow (2, 0, 0) - \sqrt{2}\left(\frac{1}{\sqrt{2}}, \frac{1}{\sqrt{2}}, 0\right) = (2, 0, 0) - (1, 1, 0) = (1, -1, 0).
+\]
+Hitung energi fungsi antara $\|g_2\|^2 = 1^2(1) + (-1)^2(1) + 0 = 2 > 0$ sehingga $\|g_2\| = \sqrt{2}$ dan basis kedua adalah:
+\[
+  \phi_2(t) = \frac{g_2(t)}{\sqrt{2}} \leftrightarrow \left(\frac{1}{\sqrt{2}},\; -\frac{1}{\sqrt{2}},\; 0\right).
+\]
+
+\needspace{3\baselineskip}
+\textbf{Langkah 3: Memproses $s_3(t) \leftrightarrow (0, 2, 0)$ (uji ketergantungan linear).}
+Hitung proyeksi $s_3(t)$ terhadap $\phi_1(t)$ dan $\phi_2(t)$:
+\begin{align*}
+  s_{31} &= \int_{0}^{3} s_3(t)\,\phi_1(t)\,dt = (0)\!\left(\frac{1}{\sqrt{2}}\right) + (2)\!\left(\frac{1}{\sqrt{2}}\right) + 0 = \sqrt{2}, \\*
+  s_{32} &= \int_{0}^{3} s_3(t)\,\phi_2(t)\,dt = (0)\!\left(\frac{1}{\sqrt{2}}\right) + (2)\!\left(-\frac{1}{\sqrt{2}}\right) + 0 = -\sqrt{2}.
+\end{align*}
+Bentuk fungsi antara $g_3(t) = s_3(t) - s_{31}\phi_1(t) - s_{32}\phi_2(t)$:
+\[
+  g_3(t) \leftrightarrow (0, 2, 0) - (1, 1, 0) - (-1, 1, 0) = (0, 0, 0) \equiv 0.
+\]
+Karena $g_3(t) \equiv 0$, sinyal $s_3(t) = 2s_1(t) - s_2(t)$ bergantung linear pada $\{s_1, s_2\}$ sehingga \textbf{tidak membentuk basis baru}.
+
+\needspace{3\baselineskip}
+\textbf{Langkah 4: Memproses $s_4(t) \leftrightarrow (1, 1, 2)$.}
+Hitung proyeksi terhadap $\phi_1(t)$ dan $\phi_2(t)$:
+\begin{align*}
+  s_{41} &= (1)\!\left(\frac{1}{\sqrt{2}}\right) + (1)\!\left(\frac{1}{\sqrt{2}}\right) + (2)(0) = \sqrt{2}, \\*
+  s_{42} &= (1)\!\left(\frac{1}{\sqrt{2}}\right) + (1)\!\left(-\frac{1}{\sqrt{2}}\right) + (2)(0) = 0.
+\end{align*}
+Fungsi antara $g_4(t) = s_4(t) - \sqrt{2}\phi_1(t) - 0\cdot\phi_2(t) \leftrightarrow (1, 1, 2) - (1, 1, 0) = (0, 0, 2)$, dengan norma $\|g_4\| = \sqrt{0 + 0 + 2^2(1)} = 2 > 0$. Basis ketiga adalah:
+\[
+  \phi_3(t) = \frac{g_4(t)}{2} \leftrightarrow (0,\; 0,\; 1).
+\]
+Jadi dimensi ruang sinyal adalah $N = 3$ ($< M = 4$). Pemeriksaan ortonormalitas: $\langle\phi_1,\phi_2\rangle = \frac{1}{2} - \frac{1}{2} + 0 = 0$, $\langle\phi_1,\phi_3\rangle = 0$, $\langle\phi_2,\phi_3\rangle = 0$, dan $\|\phi_1\|^2 = \|\phi_2\|^2 = \|\phi_3\|^2 = 1$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah 5: Vektor koordinat, Identitas Parseval, energi, dan $d_{\min}$.}
+Mengumpulkan seluruh proyeksi $s_{ik} = \langle s_i, \phi_k\rangle$ diperoleh empat vektor di $\mathbb{R}^3$:
+\begin{align*}
+  \mathbf{s}_1 &= \begin{bmatrix} \sqrt{2} & 0 & 0 \end{bmatrix}^T, & \|\mathbf{s}_1\|^2 &= 2 = E_1, \\*
+  \mathbf{s}_2 &= \begin{bmatrix} \sqrt{2} & \sqrt{2} & 0 \end{bmatrix}^T, & \|\mathbf{s}_2\|^2 &= 2 + 2 = 4 = E_2, \\*
+  \mathbf{s}_3 &= \begin{bmatrix} \sqrt{2} & -\sqrt{2} & 0 \end{bmatrix}^T, & \|\mathbf{s}_3\|^2 &= 2 + 2 = 4 = E_3, \\*
+  \mathbf{s}_4 &= \begin{bmatrix} \sqrt{2} & 0 & 2 \end{bmatrix}^T, & \|\mathbf{s}_4\|^2 &= 2 + 4 = 6 = E_4.
+\end{align*}
+Untuk $M = 4$ simbol \textit{equiprobable} ($P_i = 1/4$, $\log_2 4 = 2\text{ bit/simbol}$):
+\[
+  E_s = \frac{2 + 4 + 4 + 6}{4} = \frac{16}{4} = 4{,}0000\text{ J}, \qquad
+  E_b = \frac{E_s}{\log_2 4} = \frac{4}{2} = 2{,}0000\text{ J/bit}.
+\]
+Jarak Euclidean antar enam pasangan vektor adalah $d_{12} = d_{13} = \sqrt{2} \approx 1{,}4142$, $d_{14} = 2{,}0000$, $d_{24} = d_{34} = \sqrt{2 + 4} = \sqrt{6} \approx 2{,}4495$, dan $d_{23} = 2\sqrt{2} \approx 2{,}8284$. Dengan demikian, jarak minimum konstelasi adalah $d_{\min} = \sqrt{2} \approx 1{,}4142\text{ J}^{1/2}$.
+\end{commexample}
+
+Bentuk gelombang keempat sinyal $s_1(t), \dots, s_4(t)$ beserta ketiga fungsi basis ortonormal $\phi_1(t), \phi_2(t), \phi_3(t)$ hasil Contoh~2.1 diperlihatkan pada Gambar~\ref{fig:m02_gs_waveforms}.
+
+\begin{commfig}
+\subcaptionbox{Empat sinyal pulsa masukan $s_1(t), \dots, s_4(t)$.\label{fig:m02_gs_in}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=2,
+  width=\linewidth,
+  height=5.2cm,
+  xlabel={Waktu $t\ (\text{s})$},
+  ylabel={Amplitudo ($\text{V}$)},
+  xmin=-0.1, xmax=3.1,
+  ymin=-0.35, ymax=2.45,
+  xtick={0,1,2,3},
+  ytick={0,1,2},
+]
+  \addplot[curve primary, const plot] coordinates {(0,1) (1,1) (2,0) (3,0)};
+  \addlegendentry{$s_1(t)$}
+  \addplot[curve accent, const plot] coordinates {(0,2) (1,0) (2,0) (3,0)};
+  \addlegendentry{$s_2(t)$}
+  \addplot[curve dark, const plot] coordinates {(0,0) (1,2) (2,0) (3,0)};
+  \addlegendentry{$s_3(t)$}
+  \addplot[color=teal, line width=1.1pt, densely dotted, const plot] coordinates {(0,1) (1,1) (2,2) (3,2)};
+  \addlegendentry{$s_4(t)$}
+\end{axis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Tiga fungsi basis ortonormal $\phi_1(t), \phi_2(t), \phi_3(t)$.\label{fig:m02_gs_basis}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=3,
+  width=\linewidth,
+  height=5.2cm,
+  xlabel={Waktu $t\ (\text{s})$},
+  ylabel={Amplitudo ($\text{s}^{-1/2}$)},
+  xmin=-0.1, xmax=3.1,
+  ymin=-1.05, ymax=1.25,
+  xtick={0,1,2,3},
+  ytick={-0.7071, 0, 0.7071, 1.0},
+  yticklabels={$-\frac{1}{\sqrt{2}}$, $0$, $\frac{1}{\sqrt{2}}$, $1$},
+]
+  \addplot[curve primary, const plot] coordinates {(0,0.7071) (1,0.7071) (2,0) (3,0)};
+  \addlegendentry{$\phi_1(t)$}
+  \addplot[curve accent, const plot] coordinates {(0,0.7071) (1,-0.7071) (2,0) (3,0)};
+  \addlegendentry{$\phi_2(t)$}
+  \addplot[curve dark, const plot] coordinates {(0,0) (1,0) (2,1) (3,1)};
+  \addlegendentry{$\phi_3(t)$}
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Visualisasi Contoh~2.1: (a) keempat bentuk gelombang masukan pada $[0, 3]\text{ s}$; (b) tiga fungsi basis ortonormal hasil ortogonalisasi Gram-Schmidt ($N = 3 < M = 4$ karena $s_3 = 2s_1 - s_2$).}
+\label{fig:m02_gs_waveforms}
+\end{commfig}
+
+% ==============================================================================
+% SEKSI 2.3: SINYAL PASSBAND DAN REKONSTRUKSI DARI KONSTELASI
+% ==============================================================================
+\section{Ortogonalisasi Sinyal \textit{Passband} dan Rekonstruksi dari Konstelasi}
+
+Di luar pulsa \textit{baseband}, hampir seluruh soal ujian akhir EL3016 menguji dua keterampilan lanjutan yang saling melengkapi: (1) menerapkan Gram-Schmidt secara analitik terhadap sinyal \textit{passband} berbentuk sinusoida $\cos(2\pi f_c t + \theta_i)$ untuk menemukan basis kuadratur $\cos/\sin$ serta konstelasinya, dan (2) merekonstruksi bentuk gelombang waktu $s_i(t)$ secara terbalik dari diagram konstelasi dan fungsi basis yang diketahui.
+
+\subsection{Identitas Integral Ortogonalitas Pembawa \textit{Passband}}
+
+Tinjau selang simbol $[0, T]$ dengan frekuensi pembawa $f_c$ yang memenuhi syarat kelipatan setengah siklus bulat $f_c = \frac{k}{2T}$ ($k \in \mathbb{Z}^+$) atau syarat frekuensi tinggi $f_c T \gg 1$. Dengan identitas trigonometri sudut ganda $\cos^2\alpha = \frac{1 + \cos 2\alpha}{2}$, $\sin^2\alpha = \frac{1 - \cos 2\alpha}{2}$, dan $\sin\alpha\cos\alpha = \frac{1}{2}\sin 2\alpha$, berlaku tiga integral dasar:
+\begin{align}
+  \int_{0}^{T} \cos^2(2\pi f_c t)\,dt
+  &= \frac{1}{2}\int_{0}^{T} \bigl[1 + \cos(4\pi f_c t)\bigr]\,dt
+   = \frac{T}{2} + \left.\frac{\sin(4\pi f_c t)}{8\pi f_c}\right|_{0}^{T}
+   = \frac{T}{2} + \frac{\sin(2\pi k)}{8\pi f_c} = \frac{T}{2}, \label{eq:m02_int_cos2} \\
+  \int_{0}^{T} \sin^2(2\pi f_c t)\,dt
+  &= \frac{1}{2}\int_{0}^{T} \bigl[1 - \cos(4\pi f_c t)\bigr]\,dt
+   = \frac{T}{2} - \frac{\sin(2\pi k)}{8\pi f_c} = \frac{T}{2}, \label{eq:m02_int_sin2} \\
+  \int_{0}^{T} \cos(2\pi f_c t)\sin(2\pi f_c t)\,dt
+  &= \frac{1}{2}\int_{0}^{T} \sin(4\pi f_c t)\,dt
+   = \left.\frac{-\cos(4\pi f_c t)}{8\pi f_c}\right|_{0}^{T}
+   = \frac{1 - \cos(2\pi k)}{8\pi f_c} = 0. \label{eq:m02_int_cossin}
+\end{align}
+Dari Persamaan~\eqref{eq:m02_int_cos2}--\eqref{eq:m02_int_cossin}, membagi $\cos(2\pi f_c t)$ dan $\sin(2\pi f_c t)$ terhadap akar energinya $\sqrt{T/2}$ langsung menghasilkan \textbf{pasangan basis ortonormal \textit{passband}} berdimensi dua:
+\begin{equation}
+  \phi_1(t) = \sqrt{\frac{2}{T}}\cos(2\pi f_c t), \qquad
+  \phi_2(t) = \sqrt{\frac{2}{T}}\sin(2\pi f_c t), \qquad 0 \le t \le T.
+  \label{eq:m02_passband_basis}
+\end{equation}
+(Beberapa literatur, termasuk Haykin, memilih tanda minus pada basis kuadratur $\tilde{\phi}_2(t) = -\sqrt{\frac{2}{T}}\sin(2\pi f_c t)$ agar sinyal $\cos(2\pi f_c t + \theta_i)$ memiliki sudut $+\theta_i$ berlawanan arah jarum jam pada konstelasi; kedua konvensi menghasilkan energi dan jarak Euclidean yang 100\% sama, asalkan dipakai secara konsisten.)
+
+\begin{commexample}{2.2}{Gram-Schmidt dan Diagram Konstelasi Sinyal \textit{Passband} ($M = 4, N = 2$)}
+Suatu pemancar mengirimkan empat sinyal \textit{passband} pada selang $[0, T]$ dengan $f_c = k/(2T)$ ($k \in \mathbb{Z}^+$) dan amplitudo $A > 0$:
+\[
+  s_1(t) = A\cos(2\pi f_c t), \quad
+  s_2(t) = A\cos\!\left(2\pi f_c t + \frac{\pi}{3}\right), \quad
+  s_3(t) = -A\cos(2\pi f_c t), \quad
+  s_4(t) = A\sin(2\pi f_c t).
+\]
+Tentukan basis ortonormal menggunakan Gram-Schmidt, nyatakan keempat vektor sinyal dalam $E = A^2 T / 2$, gambarkan diagram konstelasinya, dan tentukan jarak minimum $d_{\min}$.
+
+\commsolution
+\needspace{3\baselineskip}
+\textbf{Langkah 1: Basis pertama dari $s_1(t) = A\cos(2\pi f_c t)$.}
+Dengan Persamaan~\eqref{eq:m02_int_cos2}, energi $s_1(t)$ adalah:
+\[
+  E_1 = \int_{0}^{T} A^2\cos^2(2\pi f_c t)\,dt = \frac{A^2 T}{2} \triangleq E.
+\]
+Basis pertama diperoleh dengan menormalisasi $s_1(t)$:
+\[
+  \phi_1(t) = \frac{s_1(t)}{\sqrt{E_1}} = \frac{A\cos(2\pi f_c t)}{A\sqrt{T/2}} = \sqrt{\frac{2}{T}}\cos(2\pi f_c t).
+\]
+
+\needspace{3\baselineskip}
+\textbf{Langkah 2: Basis kedua dari $s_2(t) = A\cos(2\pi f_c t + \pi/3)$.}
+Jabarkan $s_2(t)$ dengan identitas jumlah sudut $\cos(\alpha + \beta) = \cos\alpha\cos\beta - \sin\alpha\sin\beta$:
+\[
+  s_2(t) = A\cos\!\left(\frac{\pi}{3}\right)\cos(2\pi f_c t) - A\sin\!\left(\frac{\pi}{3}\right)\sin(2\pi f_c t)
+         = \frac{A}{2}\cos(2\pi f_c t) - \frac{\sqrt{3}\,A}{2}\sin(2\pi f_c t).
+\]
+Hitung proyeksi $s_{21} = \langle s_2, \phi_1 \rangle$ memanfaatkan Persamaan~\eqref{eq:m02_int_cos2} dan~\eqref{eq:m02_int_cossin}:
+\begin{align*}
+  s_{21} &= \int_{0}^{T} \left[\frac{A}{2}\cos(2\pi f_c t) - \frac{\sqrt{3}\,A}{2}\sin(2\pi f_c t)\right]\sqrt{\frac{2}{T}}\cos(2\pi f_c t)\,dt \\*
+         &= \frac{A}{2}\sqrt{\frac{2}{T}}\left(\frac{T}{2}\right) - 0 = \frac{A}{2}\sqrt{\frac{T}{2}} = \frac{\sqrt{E}}{2}.
+\end{align*}
+Kurangkan proyeksi $s_{21}\phi_1(t) = \frac{A}{2}\cos(2\pi f_c t)$ untuk memperoleh fungsi antara $g_2(t)$:
+\[
+  g_2(t) = s_2(t) - s_{21}\phi_1(t) = -\frac{\sqrt{3}\,A}{2}\sin(2\pi f_c t).
+\]
+Energi $g_2(t)$ adalah $\|g_2\|^2 = \frac{3A^2}{4}\cdot\frac{T}{2} = \frac{3E}{4}$ sehingga $\|g_2\| = \frac{\sqrt{3E}}{2}$. Apabila dipilih orientasi standar $\phi_2(t) = +\sqrt{\frac{2}{T}}\sin(2\pi f_c t)$ (yakni $-g_2(t)/\|g_2\|$, tetap ortonormal penuh), maka $s_{22} = -\frac{\sqrt{3E}}{2}$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah 3: Proyeksi $s_3(t)$ dan $s_4(t)$ serta jarak minimum.}
+Kedua sinyal tersisa langsung terbaca sebagai kombinasi linear $\phi_1(t)$ dan $\phi_2(t)$ tanpa dimensi tambahan ($g_3 \equiv 0, g_4 \equiv 0$ sehingga $N = 2$):
+\[
+  \mathbf{s}_1 = \begin{bmatrix} \sqrt{E} \\ 0 \end{bmatrix}, \quad
+  \mathbf{s}_2 = \begin{bmatrix} \frac{1}{2}\sqrt{E} \\ -\frac{\sqrt{3}}{2}\sqrt{E} \end{bmatrix}, \quad
+  \mathbf{s}_3 = \begin{bmatrix} -\sqrt{E} \\ 0 \end{bmatrix}, \quad
+  \mathbf{s}_4 = \begin{bmatrix} 0 \\ \sqrt{E} \end{bmatrix}.
+\]
+Keempat titik terletak pada lingkaran energi sama berjari-jari $\sqrt{E}$ ($E_1 = E_2 = E_3 = E_4 = E$). Jarak antar pasangan adalah $d_{12} = \sqrt{(\frac{1}{2})^2 + (\frac{\sqrt{3}}{2})^2}\sqrt{E} = \sqrt{E}$, $d_{14} = d_{34} = \sqrt{2E}$, $d_{23} = \sqrt{3E}$, $d_{24} = \sqrt{2 + \sqrt{3}}\sqrt{E} \approx 1{,}9319\sqrt{E}$, dan $d_{13} = 2\sqrt{E}$. Jadi jarak minimumnya adalah $d_{\min} = d_{12} = \sqrt{E}$.
+\end{commexample}
+
+\begin{commexample}{2.3}{Rekonstruksi Bentuk Gelombang $s_i(t)$ dari Diagram Konstelasi 4 Titik}
+Sebuah sistem komunikasi menggunakan dua fungsi basis ortonormal pada selang $[0, 2]\text{ s}$:
+\[
+  \phi_1(t) =
+  \begin{cases}
+    1, & 0 \le t < 1, \\
+    0, & 1 \le t \le 2,
+  \end{cases}
+  \qquad
+  \phi_2(t) =
+  \begin{cases}
+    0, & 0 \le t < 1, \\
+    1, & 1 \le t \le 2.
+  \end{cases}
+\]
+Keempat titik konstelasi di bidang $(\phi_1, \phi_2)$ diberikan oleh $\mathbf{s}_1 = (2, 1)^T$, $\mathbf{s}_2 = (-1, 2)^T$, $\mathbf{s}_3 = (-2, -1)^T$, dan $\mathbf{s}_4 = (1, -2)^T$ (dalam satuan $\text{J}^{1/2}$). Rekonstruksikan ekspresi waktu $s_1(t), \dots, s_4(t)$, buktikan kesetaraan energi domain waktu dan ruang sinyal, serta hitung $E_s$, $E_b$, dan $d_{\min}$.
+
+\commsolution
+Gunakan persamaan sintesis~\eqref{eq:m02_synthesis}, $s_i(t) = s_{i1}\phi_1(t) + s_{i2}\phi_2(t)$. Karena $\phi_1(t)$ hanya aktif pada $[0, 1)$ dan $\phi_2(t)$ hanya aktif pada $[1, 2]$, nilai amplitudo $s_i(t)$ pada kedua subinterval tepat sama dengan kedua komponen koordinatnya:
+\begin{align*}
+  s_1(t) &= 2\phi_1(t) + 1\phi_2(t) = \begin{cases} +2, & 0 \le t < 1,\\ +1, & 1 \le t \le 2, \end{cases} &
+  s_2(t) &= -\phi_1(t) + 2\phi_2(t) = \begin{cases} -1, & 0 \le t < 1,\\ +2, & 1 \le t \le 2, \end{cases} \\
+  s_3(t) &= -2\phi_1(t) - \phi_2(t) = \begin{cases} -2, & 0 \le t < 1,\\ -1, & 1 \le t \le 2, \end{cases} &
+  s_4(t) &= \phi_1(t) - 2\phi_2(t) = \begin{cases} +1, & 0 \le t < 1,\\ -2, & 1 \le t \le 2. \end{cases}
+\end{align*}
+Verifikasi energi untuk keempat simbol:
+\[
+  E_i = \int_{0}^{2} s_i^2(t)\,dt = (\pm 2)^2(1) + (\pm 1)^2(1) = 4 + 1 = 5\text{ J} = \|\mathbf{s}_i\|^2, \qquad i = 1, 2, 3, 4.
+\]
+Untuk simbol \textit{equiprobable} ($k = \log_2 4 = 2\text{ bit/simbol}$), diperoleh $E_s = 5{,}0000\text{ J}$ dan $E_b = E_s / 2 = 2{,}5000\text{ J/bit}$. Keempat titik membentuk persegi terotasi dengan sisi berdekatan $d_{\min} = \|\mathbf{s}_1 - \mathbf{s}_2\| = \sqrt{(2 - (-1))^2 + (1 - 2)^2} = \sqrt{9 + 1} = \sqrt{10} \approx 3{,}1623\text{ J}^{1/2}$ dan diagonal $d_{13} = d_{24} = 2\sqrt{5} \approx 4{,}4721\text{ J}^{1/2}$.
+\end{commexample}
+
+Kedua diagram konstelasi dari Contoh~2.2 dan Contoh~2.3 ditampilkan berdampingan pada Gambar~\ref{fig:m02_constellations}.
+
+\begin{commfig}
+\subcaptionbox{Konstelasi \textit{passband} Contoh~2.2 (radius $\sqrt{E}$).\label{fig:m02_const_pb}}[0.47\linewidth]{%
+\begin{tikzpicture}[scale=1.55]
+  \draw[const axis] (-1.45,0) -- (1.45,0) node[right, comm label] {$\phi_1$};
+  \draw[const axis] (0,-1.35) -- (0,1.40) node[above, comm label] {$\phi_2$};
+  \draw[dotted, color=CommSlate, line width=0.7pt] (0,0) circle (1.0);
+
+  \node[const point] (p1) at (1.0, 0) {};
+  \node[const point] (p2) at (0.5, -0.866) {};
+  \node[const point] (p3) at (-1.0, 0) {};
+  \node[const point] (p4) at (0, 1.0) {};
+
+  \draw[const vec] (0,0) -- (p1);
+  \draw[const vec] (0,0) -- (p2);
+  \draw[const vec] (0,0) -- (p3);
+  \draw[const vec] (0,0) -- (p4);
+
+  \draw[decision bound] (p1) -- node[right=2pt, acc label, fill=white, inner sep=1pt] {$d_{\min}=\sqrt{E}$} (p2);
+
+  \node[violet label, above right=2pt] at (p1) {$\mathbf{s}_1(\sqrt{E},0)$};
+  \node[violet label, below right=1pt] at (p2) {$\mathbf{s}_2(\frac{1}{2}\sqrt{E},-\frac{\sqrt{3}}{2}\sqrt{E})$};
+  \node[violet label, above left=2pt] at (p3) {$\mathbf{s}_3(-\sqrt{E},0)$};
+  \node[violet label, above right=2pt] at (p4) {$\mathbf{s}_4(0,\sqrt{E})$};
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Konstelasi persegi terotasi Contoh~2.3 ($E_i = 5\text{ J}$).\label{fig:m02_const_rot}}[0.47\linewidth]{%
+\begin{tikzpicture}[scale=0.68]
+  \draw[const axis] (-3.1,0) -- (3.1,0) node[right, comm label] {$\phi_1$};
+  \draw[const axis] (0,-3.0) -- (0,3.1) node[above, comm label] {$\phi_2$};
+  \draw[dotted, color=CommSlate, line width=0.7pt] (0,0) circle (2.236);
+
+  \node[const point] (q1) at (2, 1) {};
+  \node[const point] (q2) at (-1, 2) {};
+  \node[const point] (q3) at (-2, -1) {};
+  \node[const point] (q4) at (1, -2) {};
+
+  \draw[color=CommViolet, line width=0.8pt, dashed] (q1) -- (q2) -- (q3) -- (q4) -- cycle;
+  \draw[decision bound] (q1) -- node[above right=1pt, acc label, fill=white, inner sep=1pt] {$d_{\min}=\sqrt{10}$} (q2);
+
+  \node[violet label, right=3pt] at (q1) {$\mathbf{s}_1(2,1)$};
+  \node[violet label, above left=2pt] at (q2) {$\mathbf{s}_2(-1,2)$};
+  \node[violet label, left=3pt] at (q3) {$\mathbf{s}_3(-2,-1)$};
+  \node[violet label, below right=2pt] at (q4) {$\mathbf{s}_4(1,-2)$};
+\end{tikzpicture}%
+}
+\caption{Diagram konstelasi ruang sinyal dua dimensi: (a) keempat sinyal \textit{passband} Contoh~2.2 dengan jarak minimum $d_{\min} = \sqrt{E}$; (b) keempat sinyal hasil rekonstruksi Contoh~2.3 membentuk persegi terotasi dengan $d_{\min} = \sqrt{10}$.}
+\label{fig:m02_constellations}
+\end{commfig}
+
+\begin{commexercise}{2.1}
+Diberikan dua sinyal pulsa \textit{baseband} pada selang $[0, 2]\text{ s}$: $s_1(t) = 2\text{ V}$ untuk $0 \le t \le 2$; dan $s_2(t) = 2\text{ V}$ untuk $0 \le t < 1$, lalu $-1\text{ V}$ untuk $1 \le t \le 2$. Gunakan Gram-Schmidt untuk menentukan basis ortonormal $\{\phi_1(t), \phi_2(t)\}$, vektor sinyal $\mathbf{s}_1, \mathbf{s}_2$, energi $E_1, E_2$, dan jarak Euclidean $d_{12}$.
+\commanswer{$E_1 = 8\text{ J}$, $\phi_1(t) = 1/\sqrt{2}$ pada $[0, 2]$; $s_{21} = 1/\sqrt{2}$, $g_2(t) = +3/2$ pada $[0,1)$ dan $-3/2$ pada $[1,2]$, $\|g_2\| = 3/\sqrt{2}$, $\phi_2(t) = +1/\sqrt{2}$ pada $[0,1)$ dan $-1/\sqrt{2}$ pada $[1,2]$; $\mathbf{s}_1 = (2\sqrt{2}, 0)^T$, $\mathbf{s}_2 = (1/\sqrt{2}, 3/\sqrt{2})^T$, $E_2 = 5\text{ J}$, dan $d_{12} = 3{,}0000\text{ J}^{1/2}$.}
+\end{commexercise}
+
+\begin{commexercise}{2.2}
+Suatu konstelasi 2D menggunakan basis ortonormal $\phi_1(t) = \sqrt{2/T}\cos(2\pi f_c t)$ dan $\phi_2(t) = \sqrt{2/T}\sin(2\pi f_c t)$ dengan titik $\mathbf{s}_1 = (a, a)^T$, $\mathbf{s}_2 = (-a, a)^T$, $\mathbf{s}_3 = (-a, -a)^T$, dan $\mathbf{s}_4 = (a, -a)^T$. Tuliskan bentuk gelombang waktu $s_1(t)$ dalam bentuk $A\cos(2\pi f_c t - \theta_1)$ serta tentukan $E_s$, $E_b$, dan $d_{\min}$ dalam parameter $a$.
+\commanswer{$s_1(t) = a\sqrt{2/T}\bigl[\cos(2\pi f_c t) + \sin(2\pi f_c t)\bigr] = 2a\sqrt{1/T}\cos(2\pi f_c t - \pi/4)$; $E_s = 2a^2$, $E_b = a^2$, dan $d_{\min} = 2a = 2\sqrt{E_b}$.}
+\end{commexercise}
+
+\end{document}

@@ -1,0 +1,172 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{el3016-blocks}[2026/12/05 v1.0 EL3016 Communication Systems Block Diagrams, Signal-Space, CircuiTikZ, & PGFPlots Macros]
+
+\RequirePackage{graphicx}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc, shapes.geometric, patterns, angles, quotes, decorations.markings}
+\RequirePackage[american, cute inductors]{circuitikz}
+\RequirePackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ------------------------------------------------------------------------------
+% 1. Global CircuiTikZ Proportions (uniform scale, matching NewTX 10.5pt text)
+% ------------------------------------------------------------------------------
+\ctikzset{
+  bipoles/length=1.12cm,
+  bipoles/thickness=1.25,
+  resistors/scale=0.82,
+  capacitors/scale=0.80,
+  inductors/scale=0.85,
+  sources/scale=0.82,
+  grounds/scale=0.85,
+  grounds/thickness=1.2,
+  amplifiers/scale=0.85,
+  current/distance=0.62,
+  voltage/distance from node=0.20,
+  line width=0.60pt
+}
+
+% ------------------------------------------------------------------------------
+% 2. Communication Systems Block Diagrams, Samplers, & Signal-Space Styles
+% ------------------------------------------------------------------------------
+\tikzset{
+  >=Stealth,
+  comm label/.style={font=\small, text=CommInk},
+  violet label/.style={font=\footnotesize, text=CommViolet},
+  acc label/.style={font=\footnotesize, text=CommAccent},
+  slate label/.style={font=\scriptsize, text=CommSlate},
+  % DSP, Filter, Modulator, & Channel blocks
+  dspblock/.style={rectangle, draw=CommDarkViolet, fill=CommTint, line width=0.85pt,
+                   minimum width=1.65cm, minimum height=0.86cm, inner sep=4.5pt,
+                   font=\small, text=CommInk, align=center},
+  dspblock accent/.style={rectangle, draw=CommAccent, fill=white, line width=0.92pt,
+                          minimum width=1.65cm, minimum height=0.86cm, inner sep=4.5pt,
+                          font=\small, text=CommInk, align=center},
+  dspblock subtle/.style={rectangle, draw=CommViolet, fill=CommSubtle, line width=0.82pt,
+                          minimum width=1.65cm, minimum height=0.86cm, inner sep=4.5pt,
+                          font=\small, text=CommInk, align=center},
+  % Integrator block (correlator / matched-filter receiver)
+  integrator/.style={rectangle, draw=CommDarkViolet, fill=CommTint, line width=0.88pt,
+                     minimum width=1.45cm, minimum height=0.96cm, inner sep=4pt,
+                     font=\small, text=CommInk, align=center},
+  % Decision / threshold comparator block
+  decisionblock/.style={rectangle, draw=CommAccent, fill=CommSubtle, line width=0.92pt,
+                        minimum width=1.85cm, minimum height=0.90cm, inner sep=4.5pt,
+                        font=\small, text=CommInk, align=center},
+  % Local oscillator node (circle with crisp border; label placed inside or below)
+  oscillator/.style={circle, draw=CommViolet, fill=CommSubtle, line width=0.88pt,
+                     minimum size=0.72cm, inner sep=1pt, font=\footnotesize,
+                     text=CommDarkViolet, align=center},
+  % Mixer (multiplier \otimes): draws clean diagonal cross inside circle when node text is empty
+  mixer/.style={circle, draw=CommDarkViolet, fill=white, line width=0.88pt,
+                minimum size=0.54cm, inner sep=0pt,
+                path picture={
+                  \draw[line width=0.82pt, color=CommDarkViolet]
+                    (path picture bounding box.south west) -- (path picture bounding box.north east)
+                    (path picture bounding box.north west) -- (path picture bounding box.south east);
+                }},
+  % Adder (summing node \oplus): draws clean orthogonal plus inside circle when node text is empty
+  adder/.style={circle, draw=CommDarkViolet, fill=white, line width=0.88pt,
+                minimum size=0.54cm, inner sep=0pt,
+                path picture={
+                  \draw[line width=0.82pt, color=CommDarkViolet]
+                    (path picture bounding box.west) -- (path picture bounding box.east)
+                    (path picture bounding box.south) -- (path picture bounding box.north);
+                }},
+  % Open summing junction (for custom +/- signs outside)
+  sumjunction/.style={circle, draw=CommDarkViolet, fill=white, line width=0.88pt,
+                      minimum size=0.48cm, inner sep=0pt, font=\footnotesize\bfseries,
+                      text=CommDarkViolet},
+  branchdot/.style={circle, fill=CommDarkViolet, inner sep=1.35pt},
+  term dot/.style={circle, draw=CommInk, fill=white, inner sep=1.25pt, line width=0.6pt},
+  % Ideal periodic sampler (switch t = k T_b):
+  % IMPORTANT (#51 rule): always connect the left inlet using plainline (no arrowhead)
+  % so no arrowhead crowds the left contact dot!
+  sampler/.style={rectangle, draw=none, fill=none, minimum width=0.82cm, minimum height=0.72cm,
+                  inner sep=0pt,
+                  path picture={
+                    \coordinate (samp@w) at (path picture bounding box.west);
+                    \coordinate (samp@e) at (path picture bounding box.east);
+                    \coordinate (samp@in) at ($(samp@w)+(0.12cm,0)$);
+                    \coordinate (samp@out) at ($(samp@e)+(-0.12cm,0)$);
+                    \draw[line width=0.85pt, color=CommDarkViolet]
+                      (samp@w) -- (samp@in)
+                      (samp@out) -- (samp@e);
+                    \fill[CommDarkViolet] (samp@in) circle (1.3pt) (samp@out) circle (1.3pt);
+                    \draw[line width=0.95pt, color=CommAccent]
+                      (samp@in) -- ($(samp@out)+(0,0.24cm)$);
+                    \draw[-{Stealth[length=3.4pt,width=2.5pt]}, line width=0.65pt, color=CommViolet]
+                      ($(samp@in)+(0.26cm,0.26cm)$) arc[start angle=62, end angle=4, radius=0.26cm];
+                  }},
+  % Signal lines & arrows (plainline for arrowless sampler/switch inlets & takeoff wires)
+  plainline/.style={line width=0.82pt, color=CommInk},
+  sigarrow/.style={-{Stealth[length=4.8pt,width=3.4pt]}, line width=0.82pt, color=CommInk},
+  sigarrow violet/.style={-{Stealth[length=4.8pt,width=3.4pt]}, line width=0.86pt, color=CommViolet},
+  sigarrow accent/.style={-{Stealth[length=4.8pt,width=3.4pt]}, line width=0.88pt, color=CommAccent},
+  sigarrow dashed/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.78pt, color=CommSlate, dashed},
+  % Signal-Space / Constellation styles
+  const axis/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.75pt, color=CommInk},
+  const point/.style={circle, fill=CommViolet, draw=CommDarkViolet, line width=0.65pt, inner sep=2.2pt},
+  const point accent/.style={circle, fill=CommAccent, draw=CommDarkViolet, line width=0.65pt, inner sep=2.2pt},
+  decision bound/.style={line width=0.90pt, color=CommAccent, dashed},
+  const vec/.style={-{Stealth[length=4.4pt,width=3.0pt]}, line width=0.85pt, color=CommViolet},
+  % Flowchart / algorithm styles
+  fc start/.style={rectangle, rounded corners=8pt, draw=CommDarkViolet, fill=CommViolet,
+                   text=white, font=\sffamily\bfseries\footnotesize, minimum width=2.5cm,
+                   minimum height=0.66cm, inner sep=4pt, align=center},
+  fc process/.style={rectangle, draw=CommViolet, fill=CommSubtle, line width=0.75pt,
+                     text=CommInk, font=\sffamily\footnotesize, minimum width=2.8cm,
+                     minimum height=0.70cm, inner sep=4pt, align=center},
+  fc decision/.style={diamond, aspect=2.2, draw=CommAccent, fill=white, line width=0.85pt,
+                      text=CommInk, font=\sffamily\footnotesize, inner sep=2pt, align=center},
+  fc arrow/.style={-{Stealth[length=4.5pt,width=3.2pt]}, line width=0.72pt, color=CommInk}
+}
+
+% ------------------------------------------------------------------------------
+% 3. Reusable Communication Diagram Macros
+% ------------------------------------------------------------------------------
+% Draw an ideal sampler with sampling-instant label below (e.g., \drawsampler{S1}{5.2}{0}{$t=kT_b$})
+% Connect its left side with \draw[plainline] (prev.east) -- (S1.west); (arrowless inlet rule)
+\newcommand{\drawsampler}[4]{%
+  \node[sampler] (#1) at (#2,#3) {};
+  \node[violet label, below=1pt] at (#1.south) {#4};
+}
+
+% ------------------------------------------------------------------------------
+% 4. Global PGFPlots EL3016 Style (Spectra, PSD, Bessel, BER/Q-func, Constellations)
+% ------------------------------------------------------------------------------
+\pgfplotsset{
+  comm plot/.style={
+    tick label style={font=\footnotesize, color=CommInk},
+    label style={font=\small, color=CommInk},
+    legend style={
+      font=\footnotesize, draw=CommRule, fill=white, fill opacity=0.94, text opacity=1,
+      column sep=4pt, /tikz/every even column/.append style={column sep=10pt}
+    },
+    title style={font=\sffamily\bfseries\small, text=CommDarkViolet},
+    axis line style={line width=0.65pt, color=CommInk},
+    grid=major,
+    major grid style={dotted, color=CommRule, line width=0.50pt},
+    every axis plot/.append style={line width=1.15pt}
+  },
+  % Global outer-top legend with generous inter-entry spacing (#51 lesson)
+  comm legend top/.style={
+    legend style={
+      at={(0.5,1.04)}, anchor=south, draw=CommRule, fill=white, font=\footnotesize,
+      column sep=4pt, /tikz/every even column/.append style={column sep=10pt}
+    }
+  },
+  curve primary/.style={color=CommViolet, line width=1.20pt},
+  curve accent/.style={color=CommAccent, dashed, line width=1.15pt},
+  curve dark/.style={color=CommDarkViolet, dashdotted, line width=1.10pt},
+  curve ref/.style={color=CommSlate, dotted, line width=0.95pt},
+  curve threshold/.style={color=CommAccent, densely dashed, line width=0.85pt},
+  stem primary/.style={ycomb, color=CommViolet, line width=1.10pt, mark=*, mark size=1.8pt, mark options={fill=CommViolet}},
+  stem accent/.style={ycomb, color=CommAccent, line width=1.05pt, mark=square*, mark size=1.8pt, mark options={fill=CommAccent}},
+  % Signal-space / constellation point markers for PGFPlots
+  symmark/.style={only marks, mark=*, mark size=2.6pt, color=CommViolet},
+  symmark accent/.style={only marks, mark=square*, mark size=2.5pt, color=CommAccent},
+  symmark hollow/.style={only marks, mark=o, mark size=2.8pt, line width=1.10pt, color=CommDarkViolet, fill=white}
+}
+
+\endinput

@@ -1,0 +1,462 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3016-comm}
+\usepackage{el3016-blocks}
+\commsetchapter{4}
+
+\begin{document}
+
+\makecommheader{MOD-04}{Bab 4 $\cdot$ Formatting, Line Coding, dan Transmisi Baseband Biner}{\textit{Formatting}, \textit{Line Coding}, dan Transmisi \textit{Baseband} Biner}{Referensi Utama: Bernard Sklar (\textit{Digital Communications}, Ed.\ 2, Bab 2 \& 3), Simon Haykin (\textit{Communication Systems}, Ed.\ 4, Bab 3 \& 4), Ha H.\ Nguyen \& Ed Shwedyk (\textit{A First Course in Digital Communications}, Bab 4 \& 6), dan Slide Kuliah EL3016 ITB (\textit{Kuliah 5a \& 5d})}
+
+% ==============================================================================
+% SEKSI 4.1: PEMFORMATAN SUMBER ANALOG KE BIT (PCM)
+% ==============================================================================
+\section{Rantai Pemformatan Sinyal Analog ke Bit (PCM)}
+
+Sebagian besar sumber informasi alami seperti suara manusia, sinyal biomedis, dan keluaran sensor mekanis bersifat analog (kontinu dalam waktu dan amplitudo). Agar dapat memanfaatkan ketangguhan regenerasi digital, koreksi kesalahan kanal, serta enkripsi, sinyal analog $m(t)$ berlebar pita terbatas $W\text{ (Hz)}$ harus diubah terlebih dahulu menjadi aliran bit biner melalui proses \textbf{pemformatan (\textit{formatting})} yang disebut \textbf{Pulse Code Modulation (PCM)}. Rantai konversi ini terdiri atas empat tahap berurutan (Gambar~\ref{fig:m04_pcm_chain}): (1) filter lolos rendah \textit{anti-aliasing} untuk membatasi spektrum masukan hingga $W$, (2) \textbf{sampling} berkala pada laju $f_s = 1/T_s$, (3) \textbf{kuantisasi} setiap sampel kontinu menjadi salah satu dari $L$ level diskret, dan (4) \textbf{pengodean biner} setiap level ke kata kode $n = \log_2 L$ bit.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.88, transform shape]
+  \node[comm label] (in) at (0,0) {$m(t)$};
+  \node[dspblock subtle, minimum width=1.8cm] (lpf) at (2.1,0) {LPF\\($B = W$)};
+  \node[dspblock, minimum width=2.05cm] (quant) at (6.75,0) {Kuantiser\\$L = 2^n$ level};
+  \node[dspblock accent, minimum width=2.05cm] (enc) at (9.95,0) {Enkoder PCM\\$n$ bit/sampel};
+  \node[comm label, right=0.55cm] (out) at (enc.east) {Bit ($R_b = n f_s$)};
+
+  \draw[sigarrow] (in) -- (lpf.west);
+  % Crisp inline sampler switch with arrowless left inlet (#51 rule)
+  \draw[plainline] (lpf.east) -- (3.92,0);
+  \fill[CommDarkViolet] (3.92,0) circle (1.5pt) (4.58,0) circle (1.5pt);
+  \draw[line width=0.95pt, color=CommAccent] (3.92,0) -- (4.52,0.32);
+  \draw[-{Stealth[length=3.5pt,width=2.6pt]}, line width=0.65pt, color=CommViolet] (4.24,0.35) arc[start angle=62, end angle=4, radius=0.35];
+  \node[violet label, below=3pt] at (4.25,0) {$f_s \ge 2W$};
+  \draw[sigarrow] (4.58,0) -- node[above=2pt, violet label] {$m[k]$} (quant.west);
+  \draw[sigarrow] (quant.east) -- node[above=2pt, violet label] {$\hat{m}[k]$} (enc.west);
+  \draw[sigarrow] (enc.east) -- (out.west);
+\end{tikzpicture}
+\caption{Rantai pemformatan sumber analog menjadi deretan bit digital melalui \textit{Pulse Code Modulation} (PCM).}
+\label{fig:m04_pcm_chain}
+\end{commfig}
+
+\subsection{Teorema Sampling Nyquist dan Kuantisasi Seragam PCM}
+
+Agar sinyal $m(t)$ berlebar pita $W\text{ (Hz)}$ dapat direkonstruksi sempurna tanpa distorsi \textit{aliasing}, frekuensi sampling $f_s$ wajib memenuhi \textbf{Kriteria Nyquist}:
+\begin{equation}
+  f_s \ge 2W \quad (\text{laju minimum } f_{\text{Nyquist}} = 2W\text{ sampel/s}).
+  \label{eq:m04_nyquist_rate}
+\end{equation}
+Dalam praktik rekayasa, dipilih $f_s$ sedikit di atas $2W$ (misalnya $f_s = 8\text{ kHz}$ untuk sinyal suara telepon $W = 3{,}4\text{ kHz}$) agar filter rekonstruksi tidak perlu memiliki transisi vertikal ideal.
+
+Selanjutnya, apabila rentang dinamis sinyal berada pada $[-V_p, +V_p]$ (rentang puncak-ke-puncak $2V_p\text{ V}$) dan dibagi secara seragam menjadi $L = 2^n$ zona kuantisasi, maka lebar setiap langkah kuantisasi $\Delta$ ($\text{V}$) dan laju bit keluaran $R_b$ ($\text{bps}$) adalah:
+\begin{equation}
+  \Delta = \frac{2V_p}{L} = \frac{2V_p}{2^n}, \qquad
+  R_b = n\,f_s.
+  \label{eq:m04_pcm_delta_rb}
+\end{equation}
+Kesalahan pembulatan kuantisasi $q = \hat{m}[k] - m[k]$ berada pada selang $[-\Delta/2, +\Delta/2]$. Untuk jumlah level $L$ cukup besar tanpa saturasi (\textit{clipping}), kesalahan $q$ dimodelkan sebagai variabel acak seragam dengan rata-rata nol dan varians (daya \textit{noise} kuantisasi):
+\begin{equation}
+  \sigma_q^2 = \mathbb{E}[q^2] = \int_{-\Delta/2}^{\Delta/2} \frac{1}{\Delta}\,q^2\,dq = \frac{\Delta^2}{12}.
+  \label{eq:m04_quant_noise}
+\end{equation}
+Untuk sinyal uji sinusoidal berskala penuh $m(t) = V_p\cos(2\pi f_m t)$ yang memiliki daya rata-rata $P_s = V_p^2 / 2$, rasio sinyal terhadap \textit{noise} kuantisasi (\textit{Signal-to-Quantization-Noise Ratio}, SQNR) adalah:
+\begin{align}
+  \text{SQNR} &= \frac{P_s}{\sigma_q^2}
+               = \frac{V_p^2 / 2}{(2V_p / 2^n)^2 / 12}
+               = \frac{3}{2}\,2^{2n}, \label{eq:m04_sqnr_lin} \\*
+  \text{SQNR}_{\text{dB}} &= 10\log_{10}\!\left(\frac{3}{2}\,2^{2n}\right)
+                           = 20\log_{10}(2)\,n + 10\log_{10}(1{,}5)
+                           \approx 6{,}02\,n + 1{,}76\text{ dB}.
+  \label{eq:m04_sqnr_db}
+\end{align}
+Persamaan~\eqref{eq:m04_sqnr_db} melahirkan aturan praktis terkenal: \textbf{setiap penambahan $1\text{ bit}$ resolusi kuantisasi menaikkan SQNR sekitar $6{,}02\text{ dB}$}, tetapi dengan konsekuensi kenaikan laju bit $R_b = n f_s$ dan kebutuhan lebar pita transmisi.
+
+\begin{commexample}{4.1}{Perhitungan Parameter PCM Standar Telepon G.711}
+Sinyal suara telepon dibatasi pita hingga $W = 3{,}4\text{ kHz}$ dengan amplitudo puncak $V_p = 1{,}0\text{ V}$, disampel pada $f_s = 8{,}0\text{ kHz}$, dan dikuantisasi seragam memakai $n = 8\text{ bit/sampel}$. Hitung jumlah level $L$, laju bit $R_b$, ukuran langkah $\Delta$, daya \textit{noise} kuantisasi $\sigma_q^2$, serta $\text{SQNR}$ untuk masukan sinusoidal skala penuh.
+
+\commsolution
+Gunakan Persamaan~\eqref{eq:m04_pcm_delta_rb}--\eqref{eq:m04_sqnr_db}:
+\begin{align*}
+  L &= 2^8 = 256\text{ level}, \qquad
+  R_b = n f_s = 8 \times 8{,}0 \times 10^3 = 64{,}0\text{ kbps}, \\*
+  \Delta &= \frac{2V_p}{L} = \frac{2(1{,}0)}{256} = 7{,}8125 \times 10^{-3}\text{ V} = 7{,}8125\text{ mV}, \\*
+  \sigma_q^2 &= \frac{\Delta^2}{12} = \frac{(7{,}8125 \times 10^{-3})^2}{12} = 5{,}0863 \times 10^{-6}\text{ V}^2, \\*
+  \text{SQNR} &= \frac{3}{2}\,2^{16} = 98\,304 \implies \text{SQNR}_{\text{dB}} = 10\log_{10}(98\,304) = 49{,}93\text{ dB}.
+\end{align*}
+(Perhatikan bahwa rumus hampiran $6{,}02(8) + 1{,}76 = 49{,}92\text{ dB}$ cocok hingga $0{,}01\text{ dB}$.)
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 4.2: LINE CODING, GELOMBANG, DAN POWER SPECTRAL DENSITY (PSD)
+% ==============================================================================
+\section{\textit{Line Coding}: Bentuk Gelombang, Sifat Rekayasa, dan PSD}
+
+Aliran bit biner keluaran PCM harus dipetakan menjadi bentuk gelombang tegangan atau arus fisik sebelum dikirim melalui media \textit{baseband} seperti kabel koaksial, pasangan berpilin (\textit{twisted pair}), atau jalur PCB berkecepatan tinggi. Pemetaan bit ke bentuk gelombang pulsa ini disebut \textbf{\textit{line coding}}. Pemilihan kode garis yang tepat ditentukan oleh lima pertimbangan rekayasa utama:
+\begin{enumerate}
+  \item \textbf{Komponen DC nol:} Saluran transmisi yang menggunakan transformator kopling atau kapasitor pemblokir tidak dapat melewatkan arus searah (DC). Kode garis yang memiliki komponen DC besar akan mengalami penyimpangan garis dasar (\textit{baseline wander}).
+  \item \textbf{Kemampuan sinkronisasi jam (\textit{self-clocking}):} Penerima harus mengekstrak sinyal detak (\textit{clock}) $1/T_b$ langsung dari transisi tegangan sinyal terima. Deretan bit \code{0} atau \code{1} panjang tanpa transisi dapat membuat sinkronisasi penerima meleset.
+  \item \textbf{Efisiensi lebar pita (\textit{first-null bandwidth}):} Semakin sempit spektrum utama (\textit{mainlobe}), semakin tinggi laju bit yang dapat melewati kanal terbatas pita.
+  \item \textbf{Efisiensi daya:} Daya rata-rata yang dibutuhkan untuk mencapai jarak Euclidean $d_{12}$ tertentu di kanal AWGN.
+  \item \textbf{Transparansi dan deteksi kesalahan bawaan:} Kemampuan menyalurkan sembarang pola bit tanpa kehilangan sinkronisasi serta mendeteksi pelanggaran aturan polaritas secara instan.
+\end{enumerate}
+
+\subsection{Enam Format \textit{Line Coding} Utama dan Perbandingan Gelombang}
+
+Untuk deretan bit biner acak dengan durasi bit $T_b = 1/R_b$ dan amplitudo referensi $A\text{ (V)}$, enam format \textit{line coding} baku didefinisikan sebagai berikut (diilustrasikan pada Gambar~\ref{fig:m04_linecodes} untuk urutan bit \code{1 0 1 1 0 0 1 0}):
+\begin{itemize}
+  \item \textbf{Unipolar NRZ (\textit{Non-Return-to-Zero}):} Bit \code{1} diwakili pulsa $+A$ sepanjang $[0, T_b]$; bit \code{0} diwakili $0\text{ V}$. Sederhana, tetapi memiliki komponen DC kuat ($A/2$) dan tidak \textit{self-clocking}.
+  \item \textbf{Unipolar RZ (\textit{Return-to-Zero}):} Bit \code{1} bernilai $+A$ pada setengah selang pertama $[0, T_b/2)$ lalu kembali ke $0$ pada $[T_b/2, T_b]$; bit \code{0} tetap $0\text{ V}$. Memiliki garis spektral jam pada $f = R_b$, tetapi lebar pita menjadi dua kali lipat dan rentan deretan panjang bit \code{0}.
+  \item \textbf{Polar NRZ-L (\textit{Level}):} Bit \code{1} diwakili $+A$ dan bit \code{0} diwakili $-A$ sepanjang $T_b$. Komponen DC bernilai nol untuk bit seimbang dan paling efisien daya (antipodal), tetapi kehilangan transisi saat deretan \code{1} atau \code{0} panjang.
+  \item \textbf{Polar RZ:} Bit \code{1} bernilai $+A$ pada paruh pertama lalu $0$; bit \code{0} bernilai $-A$ pada paruh pertama lalu $0$. Setiap bit memiliki transisi kembali ke nol sehingga sangat mudah memulihkan jam, dengan kompensasi lebar pita $2R_b$.
+  \item \textbf{Bipolar / AMI (\textit{Alternate Mark Inversion}):} Bit \code{0} diwakili $0\text{ V}$, sedangkan bit \code{1} secara bergantian diwakili $+A$ dan $-A$. Bebas DC mutlak ($S(0) = 0$) bahkan untuk deretan \code{1} panjang, serta menyediakan deteksi kesalahan tunggal bawaan (pelanggaran aturan polaritas bergantian menandakan kesalahan transmisi), meski masih rentan deretan panjang \code{0} (diatasi oleh B8ZS/HDB3).
+  \item \textbf{Manchester (\textit{Split-Phase}):} Setiap bit selalu memiliki transisi tepat di tengah selang $t = T_b/2$: bit \code{1} berupa $+A$ pada paruh pertama lalu $-A$ pada paruh kedua; bit \code{0} berupa $-A$ lalu $+A$ (konvensi IEEE 802.3 dapat membalik polaritasnya). Bebas DC mutlak pada setiap bit dan dijamin \textit{self-clocking} sempurna, dengan konsekuensi lebar pita null pertama $2R_b$.
+\end{itemize}
+
+\begin{commfig}
+\begin{tikzpicture}[x=1.22cm, y=0.58cm]
+  % Grid lines for 8 bits: 1 0 1 1 0 0 1 0
+  \foreach \k in {0,1,...,8} {
+    \draw[dotted, color=CommRule, line width=0.6pt] (\k, 0.2) -- (\k, -12.2);
+  }
+  % Bit sequence header
+  \foreach \b [count=\i from 0] in {1,0,1,1,0,0,1,0} {
+    \node[font=\sffamily\bfseries\small, text=CommDarkViolet] at (\i+0.5, 0.55) {\b};
+  }
+  \node[font=\sffamily\bfseries\footnotesize, text=CommSlate, anchor=east] at (-0.25, 0.55) {Bit:};
+
+  % Row 1: Unipolar NRZ (baseline y = -1.2)
+  \node[comm label, anchor=east] at (-0.25, -0.8) {Unipolar NRZ};
+  \draw[color=CommSlate, line width=0.45pt] (0,-1.2) -- (8.2,-1.2);
+  \draw[color=CommViolet, line width=1.15pt] (0,-1.2) -- (0,-0.4) -- (1,-0.4) -- (1,-1.2) -- (2,-1.2) -- (2,-0.4) -- (4,-0.4) -- (4,-1.2) -- (6,-1.2) -- (6,-0.4) -- (7,-0.4) -- (7,-1.2) -- (8,-1.2);
+  \node[slate label, anchor=west] at (8.25,-0.4) {$+A$};
+
+  % Row 2: Unipolar RZ (baseline y = -3.2)
+  \node[comm label, anchor=east] at (-0.25, -2.8) {Unipolar RZ};
+  \draw[color=CommSlate, line width=0.45pt] (0,-3.2) -- (8.2,-3.2);
+  \draw[color=CommViolet, line width=1.15pt] (0,-3.2) -- (0,-2.4) -- (0.5,-2.4) -- (0.5,-3.2) -- (2,-3.2) -- (2,-2.4) -- (2.5,-2.4) -- (2.5,-3.2) -- (3,-3.2) -- (3,-2.4) -- (3.5,-2.4) -- (3.5,-3.2) -- (6,-3.2) -- (6,-2.4) -- (6.5,-2.4) -- (6.5,-3.2) -- (8,-3.2);
+
+  % Row 3: Polar NRZ-L (baseline y = -5.1)
+  \node[comm label, anchor=east] at (-0.25, -5.1) {Polar NRZ-L};
+  \draw[color=CommSlate, line width=0.45pt] (0,-5.1) -- (8.2,-5.1);
+  \draw[color=CommViolet, line width=1.15pt] (0,-4.45) -- (1,-4.45) -- (1,-5.75) -- (2,-5.75) -- (2,-4.45) -- (4,-4.45) -- (4,-5.75) -- (6,-5.75) -- (6,-4.45) -- (7,-4.45) -- (7,-5.75) -- (8,-5.75);
+  \node[slate label, anchor=west] at (8.25,-4.45) {$+A$};
+  \node[slate label, anchor=west] at (8.25,-5.75) {$-A$};
+
+  % Row 4: Polar RZ (baseline y = -7.2)
+  \node[comm label, anchor=east] at (-0.25, -7.2) {Polar RZ};
+  \draw[color=CommSlate, line width=0.45pt] (0,-7.2) -- (8.2,-7.2);
+  \draw[color=CommViolet, line width=1.15pt] (0,-7.2) -- (0,-6.55) -- (0.5,-6.55) -- (0.5,-7.2) -- (1,-7.2) -- (1,-7.85) -- (1.5,-7.85) -- (1.5,-7.2) -- (2,-7.2) -- (2,-6.55) -- (2.5,-6.55) -- (2.5,-7.2) -- (3,-7.2) -- (3,-6.55) -- (3.5,-6.55) -- (3.5,-7.2) -- (4,-7.2) -- (4,-7.85) -- (4.5,-7.85) -- (4.5,-7.2) -- (5,-7.2) -- (5,-7.85) -- (5.5,-7.85) -- (5.5,-7.2) -- (6,-7.2) -- (6,-6.55) -- (6.5,-6.55) -- (6.5,-7.2) -- (7,-7.2) -- (7,-7.85) -- (7.5,-7.85) -- (7.5,-7.2) -- (8,-7.2);
+
+  % Row 5: Bipolar AMI (NRZ) (baseline y = -9.3)
+  \node[comm label, anchor=east] at (-0.25, -9.3) {Bipolar AMI};
+  \draw[color=CommSlate, line width=0.45pt] (0,-9.3) -- (8.2,-9.3);
+  \draw[color=CommAccent, line width=1.15pt] (0,-9.3) -- (0,-8.65) -- (1,-8.65) -- (1,-9.3) -- (2,-9.3) -- (2,-9.95) -- (3,-9.95) -- (3,-8.65) -- (4,-8.65) -- (4,-9.3) -- (6,-9.3) -- (6,-9.95) -- (7,-9.95) -- (7,-9.3) -- (8,-9.3);
+
+  % Row 6: Manchester (Split-Phase) (baseline y = -11.4)
+  \node[comm label, anchor=east] at (-0.25, -11.4) {Manchester};
+  \draw[color=CommSlate, line width=0.45pt] (0,-11.4) -- (8.2,-11.4);
+  \draw[color=CommViolet, line width=1.15pt]
+    (0,-10.75) -- (0.5,-10.75) -- (0.5,-12.05) -- (1,-12.05) % 1
+    -- (1,-12.05) -- (1.5,-12.05) -- (1.5,-10.75) -- (2,-10.75) % 0
+    -- (2,-10.75) -- (2.5,-10.75) -- (2.5,-12.05) -- (3,-12.05) % 1
+    -- (3,-10.75) -- (3.5,-10.75) -- (3.5,-12.05) -- (4,-12.05) % 1
+    -- (4,-12.05) -- (4.5,-12.05) -- (4.5,-10.75) -- (5,-10.75) % 0
+    -- (5,-12.05) -- (5.5,-12.05) -- (5.5,-10.75) -- (6,-10.75) % 0
+    -- (6,-10.75) -- (6.5,-10.75) -- (6.5,-12.05) -- (7,-12.05) % 1
+    -- (7,-12.05) -- (7.5,-12.05) -- (7.5,-10.75) -- (8,-10.75); % 0
+
+  \node[slate label] at (4.0, -12.65) {Waktu $t$ (kelipatan durasi bit $T_b$)};
+\end{tikzpicture}
+\caption{Perbandingan bentuk gelombang enam format \textit{line coding} utama untuk urutan bit \code{1 0 1 1 0 0 1 0}. Polaritas bit \code{1} pada Bipolar AMI bergantian ($+A, -A, +A, -A$), sedangkan Manchester selalu bertransisi di tengah setiap bit.}
+\label{fig:m04_linecodes}
+\end{commfig}
+
+\subsection{Perbandingan \textit{Power Spectral Density} (PSD) Analitik}
+
+Untuk deretan bit acak \textit{equiprobable} dan saling independen dengan amplitudo $A$ serta laju $R_b = 1/T_b$, ekspresi PSD dua sisi dari empat kode garis utama (memakai $\sinc(x) = \frac{\sin(\pi x)}{\pi x}$) adalah:
+\begin{align}
+  S_{\text{Uni-NRZ}}(f) &= \frac{A^2 T_b}{4}\sinc^2(f T_b) + \frac{A^2}{4}\,\delta(f), \label{eq:m04_psd_uni} \\
+  S_{\text{Polar-NRZ}}(f) &= A^2 T_b\,\sinc^2(f T_b), \label{eq:m04_psd_polar} \\
+  S_{\text{AMI-NRZ}}(f) &= A^2 T_b\,\sinc^2(f T_b)\sin^2(\pi f T_b), \label{eq:m04_psd_ami} \\
+  S_{\text{Manch}}(f) &= A^2 T_b\,\sinc^2\!\left(\frac{f T_b}{2}\right)\sin^2\!\left(\frac{\pi f T_b}{2}\right). \label{eq:m04_psd_manch}
+\end{align}
+Perbandingan kurva PSD ternormalisasi $S(f)/(A^2 T_b)$ pada rentang $0 \le f T_b \le 2{,}5$ diperlihatkan pada Gambar~\ref{fig:m04_linecode_psd}, ringkasan keluarga kode garis yang lebih luas (termasuk NRZ-M, NRZ-S, Bi-phase Mark/Space, dan \textit{Delay Modulation}) ditampilkan pada Gambar~\ref{fig:m04_line_codes_ref}, sedangkan rangkuman sifat rekayasa keenam kode garis utama diringkas pada Tabel~\ref{tab:m04_linecode_cmp}.
+
+\begin{commfig}
+\includegraphics[width=0.92\linewidth]{uas_m04_line_codes_summary.png}
+\caption{Ringkasan lengkap gelombang dan aturan pemetaan keluarga \textit{line codes} (NRZ-L/M/S, Unipolar RZ, Bipolar RZ, RZ-AMI, Bi-phase/Manchester, dan \textit{Delay Modulation}). Sumber: Slide Kuliah EL3016 ITB (Kuliah 5a: Formatting and Line Coding, hlm.\ 66).}
+\label{fig:m04_line_codes_ref}
+\end{commfig}
+
+\begin{commfig}
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=2,
+  width=0.90\linewidth,
+  height=6.0cm,
+  xlabel={Frekuensi ternormalisasi, $f T_b = f / R_b$},
+  ylabel={PSD ternormalisasi, $S(f)/(A^2 T_b)$},
+  xmin=0, xmax=2.5,
+  ymin=0, ymax=1.18,
+  xtick={0,0.5,1.0,1.5,2.0,2.5},
+  ytick={0,0.25,0.50,0.75,1.00},
+  samples=180,
+]
+  % Polar NRZ: sinc^2(x)
+  \addplot[curve primary, domain=0.001:2.5] {(sin(deg(pi*x))/(pi*x))^2};
+  \addlegendentry{Polar NRZ ($B_{\text{null}} = R_b$)}
+
+  % Bipolar AMI (NRZ): sinc^2(x) * sin^2(pi*x)
+  \addplot[curve accent, domain=0.001:2.5] {(sin(deg(pi*x))/(pi*x))^2 * (sin(deg(pi*x)))^2};
+  \addlegendentry{Bipolar AMI ($S(0)=0$, $B_{\text{null}} = R_b$)}
+
+  % Manchester: sinc^2(x/2) * sin^2(pi*x/2)
+  \addplot[curve dark, domain=0.001:2.5] {(sin(deg(pi*x/2))/(pi*x/2))^2 * (sin(deg(pi*x/2)))^2};
+  \addlegendentry{Manchester ($S(0)=0$, $B_{\text{null}} = 2R_b$)}
+
+  % Unipolar NRZ continuous part: 0.25*sinc^2(x)
+  \addplot[curve ref, line width=1.15pt, domain=0.001:2.5] {0.25*(sin(deg(pi*x))/(pi*x))^2};
+  \addlegendentry{Unipolar NRZ (kontinu $+$ impuls DC)}
+
+  % DC impulse arrow for Unipolar NRZ at f=0 (label cleanly in upper-right clear space)
+  \draw[sigarrow accent, line width=1.2pt] (axis cs:0.015,0) -- (axis cs:0.015,0.82);
+  \node[acc label, fill=white, inner sep=1.2pt, anchor=west] (dclbl) at (axis cs:0.36,0.96) {$\frac{A^2}{4}\delta(f)$ (DC Uni-NRZ)};
+  \draw[-{Stealth[length=3.5pt,width=2.6pt]}, color=CommAccent, line width=0.70pt] (dclbl.west) -- (axis cs:0.035,0.81);
+\end{axis}
+\end{tikzpicture}
+\caption{Perbandingan rapat spektral daya (PSD) ternormalisasi $S(f)/(A^2 T_b)$ untuk Polar NRZ, Bipolar AMI, Manchester, dan Unipolar NRZ. Bipolar AMI dan Manchester bernilai tepat nol di $f = 0$ (bebas DC).}
+\label{fig:m04_linecode_psd}
+\end{commfig}
+
+\begin{commtable}
+\caption{Perbandingan karakteristik rekayasa enam format \textit{line coding} standar pada laju bit $R_b = 1/T_b$.}
+\label{tab:m04_linecode_cmp}
+\small
+\begin{tabularx}{\linewidth}{@{}l c c c c X@{}}
+\toprule
+\textbf{\textit{Line Code}} & \textbf{Komp.\ DC} & \textbf{\textit{Self-Clock}} & \textbf{$B_{\text{null}}$} & \textbf{Deteksi Error} & \textbf{Catatan Aplikasi Utama} \\
+\midrule
+Unipolar NRZ & Besar ($\frac{A}{2}$) & Buruk & $R_b$ & Tidak & Logika TTL/CMOS jarak pendek di dalam papan rangkaian. \\
+Unipolar RZ & Ada ($\frac{A}{4}$) & Sedang & $2R_b$ & Tidak & Rentan deretan \code{0} panjang; efisiensi spektrum rendah. \\
+Polar NRZ-L & Nol (rata-rata) & Buruk & $R_b$ & Tidak & Efisiensi daya terbaik ($3\text{ dB}$ di atas Unipolar); rentan deretan panjang. \\
+Polar RZ & Nol & Baik & $2R_b$ & Tidak & Transisi di setiap bit memudahkan ekstraksi \textit{clock}. \\
+Bipolar / AMI & Nol mutlak & Sedang & $R_b$ & Ya (tunggal) & Tautan T1/E1 kopling transformator; dikombinasikan dengan B8ZS/HDB3. \\
+Manchester & Nol mutlak & Sangat baik & $2R_b$ & Ya (transisi) & Ethernet 10BASE-T, RFID, dan komunikasi optik jarak dekat. \\
+\bottomrule
+\end{tabularx}
+\end{commtable}
+
+% ==============================================================================
+% SEKSI 4.3: ANALISIS PERFORMA BER TRANSMISI BASEBAND BINER DI AWGN
+% ==============================================================================
+\section{Analisis Probabilitas Bit Error Transmisi \textit{Baseband} Biner}
+
+Untuk menyatukan analisis performa BER seluruh skema transmisi \textit{baseband} biner tanpa terikat bentuk pulsa tertentu, definisikan fungsi basis pulsa \textit{baseband} berenergi satuan $p(t)$ pada selang $[0, T_b]$:
+\begin{equation}
+  \int_{0}^{T_b} p^2(t)\,dt = 1.
+  \label{eq:m04_unit_pulse}
+\end{equation}
+Untuk pulsa persegi NRZ konstan pada $[0, T_b]$, fungsi basisnya adalah $p(t) = \frac{1}{\sqrt{T_b}}$ pada $[0, T_b]$. Apabila kanal bersifat AWGN dengan rapat spektral $N_0/2$ dan kedua bit \textit{equiprobable}, tiga skema utama \textit{baseband} biner menghasilkan performa berikut:
+
+\begin{enumerate}
+  \item \textbf{Transmisi \textit{Baseband} Unipolar (OOK \textit{Baseband}):}
+  \begin{equation}
+    s_0(t) = 0, \qquad s_1(t) = \sqrt{2E_b}\,p(t).
+    \label{eq:m04_unipolar_sig}
+  \end{equation}
+  Energi masing-masing bit adalah $E_0 = 0$ dan $E_1 = 2E_b$ sehingga energi bit rata-rata $E_{\text{avg}} = \frac{1}{2}(0 + 2E_b) = E_b$. Dalam ruang sinyal 1D, koordinatnya $s_0 = 0$ dan $s_1 = \sqrt{2E_b}$, jarak Euclidean $d_{12} = \sqrt{2E_b}$, ambang optimum ML $\lambda_{\text{ML}} = \frac{0 + \sqrt{2E_b}}{2} = \sqrt{\frac{E_b}{2}}$, dan probabilitas bit error:
+  \begin{equation}
+    P_{e,\text{unipolar}} = \Qfunc\!\left(\frac{d_{12}}{\sqrt{2N_0}}\right) = \Qfunc\!\left(\sqrt{\frac{E_b}{N_0}}\right).
+    \label{eq:m04_pe_unipolar}
+  \end{equation}
+  Untuk pulsa persegi NRZ beramplitudo $A_{\text{uni}}$, berlaku $E_1 = A_{\text{uni}}^2 T_b = 2E_b \implies A_{\text{uni}} = \sqrt{2E_b/T_b}$, dengan daya rata-rata $P_{\text{avg}} = \frac{1}{2}A_{\text{uni}}^2 = E_b R_b$.
+
+  \item \textbf{Transmisi \textit{Baseband} Polar (Antipodal):}
+  \begin{equation}
+    s_0(t) = -\sqrt{E_b}\,p(t), \qquad s_1(t) = +\sqrt{E_b}\,p(t).
+    \label{eq:m04_polar_sig}
+  \end{equation}
+  Kedua sinyal berenergi sama $E_0 = E_1 = E_b$. Jarak Euclidean di ruang 1D adalah $d_{12} = 2\sqrt{E_b}$, ambang optimum $\lambda_{\text{ML}} = 0$, dan probabilitas bit error:
+  \begin{equation}
+    P_{e,\text{polar}} = \Qfunc\!\left(\frac{2\sqrt{E_b}}{\sqrt{2N_0}}\right) = \Qfunc\!\left(\sqrt{\frac{2E_b}{N_0}}\right).
+    \label{eq:m04_pe_polar}
+  \end{equation}
+  Untuk pulsa persegi NRZ beramplitudo $\pm A_{\text{polar}}$, berlaku $E_b = A_{\text{polar}}^2 T_b \implies A_{\text{polar}} = \sqrt{E_b/T_b}$ dan $P_{\text{avg}} = A_{\text{polar}}^2 = E_b R_b$. Membandingkan Persamaan~\eqref{eq:m04_pe_polar} dan~\eqref{eq:m04_pe_unipolar}, \textbf{pensinyalan Polar hemat daya rata-rata tepat $50\%$ ($3{,}01\text{ dB}$) dibandingkan Unipolar untuk mencapai BER yang identik}.
+
+  \item \textbf{Transmisi \textit{Baseband} Ortogonal:}
+  Menggunakan dua pulsa saling ortogonal berenergi $E_b$ (misalnya pulsa PPM pada paruh pertama vs paruh kedua selang $[0, T_b]$, atau dua bentuk gelombang Walsh ortogonal), diperoleh $\langle s_0, s_1 \rangle = 0$, $d_{12} = \sqrt{2E_b}$, dan $P_{e,\text{ortogonal}} = \Qfunc(\sqrt{E_b/N_0})$ (identik secara efisiensi daya dengan Unipolar, tetapi bebas DC jika pulsa dengan rata-rata nol).
+\end{enumerate}
+
+\begin{commexample}{4.2}{Perbandingan Daya dan Amplitudo Pulsa Unipolar NRZ vs Polar NRZ pada Target BER Sama}
+Sebuah tautan \textit{baseband} biner mengirimkan data pada laju $R_b = 100\text{ kbps}$ melalui kanal AWGN dengan $N_0 = 2{,}0 \times 10^{-11}\text{ W/Hz}$ menggunakan pulsa persegi NRZ. Sistem mensyaratkan probabilitas bit error $P_e = 10^{-4}$ (simbol \textit{equiprobable}). Hitung energi bit $E_b$, daya rata-rata $P_{\text{avg}}$, dan amplitudo pulsa $A$ (pada beban $1\;\Omega$) untuk: (a) Polar NRZ dan (b) Unipolar NRZ.
+
+\commsolution
+Durasi satu bit adalah $T_b = 1/R_b = 1/(100 \times 10^3) = 10{,}0\;\mu\text{s}$. Dari Tabel $\Qfunc^{-1}$, untuk $P_e = 10^{-4}$ diperoleh $z = \Qfunc^{-1}(10^{-4}) = 3{,}71902$ dengan $z^2 = 13{,}83108$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah (a): Polar NRZ ($\pm A_{\text{polar}}$).}
+Dari $P_e = \Qfunc(\sqrt{2E_b/N_0}) = 10^{-4} \implies 2E_b/N_0 = z^2$:
+\begin{align*}
+  E_{b,\text{polar}} &= \frac{z^2}{2}\,N_0 = \frac{13{,}83108}{2}(2{,}0 \times 10^{-11}) = 1{,}3831 \times 10^{-10}\text{ J}, \\*
+  P_{\text{avg,polar}} &= E_{b,\text{polar}}\,R_b = (1{,}3831 \times 10^{-10})(10^5) = 13{,}8311\;\mu\text{W}, \\*
+  A_{\text{polar}} &= \sqrt{\frac{E_{b,\text{polar}}}{T_b}} = \sqrt{P_{\text{avg,polar}}} = \sqrt{13{,}8311 \times 10^{-6}} = 3{,}7190\text{ mV}.
+\end{align*}
+
+\needspace{3\baselineskip}
+\textbf{Langkah (b): Unipolar NRZ ($0$ dan $+A_{\text{uni}}$).}
+Dari $P_e = \Qfunc(\sqrt{E_b/N_0}) = 10^{-4} \implies E_b/N_0 = z^2$:
+\begin{align*}
+  E_{b,\text{uni}} &= z^2\,N_0 = 13{,}83108(2{,}0 \times 10^{-11}) = 2{,}7662 \times 10^{-10}\text{ J}, \\*
+  P_{\text{avg,uni}} &= E_{b,\text{uni}}\,R_b = (2{,}7662 \times 10^{-10})(10^5) = 27{,}6622\;\mu\text{W}, \\*
+  A_{\text{uni}} &= \sqrt{\frac{2E_{b,\text{uni}}}{T_b}} = \sqrt{2\,P_{\text{avg,uni}}} = \sqrt{55{,}3243 \times 10^{-6}} = 7{,}4380\text{ mV}.
+\end{align*}
+Terlihat bahwa Unipolar NRZ menuntut \textbf{daya rata-rata dua kali lipat} ($+3{,}01\text{ dB}$) dan \textbf{amplitudo tegangan puncak dua kali lipat} ($7{,}438\text{ mV}$ dibanding $3{,}719\text{ mV}$) dibandingkan Polar NRZ untuk mencapai BER yang sama.
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 4.4: ISI, KRITERIA NYQUIST, PULSA RAISED-COSINE, DAN EYE DIAGRAM
+% ==============================================================================
+\section{Pengantar \textit{Intersymbol Interference} (ISI), Pulsa \textit{Raised-Cosine}, dan \textit{Eye Diagram}}
+
+Apabila pulsa persegi NRZ dikirim melalui kanal fisik berlebar pita terbatas $B\text{ (Hz)}$, pemotongan komponen frekuensi tinggi di kanal memperlebar durasi pulsa di domain waktu melebihi satu selang $T_b$. Ekor pulsa simbol ke-$k$ akan merembes dan menumpuk pada saat pengambilan sampel simbol tetangga $k \pm 1, k \pm 2, \dots$; fenomena ini disebut \textbf{interferensi antarsimbol (\textit{Intersymbol Interference}, ISI)}. Berbeda dengan \textit{noise} AWGN, ISI tidak hilang sekalipun daya pancar diperbesar tanpa batas.
+
+\subsection{Kriteria Pertama Nyquist dan Keluarga Pulsa \textit{Raised-Cosine}}
+
+Untuk meniadakan ISI secara mutlak pada seluruh waktu sampling $t = k T_b$, bentuk pulsa keseluruhan ujung-ke-ujung $p(t)$ (gabungan filter pemancar, kanal, dan filter penerima) wajib memenuhi \textbf{Kriteria Pertama Nyquist}:
+\begin{equation}
+  p(k T_b) =
+  \begin{cases}
+    1, & k = 0, \\
+    0, & k = \pm 1, \pm 2, \dots
+  \end{cases}
+  \iff
+  \sum_{m=-\infty}^{\infty} P\!\left(f - \frac{m}{T_b}\right) = T_b, \qquad \forall f.
+  \label{eq:m04_nyquist_isi}
+\end{equation}
+Solusi dengan lebar pita absolut minimum adalah pulsa \textit{sinc} ideal $p(t) = \sinc(t/T_b)$ yang memiliki spektrum persegi pada $|f| \le R_b/2$ sehingga menetapkan \textbf{lebar pita Nyquist minimum} $B_{\min} = R_b/2$ (efisiensi maksimum $2\text{ bps/Hz}$ untuk transmisi biner). Namun, pulsa \textit{sinc} ideal tidak kausal dan ekornya meluruh amat lambat ($1/|t|$) sehingga kesalahan waktu sampling sekecil apa pun menimbulkan ISI tak berhingga.
+
+Solusi praktis standar industri adalah keluarga \textbf{pulsa \textit{Raised-Cosine} (RC)} yang melunakkan tepi spektrum menggunakan faktor \textit{roll-off} $\alpha \in [0, 1]$ ($0 \le \alpha \le 1$, disebut juga \textit{excess bandwidth factor}):
+\begin{equation}
+  P_{\text{RC}}(f) =
+  \begin{cases}
+    T_b, & |f| \le \dfrac{1-\alpha}{2T_b}, \\[8pt]
+    \dfrac{T_b}{2}\left\{1 + \cos\!\left[\dfrac{\pi T_b}{\alpha}\left(|f| - \dfrac{1-\alpha}{2T_b}\right)\right]\right\}, & \dfrac{1-\alpha}{2T_b} < |f| \le \dfrac{1+\alpha}{2T_b}, \\[10pt]
+    0, & |f| > \dfrac{1+\alpha}{2T_b},
+  \end{cases}
+  \label{eq:m04_rc_freq}
+\end{equation}
+dengan respons waktu balik Fourier:
+\begin{equation}
+  p_{\text{RC}}(t) = \sinc\!\left(\frac{t}{T_b}\right)\frac{\cos(\pi\alpha t / T_b)}{1 - (2\alpha t / T_b)^2},
+  \label{eq:m04_rc_time}
+\end{equation}
+dan lebar pita transmisi \textit{baseband} tepat sebesar:
+\begin{equation}
+  B_T = \frac{R_b}{2}\,(1 + \alpha) \iff R_{b,\max} = \frac{2B_T}{1 + \alpha}.
+  \label{eq:m04_rc_bw}
+\end{equation}
+Seperti diperlihatkan pada Gambar~\ref{fig:m04_raised_cosine}, faktor $\sinc(t/T_b)$ pada Persamaan~\eqref{eq:m04_rc_time} menjamin $p_{\text{RC}}(k T_b) = 0$ untuk seluruh $k \neq 0$ (bebas ISI), sementara penambahan $\alpha > 0$ mempercepat peluruhan ekor hingga $1/|t|^3$ sehingga jauh lebih kebal terhadap kesalahan pewaktuan (\textit{timing jitter}) dengan kompensasi tambahan lebar pita sebesar $\alpha \cdot 100\%$.
+
+\begin{commfig}
+\subcaptionbox{Spektrum frekuensi $P_{\text{RC}}(f)/T_b$ untuk $\alpha \in \{0;\; 0{,}5;\; 1\}$.\label{fig:m04_rc_spec}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=3,
+  width=\linewidth,
+  height=5.0cm,
+  xlabel={Frekuensi ternormalisasi $f T_b$},
+  ylabel={$P_{\text{RC}}(f)/T_b$},
+  xmin=-1.15, xmax=1.15,
+  ymin=-0.05, ymax=1.18,
+  xtick={-1.0,-0.5,0,0.5,1.0},
+  ytick={0,0.5,1.0},
+  samples=120,
+]
+  % alpha = 0 (ideal brick-wall)
+  \addplot[curve dark] coordinates {(-1.1,0) (-0.5,0) (-0.5,1) (0.5,1) (0.5,0) (1.1,0)};
+  \addlegendentry{$\alpha=0$}
+  % alpha = 0.5
+  \addplot[curve primary, domain=-1.1:1.1] {
+    abs(x) <= 0.25 ? 1 : (abs(x) <= 0.75 ? 0.5*(1 + cos(deg(2*pi*(abs(x)-0.25)))) : 0)
+  };
+  \addlegendentry{$\alpha=0{,}5$}
+  % alpha = 1.0
+  \addplot[curve accent, domain=-1.1:1.1] {
+    abs(x) <= 1.0 ? 0.5*(1 + cos(deg(pi*abs(x)))) : 0
+  };
+  \addlegendentry{$\alpha=1{,}0$}
+\end{axis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Respons waktu $p_{\text{RC}}(t)$ (nol di $t = \pm kT_b$).\label{fig:m04_rc_impulse}}[0.48\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=3,
+  width=\linewidth,
+  height=5.0cm,
+  xlabel={Waktu ternormalisasi $t / T_b$},
+  ylabel={$p_{\text{RC}}(t)$},
+  xmin=-3.2, xmax=3.2,
+  ymin=-0.30, ymax=1.16,
+  xtick={-3,-2,-1,0,1,2,3},
+  ytick={-0.2,0,0.5,1.0},
+  samples=161,
+]
+  % alpha = 0: sinc(x)
+  \addplot[curve dark, domain=-3.2:3.2] {abs(x) < 1e-4 ? 1 : sin(deg(pi*x))/(pi*x)};
+  \addlegendentry{$\alpha=0$}
+  % alpha = 0.5
+  \addplot[curve primary, domain=-3.2:3.2] {
+    abs(x) < 1e-4 ? 1 : (abs(abs(x)-1.0) < 1e-3 ? 0 : (sin(deg(pi*x))/(pi*x)) * cos(deg(0.5*pi*x)) / (1 - (x)^2))
+  };
+  \addlegendentry{$\alpha=0{,}5$}
+  % alpha = 1.0
+  \addplot[curve accent, domain=-3.2:3.2] {
+    abs(x) < 1e-4 ? 1 : (abs(abs(x)-0.5) < 1e-3 ? 0.5 : (sin(deg(pi*x))/(pi*x)) * cos(deg(pi*x)) / (1 - (2*x)^2))
+  };
+  \addlegendentry{$\alpha=1{,}0$}
+  % Mark zero-crossings at integer k != 0
+  \addplot[only marks, mark=*, mark size=1.8pt, color=CommDarkViolet, forget plot] coordinates {(-3,0) (-2,0) (-1,0) (1,0) (2,0) (3,0)};
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Keluarga pulsa \textit{Raised-Cosine} untuk $\alpha \in \{0;\; 0{,}5;\; 1{,}0\}$: (a) spektrum $P_{\text{RC}}(f)/T_b$ dengan lebar pita $B_T = \frac{1+\alpha}{2T_b}$; (b) bentuk pulsa waktu $p_{\text{RC}}(t)$ yang seluruhnya melintasi nol tepat di $t = \pm T_b, \pm 2T_b, \pm 3T_b$ (bebas ISI).}
+\label{fig:m04_raised_cosine}
+\end{commfig}
+
+Untuk mengamati kualitas sinyal \textit{baseband} hasil penyaringan secara eksperimental pada osiloskop, digunakan \textbf{\textit{eye diagram}} (diagram mata) yang dibentuk dengan menumpukkan ratusan lintasan gelombang acak sepanjang satu atau dua selang simbol $T_b$, seperti dicontohkan pada Gambar~\ref{fig:m04_eye_ref}. Empat parameter diagnostik dibaca langsung dari bukaan mata: (1) \textbf{bukaan vertikal maksimum} menunjukkan \textit{margin noise} pada saat sampling optimum; (2) \textbf{bukaan horizontal} menunjukkan selang waktu bebas distorsi dan besarnya \textit{timing jitter} puncak-ke-puncak; (3) \textbf{kemiringan tepi mata} mengukur sensitivitas sistem terhadap kesalahan waktu sampling; dan (4) penutupan mata penuh menandakan terjadinya kesalahan deteksi akibat ISI berat sekalipun tanpa \textit{noise}.
+
+\begin{commfig}
+\includegraphics[width=0.58\linewidth]{uas_m04_eye_diagrams.png}
+\caption{Perbandingan \textit{eye diagram} bebas \textit{noise} untuk deretan bit biner acak: (atas) filter lolos rendah ideal (\textit{sinc}, $\alpha = 0$) dengan bukaan horizontal sempit dan sensitivitas \textit{jitter} tinggi; (bawah) filter \textit{raised-cosine} ($\alpha = 0{,}35$) dengan bukaan mata jauh lebih lebar. Sumber: Ha H.\ Nguyen \& Ed Shwedyk, \textit{A First Course in Digital Communications} (hlm.\ 351, Gbr.\ 9.11--9.12).}
+\label{fig:m04_eye_ref}
+\end{commfig}
+
+\begin{commexample}{4.3}{Perancangan Laju Bit Bebas ISI dengan Pulsa \textit{Raised-Cosine}}
+Sebuah kanal \textit{baseband} ideal memiliki lebar pita tersedia $B_T = 24{,}0\text{ kHz}$. Tentukan laju bit biner maksimum bebas ISI $R_{b,\max}$ dan efisiensi spektral $\eta_B = R_{b,\max}/B_T$ apabila digunakan pulsa \textit{raised-cosine} dengan: (a) $\alpha = 0{,}50$, (b) $\alpha = 0{,}25$, dan (c) batas ideal Nyquist $\alpha = 0$.
+
+\commsolution
+Gunakan Persamaan~\eqref{eq:m04_rc_bw}, $R_{b,\max} = 2B_T / (1 + \alpha)$:
+\begin{align*}
+  \text{(a) }\alpha = 0{,}50 &: \quad R_{b,\max} = \frac{2(24{,}0\text{ kHz})}{1 + 0{,}50} = 32{,}00\text{ kbps}, \qquad \eta_B = \frac{32{,}00}{24{,}0} = 1{,}3333\text{ bps/Hz}, \\*
+  \text{(b) }\alpha = 0{,}25 &: \quad R_{b,\max} = \frac{2(24{,}0\text{ kHz})}{1 + 0{,}25} = 38{,}40\text{ kbps}, \qquad \eta_B = \frac{38{,}40}{24{,}0} = 1{,}6000\text{ bps/Hz}, \\*
+  \text{(c) }\alpha = 0{,}00 &: \quad R_{b,\max} = \frac{2(24{,}0\text{ kHz})}{1 + 0} = 48{,}00\text{ kbps}, \qquad \eta_B = \frac{48{,}00}{24{,}0} = 2{,}0000\text{ bps/Hz}.
+\end{align*}
+Menurunkan $\alpha$ dari $0{,}50$ menjadi $0{,}25$ menaikkan laju bit sebesar $20\%$, tetapi memperpanjang ekor pulsa sehingga penerima memerlukan ketelitian sinkronisasi waktu sampling yang lebih ketat.
+\end{commexample}
+
+\begin{commexercise}{4.1}
+Sinyal analog berlebar pita $W = 4{,}0\text{ kHz}$ disampel pada $f_s = 10{,}0\text{ kHz}$ dan dikuantisasi PCM seragam $n = 10\text{ bit/sampel}$, kemudian ditransmisikan melalui kanal \textit{baseband} menggunakan pulsa \textit{raised-cosine} dengan $\alpha = 0{,}25$. Hitung laju bit $R_b$, $\text{SQNR}_{\text{dB}}$ sinusoidal skala penuh, dan lebar pita kanal minimum $B_T$ agar bebas ISI.
+\commanswer{$R_b = 100{,}0\text{ kbps}$; $\text{SQNR}_{\text{dB}} = 61{,}97\text{ dB}$; dan $B_T = \frac{100{,}0}{2}(1 + 0{,}25) = 62{,}50\text{ kHz}$.}
+\end{commexercise}
+
+\begin{commexercise}{4.2}
+Sebuah sistem transmisi \textit{baseband} beroperasi pada $R_b = 2{,}0\text{ Mbps}$ di kanal AWGN dengan $N_0 = 1{,}0 \times 10^{-12}\text{ W/Hz}$ dan target $P_e = 10^{-6}$. Hitung daya rata-rata terima minimum $P_{\text{avg}}$ untuk Polar NRZ dan Unipolar NRZ.
+\commanswer{Dengan $\Qfunc^{-1}(10^{-6}) = 4{,}75342$: $P_{\text{avg,Polar}} = 22{,}5950\;\mu\text{W}$ dan $P_{\text{avg,Unipolar}} = 45{,}1901\;\mu\text{W}$ (tepat $2\times$ lebih besar).}
+\end{commexercise}
+
+\end{document}

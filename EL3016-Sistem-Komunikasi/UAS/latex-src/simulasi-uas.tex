@@ -1,0 +1,467 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3016-comm}
+\usepackage{el3016-blocks}
+\commsetchapter{3}
+
+\begin{document}
+
+\makecommheader{SIM-UAS}{Simulasi Prediksi UAS $\cdot$ EL3016 2026/2027}{Simulasi Prediksi Ujian Akhir Semester EL3016 Sistem Komunikasi (Mode Tutup Buku 120 Menit)}{Cakupan Integratif UAS (Pekan 9--15): Gram-Schmidt \& Ruang Sinyal Tak-Simetris, Sinyal \textit{Passband} \& $R_{b,\max}$, Deteksi MAP Non-Equiprobable, serta Desain Tautan Modulasi \textit{Bandpass}/$M$-ary dan Kapasitas Shannon (4 Soal $\cdot$ 100 Poin)}
+
+\begin{auditnote}{Petunjuk Pengerjaan Mode Simulasi dan Standar Verifikasi}
+Naskah ini dirancang menyerupai format dan tingkat kesulitan UAS EL3016 STEI ITB mutakhir (2024--2026) untuk dikerjakan secara mandiri selama \textbf{120 menit} (tutup buku, kalkulator saintifik diizinkan, tabel nilai $\Qfunc^{-1}$ ringkas disediakan pada Bagian~I). Dokumen dipisah ketat menjadi \textbf{Bagian~I (Naskah Ujian Bersih)} dan \textbf{Bagian~II (Pembahasan Mandiri \& Rubrik 100 Poin)}. Seluruh perhitungan suku antara, jarak Euclidean, ambang MAP, dan kurva BER telah diverifikasi programatik melalui \code{verify\_el3016\_uas\_exams.py}.
+\end{auditnote}
+
+% ==============================================================================
+% BAGIAN I: NASKAH SIMULASI BERSIH
+% ==============================================================================
+\commpartbanner{BAGIAN I $\cdot$ NASKAH SIMULASI UAS BERSIH (120 MENIT $\cdot$ 4 SOAL $\cdot$ 100 POIN)}{Kerjakan keempat soal berikut tanpa membuka Bagian~II. Nilai referensi: $\Qfunc^{-1}(10^{-4}) = 3{,}7190$, $\Qfunc^{-1}(10^{-5}) = 4{,}2649$, $\Qfunc^{-1}(10^{-6}) = 4{,}7534$.}
+
+% --- SOAL 1 ---
+\begin{examproblem}{Simulasi UAS -- Soal 1 (25 Poin)}{Gram-Schmidt Tak-Simetris, Batas Keputusan Tak-Lewat-Asal, \& 1-\textit{Matched Filter}}
+Suatu sistem transmisi biner \textit{baseband} menggunakan himpunan sinyal $\{s_1(t), s_2(t)\}$ dengan energi berbeda seperti pada Gambar~\ref{fig:sim_s1_wave} melalui kanal AWGN ber-PSD dua sisi $N_0/2$:
+\[
+  s_1(t) = +A \quad (0 \le t \le T_b), \qquad
+  s_2(t) = \begin{cases} 0, & 0 \le t < \dfrac{T_b}{3}, \\[6pt] -A, & \dfrac{T_b}{3} \le t \le T_b. \end{cases}
+\]
+Bit \texttt{0} ($s_1$) dan bit \texttt{1} ($s_2$) memiliki probabilitas sama besar ($P_1 = P_2 = 0{,}5$).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \begin{scope}[xshift=0cm]
+    \draw[const axis] (-0.35,0) -- (3.6,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.45) -- (0,1.65) node[above, font=\footnotesize] {$s_1(t)$};
+    \draw[line width=1.3pt, color=CommViolet] (0,0) -- (0,1.05) -- (2.7,1.05) -- (2.7,0);
+    \node[left, font=\scriptsize] at (0,1.05) {$+A$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below, font=\scriptsize] at (2.7,-0.04) {$T_b$};
+  \end{scope}
+  \begin{scope}[xshift=5.8cm]
+    \draw[const axis] (-0.35,0) -- (3.6,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-1.45) -- (0,0.85) node[above, font=\footnotesize] {$s_2(t)$};
+    \draw[line width=1.3pt, color=CommAccent] (0,0) -- (0.9,0) -- (0.9,-1.05) -- (2.7,-1.05) -- (2.7,0);
+    \draw[dotted, CommSlate] (0,-1.05) -- (0.9,-1.05);
+    \node[left, font=\scriptsize] at (0,-1.05) {$-A$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[above, font=\scriptsize] at (0.9,0.04) {$\tfrac{T_b}{3}$};
+    \node[above, font=\scriptsize] at (2.7,0.04) {$T_b$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Himpunan sinyal biner berenergi tak-sama $\{s_1(t), s_2(t)\}$ pada Simulasi UAS Soal~1.}
+\label{fig:sim_s1_wave}
+\end{commfig}
+
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{(7 poin)} Menggunakan prosedur Gram-Schmidt, tentukan dan sketsakan fungsi basis ortonormal $\phi_1(t)$ dan $\phi_2(t)$, serta tuliskan vektor sinyal $\mathbf{s}_1, \mathbf{s}_2$ beserta $E_1, E_2, E_b$.
+  \item \textbf{(6 poin)} Gambarkan diagram ruang sinyal, tentukan persamaan batas keputusan optimum ML (perhatikan bahwa $E_1 \neq E_2$ sehingga batas tidak melewati titik asal), dan hitung jarak Euclidean $d_{12}$.
+  \item \textbf{(6 poin)} Rancang penerima optimum dengan \textbf{satu buah \textit{matched filter}}: tuliskan respons impuls ternormalisasi $h(t)$, hitung nilai ambang keputusan tak-nol $\gamma_u$, dan gambarkan diagram blok penerimanya.
+  \item \textbf{(6 poin)} Nyatakan $P_e$ sebagai fungsi $E_b/N_0$. Untuk $A = 1\text{ mV}$ dan $N_0 = 10^{-13}\text{ W/Hz}$, hitung laju bit maksimum $R_{b,\max}$ agar $P_e \le 10^{-4}$.
+\end{enumerate}
+\end{examproblem}
+
+% --- SOAL 2 ---
+\begin{examproblem}{Simulasi UAS -- Soal 2 (25 Poin)}{Sinyal \textit{Passband} Dua Subselang, Gram-Schmidt, dan Batas Laju Bit}
+Suatu modulator \textit{passband} menghasilkan dua sinyal berdurasi $T_b$ (dengan $f_c T_b \gg 1$) untuk mengirim bit \texttt{1} ($s_1$) dan bit \texttt{0} ($s_2$) yang berprobabilitas sama besar:
+\[
+  s_1(t) = \begin{cases} 2V\cos(2\pi f_c t), & 0 \le t < \dfrac{T_b}{2}, \\[6pt] 0, & \dfrac{T_b}{2} \le t < T_b, \end{cases} \qquad
+  s_2(t) = \begin{cases} -V\cos(2\pi f_c t), & 0 \le t < \dfrac{T_b}{2}, \\[6pt] +V\cos(2\pi f_c t), & \dfrac{T_b}{2} \le t < T_b. \end{cases}
+\]
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{(7 poin)} Tentukan fungsi basis ortonormal $\phi_1(t)$ dan $\phi_2(t)$ melalui Gram-Schmidt, lalu tuliskan koordinat $\mathbf{s}_1$ dan $\mathbf{s}_2$.
+  \item \textbf{(6 poin)} Hitung energi $E_1$, $E_2$, energi rata-rata per bit $E_b$, dan jarak kuadrat $d_{12}^2$.
+  \item \textbf{(6 poin)} Turunkan persamaan $P_e$ sebagai fungsi eksplisit dari $E_b/N_0$ dan hitung penalti daya (dB) relatif terhadap BPSK.
+  \item \textbf{(6 poin)} Untuk $V = 2\text{ mV}$, $N_0 = 10^{-12}\text{ W/Hz}$, dan syarat $P_e \le 10^{-4}$, tentukan durasi bit minimum $T_{b,\min}$ dan laju bit maksimum $R_{b,\max}$.
+\end{enumerate}
+\end{examproblem}
+
+% --- SOAL 3 ---
+\begin{examproblem}{Simulasi UAS -- Soal 3 (25 Poin)}{Deteksi MAP Non-Equiprobable dan Perbandingan Efisiensi Daya Antipodal vs Ortogonal}
+Sebuah sistem komunikasi biner memakai pulsa berenergi satuan $p(t)$ ($\int_0^{T_b} p^2(t)\,dt = 1$) pada kanal AWGN ber-PSD dua sisi $N_0/2$.
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{(10 poin)} Tinjau pensinyalan antipodal $s_0(t) = -\sqrt{E_b}\,p(t)$ dan $s_1(t) = +\sqrt{E_b}\,p(t)$ dengan probabilitas \textit{a priori} tidak seimbang: $P_0 = 0{,}20$ dan $P_1 = 0{,}80$. Turunkan persamaan ambang optimum MAP $\gamma_{\text{MAP}}$ dan sketsakan pergeseran ambang pada PDF bersyarat $f_{Y|0}(y)$ dan $f_{Y|1}(y)$.
+  \item \textbf{(8 poin)} Pada $E_b/N_0 = 4\dB$, hitung nilai numerik $\gamma_{\text{MAP}}/\sqrt{E_b}$, probabilitas \textit{error} bersyarat $P(e|0)$ dan $P(e|1)$, serta bandingkan $P_{e,\text{MAP}}$ terhadap $P_{e,\text{ML}}$ ($\gamma_{\text{ML}} = 0$).
+  \item \textbf{(7 poin)} Sekarang asumsikan $P_0 = P_1 = 0{,}5$, $N_0 = 2\times 10^{-9}\text{ W/Hz}$, dan target $P_e \le 10^{-6}$. Bandingkan energi per bit minimum $E_{b,\min}$ antara skema antipodal 1D dan skema ortogonal 2D ($s_0 = \sqrt{E_b}\phi_1, s_1 = \sqrt{E_b}\phi_2$), serta jelaskan selisih efisiensi dayanya dalam dB.
+\end{enumerate}
+\end{examproblem}
+
+% --- SOAL 4 ---
+\begin{examproblem}{Simulasi UAS -- Soal 4 (25 Poin)}{Perancangan Tautan Modulasi \textit{Bandpass}/$M$-ary, \textit{Link Budget}, dan Batas Shannon}
+Sebuah tautan nirkabel pita terbatas harus mentransmisikan data biner pada laju $R_b = 12\text{ Mbps}$ di dalam alokasi lebar pita \textit{passband} maksimum $B_{\text{avail}} = 4{,}5\text{ MHz}$ menggunakan filter pembentukan pulsa \textit{raised-cosine} dengan faktor \textit{roll-off} $\alpha = 0{,}25$. Tautan beroperasi pada kanal AWGN dengan $N_0 = 4\times 10^{-16}\text{ W/Hz}$ dan mensyaratkan $P_b \le 10^{-5}$ (pemetaan Gray). Lima kandidat modulasi koheren dievaluasi: BPSK, QPSK, 8-PSK, 16-QAM persegi, dan 64-QAM persegi.
+\begin{enumerate}[label=\alph*.]
+  \item \textbf{(6 poin)} Hitung lebar pita \textit{passband} yang dibutuhkan masing-masing kelima kandidat ($B = R_s(1+\alpha)$) dan tentukan kandidat mana saja yang memenuhi kendala $B \le 4{,}5\text{ MHz}$.
+  \item \textbf{(8 poin)} Untuk seluruh kandidat yang lolos kendala lebar pita pada butir~(a), hitung rasio $E_b/N_0$ minimum (dalam linear dan dB) yang dibutuhkan guna mencapai $P_b = 10^{-5}$ dengan pendekatan pemetaan Gray SNR tinggi.
+  \item \textbf{(6 poin)} Hitung daya terima minimum $P_{r,\min} = (E_b/N_0)N_0 R_b$ (dalam Watt dan dBm) bagi setiap kandidat yang lolos, lalu tentukan pilihan modulasi paling optimal untuk sistem ini.
+  \item \textbf{(5 poin)} Hitung batas teoritis kapasitas Shannon $(E_b/N_0)_{\text{Shannon}}$ (dalam dB) pada efisiensi spektral target $\eta_{\text{req}} = R_b/B_{\text{avail}}$, dan tentukan jarak (\textit{gap}) dalam dB antara modulasi terpilih dan batas Shannon.
+\end{enumerate}
+\end{examproblem}
+
+% ==============================================================================
+% BAGIAN II: PEMBAHASAN MANDIRI & RUBRIK PENILAIAN 100 POIN
+% ==============================================================================
+\clearpage
+\commpartbanner{BAGIAN II $\cdot$ PEMBAHASAN MANDIRI LENGKAP \& RUBRIK 100 POIN}{Setiap pembahasan disusun berdiri sendiri dari prinsip dasar dan disertai distribusi bobot penilaian per subbagian.}
+
+% --- Pembahasan Soal 1 ---
+\section{Pembahasan Soal 1 (25 Poin)}
+\strategypath{Lakukan Gram-Schmidt dari $s_1(t)$ ke $s_2(t)$ dengan memeriksa setiap suku pecahan pada interval $[0, T_b/3)$ dan $[T_b/3, T_b]$. Karena $E_1 \neq E_2$, gunakan rumus lengkap aturan ML $(\mathbf{s}_1 - \mathbf{s}_2)^T\mathbf{y} \gtrless \frac{E_1 - E_2}{2}$ agar suku penggeser ambang $\gamma_u = (E_1 - E_2)/(2d_{12})$ tidak terlewat.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Ortogonalisasi Gram-Schmidt dan energi sinyal (7 poin)}
+
+\textbf{Langkah 1 ($\phi_1(t)$):} Energi $s_1(t)$ adalah $E_1 = \int_0^{T_b} A^2\,dt = A^2 T_b$ sehingga:
+\[
+  \phi_1(t) = \frac{s_1(t)}{\sqrt{E_1}} = \frac{1}{\sqrt{T_b}}, \quad 0 \le t \le T_b, \qquad s_{11} = A\sqrt{T_b}, \quad s_{12} = 0.
+\]
+\textbf{Langkah 2 ($\phi_2(t)$):} Hitung proyeksi $s_{21}$ dan sisa ortogonal $g_2(t) = s_2(t) - s_{21}\phi_1(t)$:
+\begin{align*}
+  s_{21} &= \int_{T_b/3}^{T_b} (-A)\cdot\frac{1}{\sqrt{T_b}}\,dt = -\frac{2}{3}A\sqrt{T_b}, \\*
+  g_2(t) &= \begin{cases}
+    0 - \left(-\dfrac{2}{3}A\right) = +\dfrac{2}{3}A, & 0 \le t < \dfrac{T_b}{3}, \\[8pt]
+    -A - \left(-\dfrac{2}{3}A\right) = -\dfrac{1}{3}A, & \dfrac{T_b}{3} \le t \le T_b.
+  \end{cases}
+\end{align*}
+Energi sisa $g_2(t)$ adalah:
+\[
+  E_{g_2} = \left(\frac{2}{3}A\right)^2\left(\frac{T_b}{3}\right) + \left(-\frac{1}{3}A\right)^2\left(\frac{2T_b}{3}\right) = \frac{4}{27}A^2 T_b + \frac{2}{27}A^2 T_b = \frac{6}{27}A^2 T_b = \frac{2}{9}A^2 T_b.
+\]
+Dengan $\|g_2\| = \frac{\sqrt{2}}{3}A\sqrt{T_b}$, fungsi basis kedua $\phi_2(t) = g_2(t)/\|g_2\|$ adalah:
+\[
+  \phi_2(t) = \begin{cases}
+    +\sqrt{\dfrac{2}{T_b}}, & 0 \le t < \dfrac{T_b}{3}, \\[8pt]
+    -\dfrac{1}{\sqrt{2T_b}}, & \dfrac{T_b}{3} \le t \le T_b.
+  \end{cases}
+\]
+Koordinat dan energi:
+\[
+  \mathbf{s}_1 = \bigl[A\sqrt{T_b},\; 0\bigr]^T, \qquad
+  \mathbf{s}_2 = \left[-\frac{2}{3}A\sqrt{T_b},\; \frac{\sqrt{2}}{3}A\sqrt{T_b}\right]^T,
+\]
+\[
+  E_1 = A^2 T_b, \qquad E_2 = \left(\frac{4}{9} + \frac{2}{9}\right)A^2 T_b = \frac{2}{3}A^2 T_b, \qquad E_b = \frac{E_1 + E_2}{2} = \frac{5}{6}A^2 T_b.
+\]
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Diagram ruang sinyal, batas keputusan ML, dan $d_{12}$ (6 poin)}
+
+Jarak Euclidean kuadrat antara $\mathbf{s}_1$ dan $\mathbf{s}_2$:
+\[
+  d_{12}^2 = \left(1 - \left(-\frac{2}{3}\right)\right)^2 A^2 T_b + \left(0 - \frac{\sqrt{2}}{3}\right)^2 A^2 T_b = \left(\frac{25}{9} + \frac{2}{9}\right)A^2 T_b = 3 A^2 T_b \implies d_{12} = \sqrt{3}\,A\sqrt{T_b}.
+\]
+Dengan $P_1 = P_2 = 0{,}5$, aturan keputusan ML $(\mathbf{s}_1 - \mathbf{s}_2)^T\mathbf{y} \gtrless \frac{E_1 - E_2}{2}$ menghasilkan:
+\[
+  \frac{5}{3}A\sqrt{T_b}\,y_1 - \frac{\sqrt{2}}{3}A\sqrt{T_b}\,y_2 \;\underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}}\; \frac{A^2 T_b - \frac{2}{3}A^2 T_b}{2} = \frac{1}{6}A^2 T_b
+  \iff 10\,y_1 - 2\sqrt{2}\,y_2 \;\underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}}\; A\sqrt{T_b}.
+\]
+Perhatikan bahwa batas keputusan $10 y_1 - 2\sqrt{2}\,y_2 = A\sqrt{T_b}$ memotong sumbu $\phi_1$ di $y_1 = 0{,}1\,A\sqrt{T_b} > 0$ (bergeser menjauhi $\mathbf{s}_1$ yang berenergi lebih besar; Gambar~\ref{fig:sim_s1_space}).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.90, transform shape]
+  % Signal space
+  \begin{scope}[xshift=0cm]
+    \fill[CommTint, opacity=0.72] (-0.11,-1.1) -- (2.9,-1.1) -- (2.9,2.1) -- (0.79,2.1) -- cycle;
+    \draw[const axis] (-2.2,0) -- (3.1,0) node[right, font=\footnotesize] {$\phi_1$};
+    \draw[const axis] (0,-1.2) -- (0,2.2) node[above, font=\footnotesize] {$\phi_2$};
+    % Scale: 1 unit = 2.0 cm -> s1=(2.0, 0), s2=(-1.333, 0.943), midpoint=(0.333, 0.471)
+    % Boundary: 10 y1 - 2.828 y2 = 2.0 -> y1 = 0.2 + 0.2828 y2
+    \draw[decision bound, line width=1.0pt] (-0.11,-1.1) -- (0.79,2.1) node[above right, font=\scriptsize, color=CommAccent] {$10y_1 - 2\sqrt{2}y_2 = A\sqrt{T_b}$};
+    \node[const point] (s1) at (2.0,0) {};
+    \node[const point accent] (s2) at (-1.333,0.943) {};
+    \draw[dotted, CommDarkViolet] (s1) -- (s2);
+    \node[below, font=\scriptsize, fill=white, inner sep=1pt] at (2.0,-0.14) {$\mathbf{s}_1 = (A\sqrt{T_b}, 0)$};
+    \node[above left, font=\scriptsize, fill=white, inner sep=1pt] at (-1.2,1.02) {$\mathbf{s}_2 = (-\tfrac{2}{3}, \tfrac{\sqrt{2}}{3})A\sqrt{T_b}$};
+    \node[violet label, font=\footnotesize\bfseries] at (1.85,1.15) {$R_1$ (\texttt{0})};
+    \node[acc label, font=\footnotesize\bfseries] at (-1.45,-0.55) {$R_2$ (\texttt{1})};
+    \node[font=\footnotesize] at (0.3,-1.65) {(a) Ruang sinyal \& batas keputusan};
+  \end{scope}
+  % Single MF h(t)
+  \begin{scope}[xshift=6.6cm, yshift=-0.2cm]
+    \draw[const axis] (-0.3,0) -- (3.6,0) node[right, font=\footnotesize] {$t$};
+    \draw[const axis] (0,-0.35) -- (0,2.05) node[above, font=\footnotesize] {$h(t)$};
+    \draw[line width=1.35pt, color=CommViolet] (0,0) -- (0,1.45) -- (1.8,1.45) -- (1.8,0.725) -- (2.7,0.725) -- (2.7,0);
+    \draw[dotted, CommSlate] (0,0.725) -- (1.8,0.725);
+    \node[left, font=\scriptsize] at (0,1.45) {$\tfrac{2}{\sqrt{3T_b}}$};
+    \node[left, font=\scriptsize] at (0,0.725) {$\tfrac{1}{\sqrt{3T_b}}$};
+    \node[below left, font=\scriptsize] at (0,0) {$0$};
+    \node[below, font=\scriptsize] at (1.8,-0.04) {$\tfrac{2}{3}T_b$};
+    \node[below, font=\scriptsize] at (2.7,-0.04) {$T_b$};
+    \node[font=\footnotesize] at (1.5,-1.45) {(b) Respons impuls $h(t)$ ternormalisasi};
+  \end{scope}
+\end{tikzpicture}
+\caption{Diagram ruang sinyal (a) dan respons impuls \textit{matched filter} tunggal ternormalisasi $h(t)$ (b) untuk Simulasi UAS Soal~1.}
+\label{fig:sim_s1_space}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Penerima optimum satu \textit{matched filter} (6 poin)}
+
+Sinyal selisih $s_1(t) - s_2(t)$ bernilai $+A$ pada $[0, T_b/3)$ dan $+2A$ pada $[T_b/3, T_b]$. Menormalisasinya dengan $d_{12} = \sqrt{3}\,A\sqrt{T_b}$ memberikan basis arah keputusan $u(t) = [s_1(t)-s_2(t)]/d_{12}$ sehingga respons impuls \textit{matched filter} kausal $h(t) = u(T_b - t)$ adalah (Gambar~\ref{fig:sim_s1_space}b):
+\[
+  h(t) = \begin{cases}
+    \dfrac{2}{\sqrt{3T_b}}, & 0 \le t \le \dfrac{2}{3}T_b, \\[8pt]
+    \dfrac{1}{\sqrt{3T_b}}, & \dfrac{2}{3}T_b < t \le T_b.
+  \end{cases}
+\]
+Ambang keputusan tak-nol pada keluaran \textit{matched filter} ternormalisasi adalah:
+\[
+  \gamma_u = \frac{E_1 - E_2}{2d_{12}} = \frac{\frac{1}{3}A^2 T_b}{2\sqrt{3}\,A\sqrt{T_b}} = \frac{1}{6\sqrt{3}}\,A\sqrt{T_b} \approx 0{,}096225\,A\sqrt{T_b}.
+\]
+Diagram blok penerima optimum satu \textit{matched filter} ditunjukkan pada Gambar~\ref{fig:sim_s1_rx}.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.94, transform shape]
+  \node[comm label] (r) at (0,0) {$r(t)$};
+  \node[dspblock, minimum width=3.1cm] (mf) at (2.75,0) {\textit{Matched Filter}\\$h(t) = u(T_b - t)$};
+  \node[sampler] (sw) at (5.55,0) {};
+  \node[violet label, below=1pt of sw] {$t = T_b$};
+  \node[decisionblock, minimum width=3.0cm] (dec) at (8.45,0) {Komparator\\$z \underset{\text{bit 1}}{\overset{\text{bit 0}}{\gtrless}} \dfrac{A\sqrt{T_b}}{6\sqrt{3}}$};
+  \node[comm label] (out) at (10.95,0) {$\hat{m}$};
+
+  \draw[sigarrow] (r) -- (mf);
+  \draw[plainline] (mf.east) -- (sw.west);
+  \draw[sigarrow] (sw.east) -- node[above=2pt, font=\scriptsize] {$z$} (dec);
+  \draw[sigarrow] (dec) -- (out);
+\end{tikzpicture}
+\caption{Diagram blok penerima optimum satu \textit{matched filter} dengan ambang tak-nol $\gamma_u$ pada Simulasi UAS Soal~1(c).}
+\label{fig:sim_s1_rx}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{d. Rumus $P_e(E_b/N_0)$ dan laju bit maksimum $R_{b,\max}$ (6 poin)}
+
+Karena $E_b = \frac{5}{6}A^2 T_b \implies A^2 T_b = \frac{6}{5}E_b$, maka $d_{12}^2 = 3A^2 T_b = \frac{18}{5}E_b$ sehingga:
+\[
+  P_e = \Qfunc\!\left(\frac{d_{12}}{\sqrt{2N_0}}\right) = \Qfunc\!\left(\sqrt{\frac{3A^2 T_b}{2N_0}}\right) = \Qfunc\!\left(\sqrt{\frac{9}{5}\frac{E_b}{N_0}}\right).
+\]
+Untuk $P_e \le 10^{-4}$ ($\Qfunc^{-1}(10^{-4}) = 3{,}719016$, $z^2 = 13{,}83108$), $A = 10^{-3}\text{ V}$, dan $N_0 = 10^{-13}\text{ W/Hz}$:
+\begin{align*}
+  T_{b,\min} &= \frac{2N_0\,z^2}{3A^2} = \frac{2(10^{-13})(13{,}83108)}{3(10^{-6})} = 9{,}2207 \times 10^{-7}\text{ s}, \\*
+  R_{b,\max} &= \frac{1}{T_{b,\min}} \approx \mathbf{1{,}0845 \times 10^{6}\text{ bps} \approx 1{,}085\text{ Mbps}}.
+\end{align*}
+
+% --- Pembahasan Soal 2 ---
+\clearpage
+\section{Pembahasan Soal 2 (25 Poin)}
+\strategypath{Evaluasi setiap integral \textit{passband} memakai $\int_a^b \cos^2(2\pi f_c t)\,dt = \frac{1}{2}(b-a)$. Perhatikan bahwa pada langkah kedua Gram-Schmidt, komponen $s_2(t)$ pada paruh pertama $[0, T_b/2)$ terhapus sempurna oleh proyeksi $s_{21}\phi_1(t)$, menyisakan pulsa pembawa murni pada paruh kedua $[T_b/2, T_b]$.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Fungsi basis ortonormal dan koordinat sinyal (7 poin)}
+
+\textbf{Langkah 1 ($\phi_1(t)$):} Energi $s_1(t)$ adalah $E_1 = \int_0^{T_b/2} 4V^2\cos^2(2\pi f_c t)\,dt = 4V^2\cdot\frac{T_b}{4} = V^2 T_b$. Maka $\sqrt{E_1} = V\sqrt{T_b}$ dan:
+\[
+  \phi_1(t) = \frac{s_1(t)}{\sqrt{E_1}} = \begin{cases} \dfrac{2}{\sqrt{T_b}}\cos(2\pi f_c t), & 0 \le t < \dfrac{T_b}{2}, \\[6pt] 0, & \dfrac{T_b}{2} \le t < T_b. \end{cases}
+\]
+\textbf{Langkah 2 ($\phi_2(t)$):} Proyeksi $s_{21}$ dan sisa $g_2(t) = s_2(t) - s_{21}\phi_1(t)$:
+\begin{align*}
+  s_{21} &= \int_0^{T_b/2} \bigl[-V\cos(2\pi f_c t)\bigr]\frac{2}{\sqrt{T_b}}\cos(2\pi f_c t)\,dt = -\frac{2V}{\sqrt{T_b}}\cdot\frac{T_b}{4} = -\frac{1}{2}V\sqrt{T_b}, \\*
+  g_2(t) &= \begin{cases} \bigl(-V - (-V)\bigr)\cos(2\pi f_c t) = 0, & 0 \le t < \dfrac{T_b}{2}, \\[6pt] +V\cos(2\pi f_c t), & \dfrac{T_b}{2} \le t < T_b. \end{cases}
+\end{align*}
+Energi sisa $E_{g_2} = \int_{T_b/2}^{T_b} V^2\cos^2(2\pi f_c t)\,dt = \frac{1}{4}V^2 T_b \implies \|g_2\| = \frac{1}{2}V\sqrt{T_b}$ sehingga:
+\[
+  \phi_2(t) = \begin{cases} 0, & 0 \le t < \dfrac{T_b}{2}, \\[6pt] \dfrac{2}{\sqrt{T_b}}\cos(2\pi f_c t), & \dfrac{T_b}{2} \le t < T_b, \end{cases}
+  \qquad \mathbf{s}_1 = \bigl[V\sqrt{T_b},\; 0\bigr]^T, \quad
+  \mathbf{s}_2 = \left[-\frac{1}{2}V\sqrt{T_b},\; \frac{1}{2}V\sqrt{T_b}\right]^T.
+\]
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Energi $E_1$, $E_2$, $E_b$, dan jarak kuadrat $d_{12}^2$ (6 poin)}
+
+\begin{align*}
+  E_1 &= V^2 T_b, \qquad E_2 = \left(-\frac{1}{2}\right)^2 V^2 T_b + \left(\frac{1}{2}\right)^2 V^2 T_b = \frac{1}{2}V^2 T_b, \qquad E_b = \frac{E_1 + E_2}{2} = \frac{3}{4}V^2 T_b, \\*
+  d_{12}^2 &= \left(\frac{3}{2}V\sqrt{T_b}\right)^2 + \left(-\frac{1}{2}V\sqrt{T_b}\right)^2 = \left(\frac{9}{4} + \frac{1}{4}\right)V^2 T_b = \frac{5}{2}V^2 T_b = 2{,}5\,V^2 T_b.
+\end{align*}
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Rumus $P_e(E_b/N_0)$ dan penalti daya terhadap BPSK (6 poin)}
+
+Substitusikan $V^2 T_b = \frac{4}{3}E_b$ ke dalam $d_{12}^2 = \frac{5}{2}V^2 T_b = \frac{10}{3}E_b$:
+\[
+  P_e = \Qfunc\!\left(\sqrt{\frac{d_{12}^2}{2N_0}}\right) = \Qfunc\!\left(\sqrt{\frac{5}{3}\frac{E_b}{N_0}}\right).
+\]
+Relatif terhadap BPSK ($\Qfunc(\sqrt{2E_b/N_0})$), skema ini mengalami penalti daya sebesar $10\log_{10}\!\left(\frac{2}{5/3}\right) = 10\log_{10}(1{,}2) \approx \mathbf{0{,}792\dB}$.
+
+\needspace{3\baselineskip}
+\noindent\textbf{d. Durasi bit minimum $T_{b,\min}$ dan laju bit maksimum $R_{b,\max}$ (6 poin)}
+
+Dari $P_e = \Qfunc(\sqrt{1{,}25 V^2 T_b / N_0}) \le 10^{-4}$ dengan $z^2 = [\Qfunc^{-1}(10^{-4})]^2 = 13{,}83108$, $V = 2\times 10^{-3}\text{ V}$, dan $N_0 = 10^{-12}\text{ W/Hz}$:
+\begin{align*}
+  T_{b,\min} &= \frac{N_0\,z^2}{1{,}25\,V^2} = \frac{10^{-12}(13{,}83108)}{1{,}25(4\times 10^{-6})} = \mathbf{2{,}7662 \times 10^{-6}\text{ s}}, \\*
+  R_{b,\max} &= \frac{1}{T_{b,\min}} \approx \mathbf{3{,}6150 \times 10^{5}\text{ bps} \approx 361{,}5\text{ kbps}}.
+\end{align*}
+
+% --- Pembahasan Soal 3 ---
+\section{Pembahasan Soal 3 (25 Poin)}
+\strategypath{Turunkan ambang MAP dari perbandingan \textit{posterior} $P_1 f_{Y|1}(y) \gtrless P_0 f_{Y|0}(y)$, lalu evaluasi ekor kesalahan kiri dan kanan secara terpisah menggunakan $\sigma = \sqrt{N_0/2} = \sqrt{E_b/(2\gamma_b)}$. Untuk perbandingan antipodal vs ortogonal pada butir~(c), manfaatkan rasio jarak kuadrat $d_{\text{anti}}^2 / d_{\text{orth}}^2 = 4E_b / (2E_b) = 2$.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Penurunan ambang MAP $\gamma_{\text{MAP}}$ dan sketsa PDF bersyarat (10 poin)}
+
+Pada basis $\phi_1(t) = p(t)$, proyeksi keluaran korelator adalah $y = \pm\sqrt{E_b} + n$ dengan $n \sim \mathcal{N}(0, N_0/2)$. Aturan MAP memilih bit \texttt{1} apabila:
+\[
+  P_1\frac{1}{\sqrt{\pi N_0}}\exp\!\left(-\frac{(y-\sqrt{E_b})^2}{N_0}\right) > P_0\frac{1}{\sqrt{\pi N_0}}\exp\!\left(-\frac{(y+\sqrt{E_b})^2}{N_0}\right)
+  \iff \frac{4y\sqrt{E_b}}{N_0} > \ln\!\left(\frac{P_0}{P_1}\right).
+\]
+Maka ambang keputusan optimum MAP adalah:
+\[
+  \gamma_{\text{MAP}} = \frac{N_0}{4\sqrt{E_b}}\ln\!\left(\frac{P_0}{P_1}\right) = \frac{\sqrt{E_b}}{4(E_b/N_0)}\ln\!\left(\frac{P_0}{P_1}\right).
+\]
+Karena $P_1 = 0{,}80 > P_0 = 0{,}20$, $\ln(P_0/P_1) = -\ln 4 < 0$ sehingga $\gamma_{\text{MAP}} < 0$ bergeser ke kiri menjauhi simbol yang lebih sering muncul ($s_1 = +\sqrt{E_b}$), sebagaimana diilustrasikan pada Gambar~\ref{fig:sim_s3_map}.
+
+\begin{commfig}
+\begin{tikzpicture}
+  \begin{axis}[
+    comm plot,
+    comm legend top,
+    legend columns=2,
+    width=0.82\linewidth, height=4.8cm,
+    xlabel={Statistik Uji Ternormalisasi $y/\sqrt{E_b}$},
+    ylabel={Rapat Tertimbang $P_i f_{Y|i}(y)$},
+    xmin=-2.4, xmax=2.4, ymin=0, ymax=0.85,
+    domain=-2.4:2.4, samples=120,
+  ]
+    \addplot[curve accent] {0.20 * (1/(0.44615*sqrt(2*pi))) * exp(-((x+1)^2)/(2*0.44615^2))};
+    \addlegendentry{$P_0 f_{Y|0}(y)$ ($P_0 = 0{,}20$)}
+    \addplot[curve primary] {0.80 * (1/(0.44615*sqrt(2*pi))) * exp(-((x-1)^2)/(2*0.44615^2))};
+    \addlegendentry{$P_1 f_{Y|1}(y)$ ($P_1 = 0{,}80$)}
+    \draw[decision bound, line width=1.0pt] (axis cs:-0.138,0) -- (axis cs:-0.138,0.82);
+    \draw[dotted, CommSlate, line width=0.85pt] (axis cs:0,0) -- (axis cs:0,0.82);
+    \node[above left, font=\scriptsize, color=CommAccent, fill=white, inner sep=1pt] at (axis cs:-0.16,0.62) {$\gamma_{\text{MAP}} = -0{,}138\sqrt{E_b}$};
+    \node[above right, font=\scriptsize, color=CommSlate, fill=white, inner sep=1pt] at (axis cs:0.04,0.48) {$\gamma_{\text{ML}} = 0$};
+  \end{axis}
+\end{tikzpicture}
+\caption{Pergeseran ambang optimum MAP terhadap ML pada $E_b/N_0 = 4\dB$, $P_0 = 0{,}20$, dan $P_1 = 0{,}80$ untuk Simulasi UAS Soal~3.}
+\label{fig:sim_s3_map}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Evaluasi numerik $P_{e,\text{MAP}}$ vs $P_{e,\text{ML}}$ pada $E_b/N_0 = 4\dB$ (8 poin)}
+
+Dengan $\gamma_b = 10^{0{,}4} = 2{,}51189$, $\ln(0{,}2/0{,}8) = -\ln 4 = -1{,}38629$, dan $\sigma/\sqrt{E_b} = 1/\sqrt{2\gamma_b} = 0{,}44615$:
+\begin{align*}
+  \frac{\gamma_{\text{MAP}}}{\sqrt{E_b}} &= \frac{-1{,}38629}{4(2{,}51189)} = -0{,}13797, \\*
+  P(e|0) &= \Qfunc\!\left(\frac{-0{,}13797 + 1}{0{,}44615}\right) = \Qfunc(1{,}93215) = 2{,}6672 \times 10^{-2}, \\*
+  P(e|1) &= \Qfunc\!\left(\frac{1 + 0{,}13797}{0{,}44615}\right) = \Qfunc(2{,}55064) = 5{,}3765 \times 10^{-3}, \\*
+  P_{e,\text{MAP}} &= 0{,}20(2{,}6672\times 10^{-2}) + 0{,}80(5{,}3765\times 10^{-3}) = 5{,}3344\times 10^{-3} + 4{,}3012\times 10^{-3} = \mathbf{9{,}6356 \times 10^{-3}}, \\*
+  P_{e,\text{ML}} &= \Qfunc(\sqrt{2\times 2{,}51189}) = \Qfunc(2{,}24138) = \mathbf{1{,}2501 \times 10^{-2}}.
+\end{align*}
+Detektor MAP memangkas probabilitas \textit{error} sebesar $22{,}9\%$ dibanding detektor ML.
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Perbandingan $E_{b,\min}$ antipodal vs ortogonal 2D untuk $P_e \le 10^{-6}$ (7 poin)}
+
+Dengan $N_0 = 2\times 10^{-9}\text{ W/Hz}$ dan $[\Qfunc^{-1}(10^{-6})]^2 = (4{,}753424)^2 = 22{,}59504$:
+\begin{itemize}
+  \item \textbf{Antipodal 1D ($d = 2\sqrt{E_b}$, $P_e = \Qfunc(\sqrt{2E_b/N_0})$):}
+  \[
+    E_{b,\min,\text{anti}} = \frac{1}{2}N_0\,z^2 = \frac{1}{2}(2\times 10^{-9})(22{,}59504) = \mathbf{2{,}2595 \times 10^{-8}\text{ J}} \;(22{,}60\text{ nJ}).
+  \]
+  \item \textbf{Ortogonal 2D ($d = \sqrt{2E_b}$, $P_e = \Qfunc(\sqrt{E_b/N_0})$):}
+  \[
+    E_{b,\min,\text{orth}} = N_0\,z^2 = (2\times 10^{-9})(22{,}59504) = \mathbf{4{,}5190 \times 10^{-8}\text{ J}} \;(45{,}19\text{ nJ}).
+  \]
+\end{itemize}
+Skema antipodal memerlukan tepat setengah energi ($10\log_{10}(2) \approx \mathbf{3{,}01\dB}$ lebih hemat daya) karena seluruh energi sinyal dialokasikan pada arah yang saling berlawanan ($180^\circ$), bukan saling tegak lurus ($90^\circ$).
+
+% --- Pembahasan Soal 4 ---
+\section{Pembahasan Soal 4 (25 Poin)}
+\strategypath{Saring kelima kandidat menggunakan syarat lebar pita \textit{raised-cosine} $B = \frac{R_b}{\log_2 M}(1+\alpha) \le 4{,}5\text{ MHz}$ terlebih dahulu. Selanjutnya evaluasi kebutuhan $E_b/N_0$ dan daya terima $P_{r,\min} = (E_b/N_0)N_0 R_b$ bagi kandidat yang lolos (16-QAM dan 64-QAM), lalu bandingkan dengan batas kapasitas Shannon pada $\eta_{\text{req}} = R_b/B_{\text{avail}}$.}
+
+\needspace{3\baselineskip}
+\noindent\textbf{a. Evaluasi kendala lebar pita $B \le 4{,}5\text{ MHz}$ (6 poin)}
+
+Dengan $R_b = 12\text{ Mbps}$ dan $1 + \alpha = 1{,}25$, lebar pita \textit{passband} yang dibutuhkan setiap kandidat adalah $B = \frac{12\times 1{,}25}{\log_2 M} = \frac{15}{\log_2 M}\text{ MHz}$:
+\begin{itemize}
+  \item \textbf{BPSK ($k=1$):} $B = 15{,}00\text{ MHz} > 4{,}5\text{ MHz}$ (tidak lolos).
+  \item \textbf{QPSK ($k=2$):} $B = 7{,}50\text{ MHz} > 4{,}5\text{ MHz}$ (tidak lolos).
+  \item \textbf{8-PSK ($k=3$):} $B = 5{,}00\text{ MHz} > 4{,}5\text{ MHz}$ (tidak lolos).
+  \item \textbf{16-QAM ($k=4$):} $B = \mathbf{3{,}75\text{ MHz}} \le 4{,}5\text{ MHz}$ (\textbf{lolos}).
+  \item \textbf{64-QAM ($k=6$):} $B = \mathbf{2{,}50\text{ MHz}} \le 4{,}5\text{ MHz}$ (\textbf{lolos}).
+\end{itemize}
+
+\needspace{3\baselineskip}
+\noindent\textbf{b. Kebutuhan $E_b/N_0$ untuk $P_b = 10^{-5}$ (8 poin)}
+
+Untuk $M$-QAM persegi berpemetaan Gray pada SNR tinggi ($P_b \approx \frac{4}{k}(1 - \frac{1}{\sqrt{M}})\Qfunc(\sqrt{\frac{3k}{M-1}\frac{E_b}{N_0}})$):
+\begin{itemize}
+  \item \textbf{16-QAM ($M=16, k=4$):} $P_b \approx \frac{3}{4}\Qfunc\!\left(\sqrt{0{,}8\,\frac{E_b}{N_0}}\right) = 10^{-5} \implies \Qfunc(\cdot) = \frac{4}{3}\times 10^{-5} = 1{,}3333\times 10^{-5}$, dengan $\Qfunc^{-1}(1{,}3333\times 10^{-5}) = 4{,}20021$:
+  \[
+    \left(\frac{E_b}{N_0}\right)_{\text{16-QAM}} = \frac{(4{,}20021)^2}{0{,}8} = \mathbf{22{,}0522} \iff \mathbf{13{,}435\dB}.
+  \]
+  \item \textbf{64-QAM ($M=64, k=6$):} $P_b \approx \frac{7}{12}\Qfunc\!\left(\sqrt{\frac{2}{7}\frac{E_b}{N_0}}\right) = 10^{-5} \implies \Qfunc(\cdot) = \frac{12}{7}\times 10^{-5} = 1{,}7143\times 10^{-5}$, dengan $\Qfunc^{-1}(1{,}7143\times 10^{-5}) = 4{,}14295$:
+  \[
+    \left(\frac{E_b}{N_0}\right)_{\text{64-QAM}} = \frac{(4{,}14295)^2}{2/7} = \mathbf{60{,}0743} \iff \mathbf{17{,}787\dB}.
+  \]
+\end{itemize}
+Kurva perbandingan $P_b$ keempat modulasi $M$-ary ditunjukkan pada Gambar~\ref{fig:sim_s4_ber}.
+
+\begin{commfig}
+\begin{tikzpicture}
+  \begin{semilogyaxis}[
+    comm plot,
+    comm legend top,
+    legend columns=2,
+    width=0.85\linewidth, height=5.8cm,
+    xlabel={$E_b/N_0$ (dB)},
+    ylabel={Probabilitas \textit{Bit Error} $P_b$ (Gray)},
+    xmin=0, xmax=18, ymin=1e-7, ymax=2e-1,
+    grid=both,
+    minor grid style={dotted, color=CommRule, opacity=0.45},
+  ]
+    \addplot[curve primary, mark=*, mark size=1.4pt] coordinates {
+      (0,7.8650e-02) (1,5.6282e-02) (2,3.7506e-02) (3,2.2878e-02) (4,1.2501e-02)
+      (5,5.9539e-03) (6,2.3883e-03) (7,7.7267e-04) (8,1.9091e-04) (9,3.3627e-05)
+      (10,3.8721e-06) (11,2.6131e-07)
+    };
+    \addlegendentry{QPSK ($B = 7{,}50\text{ MHz}$)}
+
+    \addplot[curve dark, mark=diamond*, mark size=1.5pt] coordinates {
+      (0,1.1619e-01) (1,9.7637e-02) (2,7.9321e-02) (3,6.1825e-02) (4,4.5791e-02)
+      (5,3.1843e-02) (6,2.0480e-02) (7,1.1953e-02) (8,6.1811e-03) (9,2.7481e-03)
+      (10,1.0114e-03) (11,2.9373e-04) (12,6.3379e-05) (13,9.4173e-06) (14,8.7563e-07)
+    };
+    \addlegendentry{8-PSK ($B = 5{,}00\text{ MHz}$)}
+
+    \addplot[curve accent, mark=square*, mark size=1.4pt] coordinates {
+      (0,1.3916e-01) (1,1.1835e-01) (2,9.7559e-02) (3,7.7415e-02) (4,5.8618e-02)
+      (5,4.1892e-02) (6,2.7871e-02) (7,1.6967e-02) (8,9.2472e-03) (9,4.3903e-03)
+      (10,1.7542e-03) (11,5.6471e-04) (12,1.3866e-04) (13,2.4234e-05) (14,2.7632e-06)
+      (15,1.8419e-07)
+    };
+    \addlegendentry{16-QAM ($B = 3{,}75\text{ MHz}$, Terpilih)}
+
+    \addplot[curve ref, line width=1.15pt, mark=triangle*, mark size=1.5pt] coordinates {
+      (0,1.7295e-01) (2,1.4612e-01) (4,1.1576e-01) (6,8.3473e-02) (8,5.2320e-02)
+      (10,2.6533e-02) (12,9.7240e-03) (14,2.1540e-03) (15,7.7247e-04) (16,2.1717e-04)
+      (17,4.4989e-05) (18,6.3511e-06)
+    };
+    \addlegendentry{64-QAM ($B = 2{,}50\text{ MHz}$)}
+
+    \draw[dashed, color=CommSlate, line width=0.65pt] (axis cs:0,1e-5) -- (axis cs:18,1e-5);
+    \node[above right, font=\scriptsize, color=CommSlate, fill=white, inner sep=1pt] at (axis cs:0.4,1.1e-5) {Target $P_b = 10^{-5}$};
+  \end{semilogyaxis}
+\end{tikzpicture}
+\caption{Kurva $P_b$ pemetaan Gray untuk kandidat modulasi $M$-ary pada Simulasi UAS Soal~4 (terverifikasi Python).}
+\label{fig:sim_s4_ber}
+\end{commfig}
+
+\needspace{3\baselineskip}
+\noindent\textbf{c. Daya terima minimum $P_{r,\min}$ dan pemilihan modulasi optimal (6 poin)}
+
+Dengan $N_0 R_b = (4\times 10^{-16})(12\times 10^6) = 4{,}8\times 10^{-9}\text{ W}$:
+\begin{align*}
+  P_{r,\min,\text{16-QAM}} &= 22{,}0522 \times 4{,}8\times 10^{-9} = \mathbf{1{,}0585 \times 10^{-7}\text{ W}} \iff 10\log_{10}(1{,}0585\times 10^{-4}) = \mathbf{-39{,}75\dBm}, \\*
+  P_{r,\min,\text{64-QAM}} &= 60{,}0743 \times 4{,}8\times 10^{-9} = \mathbf{2{,}8836 \times 10^{-7}\text{ W}} \iff 10\log_{10}(2{,}8836\times 10^{-4}) = \mathbf{-35{,}40\dBm}.
+\end{align*}
+\textbf{Pilihan optimal:} \textbf{16-QAM persegi}, karena memenuhi batas lebar pita $4{,}5\text{ MHz}$ dengan margin $0{,}75\text{ MHz}$ sekaligus menghemat daya pancar sebesar $\mathbf{4{,}35\dB}$ dibandingkan 64-QAM.
+
+\needspace{3\baselineskip}
+\noindent\textbf{d. Batas kapasitas Shannon dan jarak terhadap 16-QAM (5 poin)}
+
+Efisiensi spektral target tautan adalah $\eta_{\text{req}} = \frac{12\text{ Mbps}}{4{,}5\text{ MHz}} = \frac{8}{3} \approx 2{,}6667\text{ bps/Hz}$. Dari teorema kapasitas Shannon $\eta_{\text{req}} = \log_2(1 + \eta_{\text{req}}(E_b/N_0)_{\text{Shannon}})$:
+\[
+  \left(\frac{E_b}{N_0}\right)_{\text{Shannon}} = \frac{2^{8/3} - 1}{8/3} = \frac{6{,}34960 - 1}{2{,}66667} = 2{,}00610 \iff \mathbf{3{,}024\dB}.
+\]
+Jarak (\textit{gap}) kinerja 16-QAM tanpa pengkodean kanal terhadap batas kapasitas Shannon adalah:
+\[
+  \Delta_{\text{Shannon}} = 13{,}435\dB - 3{,}024\dB = \mathbf{10{,}41\dB}.
+\]
+
+\end{document}

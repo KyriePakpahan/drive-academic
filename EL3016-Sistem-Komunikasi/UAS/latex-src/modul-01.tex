@@ -1,0 +1,598 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3016-comm}
+\usepackage{el3016-blocks}
+\commsetchapter{1}
+
+\begin{document}
+
+\makecommheader{MOD-01}{Bab 1 $\cdot$ Gaussian, Fungsi $Q$, \& Deteksi Ambang AWGN}{Variabel Acak Gaussian, Fungsi $\Qfunc$, dan Deteksi Ambang di Kanal AWGN}{Referensi Utama: Ha H.\ Nguyen \& Ed Shwedyk (\textit{A First Course in Digital Communications}, Bab 2 \& 5), Simon Haykin (\textit{Communication Systems}, Ed.\ 4, Bab 5), Bernard Sklar (\textit{Digital Communications}, Ed.\ 2, Bab 3), Slide Kuliah EL3016 ITB (\textit{Kuliah 3d--4a}), dan Tabel $\Qfunc(z)$ EL3016}
+
+% ==============================================================================
+% SEKSI 1.1: DISTRIBUSI GAUSSIAN DAN STANDARDISASI
+% ==============================================================================
+\section{Distribusi Gaussian dan Standardisasi Variabel Acak}
+
+Setiap sistem komunikasi digital memancarkan simbol deterministik berdurasi terbatas, tetapi sinyal yang tiba di masukan penerima selalu tercampur oleh fluktuasi termal acak dari pergerakan elektron bebas di komponen resistor, penguat \textit{front-end}, dan antena. Menurut Teorema Limit Pusat (\textit{Central Limit Theorem}), superposisi dari jutaan sumber gangguan mikroskopis yang saling independen menghasilkan proses acak dengan distribusi peluang berbentuk lonceng yang disebut \textbf{distribusi Gaussian} (atau distribusi normal). Oleh sebab itu, analisis keandalan seluruh skema modulasi digital di kanal real bertumpu secara langsung pada sifat aljabar dan integral distribusi Gaussian.
+
+\subsection{Fungsi Kepadatan Peluang (PDF) dan Fungsi Distribusi Kumulatif (CDF)}
+
+Sebuah variabel acak kontinu real $X$ dikatakan berdistribusi Gaussian dengan rata-rata (\textit{mean}) $\mu$ dan varians $\sigma^2 > 0$, ditulis $X \sim \mathcal{N}(\mu, \sigma^2)$, apabila fungsi kepadatan peluangnya (\textit{probability density function}, PDF) berbentuk:
+\begin{equation}
+  f_X(x) = \frac{1}{\sqrt{2\pi}\,\sigma}\exp\!\left(-\frac{(x - \mu)^2}{2\sigma^2}\right), \qquad -\infty < x < \infty,
+  \label{eq:m01_gaussian_pdf}
+\end{equation}
+dengan $x$ adalah nilai realisasi variabel acak (misalnya tegangan dalam volt, $\text{V}$), $\mu = \mathbb{E}[X]$ adalah nilai harap atau pusat simetri distribusi ($\text{V}$), $\sigma^2 = \mathbb{E}[(X-\mu)^2]$ adalah varians ($\text{V}^2$), dan $\sigma = \sqrt{\sigma^2} > 0$ adalah simpangan baku (\textit{standard deviation}, $\text{V}$) yang mengukur seberapa lebar kurva lonceng menyebar dari pusat $\mu$. Kurva $f_X(x)$ simetris terhadap $x = \mu$, mencapai puncak $f_X(\mu) = 1/(\sqrt{2\pi}\,\sigma)$, memiliki titik belok tepat pada $x = \mu \pm \sigma$, dan memenuhi sifat normalisasi $\int_{-\infty}^{\infty} f_X(x)\,dx = 1$. Proporsi luas di bawah kurva Gaussian baku dalam rentang $\pm 1\sigma$, $\pm 2\sigma$, dan $\pm 3\sigma$ (aturan empiris $68\%\text{--}95\%\text{--}99{,}7\%$) diperlihatkan pada Gambar~\ref{fig:m01_gaussian_area}.
+
+\begin{commfig}
+\includegraphics[width=0.72\linewidth]{uas_m01_gaussian_area.png}
+\caption{Distribusi luas peluang di bawah kurva PDF Gaussian pada selang $\mu \pm \sigma$ ($\approx 68{,}27\%$), $\mu \pm 2\sigma$ ($\approx 95{,}45\%$), dan $\mu \pm 3\sigma$ ($\approx 99{,}73\%$). Sumber: Slide Kuliah EL3016 ITB (Kuliah 3d: Gaussian Distribution \& BER, hlm.\ 7).}
+\label{fig:m01_gaussian_area}
+\end{commfig}
+
+Fungsi distribusi kumulatif (\textit{cumulative distribution function}, CDF) menyatakan peluang bahwa $X$ tidak melampaui suatu nilai $x$:
+\begin{equation}
+  F_X(x) = P(X \le x) = \int_{-\infty}^{x} \frac{1}{\sqrt{2\pi}\,\sigma}\exp\!\left(-\frac{(u - \mu)^2}{2\sigma^2}\right)du,
+  \label{eq:m01_gaussian_cdf}
+\end{equation}
+dengan $u$ adalah variabel integrasi bantu. Integral pada Persamaan~\eqref{eq:m01_gaussian_cdf} tidak memiliki antiturunan dalam bentuk fungsi elementer tertutup (polinomial, eksponensial, atau trigonometri) sehingga evaluasinya dilakukan dengan mereduksi sembarang distribusi $\mathcal{N}(\mu, \sigma^2)$ menjadi satu distribusi baku tunggal.
+
+\subsection{Transformasi Standardisasi dan Sifat Invariansi Linear}
+
+Untuk menyingkirkan ketergantungan pada parameter $\mu$ dan $\sigma$, didefinisikan transformasi \textbf{standardisasi} menuju variabel acak Gaussian baku $Z \sim \mathcal{N}(0, 1)$:
+\begin{equation}
+  Z = \frac{X - \mu}{\sigma} \iff X = \mu + \sigma Z,
+  \label{eq:m01_standardization}
+\end{equation}
+dengan $Z$ tak berdimensi, $\mathbb{E}[Z] = 0$, dan $\operatorname{Var}(Z) = 1$. Perubahan variabel $v = (u - \mu)/\sigma$ menghasilkan $du = \sigma\,dv$ dan batas atas $v = (x - \mu)/\sigma$ sehingga faktor $\sigma$ di pembilang dan penyebut saling meniadakan:
+\begin{align}
+  P(X > x)
+  &= \int_{x}^{\infty} \frac{1}{\sqrt{2\pi}\,\sigma}\exp\!\left(-\frac{(u - \mu)^2}{2\sigma^2}\right)du \nonumber\\*
+  &= \int_{(x-\mu)/\sigma}^{\infty} \frac{1}{\sqrt{2\pi}\,\sigma}\exp\!\left(-\frac{v^2}{2}\right)\sigma\,dv
+  = \int_{(x-\mu)/\sigma}^{\infty} \frac{1}{\sqrt{2\pi}}\,e^{-v^2/2}\,dv.
+  \label{eq:m01_tail_substitution}
+\end{align}
+Selain standardisasi, distribusi Gaussian memiliki sifat \textbf{tertutup terhadap kombinasi linear} yang sangat berguna pada analisis penerima korelator dan \textit{matched filter}: apabila $X_1, X_2, \dots, X_n$ adalah variabel acak Gaussian saling independen dengan $X_i \sim \mathcal{N}(\mu_i, \sigma_i^2)$ dan $a_1, \dots, a_n, b \in \mathbb{R}$ adalah konstanta deterministik, maka
+\begin{equation}
+  Y = b + \sum_{i=1}^{n} a_i X_i \;\sim\; \mathcal{N}\!\left(b + \sum_{i=1}^{n} a_i \mu_i,\; \sum_{i=1}^{n} a_i^2 \sigma_i^2\right).
+  \label{eq:m01_linear_comb}
+\end{equation}
+Sifat Persamaan~\eqref{eq:m01_linear_comb} menjelaskan mengapa setiap operasi linear di penerima (perkalian, penjumlahan, integrasi, atau penyaringan linear) atas sinyal yang tercampur \textit{noise} Gaussian selalu menghasilkan variabel keputusan yang tetap berdistribusi Gaussian.
+
+% ==============================================================================
+% SEKSI 1.2: FUNGSI Q(x), ERFC(x), BATAS APROKSIMASI, DAN TABEL Q(z)
+% ==============================================================================
+\section{Fungsi \texorpdfstring{$\Qfunc(x)$}{Q(x)}, Relasi \texorpdfstring{$\erfc(x)$}{erfc(x)}, dan Pembacaan Tabel \texorpdfstring{$\Qfunc(z)$}{Q(z)}}
+
+Dalam rekayasa komunikasi digital, kesalahan deteksi bit terjadi ketika realisasi \textit{noise} melampaui suatu jarak ambang positif sehingga mendorong sampel sinyal ke sisi yang salah dari batas keputusan. Peluang kejadian semacam ini tepat sama dengan luas \textbf{ekor kanan} kurva Gaussian baku, yang dibakukan dalam bentuk \textbf{Fungsi $\Qfunc$} (\textit{Marcum/Gaussian Q-function}).
+
+\subsection{Definisi Integral, Identitas Simetri, dan Relasi dengan \texorpdfstring{$\erfc(x)$}{erfc(x)}}
+
+Untuk setiap argumen real $x \in \mathbb{R}$, fungsi $\Qfunc(x)$ didefinisikan sebagai peluang ekor kanan variabel acak Gaussian baku $Z \sim \mathcal{N}(0, 1)$:
+\begin{equation}
+  \Qfunc(x) \triangleq P(Z > x) = \frac{1}{\sqrt{2\pi}} \int_{x}^{\infty} e^{-u^2/2}\,du.
+  \label{eq:m01_qfunc_def}
+\end{equation}
+Karena PDF Gaussian baku $f_Z(u) = \frac{1}{\sqrt{2\pi}}e^{-u^2/2}$ bersifat genap ($f_Z(-u) = f_Z(u)$) dan total luas di bawah kurvanya bernilai $1$, fungsi $\Qfunc(x)$ memenuhi identitas dasar berikut:
+\begin{align}
+  \Qfunc(0) &= \frac{1}{2}, \qquad \Qfunc(\infty) = 0, \qquad \Qfunc(-\infty) = 1, \label{eq:m01_q_special} \\
+  \Qfunc(-x) &= 1 - \Qfunc(x), \label{eq:m01_q_sym} \\
+  P(X > x) &= \Qfunc\!\left(\frac{x - \mu}{\sigma}\right), \qquad
+  P(X < x) = 1 - \Qfunc\!\left(\frac{x - \mu}{\sigma}\right) = \Qfunc\!\left(\frac{\mu - x}{\sigma}\right). \label{eq:m01_q_general}
+\end{align}
+Beberapa buku teks komunikasi klasik (termasuk Haykin Ed.\ 4 dan Proakis) sering menuliskan probabilitas error dalam bentuk \textbf{fungsi error komplementer} (\textit{complementary error function}) $\erfc(x)$:
+\begin{equation}
+  \erfc(x) \triangleq \frac{2}{\sqrt{\pi}} \int_{x}^{\infty} e^{-t^2}\,dt = 1 - \operatorname{erf}(x),
+  \label{eq:m01_erfc_def}
+\end{equation}
+dengan $\operatorname{erf}(x) = \frac{2}{\sqrt{\pi}}\int_0^x e^{-t^2}\,dt$. Hubungan eksak antara $\Qfunc(x)$ dan $\erfc(x)$ diperoleh melalui substitusi $t = u/\sqrt{2}$ (sehingga $u = \sqrt{2}\,t$, $du = \sqrt{2}\,dt$, dan batas bawah $u = x$ menjadi $t = x/\sqrt{2}$):
+\begin{equation}
+  \Qfunc(x)
+  = \frac{1}{\sqrt{2\pi}} \int_{x/\sqrt{2}}^{\infty} e^{-t^2}\,\sqrt{2}\,dt
+  = \frac{1}{2}\left(\frac{2}{\sqrt{\pi}} \int_{x/\sqrt{2}}^{\infty} e^{-t^2}\,dt\right)
+  = \frac{1}{2}\erfc\!\left(\frac{x}{\sqrt{2}}\right),
+  \label{eq:m01_q_to_erfc}
+\end{equation}
+dan secara terbalik:
+\begin{equation}
+  \erfc(x) = 2\Qfunc\!\left(\sqrt{2}\,x\right).
+  \label{eq:m01_erfc_to_q}
+\end{equation}
+Relasi Persamaan~\eqref{eq:m01_q_to_erfc}--\eqref{eq:m01_erfc_to_q} wajib dikuasai karena rumus probabilitas bit error BPSK di Haykin ditulis $\frac{1}{2}\erfc(\sqrt{E_b/N_0})$, sedangkan di Nguyen \& Shwedyk serta Sklar ditulis $\Qfunc(\sqrt{2E_b/N_0})$; keduanya menyatakan besaran matematis yang identik.
+
+\subsection{Batas Chernoff dan Aproksimasi Asimtotik untuk Argumen Besar}
+
+Ketika argumen $x$ besar (misalnya $x > 4$ pada sistem berkeandalan tinggi dengan $P_e < 10^{-5}$), pembacaan langsung dari tabel standar sering tidak tersedia. Dalam kondisi tersebut, dua kelompok batas analitik berikut memberikan estimasi cepat tanpa integrasi numerik:
+\begin{enumerate}
+  \item \textbf{Batas atas eksponensial (Batas Chernoff):} Untuk semua $x \ge 0$, berlaku
+  \begin{equation}
+    \Qfunc(x) \le \frac{1}{2}\,e^{-x^2/2}.
+    \label{eq:m01_chernoff}
+  \end{equation}
+  Bukti ringkasnya memanfaatkan ketaksamaan $u^2 - x^2 = (u - x)^2 + 2x(u - x) \ge (u - x)^2$ untuk $u \ge x \ge 0$ sehingga $e^{-u^2/2} \le e^{-x^2/2}e^{-(u-x)^2/2}$. Integrasi kedua ruas dari $x$ ke $\infty$ menghasilkan $\Qfunc(x) \le e^{-x^2/2}\int_0^{\infty}\frac{1}{\sqrt{2\pi}}e^{-v^2/2}\,dv = \frac{1}{2}e^{-x^2/2}$. Batas ini sederhana untuk analisis pembanding eksponensial, tetapi masih longgar sekitar satu orde pada $x \approx 5$.
+  \item \textbf{Batas rasional ketat (\textit{tight rational bounds}):} Melalui integrasi parsial pada $\int_x^{\infty} \frac{1}{u}(u e^{-u^2/2})\,du$, untuk setiap $x > 0$ berlaku pengapitan ketat:
+  \begin{equation}
+    \frac{x}{(1 + x^2)\sqrt{2\pi}}\,e^{-x^2/2} \;<\; \Qfunc(x) \;<\; \frac{1}{x\sqrt{2\pi}}\,e^{-x^2/2}.
+    \label{eq:m01_rational_bounds}
+  \end{equation}
+  Pada $x = 3$, selisih relatif antara batas bawah ($1{,}330 \times 10^{-3}$) dan nilai eksak ($1{,}350 \times 10^{-3}$) hanyalah $1{,}5\%$, dan pada $x = 5$ menyempit hingga $0{,}26\%$. Oleh karena itu, ekspresi batas atas $\frac{1}{x\sqrt{2\pi}}e^{-x^2/2}$ sering dipakai sebagai aproksimasi asimtotik cepat untuk $x \ge 3$.
+\end{enumerate}
+
+Perbandingan visual kurva $\Qfunc(x)$ eksak terhadap batas Chernoff dan kedua batas rasional pada skala semilog ditampilkan pada Gambar~\ref{fig:m01_qfunc_bounds}.
+
+\begin{commfig}
+\begin{tikzpicture}
+\begin{semilogyaxis}[
+  comm plot,
+  comm legend top,
+  legend columns=2,
+  width=0.90\linewidth,
+  height=6.2cm,
+  xlabel={Argumen baku $x$},
+  ylabel={Nilai fungsi peluang (skala logaritmik)},
+  xmin=0, xmax=5.0,
+  ymin=1e-7, ymax=1.5,
+  xtick={0,0.5,1.0,1.5,2.0,2.5,3.0,3.5,4.0,4.5,5.0},
+  ytick={1e-7,1e-6,1e-5,1e-4,1e-3,1e-2,1e-1,1},
+]
+  % Exact Q(x) from scipy.special.erfc
+  \addplot[curve primary, mark=*, mark size=1.4pt, mark repeat=2] coordinates {
+    (0.00,5.0000e-01) (0.20,4.2074e-01) (0.40,3.4458e-01) (0.60,2.7425e-01)
+    (0.80,2.1186e-01) (1.00,1.5866e-01) (1.20,1.1507e-01) (1.40,8.0757e-02)
+    (1.60,5.4799e-02) (1.80,3.5930e-02) (2.00,2.2750e-02) (2.20,1.3903e-02)
+    (2.40,8.1975e-03) (2.60,4.6612e-03) (2.80,2.5551e-03) (3.00,1.3499e-03)
+    (3.20,6.8714e-04) (3.40,3.3693e-04) (3.60,1.5911e-04) (3.80,7.2348e-05)
+    (4.00,3.1671e-05) (4.20,1.3346e-05) (4.40,5.4125e-06) (4.60,2.1125e-06)
+    (4.80,7.9333e-07) (5.00,2.8665e-07)
+  };
+  \addlegendentry{Eksak $\Qfunc(x) = \frac{1}{2}\erfc(x/\sqrt{2})$}
+
+  % Chernoff bound 0.5*exp(-x^2/2)
+  \addplot[curve accent, mark=square*, mark size=1.3pt, mark repeat=2] coordinates {
+    (0.00,5.0000e-01) (0.20,4.9010e-01) (0.40,4.6156e-01) (0.60,4.1764e-01)
+    (0.80,3.6307e-01) (1.00,3.0327e-01) (1.20,2.4338e-01) (1.40,1.8766e-01)
+    (1.60,1.3902e-01) (1.80,9.8949e-02) (2.00,6.7668e-02) (2.20,4.4461e-02)
+    (2.40,2.8067e-02) (2.60,1.7024e-02) (2.80,9.9205e-03) (3.00,5.5545e-03)
+    (3.20,2.9880e-03) (3.40,1.5444e-03) (3.60,7.6691e-04) (3.80,3.6590e-04)
+    (4.00,1.6773e-04) (4.20,7.3874e-05) (4.40,3.1261e-05) (4.60,1.2710e-05)
+    (4.80,4.9648e-06) (5.00,1.8633e-06)
+  };
+  \addlegendentry{Batas Chernoff $\frac{1}{2}e^{-x^2/2}$}
+
+  % Rational upper bound (x >= 0.4)
+  \addplot[curve dark] coordinates {
+    (0.40,9.2068e-01) (0.60,5.5537e-01) (0.80,3.6211e-01) (1.00,2.4197e-01)
+    (1.20,1.6182e-01) (1.40,1.0695e-01) (1.60,6.9326e-02) (1.80,4.3861e-02)
+    (2.00,2.6995e-02) (2.20,1.6125e-02) (2.40,9.3311e-03) (2.60,5.2242e-03)
+    (2.80,2.8269e-03) (3.00,1.4773e-03) (3.20,7.4503e-04) (3.40,3.6242e-04)
+    (3.60,1.6997e-04) (3.80,7.6828e-05) (4.00,3.3458e-05) (4.20,1.4034e-05)
+    (4.40,5.6687e-06) (4.60,2.2045e-06) (4.80,8.2527e-07) (5.00,2.9734e-07)
+  };
+  \addlegendentry{Batas atas $\frac{1}{x\sqrt{2\pi}}e^{-x^2/2}$}
+
+  % Rational lower bound (x >= 0.4)
+  \addplot[curve ref] coordinates {
+    (0.40,1.2699e-01) (0.60,1.4701e-01) (0.80,1.4131e-01) (1.00,1.2099e-01)
+    (1.20,9.5501e-02) (1.40,7.0817e-02) (1.60,4.9852e-02) (1.80,3.3517e-02)
+    (2.00,2.1596e-02) (2.20,1.3364e-02) (2.40,7.9507e-03) (2.60,4.5510e-03)
+    (2.80,2.5072e-03) (3.00,1.3296e-03) (3.20,6.7874e-04) (3.40,3.3356e-04)
+    (3.60,1.5780e-04) (3.80,7.1852e-05) (4.00,3.1489e-05) (4.20,1.3281e-05)
+    (4.40,5.3903e-06) (4.60,2.1051e-06) (4.80,7.9094e-07) (5.00,2.8591e-07)
+  };
+  \addlegendentry{Batas bawah $\frac{x}{(1+x^2)\sqrt{2\pi}}e^{-x^2/2}$}
+\end{semilogyaxis}
+\end{tikzpicture}
+\caption{Perbandingan nilai eksak $\Qfunc(x)$ terhadap batas atas Chernoff serta batas atas dan batas bawah rasional pada rentang $0 \le x \le 5$. Untuk $x \ge 3$, kedua batas rasional mengapit nilai eksak dengan sangat ketat.}
+\label{fig:m01_qfunc_bounds}
+\end{commfig}
+
+\subsection{Pembacaan Tabel \texorpdfstring{$\Qfunc(z)$}{Q(z)} dan Interpolasi Terbalik untuk Target BER}
+
+Pada ujian EL3016, mahasiswa diberikan lembar \textit{Tabel $\Qfunc(z)$} berisi pasangan nilai $z$ (umumnya $0{,}00$ hingga $5{,}00$) dan $\Qfunc(z)$. Dua operasi utama yang selalu muncul adalah:
+\begin{enumerate}
+  \item \textbf{Pembacaan langsung ($\Qfunc(z)$ dari $z$):} Jika $z$ positif, baca langsung pada tabel; jika $z < 0$, gunakan identitas $\Qfunc(-|z|) = 1 - \Qfunc(|z|)$.
+  \item \textbf{Interpolasi terbalik ($z = \Qfunc^{-1}(P_e)$ dari target $P_e$):} Ketika spesifikasi sistem mensyaratkan $P_e = 10^{-3}, 10^{-5},$ atau $10^{-6}$, cari dua entri berurutan $(z_a, \Qfunc(z_a))$ dan $(z_b, \Qfunc(z_b))$ yang mengapit $P_e$ ($\Qfunc(z_b) < P_e < \Qfunc(z_a)$). Karena $\Qfunc(z)$ meluruh secara hampir eksponensial, \textbf{interpolasi logaritmik} pada $\log_{10}\Qfunc(z)$ jauh lebih akurat dibandingkan interpolasi linear biasa:
+  \begin{equation}
+    z_{\text{log}} = z_a + \frac{\log_{10}(P_e) - \log_{10}\Qfunc(z_a)}{\log_{10}\Qfunc(z_b) - \log_{10}\Qfunc(z_a)}\,(z_b - z_a).
+    \label{eq:m01_log_interp}
+  \end{equation}
+\end{enumerate}
+Sebagai ilustrasi untuk target $P_e = 10^{-3}$ yang diapit oleh $z_a = 3{,}0$ ($\Qfunc(3{,}0) = 1{,}3499 \times 10^{-3}$) dan $z_b = 3{,}1$ ($\Qfunc(3{,}1) = 9{,}6760 \times 10^{-4}$), interpolasi linear biasa menghasilkan $z_{\text{lin}} = 3{,}09153$ (kesalahan $1{,}29 \times 10^{-3}$), sedangkan interpolasi logaritmik Persamaan~\eqref{eq:m01_log_interp} menghasilkan $z_{\text{log}} = 3{,}09011$ yang berselisih hanya $1{,}2 \times 10^{-4}$ dari nilai eksak $\Qfunc^{-1}(10^{-3}) = 3{,}09023$. Tabel~\ref{tab:m01_q_ref} merangkum nilai acuan $\Qfunc(z)$ dan invers $\Qfunc^{-1}(P_e)$ baku yang sering digunakan pada perhitungan perancangan tautan digital.
+
+\begin{commtable}
+\caption{Nilai acuan fungsi $\Qfunc(z)$ beserta batas Chernoff (kiri) dan nilai invers eksak $z = \Qfunc^{-1}(P_e)$ untuk target probabilitas bit error standar (kanan).}
+\label{tab:m01_q_ref}
+\small
+\begin{tabular}{@{}ccc@{\hspace{1.2cm}}cccc@{}}
+\toprule
+$z$ & $\Qfunc(z)$ & $\frac{1}{2}e^{-z^2/2}$ & Target $P_e$ & $\Qfunc^{-1}(P_e)$ & $(E_b/N_0)_{\text{anti}}\ (\text{dB})$ & $(E_b/N_0)_{\text{ort}}\ (\text{dB})$ \\
+\midrule
+$0{,}0$ & $5{,}0000 \times 10^{-1}$ & $5{,}0000 \times 10^{-1}$ & $10^{-1}$ & $1{,}28155$ & $-0{,}86$ & $2{,}15$ \\
+$1{,}0$ & $1{,}5866 \times 10^{-1}$ & $3{,}0327 \times 10^{-1}$ & $10^{-2}$ & $2{,}32635$ & $4{,}32$ & $7{,}33$ \\
+$1{,}5$ & $6{,}6807 \times 10^{-2}$ & $1{,}6233 \times 10^{-1}$ & $10^{-3}$ & $3{,}09023$ & $6{,}79$ & $9{,}80$ \\
+$2{,}0$ & $2{,}2750 \times 10^{-2}$ & $6{,}7668 \times 10^{-2}$ & $10^{-4}$ & $3{,}71902$ & $8{,}40$ & $11{,}41$ \\
+$2{,}5$ & $6{,}2097 \times 10^{-3}$ & $2{,}1968 \times 10^{-2}$ & $10^{-5}$ & $4{,}26489$ & $9{,}59$ & $12{,}60$ \\
+$3{,}0$ & $1{,}3499 \times 10^{-3}$ & $5{,}5545 \times 10^{-3}$ & $10^{-6}$ & $4{,}75342$ & $10{,}53$ & $13{,}54$ \\
+$3{,}5$ & $2{,}3263 \times 10^{-4}$ & $1{,}0937 \times 10^{-3}$ & $10^{-7}$ & $5{,}19934$ & $11{,}31$ & $14{,}32$ \\
+$4{,}0$ & $3{,}1671 \times 10^{-5}$ & $1{,}6773 \times 10^{-4}$ & \multicolumn{4}{l}{\footnotesize\color{CommSlate}$(E_b/N_0)_{\text{anti}} = z^2/2$; $(E_b/N_0)_{\text{ort}} = z^2$ (selisih $3{,}01\text{ dB}$)} \\
+$5{,}0$ & $2{,}8665 \times 10^{-7}$ & $1{,}8633 \times 10^{-6}$ & \multicolumn{4}{l}{\footnotesize\color{CommSlate}Semua nilai dihitung eksak dengan $\Qfunc(z)=\frac{1}{2}\erfc(z/\sqrt{2})$.} \\
+\bottomrule
+\end{tabular}
+\end{commtable}
+
+\begin{commexample}{1.1}{Evaluasi Peluang Ekor dan Ambang Invers Variabel Acak Gaussian}
+Tegangan sampel pada keluaran suatu detektor berdistribusi Gaussian $X \sim \mathcal{N}(2{,}5;\; 1{,}44)$ (satuan volt sehingga $\mu = 2{,}5\text{ V}$ dan $\sigma^2 = 1{,}44\text{ V}^2$). Tentukan:
+\begin{enumerate}[label=(\alph*)]
+  \item $P(X > 4{,}9)$,
+  \item $P(X < -0{,}5)$,
+  \item $P(1{,}3 \le X \le 4{,}3)$, dan
+  \item nilai batas tegangan $x_0$ agar $P(X > x_0) = 10^{-3}$.
+\end{enumerate}
+
+\commsolution
+Dari $\sigma^2 = 1{,}44\text{ V}^2$, diperoleh simpangan baku $\sigma = \sqrt{1{,}44} = 1{,}2\text{ V}$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah (a): Menghitung $P(X > 4{,}9)$.}
+Lakukan standardisasi $z_1 = (4{,}9 - \mu)/\sigma$:
+\[
+  z_1 = \frac{4{,}9 - 2{,}5}{1{,}2} = \frac{2{,}4}{1{,}2} = 2{,}0.
+\]
+Menggunakan Persamaan~\eqref{eq:m01_q_general} dan Tabel~\ref{tab:m01_q_ref}:
+\[
+  P(X > 4{,}9) = \Qfunc(2{,}0) = 0{,}022750 \approx 2{,}28 \times 10^{-2}.
+\]
+
+\needspace{3\baselineskip}
+\textbf{Langkah (b): Menghitung $P(X < -0{,}5)$.}
+Hitung skor baku $z_2 = (-0{,}5 - 2{,}5)/1{,}2 = -3{,}0/1{,}2 = -2{,}5$. Dengan memanfaatkan simetri ekor kiri $\Qfunc(-|z|) = 1 - \Qfunc(|z|)$:
+\[
+  P(X < -0{,}5) = P(Z < -2{,}5) = P(Z > 2{,}5) = \Qfunc(2{,}5) = 0{,}006210 \approx 6{,}21 \times 10^{-3}.
+\]
+
+\needspace{3\baselineskip}
+\textbf{Langkah (c): Menghitung peluang selang $P(1{,}3 \le X \le 4{,}3)$.}
+Standardisasi batas bawah dan batas atas menghasilkan:
+\[
+  z_a = \frac{1{,}3 - 2{,}5}{1{,}2} = -1{,}0, \qquad
+  z_b = \frac{4{,}3 - 2{,}5}{1{,}2} = +1{,}5.
+\]
+Peluang di dalam selang sama dengan $1$ dikurangi luas kedua ekor di luar selang:
+\begin{align*}
+  P(1{,}3 \le X \le 4{,}3)
+  &= 1 - P(Z < -1{,}0) - P(Z > 1{,}5) \\*
+  &= 1 - \Qfunc(1{,}0) - \Qfunc(1{,}5) \\*
+  &= 1 - 0{,}158655 - 0{,}066807 = 0{,}774538.
+\end{align*}
+
+\needspace{3\baselineskip}
+\textbf{Langkah (d): Menentukan ambang $x_0$ untuk $P(X > x_0) = 10^{-3}$.}
+Dari Tabel~\ref{tab:m01_q_ref}, nilai invers untuk $P_e = 10^{-3}$ adalah $z_{\text{req}} = \Qfunc^{-1}(10^{-3}) = 3{,}09023$. Substitusi balik ke relasi standardisasi:
+\[
+  \frac{x_0 - 2{,}5}{1{,}2} = 3{,}09023
+  \implies x_0 = 2{,}5 + 1{,}2(3{,}09023) = 2{,}5 + 3{,}7083 = 6{,}2083\text{ V}.
+\]
+\end{commexample}
+
+\begin{commexercise}{1.1}
+Suatu variabel acak tegangan berdistribusi Gaussian $Y \sim \mathcal{N}(-1{,}0;\; 0{,}25)$ ($\text{V}$). Hitung: (a) $P(Y > 0)$, (b) $P(|Y + 1{,}0| > 1{,}5)$, dan (c) nilai $y_0$ sehingga $P(Y > y_0) = 10^{-5}$.
+\commanswer{(a) $\Qfunc(2{,}0) = 2{,}2750 \times 10^{-2}$; (b) $2\Qfunc(3{,}0) = 2{,}6998 \times 10^{-3}$; (c) $y_0 = -1{,}0 + 0{,}5(4{,}26489) = 1{,}1324\text{ V}$.}
+\end{commexercise}
+
+% ==============================================================================
+% SEKSI 1.3: KANAL AWGN DAN STATISTIK KOMPONEN NOISE HASIL PROYEKSI
+% ==============================================================================
+\section{Kanal AWGN dan Statistik Komponen \textit{Noise} Proyeksi Korelator}
+
+Model matematis fundamental untuk hampir seluruh sistem transmisi kabel, serat optik berbasis penguat, maupun radio ruang bebas adalah kanal \textbf{AWGN} (\textit{Additive White Gaussian Noise}). Kata \textit{additive} berarti \textit{noise} $w(t)$ dijumlahkan secara linear pada sinyal terkirim $s_i(t)$ sehingga sinyal terima berbentuk $r(t) = s_i(t) + w(t)$; kata \textit{Gaussian} berarti setiap sampel dan kombinasi linear $w(t)$ berdistribusi Gaussian dengan rata-rata nol; dan kata \textit{white} (putih) berarti rapat spektral daya (\textit{power spectral density}, PSD) dua sisi bernilai konstan pada seluruh frekuensi:
+\begin{equation}
+  S_w(f) = \frac{N_0}{2}, \qquad -\infty < f < \infty,
+  \label{eq:m01_awgn_psd}
+\end{equation}
+dengan $N_0 = k_B T_{\text{eff}}$ adalah rapat spektral daya satu sisi ($\text{W/Hz}$ atau $\text{J}$), $k_B = 1{,}38 \times 10^{-23}\text{ J/K}$ adalah konstanta Boltzmann, dan $T_{\text{eff}}$ adalah suhu \textit{noise} ekuivalen penerima ($\text{K}$). Melalui transformasi Fourier balik atas Persamaan~\eqref{eq:m01_awgn_psd}, fungsi autokorelasi proses $w(t)$ merupakan fungsi impuls Dirac:
+\begin{equation}
+  R_w(\tau) = \mathbb{E}\bigl[w(t)\,w(t - \tau)\bigr] = \mathcal{F}^{-1}\!\left\{\frac{N_0}{2}\right\} = \frac{N_0}{2}\,\delta(\tau),
+  \label{eq:m01_awgn_autocorr}
+\end{equation}
+dengan $\tau$ adalah selisih waktu ($\text{s}$) dan $\delta(\tau)$ adalah impuls Dirac ($\text{s}^{-1}$). Secara fisis, faktor $\delta(\tau)$ menyatakan bahwa dua nilai \textit{noise} putih pada waktu berbeda sekecil apa pun ($t \neq \tau$) sama sekali tidak berkorelasi. Meskipun daya total teoretis $\int_{-\infty}^{\infty} \frac{N_0}{2}\,df$ tak berhingga, setiap penerima praktis membatasi pita frekuensi selebar $B\text{ (Hz)}$ atau memproyeksikan $w(t)$ ke fungsi basis berenergi satuan sehingga varians \textit{noise} yang terukur selalu berhingga ($N_0 B$ pada filter ideal berlebar pita $B$, dan tepat $N_0/2$ pada keluaran korelator ortonormal).
+
+\subsection{Pembuktian Lengkap Kovariansi dan Varians Komponen \textit{Noise} Proyeksi}
+
+Misalkan $\{\phi_1(t), \phi_2(t), \dots, \phi_N(t)\}$ adalah himpunan fungsi basis real ortonormal pada selang simbol $[0, T]$, artinya memenuhi relasi:
+\begin{equation}
+  \int_{0}^{T} \phi_j(t)\,\phi_k(t)\,dt = \delta_{jk} =
+  \begin{cases}
+    1, & j = k, \\
+    0, & j \neq k.
+  \end{cases}
+  \label{eq:m01_orthonormal}
+\end{equation}
+Pada penerima korelator, proses \textit{noise} kontinu $w(t)$ diproyeksikan ke masing-masing fungsi basis untuk menghasilkan komponen vektor \textit{noise} skalar $w_k$:
+\begin{equation}
+  w_k = \int_{0}^{T} w(t)\,\phi_k(t)\,dt, \qquad k = 1, 2, \dots, N.
+  \label{eq:m01_wk_def}
+\end{equation}
+Karena integrasi merupakan operasi linear dan $w(t)$ adalah proses Gaussian, himpunan $(w_1, \dots, w_N)$ berdistribusi \textit{jointly Gaussian}. Karakterisasi statistiknya ditentukan sepenuhnya oleh rata-rata dan kovariansinya sebagai berikut.
+
+\needspace{3\baselineskip}
+\textbf{Langkah 1: Nilai harap (rata-rata) $\mathbb{E}[w_k]$.}
+Karena fungsi basis $\phi_k(t)$ deterministik dan proses $w(t)$ memiliki rata-rata nol ($\mathbb{E}[w(t)] = 0$), operator ekspektasi dapat masuk ke dalam integral:
+\begin{equation}
+  \mathbb{E}[w_k] = \mathbb{E}\!\left[\int_{0}^{T} w(t)\,\phi_k(t)\,dt\right] = \int_{0}^{T} \mathbb{E}[w(t)]\,\phi_k(t)\,dt = 0.
+  \label{eq:m01_ewk_zero}
+\end{equation}
+
+\needspace{3\baselineskip}
+\textbf{Langkah 2: Kovariansi $\operatorname{Cov}(w_j, w_k) = \mathbb{E}[w_j w_k]$ melalui integral ganda.}
+Gunakan dua variabel integrasi terpisah $t$ dan $\tau$ agar tidak terjadi kerancuan batas, lalu tukar urutan ekspektasi dan integrasi:
+\begin{align}
+  \mathbb{E}[w_j w_k]
+  &= \mathbb{E}\!\left[\left(\int_{0}^{T} w(t)\,\phi_j(t)\,dt\right)\left(\int_{0}^{T} w(\tau)\,\phi_k(\tau)\,d\tau\right)\right] \nonumber\\*
+  &= \int_{0}^{T} \int_{0}^{T} \mathbb{E}\bigl[w(t)\,w(\tau)\bigr]\,\phi_j(t)\,\phi_k(\tau)\,d\tau\,dt \nonumber\\*
+  &= \int_{0}^{T} \int_{0}^{T} R_w(t - \tau)\,\phi_j(t)\,\phi_k(\tau)\,d\tau\,dt \nonumber\\*
+  &= \int_{0}^{T} \int_{0}^{T} \frac{N_0}{2}\,\delta(t - \tau)\,\phi_j(t)\,\phi_k(\tau)\,d\tau\,dt.
+  \label{eq:m01_double_int_step}
+\end{align}
+Berdasarkan sifat penyaringan impuls Dirac $\int_{0}^{T} \delta(t - \tau)\,\phi_k(\tau)\,d\tau = \phi_k(t)$ untuk setiap $t \in (0, T)$, integral bagian dalam menyusut secara langsung menjadi $\phi_k(t)$:
+\begin{equation}
+  \mathbb{E}[w_j w_k]
+  = \frac{N_0}{2} \int_{0}^{T} \phi_j(t)\,\phi_k(t)\,dt
+  = \frac{N_0}{2}\,\delta_{jk} =
+  \begin{cases}
+    \dfrac{N_0}{2}, & j = k, \\[6pt]
+    0, & j \neq k.
+  \end{cases}
+  \label{eq:m01_wk_cov}
+\end{equation}
+
+Hasil Persamaan~\eqref{eq:m01_ewk_zero} dan~\eqref{eq:m01_wk_cov} mengandung dua konsekuensi mendasar bagi teori ruang sinyal:
+\begin{enumerate}
+  \item \textbf{Varians seragam di setiap dimensi:} Setiap komponen \textit{noise} hasil korelator memiliki varians tepat $\sigma^2 = \operatorname{Var}(w_k) = N_0/2$, sama sekali tidak bergantung pada bentuk gelombang $\phi_k(t)$ selama energi basisnya bernilai satuan.
+  \item \textbf{Independensi statistik antar dimensi:} Untuk $j \neq k$, $\operatorname{Cov}(w_j, w_k) = 0$. Karena $(w_1, \dots, w_N)$ berdistribusi \textit{jointly Gaussian}, sifat tak berkorelasi langsung menjamin independensi statistik. Dengan demikian, seluruh komponen bersifat identik dan saling independen ($w_k \stackrel{\text{i.i.d.}}{\sim} \mathcal{N}(0, N_0/2)$) sehingga PDF gabungan vektor \textit{noise} $\mathbf{w} = (w_1, \dots, w_N)^T$ terfaktor menjadi hasil kali:
+  \begin{equation}
+    f_{\mathbf{W}}(\mathbf{w}) = \prod_{k=1}^{N} \frac{1}{\sqrt{\pi N_0}} \exp\!\left(-\frac{w_k^2}{N_0}\right) = \frac{1}{(\pi N_0)^{N/2}}\exp\!\left(-\frac{\|\mathbf{w}\|^2}{N_0}\right).
+    \label{eq:m01_joint_noise_pdf}
+  \end{equation}
+\end{enumerate}
+
+\begin{commexample}{1.2}{Statistik Proyeksi \textit{Noise} AWGN pada Dua Basis Ortonormal}
+Sebuah kanal AWGN memiliki rapat spektral daya satu sisi $N_0 = 4{,}0 \times 10^{-10}\text{ W/Hz}$. Pada sisi penerima, \textit{noise} $w(t)$ diproyeksikan ke dua fungsi basis ortonormal $\phi_1(t)$ dan $\phi_2(t)$ pada $[0, T]$ menghasilkan $w_1$ dan $w_2$. Tentukan rata-rata, varians, simpangan baku $\sigma_w$, kovariansi $\operatorname{Cov}(w_1, w_2)$, dan probabilitas $P(|w_1| > 3{,}0 \times 10^{-5}\text{ V}\cdot\text{s}^{1/2})$.
+
+\commsolution
+Berdasarkan Persamaan~\eqref{eq:m01_ewk_zero} dan~\eqref{eq:m01_wk_cov}:
+\begin{align*}
+  \mathbb{E}[w_1] = \mathbb{E}[w_2] &= 0, \\*
+  \operatorname{Var}(w_1) = \operatorname{Var}(w_2) &= \frac{N_0}{2} = \frac{4{,}0 \times 10^{-10}}{2} = 2{,}00 \times 10^{-10}\text{ J}, \\*
+  \sigma_w &= \sqrt{\frac{N_0}{2}} = \sqrt{2{,}00 \times 10^{-10}} = 1{,}4142 \times 10^{-5}\text{ J}^{1/2}, \\*
+  \operatorname{Cov}(w_1, w_2) &= \frac{N_0}{2}\,\delta_{12} = 0.
+\end{align*}
+Karena $w_1 \sim \mathcal{N}(0, \sigma_w^2)$ simetris terhadap nol, probabilitas dua ekor $|w_1| > 3{,}0 \times 10^{-5}$ adalah:
+\begin{align*}
+  z &= \frac{3{,}0 \times 10^{-5}}{1{,}4142 \times 10^{-5}} = \frac{3}{\sqrt{2}} = 2{,}12132, \\*
+  P(|w_1| > 3{,}0 \times 10^{-5}) &= 2\Qfunc(2{,}12132) = 2(0{,}016947) = 3{,}3895 \times 10^{-2}.
+\end{align*}
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 1.4: TEORI DETEKSI HIPOTESIS BINER SKALAR (MAP VS ML)
+% ==============================================================================
+\section{Deteksi Hipotesis Biner Skalar: Aturan MAP, ML, dan Probabilitas Salah}
+
+Setelah sinyal terima diproyeksikan ke satu dimensi ruang sinyal, tugas detektor biner di penerima dapat dirumuskan sebagai persoalan pengujian dua hipotesis statistik. Tinjau model pengamatan skalar pada Gambar~\ref{fig:m01_scalar_channel}:
+\begin{equation}
+  \begin{aligned}
+    H_0 &: \quad r = s_0 + w \qquad (\text{probabilitas \textit{a priori} } P(H_0) = P_0), \\
+    H_1 &: \quad r = s_1 + w \qquad (\text{probabilitas \textit{a priori} } P(H_1) = P_1 = 1 - P_0),
+  \end{aligned}
+  \label{eq:m01_binary_hyp}
+\end{equation}
+dengan $s_0, s_1 \in \mathbb{R}$ adalah dua level sinyal deterministik (tanpa mengurangi keumuman dipilih $s_1 > s_0$), $w \sim \mathcal{N}(0, \sigma^2)$ adalah sampel \textit{noise} Gaussian independen dari simbol terkirim (untuk penerima korelator, $\sigma^2 = N_0/2$), dan $r$ adalah variabel keputusan teramati.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.96, transform shape]
+  \node[dspblock, minimum width=2.4cm] (src) at (0,0) {Sumber Biner\\$H_0: s_0\;(P_0)$\\$H_1: s_1\;(P_1)$};
+  \node[adder] (add) at (3.35,0) {};
+  \node[comm label, above=0.95cm] (noise) at (add.north) {$w \sim \mathcal{N}(0, \sigma^2)$};
+  \node[decisionblock, minimum width=2.65cm] (det) at (6.70,0) {Detektor Ambang\\$r \underset{\hat{H}_0}{\overset{\hat{H}_1}{\gtrless}} \lambda$};
+  \node[comm label, right=0.85cm] (out) at (det.east) {$\hat{H}_0$ atau $\hat{H}_1$};
+
+  \draw[sigarrow] (src.east) -- node[above=2pt, violet label] {$s_i$} (add.west);
+  \draw[sigarrow accent] (noise.south) -- (add.north);
+  \draw[sigarrow] (add.east) -- node[above=2pt, violet label] {$r = s_i + w$} (det.west);
+  \draw[sigarrow] (det.east) -- (out.west);
+\end{tikzpicture}
+\caption{Model kanal AWGN biner skalar dan detektor pembanding ambang $\lambda$.}
+\label{fig:m01_scalar_channel}
+\end{commfig}
+
+\begin{commfig}
+\includegraphics[width=0.90\linewidth]{uas_m01_demod_detect.png}
+\caption{Dua tahap fungsional utama penerima komunikasi digital di kanal AWGN: tahap demodulasi dan sampling pada $t = T$ untuk menghasilkan variabel keputusan skalar, diikuti tahap deteksi pembanding ambang. Sumber: Slide Kuliah EL3016 ITB (Kuliah 4d, hlm.\ 4) / Bernard Sklar Ed.\ 2 Gambar 3.1.}
+\label{fig:m01_demod_detect}
+\end{commfig}
+
+Ketika hipotesis $H_i$ ($i \in \{0, 1\}$) benar, nilai $s_i$ bertindak sebagai pergeseran konstanta rata-rata bagi $w$ sehingga PDF bersyarat (\textit{likelihood function}) dari $r$ diberikan $H_i$ adalah:
+\begin{equation}
+  f_{R|H_0}(r) = \frac{1}{\sqrt{2\pi}\,\sigma}\exp\!\left(-\frac{(r - s_0)^2}{2\sigma^2}\right), \qquad
+  f_{R|H_1}(r) = \frac{1}{\sqrt{2\pi}\,\sigma}\exp\!\left(-\frac{(r - s_1)^2}{2\sigma^2}\right).
+  \label{eq:m01_cond_pdfs}
+\end{equation}
+
+\subsection{Penurunan Aturan Keputusan MAP dan Reduksinya ke Maximum Likelihood (ML)}
+
+Detektor yang meminimalkan probabilitas kesalahan rata-rata $P_e$ memilih hipotesis yang memiliki \textbf{probabilitas \textit{a posteriori}} terbesar setelah mengamati nilai $r$. Kaidah ini disebut aturan \textbf{MAP} (\textit{Maximum A Posteriori}):
+\begin{equation}
+  P(H_1 \mid r) \;\underset{\hat{H}_0}{\overset{\hat{H}_1}{\gtrless}}\; P(H_0 \mid r).
+  \label{eq:m01_map_post}
+\end{equation}
+Notasi $\underset{\hat{H}_0}{\overset{\hat{H}_1}{\gtrless}}$ berarti detektor memutuskan $\hat{H}_1$ apabila ruas kiri lebih besar daripada ruas kanan, dan memutuskan $\hat{H}_0$ apabila sebaliknya. Dengan menerapkan Teorema Bayes $P(H_i \mid r) = f_{R|H_i}(r)\,P_i / f_R(r)$ serta mencoret penyebut positif bersama $f_R(r) > 0$, Persamaan~\eqref{eq:m01_map_post} berubah menjadi uji \textbf{rasio likelihood} (\textit{likelihood ratio test}, LRT):
+\begin{equation}
+  \Lambda(r) \triangleq \frac{f_{R|H_1}(r)}{f_{R|H_0}(r)} \;\underset{\hat{H}_0}{\overset{\hat{H}_1}{\gtrless}}\; \frac{P_0}{P_1}.
+  \label{eq:m01_lrt}
+\end{equation}
+Substitusikan kedua PDF Gaussian dari Persamaan~\eqref{eq:m01_cond_pdfs} ke Persamaan~\eqref{eq:m01_lrt} dan coret faktor bersama $\frac{1}{\sqrt{2\pi}\,\sigma}$:
+\begin{equation}
+  \exp\!\left(-\frac{(r - s_1)^2 - (r - s_0)^2}{2\sigma^2}\right) \;\underset{\hat{H}_0}{\overset{\hat{H}_1}{\gtrless}}\; \frac{P_0}{P_1}.
+  \label{eq:m01_lrt_exp}
+\end{equation}
+Karena fungsi logaritma natural $\ln(\cdot)$ monoton naik ketat, ambil $\ln$ pada kedua ruas dan jabarkan kuadrat di pembilang:
+\begin{align}
+  -\frac{(r^2 - 2rs_1 + s_1^2) - (r^2 - 2rs_0 + s_0^2)}{2\sigma^2} &\;\underset{\hat{H}_0}{\overset{\hat{H}_1}{\gtrless}}\; \ln\!\left(\frac{P_0}{P_1}\right) \nonumber\\*
+  \frac{2r(s_1 - s_0) - (s_1^2 - s_0^2)}{2\sigma^2} &\;\underset{\hat{H}_0}{\overset{\hat{H}_1}{\gtrless}}\; \ln\!\left(\frac{P_0}{P_1}\right).
+  \label{eq:m01_lrt_algebra}
+\end{align}
+Faktorkan selisih kuadrat $s_1^2 - s_0^2 = (s_1 - s_0)(s_1 + s_0)$ dan kalikan kedua ruas dengan $\sigma^2 > 0$. Karena diasumsikan $s_1 - s_0 > 0$, pembagian kedua ruas dengan $(s_1 - s_0)$ tidak membalik arah pertidaksamaan:
+\begin{align}
+  r(s_1 - s_0) - \frac{(s_1 - s_0)(s_1 + s_0)}{2} &\;\underset{\hat{H}_0}{\overset{\hat{H}_1}{\gtrless}}\; \sigma^2 \ln\!\left(\frac{P_0}{P_1}\right) \nonumber\\*
+  r &\;\underset{\hat{H}_0}{\overset{\hat{H}_1}{\gtrless}}\; \underbrace{\frac{s_0 + s_1}{2} + \frac{\sigma^2}{s_1 - s_0}\ln\!\left(\frac{P_0}{P_1}\right)}_{\lambda_{\text{opt}}\;(\text{ambang MAP})}.
+  \label{eq:m01_lambda_opt}
+\end{align}
+Persamaan~\eqref{eq:m01_lambda_opt} memiliki makna fisis yang sangat intuitif:
+\begin{itemize}
+  \item Suku pertama $\frac{s_0 + s_1}{2}$ adalah titik tengah geometris antara $s_0$ dan $s_1$.
+  \item Suku kedua $\frac{\sigma^2}{s_1 - s_0}\ln(P_0/P_1)$ adalah pergeseran ambang akibat ketidakseimbangan probabilitas \textit{a priori}. Jika $P_1 > P_0$ (simbol $s_1$ lebih sering dikirim), maka $\ln(P_0/P_1) < 0$ sehingga ambang bergeser mendekati $s_0$ untuk memperluas daerah keputusan $\hat{H}_1$. Sebaliknya, jika $P_0 > P_1$, ambang bergeser mendekati $s_1$.
+  \item \textbf{Kasus \textit{equiprobable} ($P_0 = P_1 = 1/2$) dan aturan Maximum Likelihood (ML):} Ketika kedua hipotesis sama mungkin (atau probabilitas \textit{a priori} tidak diketahui sehingga diasumsikan seragam), $\ln(P_0/P_1) = \ln(1) = 0$. Aturan MAP otomatis tereduksi menjadi aturan \textbf{Maximum Likelihood (ML)} yang membandingkan $f_{R|H_1}(r) \gtrless f_{R|H_0}(r)$ dengan ambang titik tengah:
+  \begin{equation}
+    \lambda_{\text{ML}} = \frac{s_0 + s_1}{2}.
+    \label{eq:m01_lambda_ml}
+  \end{equation}
+\end{itemize}
+
+\subsection{Probabilitas Salah Total dan Verifikasi Kalkulus Optimasi Ambang}
+
+Untuk sebarang ambang pembanding $\lambda$ dengan aturan keputusan $r > \lambda \Rightarrow \hat{H}_1$ dan $r < \lambda \Rightarrow \hat{H}_0$, terdapat dua jenis kesalahan:
+\begin{enumerate}
+  \item \textbf{Kesalahan tipe I (salah saat $H_0$ dikirim):} Terjadi ketika $r = s_0 + w > \lambda$, yaitu $w > \lambda - s_0$:
+  \begin{equation}
+    P(e \mid H_0) = P(r > \lambda \mid H_0) = \int_{\lambda}^{\infty} f_{R|H_0}(r)\,dr = \Qfunc\!\left(\frac{\lambda - s_0}{\sigma}\right).
+    \label{eq:m01_pe_h0}
+  \end{equation}
+  \item \textbf{Kesalahan tipe II (salah saat $H_1$ dikirim):} Terjadi ketika $r = s_1 + w < \lambda$, yaitu $w < \lambda - s_1$:
+  \begin{equation}
+    P(e \mid H_1) = P(r < \lambda \mid H_1) = \int_{-\infty}^{\lambda} f_{R|H_1}(r)\,dr = \Qfunc\!\left(\frac{s_1 - \lambda}{\sigma}\right).
+    \label{eq:m01_pe_h1}
+  \end{equation}
+\end{enumerate}
+Berdasarkan Hukum Peluang Total, probabilitas kesalahan rata-rata total $P_e$ adalah:
+\begin{equation}
+  P_e(\lambda) = P_0\,P(e \mid H_0) + P_1\,P(e \mid H_1) = P_0\,\Qfunc\!\left(\frac{\lambda - s_0}{\sigma}\right) + P_1\,\Qfunc\!\left(\frac{s_1 - \lambda}{\sigma}\right).
+  \label{eq:m01_pe_total}
+\end{equation}
+Untuk memverifikasi secara kalkulus bahwa $\lambda_{\text{opt}}$ benar-benar meminimalkan $P_e(\lambda)$, turunkan Persamaan~\eqref{eq:m01_pe_total} terhadap $\lambda$ menggunakan Teorema Dasar Kalkulus $\frac{d}{dx}\Qfunc(x) = -\frac{1}{\sqrt{2\pi}}e^{-x^2/2}$:
+\begin{equation}
+  \frac{d P_e}{d\lambda}
+  = -P_0\,f_{R|H_0}(\lambda) + P_1\,f_{R|H_1}(\lambda) = 0
+  \iff P_1\,f_{R|H_1}(\lambda_{\text{opt}}) = P_0\,f_{R|H_0}(\lambda_{\text{opt}}).
+  \label{eq:m01_dpe_dlam}
+\end{equation}
+Persamaan~\eqref{eq:m01_dpe_dlam} menegaskan arti geometris yang jernih: \textbf{ambang MAP optimum $\lambda_{\text{opt}}$ terletak tepat pada titik potong kurva PDF tertimbang $P_0 f_{R|H_0}(r)$ dan $P_1 f_{R|H_1}(r)$}. Khusus untuk kasus \textit{equiprobable} ($P_0 = P_1 = 1/2$) dengan $\lambda_{\text{ML}} = (s_0 + s_1)/2$, kedua argumen $\Qfunc$ menjadi identik sebesar $(s_1 - s_0)/(2\sigma)$ sehingga Persamaan~\eqref{eq:m01_pe_total} disederhanakan menjadi rumus klasik:
+\begin{equation}
+  P_e = \frac{1}{2}\Qfunc\!\left(\frac{s_1 - s_0}{2\sigma}\right) + \frac{1}{2}\Qfunc\!\left(\frac{s_1 - s_0}{2\sigma}\right) = \Qfunc\!\left(\frac{s_1 - s_0}{2\sigma}\right).
+  \label{eq:m01_pe_equiprob}
+\end{equation}
+
+\begin{commexample}{1.3}{Perbandingan Detektor MAP dan ML pada Sumber Biner Tak \textit{Equiprobable}}
+Suatu sistem komunikasi biner skalar mengirimkan $s_0 = -2{,}0\text{ V}$ dengan probabilitas \textit{a priori} $P_0 = 0{,}25$ dan $s_1 = +2{,}0\text{ V}$ dengan $P_1 = 0{,}75$ melalui kanal AWGN dengan simpangan baku \textit{noise} $\sigma = 1{,}0\text{ V}$ ($\sigma^2 = 1{,}0\text{ V}^2$). Bandingkan ambang keputusan dan probabilitas salah total $P_e$ antara:
+\begin{enumerate}[label=(\alph*)]
+  \item detektor \textit{Maximum Likelihood} (ML), dan
+  \item detektor \textit{Maximum A Posteriori} (MAP).
+\end{enumerate}
+
+\commsolution
+\needspace{3\baselineskip}
+\textbf{Langkah (a): Analisis detektor ML.}
+Ambang ML mengabaikan probabilitas \textit{a priori} dan mengambil titik tengah Persamaan~\eqref{eq:m01_lambda_ml}:
+\[
+  \lambda_{\text{ML}} = \frac{s_0 + s_1}{2} = \frac{-2{,}0 + 2{,}0}{2} = 0{,}0000\text{ V}.
+\]
+Kedua probabilitas salah bersyarat bernilai sama:
+\[
+  P(e \mid H_0) = \Qfunc\!\left(\frac{0 - (-2{,}0)}{1{,}0}\right) = \Qfunc(2{,}0) = 0{,}022750, \qquad
+  P(e \mid H_1) = \Qfunc\!\left(\frac{2{,}0 - 0}{1{,}0}\right) = \Qfunc(2{,}0) = 0{,}022750.
+\]
+Probabilitas salah total detektor ML adalah:
+\[
+  P_{e,\text{ML}} = 0{,}25(0{,}022750) + 0{,}75(0{,}022750) = 0{,}022750 \quad (2{,}275 \times 10^{-2}).
+\]
+
+\needspace{3\baselineskip}
+\textbf{Langkah (b): Analisis detektor MAP.}
+Hitung faktor logaritmik $\ln(P_0/P_1) = \ln(0{,}25/0{,}75) = \ln(1/3) = -1{,}098612$. Substitusi ke Persamaan~\eqref{eq:m01_lambda_opt}:
+\begin{align*}
+  \lambda_{\text{MAP}}
+  &= \frac{-2{,}0 + 2{,}0}{2} + \frac{1{,}0^2}{2{,}0 - (-2{,}0)}\ln\!\left(\frac{0{,}25}{0{,}75}\right) \\*
+  &= 0 + \frac{1{,}0}{4{,}0}(-1{,}098612) = -0{,}274653\text{ V}.
+\end{align*}
+Karena $H_1$ tiga kali lebih sering terjadi daripada $H_0$, ambang optimum bergeser ke kiri sejauh $0{,}2747\text{ V}$ mendekati $s_0$. Evaluasi masing-masing suku kesalahan bersyarat:
+\begin{align*}
+  z_0 &= \frac{\lambda_{\text{MAP}} - s_0}{\sigma} = \frac{-0{,}274653 - (-2{,}0)}{1{,}0} = 1{,}725347
+       \implies P(e \mid H_0) = \Qfunc(1{,}725347) = 0{,}042232, \\*
+  z_1 &= \frac{s_1 - \lambda_{\text{MAP}}}{\sigma} = \frac{2{,}0 - (-0{,}274653)}{1{,}0} = 2{,}274653
+       \implies P(e \mid H_1) = \Qfunc(2{,}274653) = 0{,}011463.
+\end{align*}
+Substitusikan suku antara ke Persamaan~\eqref{eq:m01_pe_total}:
+\begin{align*}
+  P_{e,\text{MAP}}
+  &= P_0\,P(e \mid H_0) + P_1\,P(e \mid H_1) \\*
+  &= (0{,}25)(0{,}042232) + (0{,}75)(0{,}011463) \\*
+  &= 0{,}010558 + 0{,}008598 = 0{,}019156 \quad (1{,}916 \times 10^{-2}).
+\end{align*}
+Terlihat bahwa meskipun $P(e \mid H_0)$ meningkat dari $2{,}275\%$ menjadi $4{,}223\%$, penurunan tajam $P(e \mid H_1)$ (yang berbobot $0{,}75$) menurunkan probabilitas salah total dari $2{,}275\%$ menjadi $1{,}916\%$ (pengurangan relatif sebesar $15{,}80\%$).
+\end{commexample}
+
+Visualisasi geometris titik potong PDF tertimbang dan pergeseran ambang $\lambda_{\text{MAP}} = -0{,}2747\text{ V}$ terhadap $\lambda_{\text{ML}} = 0\text{ V}$ dari Contoh~1.3 diperlihatkan pada Gambar~\ref{fig:m01_map_ml_pdf}.
+
+\begin{commfig}
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=2,
+  width=0.90\linewidth,
+  height=5.9cm,
+  xlabel={Variabel keputusan teramati $r\ (\text{V})$},
+  ylabel={PDF tertimbang $P_i f_{R|H_i}(r)$},
+  xmin=-5.0, xmax=5.2,
+  ymin=0, ymax=0.35,
+  xtick={-4,-2,0,2,4},
+  ytick={0,0.05,0.10,0.15,0.20,0.25,0.30},
+  scaled y ticks=false,
+  yticklabel style={/pgf/number format/fixed, /pgf/number format/use comma},
+  samples=140,
+]
+  % Weighted PDF H0: 0.25 * N(-2, 1)
+  \addplot[curve dark, domain=-5.0:5.2] {0.25 / sqrt(2*pi) * exp(-0.5*(x+2)^2)};
+  \addlegendentry{$P_0 f_{R|H_0}(r)$ ($P_0 = 0{,}25$)}
+
+  % Weighted PDF H1: 0.75 * N(+2, 1)
+  \addplot[curve primary, domain=-5.0:5.2] {0.75 / sqrt(2*pi) * exp(-0.5*(x-2)^2)};
+  \addlegendentry{$P_1 f_{R|H_1}(r)$ ($P_1 = 0{,}75$)}
+
+  % Shaded error regions for MAP (r > -0.2747 under H0, r < -0.2747 under H1)
+  \addplot[area legend, draw=CommAccent, line width=0.4pt, fill=CommAccent, fill opacity=0.30, domain=-0.274653:2.0, samples=40]
+    {0.25 / sqrt(2*pi) * exp(-0.5*(x+2)^2)} \closedcycle;
+  \addlegendentry{Luas $P_0 P(e|H_0)$ (MAP)}
+
+  \addplot[area legend, draw=CommViolet, line width=0.4pt, fill=CommViolet, fill opacity=0.24, domain=-2.5:-0.274653, samples=40]
+    {0.75 / sqrt(2*pi) * exp(-0.5*(x-2)^2)} \closedcycle;
+  \addlegendentry{Luas $P_1 P(e|H_1)$ (MAP)}
+
+  % Threshold lines
+  \draw[color=CommAccent, densely dashed, line width=0.90pt] (axis cs:-0.274653, 0) -- (axis cs:-0.274653, 0.30);
+  \draw[color=CommSlate, dotted, line width=0.95pt] (axis cs:0, 0) -- (axis cs:0, 0.30);
+
+  \node[acc label, fill=white, inner sep=1.2pt, anchor=east] at (axis cs:-0.38, 0.265) {$\lambda_{\text{MAP}} = -0{,}275\text{ V}$};
+  \node[slate label, fill=white, inner sep=1.2pt, anchor=west] at (axis cs:0.12, 0.295) {$\lambda_{\text{ML}} = 0\text{ V}$};
+  \node[violet label, fill=white, inner sep=1pt] at (axis cs:-2.0, 0.125) {$s_0 = -2\text{ V}$};
+  \node[violet label, fill=white, inner sep=1pt] at (axis cs:2.0, 0.325) {$s_1 = +2\text{ V}$};
+\end{axis}
+\end{tikzpicture}
+\caption{Kurva PDF tertimbang $P_0 f_{R|H_0}(r)$ dan $P_1 f_{R|H_1}(r)$ pada Contoh~1.3. Ambang optimum MAP $\lambda_{\text{MAP}} = -0{,}275\text{ V}$ tepat memotong perpotongan kedua kurva sehingga luas arsiran total ($P_{e,\text{MAP}}$) minimal.}
+\label{fig:m01_map_ml_pdf}
+\end{commfig}
+
+\begin{commexercise}{1.2}
+Suatu sistem transmisi biner unipolar mengirimkan $s_0 = 0\text{ V}$ atau $s_1 = 5{,}0\text{ V}$ melalui kanal AWGN dengan $\sigma = 1{,}25\text{ V}$. Tentukan ambang keputusan optimum dan probabilitas kesalahan total $P_e$ apabila: (a) kedua simbol \textit{equiprobable} ($P_0 = P_1 = 0{,}5$), dan (b) $P_0 = 0{,}8$ serta $P_1 = 0{,}2$.
+\commanswer{(a) $\lambda_{\text{ML}} = 2{,}5000\text{ V}$, $P_e = \Qfunc(2{,}0) = 2{,}2750 \times 10^{-2}$; (b) $\lambda_{\text{MAP}} = 2{,}9332\text{ V}$, $P(e \mid H_0) = \Qfunc(2{,}3466) = 9{,}473 \times 10^{-3}$, $P(e \mid H_1) = \Qfunc(1{,}6534) = 4{,}912 \times 10^{-2}$, dan $P_{e,\text{MAP}} = 1{,}7403 \times 10^{-2}$.}
+\end{commexercise}
+
+\end{document}

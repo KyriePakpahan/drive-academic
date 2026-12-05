@@ -1,0 +1,315 @@
+\documentclass[a4paper,8.5pt]{article}
+\usepackage{el3016-summary}
+\setlength{\headheight}{17pt}
+\usepackage[hidelinks]{hyperref}
+\usepackage{el3016-blocks}
+\usepackage{needspace}
+\setlist[itemize]{leftmargin=1.2em, labelsep=0.32em, itemsep=0.35pt, topsep=0.7pt, parsep=0pt}
+\setlist[enumerate]{leftmargin=1.4em, labelsep=0.32em, itemsep=0.45pt, topsep=0.7pt, parsep=0pt}
+\setlength{\parskip}{0.6pt}
+\linespread{1.03}
+\AtBeginDocument{\setlength{\abovedisplayskip}{3.0pt}\setlength{\belowdisplayskip}{3.0pt}}
+
+\renewcommand{\sumdoccode}{SUM-UAS}
+\renewcommand{\sumshorttitle}{Ringkasan Lengkap \& Strategi UAS EL3016}
+
+\begin{document}
+
+\twocolumn[%
+  \noindent{\color{CommDarkViolet}\rule{\textwidth}{1.6pt}}\par\vspace{3pt}%
+  \noindent{\sffamily\bfseries\fontsize{12.0}{14.8}\selectfont\color{CommDarkViolet}RINGKASAN LENGKAP \& \textit{CHEAT SHEET} STRATEGI UAS EL3016}\hfill
+  {\sffamily\bfseries\footnotesize\color{CommAccent}SISTEM KOMUNIKASI ITB}\par\vspace{2pt}%
+  \noindent{\sffamily\scriptsize\color{CommSlate}Cakupan Penuh UAS (Pekan 9--15, Kuliah 3d--6f, Nguyen--Shwedyk Bab~3--8, Sklar Bab~2--4): Variabel Acak Gaussian, Fungsi $\Qfunc(z)$ \& Tabel Numerik $\Qfunc$/$\Qfunc^{-1}$, Deteksi Ambang MAP/ML AWGN, Diagram Alir Ortogonalisasi Gram-Schmidt, Penerima Optimum (Korelator, Bank-\textit{Matched Filter}, dan Reduksi 1-\textit{Matched Filter}), Matriks \textit{Line Coding} Baseband \& Kriteria Nyquist ISI, Tabel Lengkap Modulasi \textit{Bandpass} Biner \& $M$-ary (BASK, BPSK, DPSK, BFSK, QPSK, $M$-PSK, $M$-FSK, $M$-QAM), serta 10 Jebakan Klasik UAS EL3016.}\par\vspace{3pt}%
+  \noindent{\color{CommViolet}\rule{\textwidth}{0.7pt}}\par\vspace{6pt}%
+]
+
+% ==============================================================================
+% CARD 1: GAUSSIAN, Q(z), TABEL NUMERIK, & DETEKSI AMBANG AWGN
+% ==============================================================================
+\begin{summarycard}{1. Variabel Acak Gaussian, Sifat $\Qfunc(z)$, Tabel Numerik, \& Deteksi AWGN}
+\textbf{Distribusi Gaussian $X \sim \mathcal{N}(m, \sigma^2)$ dan Fungsi Ekor $\Qfunc(z)$:} \uasfocus
+\begin{gather*}
+  f_X(x) = \frac{1}{\sqrt{2\pi}\,\sigma}\exp\!\left(-\frac{(x-m)^2}{2\sigma^2}\right), \quad
+  \Prob(X > a) = \Qfunc\!\left(\frac{a - m}{\sigma}\right), \\*
+  \Qfunc(z) = \frac{1}{\sqrt{2\pi}}\int_z^{\infty} e^{-u^2/2}\,du = \frac{1}{2}\erfc\!\left(\frac{z}{\sqrt{2}}\right), \quad
+  \erfc(x) = 2\Qfunc(\sqrt{2}\,x).
+\end{gather*}
+\textbf{Sifat Penting \& Batas Analitik:}
+\begin{itemize}
+  \item Simetri: $\Qfunc(0) = \tfrac{1}{2}$, $\Qfunc(-z) = 1 - \Qfunc(z)$, $\Qfunc(+\infty) = 0$, $\Prob(|Z| > z) = 2\Qfunc(z)$.
+  \item Batas atas Chernoff: $\Qfunc(z) \le \frac{1}{2}e^{-z^2/2}$ ($z \ge 0$).
+  \item Aproksimasi ekor ($z \ge 3$): $\frac{1}{\sqrt{2\pi}z}\!\left(1 - \frac{1}{z^2}\right)e^{-z^2/2} < \Qfunc(z) < \frac{1}{\sqrt{2\pi}z}e^{-z^2/2}$.
+  \item \textbf{Variansi Proyeksi AWGN:} Untuk \textit{white Gaussian noise} ber-PSD dua sisi $S_w(f) = N_0/2$ yang diproyeksikan ke basis ortonormal $\{\phi_j(t)\}$, komponen $n_j = \int_0^{T_b} w(t)\phi_j(t)\,dt$ saling bebas dengan $n_j \sim \mathcal{N}(0, N_0/2)$ sehingga $\sigma_n^2 = N_0/2$ dan $\sigma_n = \sqrt{N_0/2}$.
+\end{itemize}
+
+\textbf{Aturan Keputusan Optimum Biner 1D ($s_0 < s_1$, $\sigma^2 = N_0/2$):}
+\begin{itemize}
+  \item \textbf{MAP (\textit{Maximum A Posteriori}, meminimalkan $P_e$ total):}
+  \begin{gather*}
+    \Lambda(y) = \frac{f_{Y|1}(y)}{f_{Y|0}(y)} \;\underset{\hat{m}=0}{\overset{\hat{m}=1}{\gtrless}}\; \frac{P_0}{P_1}
+    \iff y \;\underset{\hat{m}=0}{\overset{\hat{m}=1}{\gtrless}}\; \gamma_{\text{MAP}}, \\*
+    \gamma_{\text{MAP}} = \frac{s_0 + s_1}{2} + \frac{N_0}{2(s_1 - s_0)}\ln\!\left(\frac{P_0}{P_1}\right).
+  \end{gather*}
+  \item \textbf{ML (\textit{Maximum Likelihood}, saat $P_0 = P_1 = 0{,}5$):} $\gamma_{\text{ML}} = \frac{s_0 + s_1}{2}$ (tepat di titik tengah) dan $P_e = \Qfunc\!\left(\frac{s_1 - s_0}{2\sigma}\right) = \Qfunc\!\left(\frac{d_{10}}{\sqrt{2N_0}}\right)$.
+  \item Saat $P_0 \neq P_1$, evaluasi ekor bersyarat terpisah: $P_e = P_0\Qfunc\!\left(\frac{\gamma_{\text{MAP}}-s_0}{\sigma}\right) + P_1\Qfunc\!\left(\frac{s_1-\gamma_{\text{MAP}}}{\sigma}\right)$.
+\end{itemize}
+
+\textbf{Tabel Referensi Cepat $\Qfunc(z)$ (Terverifikasi Python \code{scipy.special.erfc}):}
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3.0pt}\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}cc|cc|cc@{}}
+\toprule
+$z$ & $\Qfunc(z)$ & $z$ & $\Qfunc(z)$ & $z$ & $\Qfunc(z)$ \\
+\midrule
+$0{,}00$ & $5{,}000\times 10^{-1}$ & $2{,}00$ & $2{,}275\times 10^{-2}$ & $3{,}719$ & $1{,}000\times 10^{-4}$ \\
+$0{,}50$ & $3{,}085\times 10^{-1}$ & $2{,}326$ & $1{,}000\times 10^{-2}$ & $4{,}00$ & $3{,}167\times 10^{-5}$ \\
+$1{,}00$ & $1{,}587\times 10^{-1}$ & $2{,}50$ & $6{,}210\times 10^{-3}$ & $4{,}265$ & $1{,}000\times 10^{-5}$ \\
+$1{,}282$ & $1{,}000\times 10^{-1}$ & $3{,}00$ & $1{,}350\times 10^{-3}$ & $4{,}50$ & $3{,}398\times 10^{-6}$ \\
+$1{,}50$ & $6{,}681\times 10^{-2}$ & $3{,}090$ & $1{,}000\times 10^{-3}$ & $4{,}753$ & $1{,}000\times 10^{-6}$ \\
+$1{,}645$ & $5{,}000\times 10^{-2}$ & $3{,}50$ & $2{,}326\times 10^{-4}$ & $5{,}00$ & $2{,}867\times 10^{-7}$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Tabel Invers $\Qfunc^{-1}(P_e)$ dan Ambang $E_b/N_0$ ($10^{-1}$ s.d. $10^{-8}$):} \uasfocus
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{3.0pt}\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Target $P_e$ & $z = \Qfunc^{-1}(P_e)$ & $z^2$ & BPSK $E_b/N_0$ & BFSK/OOK $E_b/N_0$ \\
+\midrule
+$10^{-1}$ & $1{,}2816$ & $1{,}6424$ & $-0{,}86\dB$ & $2{,}15\dB$ \\
+$10^{-2}$ & $2{,}3263$ & $5{,}4119$ & $4{,}32\dB$ & $7{,}33\dB$ \\
+$10^{-3}$ & $3{,}0902$ & $9{,}5495$ & $6{,}79\dB$ & $9{,}80\dB$ \\
+$10^{-4}$ & $3{,}7190$ & $13{,}8311$ & $8{,}40\dB$ & $11{,}41\dB$ \\
+$10^{-5}$ & $4{,}2649$ & $18{,}1893$ & $9{,}59\dB$ & $12{,}60\dB$ \\
+$10^{-6}$ & $4{,}7534$ & $22{,}5950$ & $10{,}53\dB$ & $13{,}54\dB$ \\
+$10^{-7}$ & $5{,}1993$ & $27{,}0331$ & $11{,}31\dB$ & $14{,}32\dB$ \\
+$10^{-8}$ & $5{,}6120$ & $31{,}4946$ & $11{,}97\dB$ & $14{,}98\dB$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 2: GRAM-SCHMIDT & GEOMETRI SIGNAL SPACE
+% ==============================================================================
+\begin{summarycard}{2. Prosedur Gram-Schmidt \& Geometri Ruang Sinyal (\textit{Signal Space})}
+\textbf{Tujuan:} Merepresentasikan $M$ sinyal $\{s_1(t), \dots, s_M(t)\}$ pada $[0, T]$ sebagai vektor $\mathbf{s}_i = [s_{i1}, \dots, s_{iN}]^T$ dalam $N \le M$ fungsi basis ortonormal $\{\phi_1(t), \dots, \phi_N(t)\}$ yang memenuhi $\int_0^T \phi_j(t)\phi_k(t)\,dt = \delta_{jk}$.
+
+\begin{center}
+\begin{tikzpicture}[scale=0.75, transform shape, node distance=0.36cm]
+  \node[fc start, minimum width=5.4cm] (st) {Mulai: $E_1 = \int_0^T s_1^2(t)\,dt$, $\phi_1(t) = s_1(t)/\sqrt{E_1}$, $k=2$, $n=1$};
+  \node[fc process, below=0.32cm of st, minimum width=5.6cm] (proj) {Hitung proyeksi $s_{kj} = \int_0^T s_k(t)\phi_j(t)\,dt$ ($j = 1,\dots,n$)};
+  \node[fc process, below=0.32cm of proj, minimum width=5.6cm] (res) {Hitung sisa ortogonal: $g_k(t) = s_k(t) - \sum_{j=1}^n s_{kj}\phi_j(t)$};
+  \node[fc decision, below=0.34cm of res, aspect=2.9] (chk) {$E_{g_k} = \int_0^T g_k^2(t)\,dt > 0$?};
+  \node[fc process, below left=0.32cm and -0.40cm of chk, minimum width=2.8cm] (add) {$n \leftarrow n+1$\\$\phi_n(t) = g_k(t)/\sqrt{E_{g_k}}$\\$s_{kn} = \sqrt{E_{g_k}}$};
+  \node[fc process, below right=0.32cm and -0.40cm of chk, minimum width=2.5cm] (skip) {Bergantung linear:\\tidak ada basis baru};
+  \node[fc start, below=1.95cm of chk, minimum width=5.4cm] (done) {Ulangi $k \leftarrow k+1$ hingga $k=M$; $N = n$};
+
+  \draw[fc arrow] (st) -- (proj);
+  \draw[fc arrow] (proj) -- (res);
+  \draw[fc arrow] (res) -- (chk);
+  \draw[fc arrow] (chk.west) -| node[above left=1pt, font=\scriptsize, color=CommViolet] {Ya} (add.north);
+  \draw[fc arrow] (chk.east) -| node[above right=1pt, font=\scriptsize, color=CommAccent] {Tidak} (skip.north);
+  \draw[fc arrow] (add.south) -- (add.south |- done.north);
+  \draw[fc arrow] (skip.south) -- (skip.south |- done.north);
+\end{tikzpicture}
+\end{center}
+
+\textbf{Identitas Isometri Ruang Sinyal (Parseval):}
+\begin{gather*}
+  s_i(t) = \sum_{j=1}^{N} s_{ij}\phi_j(t), \qquad
+  E_i = \int_0^T s_i^2(t)\,dt = \|\mathbf{s}_i\|^2 = \sum_{j=1}^{N} s_{ij}^2, \\*
+  \langle s_i, s_k \rangle = \int_0^T s_i(t)s_k(t)\,dt = \mathbf{s}_i^T\mathbf{s}_k, \\*
+  d_{ik}^2 = \|\mathbf{s}_i - \mathbf{s}_k\|^2 = E_i + E_k - 2\mathbf{s}_i^T\mathbf{s}_k.
+\end{gather*}
+\textbf{Identitas Integral \textit{Passband} Wajib ($f_c T_b \gg 1$ atau $2f_c T_b \in \mathbb{Z}^+$):} \uasfocus
+\begin{gather*}
+  \int_a^b \cos^2(2\pi f_c t)\,dt = \int_a^b \sin^2(2\pi f_c t)\,dt = \frac{b-a}{2}, \\*
+  \int_a^b \cos(2\pi f_c t)\sin(2\pi f_c t)\,dt = 0.
+\end{gather*}
+\textbf{Invariansi Rotasi \& Translasi:} Rotasi ortogonal $\hat{\mathbf{s}}_i = \mathbf{Q}\mathbf{s}_i$ mempertahankan energi $E_i$, jarak $d_{ik}$, dan $P_e$. Translasi $\tilde{\mathbf{s}}_i = \mathbf{s}_i - \mathbf{a}$ mempertahankan $d_{ik}$ dan $P_e$, serta meminimalkan energi rata-rata $E_b$ bila $\mathbf{a} = \sum_i P_i\mathbf{s}_i$ (pusat massa di titik asal).
+\end{summarycard}
+
+% ==============================================================================
+% CARD 3: PENERIMA OPTIMUM (CORRELATOR, BANK MF, & SINGLE MF)
+% ==============================================================================
+\begin{summarycard}{3. Penerima Optimum: Korelator, Bank-\textit{Matched Filter}, \& 1-\textit{Matched Filter}}
+\textbf{Aturan Keputusan Umum $M$-ary (MAP vs ML pada AWGN):} \uasfocus\par
+Pilih $\hat{m} = m_i$ yang memaksimumkan metrik korelasi:
+\[
+  \eta_i(\mathbf{y}) = \mathbf{y}^T\mathbf{s}_i - \frac{E_i}{2} + \frac{N_0}{2}\ln P_i \quad \Longleftrightarrow \quad \min_i \left[\|\mathbf{y}-\mathbf{s}_i\|^2 - N_0\ln P_i\right].
+\]
+Untuk biner ($M=2$): pilih $m_1$ jika $(\mathbf{s}_1 - \mathbf{s}_2)^T\mathbf{y} > \frac{E_1 - E_2}{2} + \frac{N_0}{2}\ln\!\left(\frac{P_2}{P_1}\right)$.
+\begin{itemize}
+  \item \textbf{Korelator vs \textit{Matched Filter}:} Keduanya menghasilkan statistik cukup \textbf{identik} tepat pada saat \textit{sampling} $t = T_b$:
+  \begin{gather*}
+    y_j = \int_0^{T_b} r(t)\phi_j(t)\,dt = \left.\bigl[r(t) * h_j(t)\bigr]\right|_{t=T_b}, \\*
+    h_j(t) = \phi_j(T_b - t).
+  \end{gather*}
+  \item \textbf{SNR Puncak \textit{Matched Filter}:} $(S/N)_{\max} = \frac{2E_s}{N_0}$ (hanya bergantung pada energi $E_s$, tidak bergantung pada bentuk gelombang pulsa).
+\end{itemize}
+
+\textbf{Templat (a) Bank Korelator / Bank-\textit{Matched Filter} ($N$ Cabang):}
+\begin{center}
+\begin{tikzpicture}[scale=0.72, transform shape]
+  \node[comm label] (r) at (0,0) {$r(t)$};
+  \coordinate (sp) at (0.85,0);
+  \node[branchdot] at (sp) {};
+  \draw[plainline] (r) -- (sp);
+
+  \node[dspblock, minimum width=2.25cm, minimum height=0.68cm] (mf1) at (2.75,0.68) {$h_1(t)=\phi_1(T_b-t)$};
+  \node[sampler] (s1) at (4.75,0.68) {};
+  \node[violet label, below=0.5pt of s1, font=\tiny] {$t=T_b$};
+  \draw[sigarrow] (sp) |- (mf1.west);
+  \draw[plainline] (mf1.east) -- (s1.west);
+
+  \node[dspblock, minimum width=2.25cm, minimum height=0.68cm] (mf2) at (2.75,-0.68) {$h_N(t)=\phi_N(T_b-t)$};
+  \node[sampler] (s2) at (4.75,-0.68) {};
+  \node[violet label, below=0.5pt of s2, font=\tiny] {$t=T_b$};
+  \draw[sigarrow] (sp) |- (mf2.west);
+  \draw[plainline] (mf2.east) -- (s2.west);
+  \node[font=\footnotesize] at (2.75,0.03) {$\vdots$};
+
+  \node[decisionblock, minimum width=2.25cm, minimum height=1.75cm] (dec) at (7.0,0) {Pemilih\\$\max_i \eta_i(\mathbf{y})$};
+  \node[comm label] (out) at (8.85,0) {$\hat{m}$};
+  \draw[sigarrow] (s1.east) -- node[above=0.5pt, font=\tiny] {$y_1$} (dec.west |- s1.east);
+  \draw[sigarrow] (s2.east) -- node[above=0.5pt, font=\tiny] {$y_N$} (dec.west |- s2.east);
+  \draw[sigarrow] (dec) -- (out);
+\end{tikzpicture}
+\end{center}
+
+\textbf{Templat (b) Reduksi Penerima Biner menjadi 1 \textit{Matched Filter} (Wajib UAS):} \uasfocus\par
+Definisikan arah keputusan ternormalisasi $\hat{\phi}_1(t) = \frac{s_1(t) - s_2(t)}{d_{12}}$ sehingga $h(t) = \hat{\phi}_1(T_b - t)$ (atau tak-ternormalisasi $h_{\text{raw}}(t) = s_1(T_b-t) - s_2(T_b-t)$) dan ambang:
+\begin{gather*}
+  \gamma = \frac{E_1 - E_2}{2d_{12}} + \frac{N_0}{2d_{12}}\ln\!\left(\frac{P_2}{P_1}\right), \\*
+  \bigl(\text{khusus } E_1=E_2 \text{ \& } P_1=P_2 \implies \gamma = 0\bigr).
+\end{gather*}
+\begin{center}
+\begin{tikzpicture}[scale=0.74, transform shape]
+  \node[comm label] (r) at (0,0) {$r(t)$};
+  \node[dspblock, minimum width=2.6cm, minimum height=0.72cm] (mf) at (2.3,0) {$h(t)=\hat{\phi}_1(T_b-t)$};
+  \node[sampler] (sw) at (4.5,0) {};
+  \node[violet label, below=0.5pt of sw, font=\tiny] {$t=T_b$};
+  \node[decisionblock, minimum width=2.3cm, minimum height=0.78cm] (dec) at (6.75,0) {Komparator\\$z \underset{m_2}{\overset{m_1}{\gtrless}} \gamma$};
+  \node[comm label] (out) at (8.7,0) {$\hat{m}$};
+  \draw[sigarrow] (r) -- (mf);
+  \draw[plainline] (mf.east) -- (sw.west);
+  \draw[sigarrow] (sw.east) -- node[above=1pt, font=\tiny] {$z$} (dec);
+  \draw[sigarrow] (dec) -- (out);
+\end{tikzpicture}
+\end{center}
+\textbf{Resep Cepat $R_{b,\max}$ dan $E_{b,\min}$:} Dari $P_e = \Qfunc\!\left(\frac{d_{12}}{\sqrt{2N_0}}\right) \le P_{e,\max}$, ambil $z^* = \Qfunc^{-1}(P_{e,\max})$, syarat menjadi $d_{12}^2 \ge 2N_0 (z^*)^2$. Bila $d_{12}^2 = c\,V^2 T_b$, maka $T_{b,\min} = \frac{2N_0(z^*)^2}{c V^2}$ dan $R_{b,\max} = \frac{1}{T_{b,\min}}$.
+\end{summarycard}
+
+% ==============================================================================
+% CARD 4: FORMATTING, LINE CODING BASEBAND, & NYQUIST ISI
+% ==============================================================================
+\begin{summarycard}{4. \textit{Formatting}, PCM, Matriks \textit{Line Coding} Baseband, \& Kriteria Nyquist ISI}
+\textbf{Sampling \& Kuantisasi PCM ($L = 2^n$ level, $n$ bit/sampel):}
+\begin{itemize}
+  \item Teorema Nyquist: $f_s \ge 2 f_m$; laju bit PCM: $R_b = n f_s$.
+  \item Kuantisasi seragam ($\Delta = 2V_p/L$, $\sigma_q^2 = \Delta^2/12$): $\text{SQNR}_{\text{sin}} = \frac{3}{2}L^2 \approx 6{,}02\,n + 1{,}76\dB$.
+  \item \textit{Companding} nonseragam ($\mu$-law / A-law): menjaga SQNR konstan pada amplitudo sinyal kecil.
+\end{itemize}
+
+\textbf{Matriks Perbandingan \textit{Line Coding} Baseband ($R_b = 1/T_b$):} \uasfocus
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.2pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}lcccX@{}}
+\toprule
+\textbf{Format} & \textbf{DC} & \textbf{$B_{\text{null}}$} & \textbf{$P_b$ (AWGN)} & \textbf{Karakteristik Utama} \\
+\midrule
+Unipolar NRZ & Ada & $R_b$ & $\Qfunc\!\left(\sqrt{\tfrac{E_b}{N_0}}\right)$ & Sederhana; boros $3\dB$; rawan deretan 0/1 \\
+Polar NRZ & $0^*$ & $R_b$ & $\Qfunc\!\left(\sqrt{\tfrac{2E_b}{N_0}}\right)$ & Antipodal optimum; $S(0)$ besar; butuh \textit{clock} \\
+Unipolar RZ & Ada & $2R_b$ & $\Qfunc\!\left(\sqrt{\tfrac{E_b}{N_0}}\right)$ & Ada garis spektral $f=R_b$ untuk \textit{clock} \\
+Bipolar AMI & $0$ & $R_b$ & $\approx\tfrac{3}{2}\Qfunc\!\left(\sqrt{\tfrac{E_b}{N_0}}\right)$ & Nol DC mutlak; deteksi \textit{error} tunggal \\
+Manchester & $0$ & $2R_b$ & $\Qfunc\!\left(\sqrt{\tfrac{2E_b}{N_0}}\right)$ & Nol DC mutlak; transisi tiap bit (\textit{self-clock}) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+{\scriptsize $^*$Komponen DC Polar NRZ nol hanya jika $P_0 = P_1 = 0{,}5$, tetapi rapat spektral $S(f)$ tetap memuncak di $f = 0$.}
+
+\textbf{Kriteria Nyquist Bebas ISI \& Pulsa \textit{Raised-Cosine} ($\alpha \in [0, 1]$):}
+\begin{itemize}
+  \item Syarat bebas ISI: $p(k T_s) = 1$ untuk $k=0$ dan $p(k T_s) = 0$ untuk $k \neq 0$, ekuivalen $\sum_n P(f - n R_s) = T_s$.
+  \item Lebar pita minimum Nyquist ($\alpha = 0$, pulsa $\sinc$): $B_{\min,\text{BB}} = R_s/2$.
+  \item Lebar pita \textit{raised-cosine} dengan faktor \textit{roll-off} $\alpha$:
+  \[
+    B_{\text{BB}} = \frac{R_s}{2}(1 + \alpha), \qquad
+    B_{\text{BP}} = R_s(1 + \alpha) = \frac{R_b}{\log_2 M}(1 + \alpha).
+  \]
+  \item \textbf{\textit{Eye Pattern}:} Tinggi bukaan mata $\to$ margin terhadap \textit{noise}; lebar bukaan mata $\to$ toleransi \textit{jitter} waktu \textit{sampling}; kemiringan tepi $\to$ kepekaan terhadap kesalahan waktu.
+\end{itemize}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 5: TABEL LENGKAP MODULASI BANDPASS BINER & M-ARY
+% ==============================================================================
+\begin{summarycard}{5. Matriks Lengkap Modulasi \textit{Bandpass} Biner \& $M$-ary ($k = \log_2 M$)}
+\textbf{Relasi Dasar $M$-ary:} $T_s = k T_b$, $R_s = R_b/k$, $E_s = k E_b$. Dengan pemetaan \textbf{Gray}, satu kesalahan simbol ke tetangga terdekat hanya menimbulkan tepat 1 kesalahan bit sehingga $P_b \approx P_s / \log_2 M$ (untuk SNR tinggi).
+
+\begin{center}
+\scriptsize\setlength{\tabcolsep}{2.0pt}\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{}lcccX@{}}
+\toprule
+\textbf{Modulasi} & $N$ & $d_{\min}$ & $B_{\text{null}}$ & \textbf{Probabilitas \textit{Error} ($P_b$ / $P_s$) \& $\eta_B$} \\
+\midrule
+BASK / OOK (koh.) & $1$ & $\sqrt{2E_b}$ & $2R_b$ & $P_b = \Qfunc\!\left(\sqrt{\tfrac{E_b}{N_0}}\right)$; $\eta_{\text{null}} = 0{,}5$ \\
+BPSK (koh.) & $1$ & $2\sqrt{E_b}$ & $2R_b$ & $P_b = \Qfunc\!\left(\sqrt{\tfrac{2E_b}{N_0}}\right)$; $\eta_{\text{null}} = 0{,}5$ ($1$ dengan RC $\alpha=0$) \\
+DPSK & $2$ & -- & $2R_b$ & $P_b = \tfrac{1}{2}\exp\!\left(-\tfrac{E_b}{N_0}\right)$; $+0{,}75\dB$ dari BPSK ($10^{-5}$) \\
+BFSK (koh.) & $2$ & $\sqrt{2E_b}$ & $2R_b + \Delta f$ & $P_b = \Qfunc\!\left(\sqrt{\tfrac{E_b}{N_0}}\right)$; $\Delta f_{\min} = \tfrac{1}{2T_b}$ \\
+BFSK (nonkoh.) & $4$ & -- & $2R_b + \Delta f$ & $P_b = \tfrac{1}{2}\exp\!\left(-\tfrac{E_b}{2N_0}\right)$; $\Delta f_{\min} = \tfrac{1}{T_b}$ \\
+QPSK (Gray) & $2$ & $2\sqrt{E_b}$ & $R_b$ & $P_b = \Qfunc\!\left(\sqrt{\tfrac{2E_b}{N_0}}\right)$, $P_s = 1-(1-P_b)^2$; $\eta_{\text{RC}} = \tfrac{2}{1+\alpha}$ \\
+$M$-PSK ($M\ge 8$) & $2$ & $2\sqrt{E_s}\sin\tfrac{\pi}{M}$ & $\tfrac{2R_b}{k}$ & $P_s \approx 2\Qfunc\!\left(\sqrt{\tfrac{2kE_b}{N_0}}\sin\tfrac{\pi}{M}\right)$, $P_b \approx \tfrac{P_s}{k}$; $\eta_{\text{RC}} = \tfrac{k}{1+\alpha}$ \\
+$M$-QAM ($M=2^{2m}$) & $2$ & $\sqrt{\tfrac{6E_s}{M-1}}$ & $\tfrac{2R_b}{k}$ & $P_{\sqrt{M}} = 2\!\left(1-\tfrac{1}{\sqrt{M}}\right)\!\Qfunc\!\left(\sqrt{\tfrac{3kE_b}{(M-1)N_0}}\right)$, $P_s = 1-(1-P_{\sqrt{M}})^2$, $P_b \approx \tfrac{P_s}{k}$; $\eta_{\text{RC}} = \tfrac{k}{1+\alpha}$ \\
+$M$-FSK (koh.) & $M$ & $\sqrt{2E_s}$ & $\tfrac{M R_b}{2k}$ & $P_s \le (M-1)\Qfunc\!\left(\sqrt{\tfrac{kE_b}{N_0}}\right)$, $P_b = \tfrac{M/2}{M-1}P_s$; \mbox{$\eta \approx 2k/M$} \\
+$M$-FSK (nonkoh.) & $2M$ & -- & $\tfrac{M R_b}{k}$ & $P_s \le \tfrac{M-1}{2}\exp\!\left(-\tfrac{kE_b}{2N_0}\right)$, $P_b = \tfrac{M/2}{M-1}P_s$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\needspace{3\baselineskip}
+\textbf{Aturan Tukar-Tambah Daya vs Lebar Pita \& Batas Shannon:} \uasfocus\par
+\begin{itemize}
+  \item \textbf{Daerah \textit{Bandwidth-Limited} ($\eta_B = R_b/B > 1$):} Naikkan $M$ pada $M$-QAM atau $M$-PSK. Untuk $M \ge 16$, $M$-QAM mengungguli $M$-PSK sebesar faktor $\kappa_M = \frac{3/(M-1)}{2\sin^2(\pi/M)}$ (pada $M=16$: $+4{,}20\dB$; pada $M=64$: $+9{,}95\dB$).
+  \item \textbf{Daerah \textit{Power-Limited} ($\eta_B = R_b/B < 1$):} Naikkan $M$ pada $M$-FSK ortogonal; $E_b/N_0$ menurun menuju batas Shannon saat $M\to\infty$, dengan biaya pelebaran pita eksponensial ($\propto M/\log_2 M$).
+  \item \textbf{Teorema Kapasitas Shannon (AWGN):}
+  \begin{gather*}
+    C = B\log_2\!\left(1 + \frac{P_r}{N_0 B}\right), \\*
+    \left(\frac{E_b}{N_0}\right)_{\min} = \frac{2^{\eta} - 1}{\eta} \xrightarrow{\eta \to 0} \ln 2 \approx -1{,}59\dB.
+  \end{gather*}
+  \item \textbf{Tautan Daya Penerima:} $P_r = E_b R_b = \left(\frac{E_b}{N_0}\right) N_0 R_b$, dengan $P_r\,[\dBm] = 10\log_{10}(P_r/1\text{ mW})$.
+\end{itemize}
+\end{summarycard}
+
+% ==============================================================================
+% CARD 6: STRATEGI 120 MENIT & 10 JEBAKAN KLASIK UAS EL3016
+% ==============================================================================
+\begin{summarycard}{6. Pohon Strategi 120 Menit \& 10 Jebakan Klasik UAS EL3016}
+\textbf{Alokasi Waktu Ideal UAS (120 Menit, 3--4 Soal Esai):}
+\begin{enumerate}
+  \item \textbf{5 menit pertama:} Pindai seluruh soal, identifikasi apakah himpunan sinyal \textit{baseband} atau \textit{passband}, apakah $P_1 = P_2$, apakah $E_1 = E_2$, dan cek apakah \textit{noise} dinyatakan sebagai $N_0/2$ (dua sisi) atau $N_0$.
+  \item \textbf{Soal Gram-Schmidt / Ruang Sinyal (25--30 menit):} Selalu uji keortogonalan $\langle s_1, s_2\rangle$ dulu. Jika $0$, langsung normalisasi tanpa menghitung $g_2$. Periksa hasil akhir dengan $\int \phi_i\phi_j\,dt = \delta_{ij}$ dan $E_i = \sum_j s_{ij}^2$.
+  \item \textbf{Soal Penerima 1-\textit{Matched Filter} \& $R_{b,\max}$ (25 menit):} Jangan terjebak membangun dua cabang lalu bingung menyederhanakan; langsung bentuk $s_1(t)-s_2(t)$, normalisasi oleh $d_{12}$, lalu balikkan waktu $h(t) = \hat{\phi}_1(T_b - t)$.
+  \item \textbf{Soal Bandpass / $M$-ary / Link Budget (30 menit):} Cek kendala lebar pita $B = R_s(1+\alpha)$ dulu sebelum menghitung daya; pakai $E_s = (\log_2 M)E_b$ dan faktor Gray $P_b \approx P_s/\log_2 M$.
+  \item \textbf{10 menit terakhir:} Audit satuan (V, J, W/Hz, dB, dBm, bps, Mbps) dan kewajaran ordo besaran (misalnya $P_e \in (0, 0{,}5)$).
+\end{enumerate}
+
+\textbf{10 Jebakan Klasik yang Paling Sering Menggugurkan Nilai UAS EL3016:} \uasfocus
+\begin{enumerate}
+  \item \textbf{Tertukar $N_0/2$ vs $N_0$:} Bila soal menyebut \textit{PSD dua sisi} $0{,}1\text{ W/Hz}$, maka $N_0/2 = 0{,}1 \implies N_0 = 0{,}2\text{ W/Hz}$ (bukan $N_0 = 0{,}1$). Kesalahan ini menggeser $E_b$ dan $A_c$ sebesar faktor $2$ dan $\sqrt{2}$.
+  \item \textbf{Lupa faktor $1/2$ pada integral \textit{passband}:} Untuk $s(t) = V\cos(2\pi f_c t)$ sepanjang $[0, T_b]$, energinya $E = \frac{1}{2}V^2 T_b$ (bukan $V^2 T_b$) sehingga basisnya $\sqrt{2/T_b}\cos(2\pi f_c t)$ (bukan $1/\sqrt{T_b}$).
+  \item \textbf{Lupa membalik waktu pada \textit{matched filter}:} Jika $\hat{\phi}_1(t)$ aktif pada $[\tfrac{T_b}{2}, T_b]$ (paruh kedua), maka respons impuls kausal $h(t) = \hat{\phi}_1(T_b - t)$ aktif pada $[0, \tfrac{T_b}{2}]$ (paruh pertama).
+  \item \textbf{Mengasumsikan batas keputusan selalu melewati $(0,0)$:} Batas ML lewat $(0,0)$ \textbf{hanya jika} $E_1 = E_2$ dan $P_1 = P_2$. Bila $E_1 \neq E_2$ (seperti OOK atau pulsa tak-simetris), ambang bergeser sebesar $\frac{E_1 - E_2}{2d_{12}}$.
+  \item \textbf{Memakai $E_1$ alih-alih $E_b = \frac{1}{2}(E_1 + E_2)$:} Saat $E_1 \neq E_2$, konversi $d_{12}^2$ ke $E_b$ wajib memakai rata-rata tertimbang $E_b = P_1 E_1 + P_2 E_2$ (misalnya pada OOK: $E_1 = 2E_b, E_0 = 0$).
+  \item \textbf{Tertukar $E_s$ dan $E_b$ pada modulasi $M$-ary:} Konstelasi $M$-ary ditentukan oleh energi simbol $E_s = (\log_2 M)E_b$; melupakan faktor $\log_2 M$ menggeser kurva BER sebesar $3\dB$ (QPSK) hingga $6\dB$ (16-QAM).
+  \item \textbf{Salah memakai $\Delta f_{\min} = \frac{1}{2T_b}$ untuk BFSK nonkoheren:} Pemisahan $\frac{1}{2T_b}$ hanya menjamin ortogonalitas untuk fasa terkunci (koheren); BFSK nonkoheren wajib memakai $\Delta f_{\min} = \frac{1}{T_b}$.
+  \item \textbf{Menyamakan $P_b = P_s$ pada $M$-PSK / $M$-QAM:} Dengan pemetaan Gray, $P_b \approx P_s/\log_2 M$ (untuk QPSK, $P_b = \Qfunc(\sqrt{2E_b/N_0})$ identik dengan BPSK, tetapi $P_s \approx 2P_b$).
+  \item \textbf{Lupa menguji $g_k(t) \equiv 0$ pada Gram-Schmidt:} Bila diberikan $M$ sinyal tetapi dimensi sebenarnya $N < M$ (seperti $4$ pulsa pada $3$ subselang), sisa $g_4(t)$ bernilai nol sehingga jangan membagi dengan nol.
+  \item \textbf{Tidak mengonversi dB ke rasio linear sebelum masuk $\Qfunc(\cdot)$:} Selalu ubah $E_b/N_0$ dari dB ke linear $10^{(\text{dB})/10}$ sebelum dimasukkan ke $\Qfunc(\sqrt{2 E_b/N_0})$, dan periksa konsistensi satuan $r_b = 1/T_b$ terhadap $N_0$.
+\end{enumerate}
+\end{summarycard}
+
+\end{document}

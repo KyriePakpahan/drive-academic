@@ -1,0 +1,608 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3016-comm}
+\usepackage{el3016-blocks}
+\commsetchapter{3}
+
+\begin{document}
+
+\makecommheader{MOD-03}{Bab 3 $\cdot$ Penerima Optimum \& Probabilitas Error}{Penerima Optimum: \textit{Correlator}, \textit{Matched Filter}, dan Probabilitas Error}{Referensi Utama: Simon Haykin (\textit{Communication Systems}, Ed.\ 4, Bab 5.4--5.6), Ha H.\ Nguyen \& Ed Shwedyk (\textit{A First Course in Digital Communications}, Bab 5 \& 6), Bernard Sklar (\textit{Digital Communications}, Ed.\ 2, Bab 3.2), dan Slide Kuliah EL3016 ITB (\textit{Kuliah 4c--4e})}
+
+% ==============================================================================
+% SEKSI 3.1: VEKTOR PENGAMATAN, TEOREMA KETIDAKRELEVANAN, DAN DAERAH VORONOI
+% ==============================================================================
+\section{Vektor Pengamatan, Teorema Ketidakrelevanan, dan Daerah Keputusan \textit{Voronoi}}
+
+Setelah pemancar memetakan setiap simbol pesan $m_i$ ($i = 1, \dots, M$) ke bentuk gelombang $s_i(t) = \sum_{k=1}^{N} s_{ik}\phi_k(t)$ pada selang $[0, T]$, kanal AWGN menambahkan proses \textit{noise} putih Gaussian $w(t)$ berkerapatan spektral dua sisi $N_0/2$. Sinyal terima kontinu yang memasuki penerima adalah:
+\begin{equation}
+  r(t) = s_i(t) + w(t), \qquad 0 \le t \le T.
+  \label{eq:m03_rx_signal}
+\end{equation}
+Pertanyaan mendasar dalam perancangan penerima digital adalah bagaimana mereduksi sinyal waktu kontinu $r(t)$ menjadi sejumlah kecil angka keputusan tanpa kehilangan informasi sedikit pun tentang simbol $m_i$ yang dikirim, lalu memetakan angka-angka tersebut ke keputusan $\hat{m}$ dengan probabilitas kesalahan terkecil.
+
+\subsection{Dekomposisi Ruang Sinyal dan Teorema Ketidakrelevanan}
+
+Proyeksikan sinyal terima $r(t)$ ke $N$ fungsi basis ortonormal $\{\phi_1(t), \dots, \phi_N(t)\}$ yang merentang himpunan sinyal $\{s_1(t), \dots, s_M(t)\}$:
+\begin{equation}
+  r_k = \int_{0}^{T} r(t)\,\phi_k(t)\,dt
+      = \int_{0}^{T} s_i(t)\,\phi_k(t)\,dt + \int_{0}^{T} w(t)\,\phi_k(t)\,dt
+      = s_{ik} + w_k, \qquad k = 1, \dots, N.
+  \label{eq:m03_rk_proj}
+\end{equation}
+Sinyal terima $r(t)$ dapat diuraikan tepat menjadi komponen di dalam subruang sinyal ditambah komponen sisa $\tilde{w}(t)$ yang ortogonal terhadap seluruh basis $\phi_k(t)$:
+\begin{equation}
+  r(t) = \sum_{k=1}^{N} r_k\,\phi_k(t) + \tilde{w}(t), \qquad
+  \tilde{w}(t) = w(t) - \sum_{k=1}^{N} w_k\,\phi_k(t).
+  \label{eq:m03_decomp}
+\end{equation}
+Untuk setiap $k \in \{1, \dots, N\}$ dan setiap waktu $t \in [0, T]$, hitung kovariansi antara komponen proyeksi $w_k$ dan \textit{noise} sisa $\tilde{w}(t)$ menggunakan $\mathbb{E}[w(t)w(\tau)] = \frac{N_0}{2}\delta(t-\tau)$ serta $\mathbb{E}[w_j w_k] = \frac{N_0}{2}\delta_{jk}$:
+\begin{align}
+  \mathbb{E}\bigl[w_k\,\tilde{w}(t)\bigr]
+  &= \mathbb{E}\!\left[w_k\,w(t) - \sum_{j=1}^{N} w_k w_j\,\phi_j(t)\right] \nonumber\\*
+  &= \int_{0}^{T} \mathbb{E}\bigl[w(\tau)\,w(t)\bigr]\,\phi_k(\tau)\,d\tau - \sum_{j=1}^{N} \frac{N_0}{2}\,\delta_{kj}\,\phi_j(t) \nonumber\\*
+  &= \frac{N_0}{2}\,\phi_k(t) - \frac{N_0}{2}\,\phi_k(t) = 0.
+  \label{eq:m03_irrelevance_proof}
+\end{align}
+Karena $w_k$ dan $\tilde{w}(t)$ berdistribusi \textit{jointly Gaussian} dengan rata-rata nol dan kovariansi nol, keduanya \textbf{independen secara statistik}. Selain itu, distribusi $\tilde{w}(t)$ sama sekali tidak bergantung pada simbol $s_i(t)$ yang dikirim. Pernyataan ini dikenal sebagai \textbf{Teorema Ketidakrelevanan (\textit{Theorem of Irrelevance})}: komponen \textit{noise} $\tilde{w}(t)$ di luar subruang sinyal tidak membawa informasi apa pun mengenai pesan terkirim sehingga dapat dibuang tanpa mengorbankan optimalitas deteksi. Vektor pengamatan berdimensi $N$,
+\begin{equation}
+  \mathbf{r} = \mathbf{s}_i + \mathbf{w} =
+  \begin{bmatrix}
+    r_1 & r_2 & \cdots & r_N
+  \end{bmatrix}^T,
+  \label{eq:m03_obs_vec}
+\end{equation}
+merupakan \textbf{statistik cukup (\textit{sufficient statistic})} bagi proses deteksi.
+
+\subsection{Aturan Keputusan MAP, Jarak Euclidean Minimum (ML), dan Sel \textit{Voronoi}}
+
+Karena $w_1, \dots, w_N \stackrel{\text{i.i.d.}}{\sim} \mathcal{N}(0, N_0/2)$, PDF bersyarat vektor pengamatan $\mathbf{r}$ apabila simbol $m_i$ dikirim adalah:
+\begin{equation}
+  f_{\mathbf{R}|m_i}(\mathbf{r}) = \frac{1}{(\pi N_0)^{N/2}}\exp\!\left(-\frac{\|\mathbf{r} - \mathbf{s}_i\|^2}{N_0}\right).
+  \label{eq:m03_vec_likelihood}
+\end{equation}
+Aturan MAP memilih indeks $\hat{m}$ yang memaksimumkan probabilitas \textit{a posteriori} $P(m_i \mid \mathbf{r}) \propto P_i f_{\mathbf{R}|m_i}(\mathbf{r})$. Mengambil logaritma natural $\ln(\cdot)$, membuang konstanta $-\frac{N}{2}\ln(\pi N_0)$ yang sama bagi semua $i$, lalu mengalikan dengan $-N_0$ (yang membalik maksimum menjadi minimum) menghasilkan:
+\begin{equation}
+  \hat{m}_{\text{MAP}}
+  = \arg\max_{1 \le i \le M} \left(\ln P_i - \frac{\|\mathbf{r} - \mathbf{s}_i\|^2}{N_0}\right)
+  = \arg\min_{1 \le i \le M} \left(\|\mathbf{r} - \mathbf{s}_i\|^2 - N_0\ln P_i\right).
+  \label{eq:m03_map_rule}
+\end{equation}
+Apabila seluruh $M$ simbol \textit{equiprobable} ($P_i = 1/M$), suku $-N_0\ln P_i$ konstan untuk semua $i$ sehingga aturan MAP mereduksi menjadi aturan \textbf{Maximum Likelihood (ML)} yang memilih titik konstelasi dengan \textbf{jarak Euclidean terkecil}:
+\begin{equation}
+  \hat{m}_{\text{ML}} = \arg\min_{1 \le i \le M} \|\mathbf{r} - \mathbf{s}_i\|^2.
+  \label{eq:m03_ml_euclid}
+\end{equation}
+Dengan menjabarkan $\|\mathbf{r} - \mathbf{s}_i\|^2 = \|\mathbf{r}\|^2 - 2\mathbf{r}^T\mathbf{s}_i + \|\mathbf{s}_i\|^2$ dan mencoret $\|\mathbf{r}\|^2$ yang tidak bergantung pada $i$, Persamaan~\eqref{eq:m03_map_rule} dapat ditulis ulang dalam bentuk metrik korelasi ditambah konstanta bias:
+\begin{equation}
+  \hat{m}_{\text{MAP}} = \arg\max_{1 \le i \le M} \left(\mathbf{r}^T\mathbf{s}_i + c_i\right), \qquad
+  c_i \triangleq \frac{N_0}{2}\ln P_i - \frac{1}{2}E_i,
+  \label{eq:m03_corr_metric}
+\end{equation}
+dengan $E_i = \|\mathbf{s}_i\|^2$ adalah energi simbol ke-$i$. Perhatikan bahwa bias energi $-\frac{1}{2}E_i$ wajib disertakan setiap kali sinyal memiliki energi tidak seragam (misalnya pada BASK/OOK dan $16$-QAM), sedangkan untuk konstelasi berenergi konstan (seperti BPSK, QPSK, dan BFSK) suku $-\frac{1}{2}E_i$ dapat diabaikan.
+
+Secara geometris, aturan ML~\eqref{eq:m03_ml_euclid} mempartisi ruang sinyal $\mathbb{R}^N$ menjadi $M$ buah \textbf{daerah keputusan \textit{Voronoi}} $Z_1, Z_2, \dots, Z_M$ yang saling lepas, yakni $Z_i = \{\mathbf{r} \in \mathbb{R}^N : \|\mathbf{r} - \mathbf{s}_i\| < \|\mathbf{r} - \mathbf{s}_j\|,\; \forall j \neq i\}$. Batas pemisah antara sebarang dua sel berdekatan $Z_i$ dan $Z_j$ berupa garis atau bidang \textbf{bisektor tegak lurus} (\textit{perpendicular bisector}) ruas penghubung $\mathbf{s}_i$ dan $\mathbf{s}_j$ (yang bergeser searah $\mathbf{s}_j - \mathbf{s}_i$ apabila $P_i \neq P_j$ pada aturan MAP), sebagaimana diperlihatkan pada Gambar~\ref{fig:m03_decision_regions}.
+
+\begin{commfig}
+\includegraphics[width=0.60\linewidth]{uas_m03_decision_regions.png}
+\caption{Partisi ruang pengamatan dua dimensi $(\phi_1, \phi_2)$ oleh garis batas tegak lurus ruas penghubung $\mathbf{s}_1$ dan $\mathbf{s}_2$ menjadi daerah keputusan memilih $s_1(t)$ dan $s_2(t)$. Sumber: Ha H.\ Nguyen \& Ed Shwedyk, \textit{A First Course in Digital Communications} (hlm.\ 188, Gbr.\ 5.14).}
+\label{fig:m03_decision_regions}
+\end{commfig}
+
+% ==============================================================================
+% SEKSI 3.2: IMPLEMENTASI PENERIMA OPTIMUM (CORRELATOR VS MATCHED FILTER)
+% ==============================================================================
+\section{Implementasi Penerima Optimum: Bank \textit{Correlator} dan Bank \textit{Matched Filter}}
+
+Menghitung komponen $r_k = \int_0^T r(t)\phi_k(t)\,dt$ ($k = 1, \dots, N$) secara perangkat keras dapat diwujudkan melalui dua arsitektur yang secara matematis 100\% ekuivalen pada saat pengambilan sampel $t = T$: (a) \textbf{bank $N$ korelator} (\textit{correlator bank}) dan (b) \textbf{bank $N$ \textit{matched filter}} (\textit{matched-filter bank}).
+
+\subsection{Ekuivalensi Bank \textit{Correlator} dan Bank \textit{Matched Filter}}
+
+Tinjau filter linear tak berubah waktu (LTI) kausal dengan respons impuls yang dibalik terhadap waktu dan digeser sejauh durasi simbol $T$:
+\begin{equation}
+  h_k(t) = \phi_k(T - t), \qquad 0 \le t \le T,
+  \label{eq:m03_mf_impulse}
+\end{equation}
+dan $h_k(t) = 0$ di luar $[0, T]$. Keluaran filter $y_k(t)$ akibat masukan $r(t)$ adalah hasil konvolusi:
+\begin{equation}
+  y_k(t) = (r * h_k)(t) = \int_{0}^{t} r(\tau)\,h_k(t - \tau)\,d\tau.
+  \label{eq:m03_mf_conv}
+\end{equation}
+Apabila keluaran $y_k(t)$ disampel tepat pada akhir selang simbol $t = T$, substitusi $h_k(T - \tau) = \phi_k(T - (T - \tau)) = \phi_k(\tau)$ memberikan:
+\begin{equation}
+  y_k(T) = \int_{0}^{T} r(\tau)\,h_k(T - \tau)\,d\tau = \int_{0}^{T} r(\tau)\,\phi_k(\tau)\,d\tau = r_k.
+  \label{eq:m03_mf_equiv}
+\end{equation}
+Persamaan~\eqref{eq:m03_mf_equiv} membuktikan bahwa \textbf{nilai sampel keluaran \textit{matched filter} $h_k(t) = \phi_k(T - t)$ pada $t = T$ tepat identik dengan keluaran korelator pada $t = T$}, meskipun bentuk gelombang keluarannya pada waktu $0 < t < T$ berbeda. Perbandingan struktur kedua bank penerima diperlihatkan pada Gambar~\ref{fig:m03_corr_vs_mf}, sedangkan rincian dua realisasi detektor MAP pada penerima korelator (jarak kuadrat minimum versus hasil kali titik ditambah bias $\frac{N_0}{2}\ln P_i - \frac{E_i}{2}$) diperlihatkan pada Gambar~\ref{fig:m03_correlator_impl}.
+
+\begin{commfig}
+\includegraphics[width=0.78\linewidth]{uas_m03_correlator_impl.png}
+\caption{Dua realisasi ekuivalen penerima korelator biner MAP: (atas) perbandingan jarak Euclidean kuadrat minus bias $N_0\ln P_i$; (bawah) komputasi hasil kali titik $\mathbf{r}\cdot\mathbf{s}_i$ ditambah bias $\frac{N_0}{2}\ln P_i - \frac{E_i}{2}$. Sumber: Slide Kuliah EL3016 ITB (Kuliah 4e, hlm.\ 10) / Nguyen \& Shwedyk Bab 5.}
+\label{fig:m03_correlator_impl}
+\end{commfig}
+
+\begin{commfig}
+\subcaptionbox{Penerima Bank $N$ \textit{Correlator}.\label{fig:m03_corr_bank}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.76, transform shape]
+  \node[comm label] (rin) at (0, 0.05) {$r(t)$};
+  \node[branchdot] (tap) at (0.85, 0.05) {};
+
+  \node[mixer] (m1) at (1.95, 1.50) {};
+  \node[mixer] (m2) at (1.95, 0.35) {};
+  \node[comm label] (md) at (1.95,-0.85) {$\vdots$};
+  \node[mixer] (mN) at (1.95,-1.65) {};
+
+  \node[violet label, above=0.28cm] (p1) at (m1.north) {$\phi_1(t)$};
+  \node[violet label, below=0.24cm] (p2) at (m2.south) {$\phi_2(t)$};
+  \node[violet label, below=0.28cm] (pN) at (mN.south) {$\phi_N(t)$};
+
+  \node[integrator, minimum width=1.18cm, minimum height=0.68cm] (i1) at (3.55, 1.50) {$\int_0^T (\cdot)\,dt$};
+  \node[integrator, minimum width=1.18cm, minimum height=0.68cm] (i2) at (3.55, 0.35) {$\int_0^T (\cdot)\,dt$};
+  \node[integrator, minimum width=1.18cm, minimum height=0.68cm] (iN) at (3.55,-1.65) {$\int_0^T (\cdot)\,dt$};
+
+  \node[decisionblock, minimum width=1.45cm, minimum height=3.70cm] (dec) at (5.75,-0.08) {Detektor\\MAP/ML\\$\hat{m}$};
+
+  \draw[plainline] (rin) -- (tap);
+  \draw[sigarrow] (tap) |- (m1.west);
+  \draw[sigarrow] (tap) |- (m2.west);
+  \draw[sigarrow] (tap) |- (mN.west);
+  \draw[sigarrow violet] (p1.south) -- (m1.north);
+  \draw[sigarrow violet] (p2.north) -- (m2.south);
+  \draw[sigarrow violet] (pN.north) -- (mN.south);
+  \draw[sigarrow] (m1.east) -- (i1.west);
+  \draw[sigarrow] (m2.east) -- (i2.west);
+  \draw[sigarrow] (mN.east) -- (iN.west);
+  \draw[sigarrow] (i1.east) -- node[above=1pt, violet label] {$r_1$} (dec.west |- i1.east);
+  \draw[sigarrow] (i2.east) -- node[above=1pt, violet label] {$r_2$} (dec.west |- i2.east);
+  \draw[sigarrow] (iN.east) -- node[above=1pt, violet label] {$r_N$} (dec.west |- iN.east);
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Penerima Bank $N$ \textit{Matched Filter} ($h_k(t)=\phi_k(T-t)$).\label{fig:m03_mf_bank}}[0.48\linewidth]{%
+\begin{tikzpicture}[scale=0.76, transform shape]
+  \node[comm label] (rin) at (0, 0.05) {$r(t)$};
+  \node[branchdot] (tap) at (0.85, 0.05) {};
+
+  \node[dspblock, minimum width=1.65cm, minimum height=0.68cm] (h1) at (2.35, 1.50) {$\phi_1(T-t)$};
+  \node[dspblock, minimum width=1.65cm, minimum height=0.68cm] (h2) at (2.35, 0.35) {$\phi_2(T-t)$};
+  \node[comm label] (hd) at (2.35,-0.85) {$\vdots$};
+  \node[dspblock, minimum width=1.65cm, minimum height=0.68cm] (hN) at (2.35,-1.65) {$\phi_N(T-t)$};
+
+  \node[decisionblock, minimum width=1.45cm, minimum height=3.70cm] (dec) at (6.05,-0.08) {Detektor\\MAP/ML\\$\hat{m}$};
+
+  \draw[plainline] (rin) -- (tap);
+  \draw[sigarrow] (tap) |- (h1.west);
+  \draw[sigarrow] (tap) |- (h2.west);
+  \draw[sigarrow] (tap) |- (hN.west);
+
+  % Crisp inline switches with arrowless left inlet (#51 rule)
+  \foreach \y/\lbl in {1.50/r_1, 0.35/r_2, -1.65/r_N} {
+    \draw[plainline] (3.175,\y) -- (3.85,\y);
+    \fill[CommDarkViolet] (3.85,\y) circle (1.5pt) (4.45,\y) circle (1.5pt);
+    \draw[line width=0.95pt, color=CommAccent] (3.85,\y) -- (4.42,\y+0.30);
+    \draw[-{Stealth[length=3.5pt,width=2.6pt]}, line width=0.65pt, color=CommViolet] (4.16,\y+0.33) arc[start angle=62, end angle=4, radius=0.33];
+    \node[violet label, below=2pt] at (4.15,\y) {$t=T$};
+    \draw[sigarrow] (4.45,\y) -- node[above=1pt, violet label] {$\lbl$} (5.325,\y);
+  }
+\end{tikzpicture}%
+}
+\caption{Dua implementasi ekuivalen penerima optimum ruang sinyal di kanal AWGN: (a) bank $N$ \textit{correlator}; (b) bank $N$ \textit{matched filter} kausal yang disampel serempak tepat pada $t = T$.}
+\label{fig:m03_corr_vs_mf}
+\end{commfig}
+
+\subsection{Pembuktian Optimasi SNR Puncak dengan Ketaksamaan Cauchy-Schwarz}
+
+Keistimewaan utama \textit{matched filter} dapat dibuktikan secara langsung tanpa bergantung pada model vektor: di antara seluruh filter linear $h(t)$ yang dikenai masukan sinyal deterministik $s(t)$ (berdurasi $[0, T]$, energi $E_s = \int_0^T s^2(t)\,dt$) ditambah AWGN $w(t)$ ($S_w(f) = N_0/2$), filter manakah yang memaksimumkan rasio daya sinyal sesaat terhadap daya \textit{noise} rata-rata ($\text{SNR}$) tepat pada waktu sampling $t = T$?
+
+Keluaran filter pada $t = T$ terdiri dari komponen sinyal deterministik $y_s(T) = \int_{-\infty}^{\infty} s(\tau)h(T - \tau)\,d\tau$ dan komponen \textit{noise} $y_w(T) = \int_{-\infty}^{\infty} w(\tau)h(T - \tau)\,d\tau$. Menggunakan sifat $R_w(\tau_1 - \tau_2) = \frac{N_0}{2}\delta(\tau_1 - \tau_2)$, varians \textit{noise} keluaran adalah:
+\begin{equation}
+  \sigma_w^2 = \mathbb{E}\bigl[y_w^2(T)\bigr]
+             = \frac{N_0}{2} \int_{-\infty}^{\infty} h^2(T - \tau)\,d\tau
+             = \frac{N_0}{2} \int_{-\infty}^{\infty} h^2(t)\,dt.
+  \label{eq:m03_mf_noise_var}
+\end{equation}
+Dengan demikian, $\text{SNR}$ keluaran pada $t = T$ berbentuk:
+\begin{equation}
+  \left(\frac{S}{N}\right)_{\text{out}}(T)
+  = \frac{y_s^2(T)}{\sigma_w^2}
+  = \frac{\left|\int_{0}^{T} s(\tau)\,h(T - \tau)\,d\tau\right|^2}{\dfrac{N_0}{2}\int_{-\infty}^{\infty} h^2(T - \tau)\,d\tau}.
+  \label{eq:m03_snr_ratio}
+\end{equation}
+Terapkan \textbf{Ketaksamaan Cauchy-Schwarz} untuk dua fungsi real $f(\tau) = s(\tau)$ dan $g(\tau) = h(T - \tau)$, yakni $\left|\int f(\tau)g(\tau)\,d\tau\right|^2 \le \left(\int f^2(\tau)\,d\tau\right)\left(\int g^2(\tau)\,d\tau\right)$:
+\begin{equation}
+  \left(\frac{S}{N}\right)_{\text{out}}(T)
+  \le \frac{\left(\int_{0}^{T} s^2(\tau)\,d\tau\right)\left(\int_{0}^{T} h^2(T - \tau)\,d\tau\right)}{\dfrac{N_0}{2}\int_{-\infty}^{\infty} h^2(T - \tau)\,d\tau}
+  \le \frac{2}{N_0}\int_{0}^{T} s^2(\tau)\,d\tau = \frac{2E_s}{N_0}.
+  \label{eq:m03_cauchy_schwarz}
+\end{equation}
+Tanda kesamaan tercapai jika dan hanya jika $h(T - \tau) = c\,s(\tau)$ untuk suatu konstanta penskalaan $c \neq 0$ pada $\tau \in [0, T]$ dan $h(T - \tau) = 0$ di luar $[0, T]$, yang ekuivalen dengan:
+\begin{equation}
+  h_{\text{opt}}(t) = c\,s(T - t), \qquad 0 \le t \le T, \qquad
+  \left(\frac{S}{N}\right)_{\max} = \frac{2E_s}{N_0}.
+  \label{eq:m03_snr_max}
+\end{equation}
+Dua implikasi rekayasa terpenting dari Persamaan~\eqref{eq:m03_snr_max} adalah: (1) $\text{SNR}$ puncak keluaran \textit{matched filter} \textbf{hanya bergantung pada energi total $E_s$ dan rapat \textit{noise} $N_0$}, bukan pada bentuk spesifik pulsa $s(t)$ (pulsa persegi, segitiga, atau sinusoida berenergi sama menghasilkan $\text{SNR}_{\max}$ identik); dan (2) karena $y_s(t) = (s * h_{\text{opt}})(t) = c\int s(\tau)s(\tau - (t - T))\,d\tau = c\,R_{ss}(t - T)$, kurva keluaran sinyal bebas \textit{noise} selalu \textbf{simetris genap terhadap puncak $t = T$} dengan nilai puncak $y_s(T) = c E_s$.
+
+\begin{commexample}{3.1}{Respons Konvolusi dan SNR Puncak \textit{Matched Filter} untuk Pulsa Segitiga (\textit{Ramp})}
+Sebuah sinyal pulsa \textit{ramp} $s(t) = \frac{A}{T}\,t$ untuk $0 \le t \le T$ (dan nol di luar selang tersebut) dilewatkan pada \textit{matched filter} satuan $h(t) = s(T - t)$ di kanal AWGN.
+\begin{enumerate}[label=(\alph*)]
+  \item Turunkan ekspresi analitik lengkap respons sinyal bebas \textit{noise} $y_s(t) = (s * h)(t)$ pada seluruh selang $0 \le t \le 2T$ dan buktikan $y_s(T) = E_s$.
+  \item Untuk $A = 3{,}0\text{ V}$, $T = 2{,}0\text{ ms}$, dan $N_0 = 1{,}2 \times 10^{-3}\text{ V}^2/\text{Hz}$, hitung energi $E_s$ dan $\text{SNR}_{\max}$ dalam skala linear serta desibel ($\text{dB}$).
+\end{enumerate}
+
+\commsolution
+\needspace{3\baselineskip}
+\textbf{Langkah (a): Energi sinyal, respons impuls, dan konvolusi piecewise.}
+Energi pulsa \textit{ramp} adalah:
+\[
+  E_s = \int_{0}^{T} \left(\frac{A}{T}\,t\right)^2 dt = \frac{A^2}{T^2}\left.\frac{t^3}{3}\right|_{0}^{T} = \frac{A^2 T}{3}.
+\]
+Respons impuls \textit{matched filter} ($c = 1$) adalah $h(t) = s(T - t) = \frac{A}{T}(T - t)$ untuk $0 \le t \le T$. Untuk konvolusi $y_s(t) = \int s(\tau)h(t - \tau)\,d\tau$, syarat irisan $0 \le \tau \le T$ dan $0 \le t - \tau \le T$ ($\iff t - T \le \tau \le t$) membagi selang $[0, 2T]$ menjadi dua daerah:
+\begin{itemize}
+  \item \textbf{Daerah 1 ($0 \le t \le T$):} Batas integrasi $\tau \in [0, t]$:
+  \begin{align*}
+    y_s(t) &= \int_{0}^{t} \left(\frac{A}{T}\tau\right)\left(\frac{A}{T}\bigl[T - (t - \tau)\bigr]\right)d\tau
+            = \frac{A^2}{T^2}\int_{0}^{t} \bigl[(T - t)\tau + \tau^2\bigr]\,d\tau \\*
+           &= \frac{A^2}{T^2}\left[\frac{(T - t)t^2}{2} + \frac{t^3}{3}\right]
+            = \frac{A^2 t^2(3T - t)}{6T^2}.
+  \end{align*}
+  \item \textbf{Daerah 2 ($T \le t \le 2T$):} Batas integrasi $\tau \in [t - T, T]$:
+  \begin{align*}
+    y_s(t) &= \frac{A^2}{T^2}\int_{t - T}^{T} \bigl[(T - t)\tau + \tau^2\bigr]\,d\tau \\*
+           &= \frac{A^2}{T^2}\left[\frac{(T - t)\bigl(T^2 - (t-T)^2\bigr)}{2} + \frac{T^3 - (t-T)^3}{3}\right]
+            = \frac{A^2(4T^3 - 3Tt^2 + t^3)}{6T^2}.
+  \end{align*}
+\end{itemize}
+Pemeriksaan puncak pada $t = T$: dari Daerah 1 diperoleh $y_s(T) = \frac{A^2 T^2(2T)}{6T^2} = \frac{A^2 T}{3} = E_s$; dari Daerah 2 diperoleh $y_s(T) = \frac{A^2(4 - 3 + 1)T^3}{6T^2} = \frac{A^2 T}{3} = E_s$; dan pada batas ujung $y_s(0) = 0$, $y_s(2T) = \frac{A^2(4 - 12 + 8)T^3}{6T^2} = 0$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah (b): Evaluasi numerik $E_s$ dan $\text{SNR}_{\max}$.}
+Substitusikan $A = 3{,}0\text{ V}$, $T = 2{,}0 \times 10^{-3}\text{ s}$, dan $N_0 = 1{,}2 \times 10^{-3}\text{ V}^2/\text{Hz}$:
+\begin{align*}
+  E_s &= \frac{(3{,}0)^2 (2{,}0 \times 10^{-3})}{3} = 6{,}000 \times 10^{-3}\text{ J} \quad (6{,}000\text{ mJ}), \\*
+  \left(\frac{S}{N}\right)_{\max} &= \frac{2E_s}{N_0} = \frac{2(6{,}000 \times 10^{-3})}{1{,}2 \times 10^{-3}} = 10{,}0000 \implies 10\log_{10}(10{,}0000) = 10{,}00\text{ dB}.
+\end{align*}
+\end{commexample}
+
+Bentuk gelombang $s(t)$, respons impuls $h(t) = s(T - t)$, dan kurva keluaran konvolusi $y_s(t)$ yang simetris terhadap $t = T$ dari Contoh~3.1 ditampilkan pada Gambar~\ref{fig:m03_mf_conv}.
+
+\begin{commfig}
+\subcaptionbox{Sinyal $s(t)$ dan \textit{matched filter} $h(t)=s(T-t)$.\label{fig:m03_ramp_sh}}[0.47\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=2,
+  width=\linewidth,
+  height=5.0cm,
+  xlabel={Waktu $t\ (\text{ms})$},
+  ylabel={Amplitudo ($\text{V}$)},
+  xmin=-0.1, xmax=2.3,
+  ymin=-0.25, ymax=3.55,
+  xtick={0,0.5,1.0,1.5,2.0},
+  ytick={0,1,2,3},
+]
+  \addplot[curve primary] coordinates {(0,0) (2.0,3.0) (2.0,0)};
+  \addlegendentry{$s(t)$}
+  \addplot[curve accent] coordinates {(0,0) (0,3.0) (2.0,0)};
+  \addlegendentry{$h(t)=s(T-t)$}
+\end{axis}
+\end{tikzpicture}%
+}\hfill
+\subcaptionbox{Keluaran konvolusi $y_s(t)=(s*h)(t)$ (puncak $E_s$).\label{fig:m03_ramp_y}}[0.47\linewidth]{%
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=1,
+  width=\linewidth,
+  height=5.0cm,
+  xlabel={Waktu $t\ (\text{ms})$},
+  ylabel={Keluaran $y_s(t)\ (\text{mJ})$},
+  xmin=0, xmax=4.2,
+  ymin=-0.4, ymax=7.1,
+  xtick={0,1,2,3,4},
+  ytick={0,2,4,6},
+  samples=60,
+]
+  \addplot[curve primary, domain=0:2.0] {9*x^2*(6 - x)/24};
+  \addlegendentry{Keluaran $y_s(t)$ (puncak di $t=T=2\text{ ms}$)}
+  \addplot[curve primary, domain=2.0:4.0, forget plot] {9*(32 - 6*x^2 + x^3)/24};
+  \draw[color=CommAccent, densely dashed, line width=0.90pt] (axis cs:2.0, 0) -- (axis cs:2.0, 6.0);
+  \fill[CommAccent] (axis cs:2.0, 6.0) circle (2.2pt);
+  \node[acc label, fill=white, inner sep=1pt, anchor=west] at (axis cs:2.12, 6.35) {$y_s(T) = E_s = 6{,}0\text{ mJ}$};
+\end{axis}
+\end{tikzpicture}%
+}
+\caption{Visualisasi Contoh~3.1: (a) pulsa masukan $s(t)$ dan respons impuls \textit{matched filter} kausal $h(t) = s(T - t)$; (b) keluaran konvolusi $y_s(t)$ yang simetris terhadap $t = T$ dan mencapai puncak $E_s = 6{,}0\text{ mJ}$.}
+\label{fig:m03_mf_conv}
+\end{commfig}
+
+% ==============================================================================
+% SEKSI 3.3: PENERIMA BINER SATU MATCHED FILTER TUNGGAL
+% ==============================================================================
+\section{Penerima Biner Satu \textit{Matched Filter} Tunggal}
+
+Pada sistem komunikasi \textbf{biner} ($M = 2$) yang mengirimkan salah satu dari dua bentuk gelombang sembarang $s_1(t)$ ($P_1$) atau $s_2(t)$ ($P_2$), penerima tidak memerlukan dua buah \textit{matched filter} terpisah sekalipun $s_1(t)$ dan $s_2(t)$ merentang ruang dua dimensi ($N = 2$). Seluruh keputusan optimum MAP dapat direduksi menjadi \textbf{satu \textit{matched filter} tunggal} yang dicocokkan terhadap \textbf{selisih kedua sinyal}.
+
+\subsection{Penurunan Respons Impuls Selisih dan Ambang Optimum MAP}
+
+Mulai dari aturan MAP vektor Persamaan~\eqref{eq:m03_corr_metric} untuk $M = 2$:
+\begin{equation}
+  \mathbf{r}^T\mathbf{s}_1 - \frac{E_1}{2} + \frac{N_0}{2}\ln P_1
+  \;\underset{\hat{H}_2}{\overset{\hat{H}_1}{\gtrless}}\;
+  \mathbf{r}^T\mathbf{s}_2 - \frac{E_2}{2} + \frac{N_0}{2}\ln P_2.
+  \label{eq:m03_single_mf_start}
+\end{equation}
+Pindahkan suku yang mengandung $\mathbf{r}$ ke ruas kiri dan seluruh suku deterministik ke ruas kanan:
+\begin{equation}
+  \mathbf{r}^T(\mathbf{s}_1 - \mathbf{s}_2)
+  \;\underset{\hat{H}_2}{\overset{\hat{H}_1}{\gtrless}}\;
+  \frac{E_1 - E_2}{2} + \frac{N_0}{2}\ln\!\left(\frac{P_2}{P_1}\right).
+  \label{eq:m03_single_mf_vec}
+\end{equation}
+Dengan sifat isometri hasil kali dalam ruang sinyal ($\mathbf{r}^T(\mathbf{s}_1 - \mathbf{s}_2) = \int_0^T r(t)[s_1(t) - s_2(t)]\,dt$), ruas kiri Persamaan~\eqref{eq:m03_single_mf_vec} tepat sama dengan satu integral korelasi tunggal yang dapat diwujudkan oleh satu \textit{matched filter} kausal berrespons impuls selisih:
+\begin{equation}
+  h(t) = s_1(T - t) - s_2(T - t), \qquad 0 \le t \le T,
+  \label{eq:m03_single_mf_h}
+\end{equation}
+dengan keluaran pada $t = T$ dibandingkan terhadap ambang skalar $\lambda$:
+\begin{equation}
+  y(T) = \int_{0}^{T} r(t)\bigl[s_1(t) - s_2(t)\bigr]\,dt
+  \;\underset{\hat{H}_2}{\overset{\hat{H}_1}{\gtrless}}\;
+  \lambda = \frac{E_1 - E_2}{2} + \frac{N_0}{2}\ln\!\left(\frac{P_2}{P_1}\right).
+  \label{eq:m03_single_mf_rule}
+\end{equation}
+Diagram blok penerima biner satu \textit{matched filter} tunggal diperlihatkan pada Gambar~\ref{fig:m03_single_mf_block}. Secara geometris, penyederhanaan ini ekuivalen dengan merotasi sistem koordinat $(\phi_1, \phi_2)$ sebesar sudut $\theta$ sehingga sumbu basis baru $\hat{\phi}_2(t)$ sejajar dengan vektor selisih $\mathbf{s}_1 - \mathbf{s}_2$ sementara proyeksi kedua sinyal pada sumbu tegak lurus $\hat{\phi}_1(t)$ bernilai identik ($\hat{s}_{11} = \hat{s}_{21}$), seperti diperlihatkan pada Gambar~\ref{fig:m03_one_mf_rotation}.
+
+\begin{commfig}
+\includegraphics[width=0.60\linewidth]{uas_m03_one_mf_rotation.png}
+\caption{Interpretasi geometris rotasi basis ortonormal sebesar sudut $\theta$ sehingga kedua sinyal biner memiliki koordinat sama pada $\hat{\phi}_1(t)$ dan hanya perlu satu korelator atau \textit{matched filter} sepanjang $\hat{\phi}_2(t)$. Sumber: Slide Kuliah EL3016 ITB (Kuliah 4e, hlm.\ 18) / Nguyen \& Shwedyk Bab 5.}
+\label{fig:m03_one_mf_rotation}
+\end{commfig}
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.92, transform shape]
+  \node[comm label] (rin) at (0,0) {$r(t)$};
+  \node[dspblock, minimum width=3.1cm] (mf) at (2.85,0) {\textit{Matched Filter}\\$h(t) = s_1(T-t) - s_2(T-t)$};
+  \node[decisionblock, minimum width=2.8cm] (dec) at (8.45,0) {Pembanding\\$y(T) \underset{\hat{H}_2}{\overset{\hat{H}_1}{\gtrless}} \lambda$};
+  \node[comm label, right=0.65cm] (out) at (dec.east) {$\hat{H}_1$ / $\hat{H}_2$};
+  \node[acc label, below=0.45cm] (thr) at (dec.south) {$\lambda = \dfrac{E_1 - E_2}{2} + \dfrac{N_0}{2}\ln\dfrac{P_2}{P_1}$};
+
+  \draw[sigarrow] (rin) -- (mf.west);
+  % Crisp inline sampler switch with arrowless left inlet (#51 rule)
+  \draw[plainline] (mf.east) -- (5.40,0);
+  \fill[CommDarkViolet] (5.40,0) circle (1.5pt) (6.05,0) circle (1.5pt);
+  \draw[line width=0.95pt, color=CommAccent] (5.40,0) -- (6.00,0.32);
+  \draw[-{Stealth[length=3.5pt,width=2.6pt]}, line width=0.65pt, color=CommViolet] (5.72,0.35) arc[start angle=62, end angle=4, radius=0.35];
+  \node[violet label, below=3pt] at (5.72,0) {$t=T$};
+  \draw[sigarrow] (6.05,0) -- node[above=2pt, violet label] {$y(T)$} (dec.west);
+  \draw[sigarrow] (dec.east) -- (out.west);
+  \draw[sigarrow accent] (thr.north) -- (dec.south);
+\end{tikzpicture}
+\caption{Arsitektur penerima biner optimum satu \textit{matched filter} tunggal $h(t) = s_1(T-t) - s_2(T-t)$ yang mereduksi bank korelator dua dimensi menjadi satu filter dan satu pembanding ambang $\lambda$.}
+\label{fig:m03_single_mf_block}
+\end{commfig}
+
+Statistik variabel keputusan Gaussian $y(T)$ di bawah kedua hipotesis diperoleh langsung dari sifat linearitas:
+\begin{align}
+  m_1 &= \mathbb{E}[y(T) \mid H_1] = \int_{0}^{T} s_1(t)\bigl[s_1(t) - s_2(t)\bigr]\,dt = E_1 - \langle s_1, s_2 \rangle, \label{eq:m03_m1} \\
+  m_2 &= \mathbb{E}[y(T) \mid H_2] = \int_{0}^{T} s_2(t)\bigl[s_1(t) - s_2(t)\bigr]\,dt = \langle s_1, s_2 \rangle - E_2, \label{eq:m03_m2} \\
+  \sigma_y^2 &= \operatorname{Var}\bigl(y(T)\bigr) = \frac{N_0}{2}\int_{0}^{T} \bigl[s_1(t) - s_2(t)\bigr]^2 dt = \frac{N_0}{2}\,d_{12}^2. \label{eq:m03_var_y}
+\end{align}
+Perhatikan dua identitas aljabar yang menyatukan seluruh rumus: $m_1 - m_2 = E_1 + E_2 - 2\langle s_1, s_2\rangle = d_{12}^2$ dan titik tengah $\frac{m_1 + m_2}{2} = \frac{E_1 - E_2}{2}$.
+
+\begin{commexample}{3.2}{Perancangan Penerima Satu \textit{Matched Filter} Tunggal ($E_1 \neq E_2$, $P_1 \neq P_2$)}
+Suatu sistem komunikasi biner pada $[0, 2]\text{ s}$ mengirimkan dua pulsa bertingkat di kanal AWGN dengan $N_0 = 1{,}0\text{ W/Hz}$, $P_1 = 0{,}6$, dan $P_2 = 0{,}4$:
+\[
+  s_1(t) = \begin{cases} 2, & 0 \le t < 1, \\ 1, & 1 \le t \le 2, \end{cases}
+  \qquad
+  s_2(t) = \begin{cases} 0, & 0 \le t < 1, \\ -1, & 1 \le t \le 2. \end{cases}
+\]
+Tentukan: (a) respons impuls $h(t)$ penerima satu \textit{matched filter} tunggal, (b) ambang optimum $\lambda_{\text{MAP}}$, dan (c) probabilitas kesalahan total $P_{e,\text{MAP}}$ dibandingkan terhadap $P_{e,\text{ML}}$ bila ambang ML dipakai.
+
+\commsolution
+\needspace{3\baselineskip}
+\textbf{Langkah (a): Energi, hasil kali dalam, jarak $d_{12}$, dan $h(t)$.}
+Hitung energi dan hasil kali dalam pada $[0, 1)$ dan $[1, 2]$:
+\begin{align*}
+  E_1 &= 2^2(1) + 1^2(1) = 5{,}0\text{ J}, \qquad
+  E_2 = 0^2(1) + (-1)^2(1) = 1{,}0\text{ J}, \\*
+  \langle s_1, s_2 \rangle &= (2)(0)(1) + (1)(-1)(1) = -1{,}0\text{ J}.
+\end{align*}
+Selisih kedua sinyal adalah $s_1(t) - s_2(t) = 2\text{ V}$ secara konstan pada seluruh $[0, 2]\text{ s}$ (karena $2 - 0 = 2$ dan $1 - (-1) = 2$). Maka respons impuls \textit{matched filter} tunggalnya adalah pulsa persegi konstan:
+\[
+  h(t) = s_1(2 - t) - s_2(2 - t) = 2, \qquad 0 \le t \le 2\text{ s},
+\]
+dan kuadrat jarak Euclidean adalah $d_{12}^2 = \int_0^2 2^2\,dt = 8{,}0\text{ J}$ ($d_{12} = 2\sqrt{2} \approx 2{,}8284\text{ J}^{1/2}$).
+
+\needspace{3\baselineskip}
+\textbf{Langkah (b): Ambang MAP dan statistik $y(T)$.}
+Menggunakan Persamaan~\eqref{eq:m03_single_mf_rule}:
+\[
+  \lambda_{\text{MAP}}
+  = \frac{5{,}0 - 1{,}0}{2} + \frac{1{,}0}{2}\ln\!\left(\frac{0{,}4}{0{,}6}\right)
+  = 2{,}0 + 0{,}5(-0{,}405465) = 1{,}797267\text{ J}.
+\]
+Dari Persamaan~\eqref{eq:m03_m1}--\eqref{eq:m03_var_y}:
+\[
+  m_1 = E_1 - \langle s_1, s_2\rangle = 5 - (-1) = 6{,}0, \quad
+  m_2 = \langle s_1, s_2\rangle - E_2 = -1 - 1 = -2{,}0, \quad
+  \sigma_y = \sqrt{\frac{1{,}0}{2}(8{,}0)} = 2{,}0000.
+\]
+
+\needspace{3\baselineskip}
+\textbf{Langkah (c): Probabilitas kesalahan total $P_{e,\text{MAP}}$ vs $P_{e,\text{ML}}$.}
+Dengan ambang $\lambda_{\text{MAP}} = 1{,}797267$:
+\begin{align*}
+  z_{H_1} &= \frac{m_1 - \lambda_{\text{MAP}}}{\sigma_y} = \frac{6{,}0 - 1{,}797267}{2{,}0} = 2{,}101366
+           \implies P(e \mid H_1) = \Qfunc(2{,}101366) = 0{,}017804, \\*
+  z_{H_2} &= \frac{\lambda_{\text{MAP}} - m_2}{\sigma_y} = \frac{1{,}797267 - (-2{,}0)}{2{,}0} = 1{,}898634
+           \implies P(e \mid H_2) = \Qfunc(1{,}898634) = 0{,}028806.
+\end{align*}
+Probabilitas kesalahan total detektor MAP adalah:
+\[
+  P_{e,\text{MAP}} = (0{,}6)(0{,}017804) + (0{,}4)(0{,}028806) = 0{,}0106826 + 0{,}0115225 = 0{,}022205.
+\]
+Jika detektor mengabaikan $P_1 \neq P_2$ dan memakai ambang ML $\lambda_{\text{ML}} = (E_1 - E_2)/2 = 2{,}0$, maka $P_{e,\text{ML}} = \Qfunc(d_{12}/\sqrt{2N_0}) = \Qfunc(2{,}0) = 0{,}022750 > P_{e,\text{MAP}}$.
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 3.4: PROBABILITAS BIT ERROR BINER UMUM DAN LAJU BIT MAKSIMUM
+% ==============================================================================
+\section{Probabilitas Bit Error Biner Umum di AWGN dan Laju Bit Maksimum}
+
+Pada kondisi standar simbol \textit{equiprobable} ($P_1 = P_2 = 1/2$), ambang optimum terletak tepat di tengah ($\lambda_{\text{ML}} = (E_1 - E_2)/2 = (m_1 + m_2)/2$). Substitusikan $m_1 - m_2 = d_{12}^2$ dan $\sigma_y = d_{12}\sqrt{N_0/2}$ ke rumus kesalahan biner Gaussian $P_e = \Qfunc\bigl((m_1 - m_2)/(2\sigma_y)\bigr)$:
+\begin{equation}
+  P_e = \Qfunc\!\left(\frac{m_1 - m_2}{2\sigma_y}\right)
+      = \Qfunc\!\left(\frac{d_{12}^2}{2\,d_{12}\sqrt{N_0/2}}\right)
+      = \Qfunc\!\left(\frac{d_{12}}{\sqrt{2N_0}}\right).
+  \label{eq:m03_pe_general_d12}
+\end{equation}
+Rumus Persamaan~\eqref{eq:m03_pe_general_d12} merupakan salah satu hasil terpenting dalam seluruh komunikasi digital: \textbf{probabilitas bit error biner di kanal AWGN hanya ditentukan oleh jarak Euclidean $d_{12}$ antara kedua titik sinyal dan kerapatan \textit{noise} $N_0$}, terlepas dari dimensi $N$ maupun bentuk gelombangnya.
+
+\subsection{Pengaruh Koefisien Korelasi \texorpdfstring{$\rho$}{rho}: Antipodal, Ortogonal, dan Unipolar}
+
+Misalkan kedua sinyal biner memiliki energi bit sama $E_1 = E_2 = E_b$ dan koefisien korelasi $\rho = \frac{\langle s_1, s_2\rangle}{E_b} \in [-1, 1]$. Kuadrat jarak Euclidean keduanya adalah:
+\begin{equation}
+  d_{12}^2 = E_1 + E_2 - 2\langle s_1, s_2\rangle = 2E_b(1 - \rho) \implies d_{12} = \sqrt{2E_b(1 - \rho)}.
+  \label{eq:m03_d12_rho}
+\end{equation}
+Substitusi Persamaan~\eqref{eq:m03_d12_rho} ke Persamaan~\eqref{eq:m03_pe_general_d12} menghasilkan rumus umum berbasis korelasi:
+\begin{equation}
+  P_e = \Qfunc\!\left(\sqrt{\frac{(1 - \rho)E_b}{N_0}}\right).
+  \label{eq:m03_pe_rho}
+\end{equation}
+Dari Persamaan~\eqref{eq:m03_pe_rho}, tiga keluarga pensinyalan biner utama langsung terklasifikasi:
+\begin{enumerate}
+  \item \textbf{Pensinyalan Antipodal ($\rho = -1$, $s_2(t) = -s_1(t)$):} Contohnya Polar NRZ dan BPSK. Jarak mencapai nilai maksimum absolut untuk energi $E_b$ tertentu, $d_{12} = 2\sqrt{E_b}$, menghasilkan probabilitas bit error minimum:
+  \begin{equation}
+    P_{e,\text{antipodal}} = \Qfunc\!\left(\sqrt{\frac{2E_b}{N_0}}\right).
+    \label{eq:m03_pe_antipodal}
+  \end{equation}
+  \item \textbf{Pensinyalan Ortogonal ($\rho = 0$, $\langle s_1, s_2\rangle = 0$):} Contohnya BFSK koheren dan PPM ortogonal. Jaraknya $d_{12} = \sqrt{2E_b}$, menghasilkan:
+  \begin{equation}
+    P_{e,\text{ortogonal}} = \Qfunc\!\left(\sqrt{\frac{E_b}{N_0}}\right).
+    \label{eq:m03_pe_orthogonal}
+  \end{equation}
+  Untuk mencapai nilai $P_e$ yang identik, pensinyalan ortogonal membutuhkan $E_b/N_0$ tepat \textbf{dua kali lipat} ($10\log_{10} 2 = 3{,}01\text{ dB}$) lebih besar daripada antipodal.
+  \item \textbf{Pensinyalan Unipolar / On-Off ($s_0(t) = 0$, $E_1 = 2E_b$):} Karena $E_{\text{avg}} = \frac{1}{2}(0 + E_1) = E_b$, jaraknya $d_{12} = \sqrt{E_1} = \sqrt{2E_b}$ sehingga menghasilkan $P_e = \Qfunc(\sqrt{E_b/N_0})$ yang sama dengan ortogonal (penalti $3{,}01\text{ dB}$ dibandingkan antipodal).
+  \item \textbf{Pensinyalan \textit{Simplex} dan \textit{Biorthogonal} (generalisasi $M$-ary):} Dengan menggeser pusat massa konstelasi ortogonal $M$-ary ke titik asal, diperoleh himpunan \textit{simplex} dengan korelasi negatif seragam $\rho = -\frac{1}{M-1}$ dan penghematan energi sebesar faktor $\frac{M}{M-1}$ (untuk $M = 2$, \textit{simplex} tepat menjadi antipodal $\rho = -1$). Sementara itu, himpunan \textit{biorthogonal} menggabungkan $M/2$ sinyal ortogonal beserta negatifnya dalam ruang berdimensi $N = M/2$.
+\end{enumerate}
+
+Perbandingan kurva $P_e$ terhadap $E_b/N_0\text{ (dB)}$ untuk empat nilai korelasi $\rho \in \{-1;\; -0{,}5;\; 0;\; +0{,}5\}$ diperlihatkan pada Gambar~\ref{fig:m03_corr_ber}.
+
+\begin{commfig}
+\begin{tikzpicture}
+\begin{semilogyaxis}[
+  comm plot,
+  comm legend top,
+  legend columns=2,
+  width=0.90\linewidth,
+  height=6.2cm,
+  xlabel={Rasio energi bit terhadap rapat \textit{noise}, $E_b/N_0\ (\text{dB})$},
+  ylabel={Probabilitas bit error, $P_e$},
+  xmin=0, xmax=14.0,
+  ymin=1e-6, ymax=0.5,
+  xtick={0,2,4,6,8,10,12,14},
+  ytick={1e-6,1e-5,1e-4,1e-3,1e-2,1e-1},
+]
+  % Antipodal rho = -1
+  \addplot[curve primary, mark=*, mark size=1.4pt, mark repeat=4] coordinates {
+    (0.0,7.8650e-02) (0.5,6.7065e-02) (1.0,5.6282e-02) (1.5,4.6401e-02)
+    (2.0,3.7506e-02) (2.5,2.9655e-02) (3.0,2.2878e-02) (3.5,1.7173e-02)
+    (4.0,1.2501e-02) (4.5,8.7938e-03) (5.0,5.9539e-03) (5.5,3.8622e-03)
+    (6.0,2.3883e-03) (6.5,1.3998e-03) (7.0,7.7267e-04) (7.5,3.9880e-04)
+    (8.0,1.9091e-04) (8.5,8.4000e-05) (9.0,3.3627e-05) (9.5,1.2109e-05)
+    (10.0,3.8721e-06) (10.5,1.0838e-06)
+  };
+  \addlegendentry{Antipodal ($\rho = -1$)}
+
+  % Correlated rho = -0.5
+  \addplot[curve dark, mark=triangle*, mark size=1.5pt, mark repeat=4] coordinates {
+    (0.0,1.1034e-01) (0.5,9.7261e-02) (1.0,8.4692e-02) (1.5,7.2750e-02)
+    (2.0,6.1554e-02) (2.5,5.1211e-02) (3.0,4.1815e-02) (3.5,3.3438e-02)
+    (4.0,2.6124e-02) (4.5,1.9886e-02) (5.0,1.4705e-02) (5.5,1.0528e-02)
+    (6.0,7.2690e-03) (6.5,4.8200e-03) (7.0,3.0546e-03) (7.5,1.8402e-03)
+    (8.0,1.0475e-03) (8.5,5.5960e-04) (9.0,2.7843e-04) (9.5,1.2792e-04)
+    (10.0,5.3756e-05) (10.5,2.0438e-05) (11.0,6.9461e-06) (11.5,2.0817e-06)
+    (12.0,5.4185e-07)
+  };
+  \addlegendentry{Berkorelasi $\rho = -0{,}5$}
+
+  % Orthogonal rho = 0
+  \addplot[curve accent, mark=square*, mark size=1.3pt, mark repeat=4] coordinates {
+    (0.0,1.5866e-01) (0.5,1.4474e-01) (1.0,1.3093e-01) (1.5,1.1732e-01)
+    (2.0,1.0403e-01) (2.5,9.1180e-02) (3.0,7.8896e-02) (3.5,6.7296e-02)
+    (4.0,5.6495e-02) (4.5,4.6595e-02) (5.0,3.7679e-02) (5.5,2.9806e-02)
+    (6.0,2.3007e-02) (6.5,1.7279e-02) (7.0,1.2587e-02) (7.5,8.8611e-03)
+    (8.0,6.0044e-03) (8.5,3.8986e-03) (9.0,2.4133e-03) (9.5,1.4161e-03)
+    (10.0,7.8270e-04) (10.5,4.0456e-04) (11.0,1.9399e-04) (11.5,8.5511e-05)
+    (12.0,3.4303e-05) (12.5,1.2381e-05) (13.0,3.9692e-06) (13.5,1.1143e-06)
+  };
+  \addlegendentry{Ortogonal / Unipolar ($\rho = 0$)}
+
+  % Positively correlated rho = +0.5
+  \addplot[curve ref] coordinates {
+    (0.0,2.3975e-01) (0.5,2.2693e-01) (1.0,2.1378e-01) (1.5,2.0034e-01)
+    (2.0,1.8668e-01) (2.5,1.7286e-01) (3.0,1.5894e-01) (3.5,1.4503e-01)
+    (4.0,1.3121e-01) (4.5,1.1760e-01) (5.0,1.0430e-01) (5.5,9.1440e-02)
+    (6.0,7.9142e-02) (6.5,6.7527e-02) (7.0,5.6709e-02) (7.5,4.6789e-02)
+    (8.0,3.7852e-02) (8.5,2.9958e-02) (9.0,2.3136e-02) (9.5,1.7387e-02)
+    (10.0,1.2674e-02) (10.5,8.9287e-03) (11.0,6.0552e-03) (11.5,3.9353e-03)
+    (12.0,2.4385e-03) (12.5,1.4326e-03) (13.0,7.9284e-04) (13.5,4.1040e-04)
+    (14.0,1.9711e-04)
+  };
+  \addlegendentry{Berkorelasi positif ($\rho = +0{,}5$)}
+
+  % 3.01 dB arrow at P_e = 1e-5
+  \draw[<->, color=CommAccent, line width=0.85pt] (axis cs:9.59,1e-5) -- (axis cs:12.60,1e-5);
+  \node[acc label, fill=white, inner sep=1pt, below=3pt] at (axis cs:11.10,1e-5) {$3{,}01\text{ dB}$};
+\end{semilogyaxis}
+\end{tikzpicture}
+\caption{Kurva probabilitas bit error $P_e = \Qfunc(\sqrt{(1-\rho)E_b/N_0})$ terhadap $E_b/N_0\text{ (dB)}$ untuk pensinyalan biner dengan berbagai korelasi $\rho$. Jarak horizontal antara kurva antipodal ($\rho=-1$) dan ortogonal ($\rho=0$) tepat sebesar $3{,}01\text{ dB}$ di setiap tingkat BER.}
+\label{fig:m03_corr_ber}
+\end{commfig}
+
+\subsection{Penentuan Laju Bit Maksimum pada Daya Terima Terbatas}
+
+Dalam perancangan tautan komunikasi nyata, penerima memiliki daya sinyal rata-rata terbatas $P_{\text{avg}}\text{ (W)}$ yang terhubung dengan energi bit $E_b\text{ (J/bit)}$ dan laju bit $R_b = 1/T_b\text{ (bps)}$ melalui relasi $P_{\text{avg}} = E_b / T_b = E_b R_b$. Apabila sistem mensyaratkan $P_e \le P_{e,\max}$, syarat tersebut menetapkan energi bit minimum $E_{b,\min}$ (dari $\Qfunc^{-1}(P_{e,\max})$), yang pada gilirannya membatasi \textbf{laju bit maksimum}:
+\begin{equation}
+  R_{b,\max} = \frac{P_{\text{avg}}}{E_{b,\min}}.
+  \label{eq:m03_rb_max}
+\end{equation}
+
+\begin{commexample}{3.3}{Perhitungan Laju Bit Maksimum $R_{b,\max}$ untuk Pensinyalan Antipodal dan Ortogonal}
+Sebuah penerima digital menerima sinyal berdaya rata-rata $P_{\text{avg}} = 1{,}0\;\mu\text{W}$ pada kanal AWGN dengan rapat spektral \textit{noise} dua sisi $N_0/2 = 1{,}0 \times 10^{-14}\text{ W/Hz}$. Tentukan energi bit minimum $E_{b,\min}$ dan laju bit maksimum $R_{b,\max}$ yang dapat dicapai untuk target $P_e \le 10^{-5}$ menggunakan: (a) pensinyalan antipodal dan (b) pensinyalan ortogonal.
+
+\commsolution
+Dari $N_0/2 = 1{,}0 \times 10^{-14}\text{ W/Hz}$, diperoleh $N_0 = 2{,}0 \times 10^{-14}\text{ W/Hz}$. Untuk target $P_e = 10^{-5}$, nilai invers $\Qfunc$ adalah $z_{\text{req}} = \Qfunc^{-1}(10^{-5}) = 4{,}26489$ dengan kuadrat $z_{\text{req}}^2 = 18{,}18929$.
+
+\needspace{3\baselineskip}
+\textbf{Langkah (a): Pensinyalan antipodal ($\rho = -1$).}
+Syarat $\sqrt{2E_{b,\min}/N_0} = z_{\text{req}}$ menghasilkan:
+\begin{align*}
+  \left(\frac{E_b}{N_0}\right)_{\min} &= \frac{z_{\text{req}}^2}{2} = \frac{18{,}18929}{2} = 9{,}09465 \quad (9{,}59\text{ dB}), \\*
+  E_{b,\min} &= 9{,}09465 \times (2{,}0 \times 10^{-14}) = 1{,}81893 \times 10^{-13}\text{ J/bit}, \\*
+  R_{b,\max} &= \frac{P_{\text{avg}}}{E_{b,\min}} = \frac{1{,}0 \times 10^{-6}}{1{,}81893 \times 10^{-13}} = 5{,}4977 \times 10^{6}\text{ bps} = 5{,}4977\text{ Mbps}.
+\end{align*}
+
+\needspace{3\baselineskip}
+\textbf{Langkah (b): Pensinyalan ortogonal ($\rho = 0$).}
+Syarat $\sqrt{E_{b,\min}/N_0} = z_{\text{req}}$ membutuhkan energi bit tepat dua kali lipat:
+\begin{align*}
+  \left(\frac{E_b}{N_0}\right)_{\min} &= z_{\text{req}}^2 = 18{,}18929 \quad (12{,}60\text{ dB}), \\*
+  E_{b,\min} &= 18{,}18929 \times (2{,}0 \times 10^{-14}) = 3{,}63786 \times 10^{-13}\text{ J/bit}, \\*
+  R_{b,\max} &= \frac{1{,}0 \times 10^{-6}}{3{,}63786 \times 10^{-13}} = 2{,}7489 \times 10^{6}\text{ bps} = 2{,}7489\text{ Mbps}.
+\end{align*}
+Dengan daya terima identik, keunggulan $3{,}01\text{ dB}$ pada pensinyalan antipodal langsung berlipat ganda menjadi laju bit maksimum tepat $2\times$ lebih tinggi ($5{,}4977\text{ Mbps}$ dibanding $2{,}7489\text{ Mbps}$).
+\end{commexample}
+
+\begin{commexercise}{3.1}
+Dua sinyal biner \textit{equiprobable} pada $[0, T]$ diberikan oleh $s_1(t) = +A$ pada $[0, T]$ dan $s_2(t) = 0$ pada $[0, T]$ (Unipolar NRZ). Tentukan respons impuls $h(t)$ penerima satu \textit{matched filter} tunggal, ambang keputusan $\lambda_{\text{ML}}$, varians \textit{noise} keluaran $\sigma_y^2$, dan buktikan bahwa $P_e = \Qfunc(\sqrt{E_b/N_0})$ dengan $E_b = A^2 T / 2$.
+\commanswer{$h(t) = A$ untuk $0 \le t \le T$; $\lambda_{\text{ML}} = E_1/2 = A^2 T / 2$; $\sigma_y^2 = \frac{N_0}{2} A^2 T$; $d_{12} = A\sqrt{T} = \sqrt{2E_b}$ sehingga $P_e = \Qfunc(d_{12}/\sqrt{2N_0}) = \Qfunc(\sqrt{E_b/N_0})$.}
+\end{commexercise}
+
+\begin{commexercise}{3.2}
+Suatu tautan biner berkorelasi $\rho = -0{,}5$ beroperasi dengan daya terima $P_{\text{avg}} = 2{,}0\;\mu\text{W}$ dan $N_0 = 4{,}0 \times 10^{-14}\text{ W/Hz}$. Tentukan $(E_b/N_0)_{\min}$ (dB) dan laju bit maksimum $R_{b,\max}$ agar tercapai $P_e \le 10^{-4}$.
+\commanswer{$z = \Qfunc^{-1}(10^{-4}) = 3{,}71902$; $(E_b/N_0)_{\min} = z^2 / 1{,}5 = 9{,}2207$ ($9{,}65\text{ dB}$); $E_{b,\min} = 3{,}6883 \times 10^{-13}\text{ J}$; dan $R_{b,\max} = 5{,}4226\text{ Mbps}$.}
+\end{commexercise}
+
+\end{document}

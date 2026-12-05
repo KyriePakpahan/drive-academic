@@ -1,0 +1,770 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage{el3016-comm}
+\usepackage{el3016-blocks}
+\commsetchapter{1}
+
+\begin{document}
+
+\makecommheader{MOD-01}{Bab 1 $\cdot$ Modulasi Amplitudo dan Penerima Superheterodyne}{Modulasi dan Demodulasi Amplitudo serta Penerima Superheterodyne}{Referensi Utama: Simon Haykin (\textit{Communication Systems}, 4th Ed., Bab 2), Hwei P.\ Hsu (\textit{Schaum's Outline of Analog and Digital Communications}, Bab 2--3), serta Silabus SIX 53273 dan Slide Kuliah 1--2c EL3016 Sistem Komunikasi ITB.}
+
+% ==============================================================================
+% SEKSI 1.1: MOTIVASI MODULASI PEMBAWA
+% ==============================================================================
+\section{Motivasi Modulasi Pembawa dan Transmisi Pita Sempit}
+
+Sinyal informasi alami seperti suara manusia ($300\Hz$--$3{,}4\kHz$), audio musik ($20\Hz$--$15\kHz$), dan sinyal video analog ($0$--$5\MHz$) menempati daerah frekuensi rendah yang disebut pita dasar (\textit{baseband}). Apabila sinyal \textit{baseband} hendak dikirimkan melalui kanal nirkabel (gelombang elektromagnetik di ruang bebas) atau melalui satu medium transmisi bersama, pancaran langsung tanpa pengolahan frekuensi menghadapi dua hambatan fisika yang fatal: ukuran antena yang tidak realistis dan tabrakan spektrum antarpengirim.
+
+Hambatan pertama bersumber dari syarat radiasi elektromagnetik efisien. Suatu antena monopol vertikal atau dipol setengah gelombang memancarkan daya secara efisien apabila panjang fisiknya sebanding dengan seperempat panjang gelombang pembawa:
+\begin{equation}
+  L_{\text{ant}} \approx \frac{\lambda}{4} = \frac{c}{4f},
+  \label{eq:antenna_quarter}
+\end{equation}
+dengan $L_{\text{ant}}$ adalah panjang fisik antena ($\text{m}$), $\lambda$ adalah panjang gelombang elektromagnetik ($\text{m}$), $c = 3{,}0 \times 10^8\text{ m/s}$ adalah kecepatan rambat cahaya di ruang bebas, dan $f$ adalah frekuensi sinyal yang diradiasikan ($\text{Hz}$). Pada frekuensi suara $f = 3\kHz$, Persamaan~\eqref{eq:antenna_quarter} menuntut antena sepanjang $25\text{ km}$, ukuran yang mustahil dibangun. Dengan menggeser spektrum sinyal ke frekuensi pembawa tinggi $f_c$ (orde megahertz hingga gigahertz), panjang antena menyusut menjadi puluhan sentimeter hingga beberapa meter.
+
+Hambatan kedua adalah pembagian kanal radio bersama. Seluruh stasiun siaran suara memiliki spektrum \textit{baseband} identik pada rentang $0$--$15\kHz$. Jika seluruh stasiun memancarkan sinyal \textit{baseband} secara serentak, spektrumnya saling bertumpuk dan mustahil dipisahkan di penerima. Proses \textbf{modulasi gelombang kontinu} (\textit{continuous-wave modulation}) mengatasi kedua masalah tersebut dengan memvariasikan salah satu parameter gelombang pembawa sinusoidal $c(t) = A_c \cos(2\pi f_c t + \phi_c)$, yaitu amplitudo, frekuensi, atau fasa, mengikuti sinyal pesan $m(t)$. Dengan menetapkan frekuensi pembawa $f_{c,1}, f_{c,2}, \ldots, f_{c,K}$ yang terpisah cukup jauh, banyak kanal informasi dapat dikirim serentak melalui teknik \textbf{multipleksing pembagian frekuensi} (\textit{Frequency-Division Multiplexing}, FDM).
+
+\begin{commexample}{1.1}{Perbandingan Dimensi Fisik Antena Seperempat Panjang Gelombang}
+Hitung panjang gelombang $\lambda$ dan panjang antena monopol seperempat panjang gelombang $L_{\text{ant}} = \lambda/4$ di ruang bebas ($c = 3{,}0 \times 10^8\text{ m/s}$) untuk tiga skenario frekuensi transmisi:
+(a) sinyal suara \textit{baseband} pada $f = 3\kHz$,
+(b) siaran radio AM pada $f_c = 1\MHz$, dan
+(c) siaran radio FM pada $f_c = 100\MHz$.
+
+\commsolution
+\textbf{(a) Sinyal suara \textit{baseband} ($f = 3 \times 10^3\Hz$).}
+\begin{align*}
+  \lambda &= \frac{c}{f} = \frac{3{,}0 \times 10^8}{3 \times 10^3} = 100\,000\text{ m} = 100\text{ km}, \\*
+  L_{\text{ant}} &= \frac{\lambda}{4} = \frac{100\,000}{4} = 25\,000\text{ m} = 25\text{ km}.
+\end{align*}
+
+\textbf{(b) Siaran radio AM ($f_c = 1 \times 10^6\Hz$).}
+\begin{align*}
+  \lambda &= \frac{3{,}0 \times 10^8}{1 \times 10^6} = 300\text{ m}, \\*
+  L_{\text{ant}} &= \frac{300}{4} = 75{,}0\text{ m}.
+\end{align*}
+Menara pemancar AM memang berukuran puluhan meter karena beroperasi di pita \textit{medium wave} ($535$--$1605\kHz$).
+
+\textbf{(c) Siaran radio FM ($f_c = 100 \times 10^6\Hz$).}
+\begin{align*}
+  \lambda &= \frac{3{,}0 \times 10^8}{100 \times 10^6} = 3{,}00\text{ m}, \\*
+  L_{\text{ant}} &= \frac{3{,}00}{4} = 0{,}75\text{ m} = 75\text{ cm}.
+\end{align*}
+Panjang $75\text{ cm}$ praktis untuk antena teleskopik pada penerima portabel maupun kendaraan bermotor.
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 1.2: DSB-SC DAN DETEKSI KOHEREN
+% ==============================================================================
+\section{Modulasi DSB-SC dan Deteksi Koheren}
+
+Bentuk modulasi linear paling sederhana adalah \textbf{Double-Sideband Suppressed-Carrier} (DSB-SC), yang diperoleh dengan mengalikan sinyal pesan $m(t)$ secara langsung dengan gelombang pembawa sinusoidal $c(t) = A_c \cos(2\pi f_c t)$. Tidak ada komponen pembawa murni yang ditambahkan sehingga seluruh daya pancar dialokasikan ke pita sisi yang membawa informasi.
+
+\subsection{Representasi Domain Waktu, Spektrum Fourier, dan Daya Rata-Rata}
+
+Persamaan domain waktu sinyal termodulasi DSB-SC adalah:
+\begin{equation}
+  s_{\text{DSB-SC}}(t) = A_c\, m(t) \cos(2\pi f_c t),
+  \label{eq:dsbsc_time}
+\end{equation}
+dengan $s_{\text{DSB-SC}}(t)$ adalah sinyal termodulasi ($\text{V}$), $A_c$ adalah amplitudo pembawa ($\text{V}$), $m(t)$ adalah sinyal pesan \textit{baseband} berpita terbatas $|f| \le W$ ($\text{V}$), $W$ adalah lebar pita pesan ($\text{Hz}$), dan $f_c \gg W$ adalah frekuensi pembawa ($\text{Hz}$).
+
+Untuk menurunkan spektrum frekuensi $S_{\text{DSB-SC}}(f) = \fourier\{s_{\text{DSB-SC}}(t)\}$ tanpa loncatan langkah, nyatakan fungsi kosinus melalui identitas Euler:
+\begin{equation}
+  \cos(2\pi f_c t) = \frac{1}{2}\left(e^{j2\pi f_c t} + e^{-j2\pi f_c t}\right),
+  \label{eq:euler_cos}
+\end{equation}
+yang memiliki pasangan Transformasi Fourier berupa sepasang impuls Dirac di $\pm f_c$:
+\begin{equation}
+  \fourier\{\cos(2\pi f_c t)\} = \frac{1}{2}\left[\delta(f - f_c) + \delta(f + f_c)\right],
+  \label{eq:fourier_cos}
+\end{equation}
+dengan $\delta(\cdot)$ menyatakan fungsi impuls Dirac ($\text{Hz}^{-1}$). Substitusi Persamaan~\eqref{eq:euler_cos} ke dalam Persamaan~\eqref{eq:dsbsc_time} dan penerapan sifat pergeseran frekuensi $\fourier\{m(t)e^{\pm j2\pi f_c t}\} = M(f \mp f_c)$ menghasilkan:
+\begin{align}
+  S_{\text{DSB-SC}}(f)
+  &= \fourier\left\{\frac{A_c}{2}m(t)e^{j2\pi f_c t} + \frac{A_c}{2}m(t)e^{-j2\pi f_c t}\right\} \nonumber \\*
+  &= \frac{A_c}{2}\left[M(f - f_c) + M(f + f_c)\right],
+  \label{eq:dsbsc_spec}
+\end{align}
+dengan $M(f) = \fourier\{m(t)\}$ adalah spektrum pesan ($\text{V}\cdot\text{s}$). Persamaan~\eqref{eq:dsbsc_spec} memperlihatkan bahwa spektrum pesan yang semula berada pada $[-W, W]$ digeser ke dua salinan berskala $\frac{A_c}{2}$ yang berpusat di $+f_c$ dan $-f_c$. Pada sumbu frekuensi positif ($f > 0$), daerah $[f_c, f_c + W]$ disebut \textbf{pita sisi atas} (\textit{Upper Sideband}, USB) dan daerah $[f_c - W, f_c]$ disebut \textbf{pita sisi bawah} (\textit{Lower Sideband}, LSB). Lebar pita transmisi DSB-SC adalah dua kali lebar pita pesan:
+\begin{equation}
+  B_{T,\text{DSB-SC}} = (f_c + W) - (f_c - W) = 2W.
+  \label{eq:dsbsc_bw}
+\end{equation}
+
+Daya rata-rata ternormalisasi (pada beban $1\ \Omega$) sinyal DSB-SC dihitung dari rata-rata waktu kuadrat $s_{\text{DSB-SC}}(t)$ menggunakan identitas trigonometri $\cos^2\alpha = \frac{1}{2}(1 + \cos 2\alpha)$:
+\begin{align}
+  P_{\text{DSB-SC}}
+  &= \left\langle A_c^2 m^2(t) \cos^2(2\pi f_c t) \right\rangle
+   = \frac{A_c^2}{2}\left\langle m^2(t) \right\rangle + \frac{A_c^2}{2}\left\langle m^2(t)\cos(4\pi f_c t) \right\rangle.
+  \label{eq:dsbsc_power_step}
+\end{align}
+Karena $m^2(t)$ memiliki spektrum terbatas pada $|f| \le 2W$ dan syarat pembawa pita sempit memenuhi $2f_c > 2W$ (atau $f_c > W$), spektrum $m^2(t)\cos(4\pi f_c t)$ tergeser ke $\pm 2f_c$ dan tidak memiliki komponen DC ($f = 0$) sehingga suku kedua bernilai nol tepat. Oleh karena itu:
+\begin{equation}
+  P_{\text{DSB-SC}} = \frac{A_c^2}{2} P_m,
+  \label{eq:dsbsc_power}
+\end{equation}
+dengan $P_m = \langle m^2(t) \rangle$ adalah daya rata-rata ternormalisasi sinyal pesan ($\text{W}$).
+
+Ciri domain waktu paling krusial dari DSB-SC adalah terjadinya \textbf{pembalikan fasa sebesar $180^\circ$} setiap kali $m(t)$ melintasi titik nol (\textit{zero-crossing}). Karena selubung (\textit{envelope}) sinyal DSB-SC bernilai $|A_c m(t)|$, bukan $A_c m(t)$, detektor selubung dioda biasa akan menghasilkan gelombang penyearahan penuh $|m(t)|$ yang terdistorsi berat. Oleh sebab itu, demodulasi DSB-SC mensyaratkan \textbf{deteksi koheren}.
+
+\subsection{Pembangkitan DSB-SC: Modulator Cincin dan \textit{Switching Modulator}}
+
+Secara perangkat keras, perkalian analog dua sinyal $m(t)$ dan $\cos(2\pi f_c t)$ dapat diwujudkan memakai \textbf{modulator cincin} (\textit{ring modulator}) empat dioda tersusun jembatan atau \textbf{modulator sakelar} (\textit{switching modulator}). Pada modulator cincin (Gambar~\ref{fig:ring_modulator}), gelombang persegi pembawa $c_p(t)$ berfrekuensi $f_c$ bertindak sebagai pengendali sakelar polaritas yang membalik tanda $m(t)$ secara periodik antara $+1$ dan $-1$ tiap setengah periode $T_c/2$.
+
+\begin{commfig}
+\begin{circuitikz}[scale=0.86, transform shape]
+  % Input message m(t) to left transformer T1
+  \draw (0,2.0) to[short, o-] (0.8,2.0)
+        (0,0) to[short, o-] (0.8,0);
+  \node[comm label, left=2pt] at (0,1.0) {$m(t)$};
+  % Transformer T1 primary & secondary
+  \draw (0.8,2.0) to[L, l_=$T_1$] (0.8,0);
+  \draw (1.5,2.6) to[L] (1.5,-0.6);
+  \draw[line width=0.9pt] (1.12,2.0) -- (1.12,0.0) (1.20,2.0) -- (1.20,0.0);
+  \coordinate (CT1) at (1.5,1.0);
+  \fill[CommDarkViolet] (CT1) circle (1.4pt);
+
+  % Bridge corner nodes (A=top-left, B=bottom-left, C=top-right, D=bottom-right)
+  \coordinate (A) at (2.6,2.6);
+  \coordinate (B) at (2.6,-0.6);
+  \coordinate (C) at (6.8,2.6);
+  \coordinate (D) at (6.8,-0.6);
+
+  \draw (1.5,2.6) -- (A);
+  \draw (1.5,-0.6) -- (B);
+
+  % Straight-through diodes: D1 (A -> C) and D2 (B -> D)
+  \draw (A) to[D, l=$D_1$, color=CommDarkViolet] (C);
+  \draw (B) to[D, l_=$D_2$, color=CommDarkViolet] (D);
+
+  % Cross branch D3 (C -> B): taps at (6.3, 2.6) and (3.5, -0.6), distinct x-columns
+  \draw (6.3,2.6) to[short, *-] (6.3,1.50)
+        -- (5.7,1.50) to[D, l_=$D_3$, color=CommViolet] (3.7,1.50)
+        -- (3.5,1.50) to[short, -*] (3.5,-0.6);
+
+  % Cross branch D4 (D -> A): taps at (5.9, -0.6) and (3.0, 2.6), distinct x-columns
+  \draw (5.9,-0.6) to[short, *-] (5.9,0.50)
+        -- (5.7,0.50) to[D, l=$D_4$, color=CommViolet] (3.7,0.50)
+        -- (3.0,0.50) to[short, -*] (3.0,2.6);
+
+  % Transformer T2 primary & secondary
+  \draw (C) -- (7.8,2.6);
+  \draw (D) -- (7.8,-0.6);
+  \draw (7.8,2.6) to[L] (7.8,-0.6);
+  \coordinate (CT2) at (7.8,1.0);
+  \fill[CommDarkViolet] (CT2) circle (1.4pt);
+  \draw[line width=0.9pt] (8.10,2.0) -- (8.10,0.0) (8.18,2.0) -- (8.18,0.0);
+  \draw (8.5,2.0) to[L, l=$T_2$] (8.5,0);
+
+  % Output BPF block
+  \draw (8.5,2.0) -- (9.2,2.0);
+  \draw (8.5,0) -- (9.2,0);
+  \node[dspblock, minimum width=1.8cm, minimum height=2.2cm] (BPF) at (10.1,1.0) {BPF\\$f_c \pm W$};
+  \draw[sigarrow] (BPF.east) -- ++(0.95,0) node[right=2pt, comm label] {$s_{\text{DSB-SC}}(t)$};
+
+  % Carrier square-wave drive between center taps CT1 and CT2
+  \draw (CT1) -- (2.10,1.0) -- (2.10,-1.80) to[sV, l_={$c_p(t)$ ($f_c$)}, color=CommAccent] (7.25,-1.80) -- (7.25,1.0) -- (CT2);
+\end{circuitikz}
+\caption{Skematik modulator cincin (\textit{ring modulator}) empat dioda untuk membangkitkan sinyal DSB-SC. Saat $c_p(t) > 0$, pasangan $(D_1,D_2)$ menghantar lurus; saat $c_p(t) < 0$, pasangan $(D_3,D_4)$ menghantar silang sehingga membalik polaritas $m(t)$ setiap setengah periode pembawa.}
+\label{fig:ring_modulator}
+\end{commfig}
+
+Gelombang persegi bipolar $c_p(t) \in \{+1, -1\}$ dengan periode $T_c = 1/f_c$ dapat diuraikan ke dalam deret Fourier harmonik ganjil:
+\begin{equation}
+  c_p(t) = \frac{4}{\pi}\sum_{n=1,3,5,\ldots}^{\infty} \frac{(-1)^{(n-1)/2}}{n}\cos(2\pi n f_c t)
+         = \frac{4}{\pi}\cos(2\pi f_c t) - \frac{4}{3\pi}\cos(6\pi f_c t) + \frac{4}{5\pi}\cos(10\pi f_c t) - \cdots.
+  \label{eq:ring_fourier}
+\end{equation}
+Keluaran jembatan dioda adalah hasil kali $v_1(t) = m(t)\,c_p(t)$, yang spektrumnya terdiri atas salinan $M(f)$ pada harmonik ganjil $\pm f_c, \pm 3f_c, \pm 5f_c, \ldots$. Dengan melewatkan $v_1(t)$ melalui \textit{Bandpass Filter} (BPF) ideal berpusat di $f_c$ dengan lebar pita $2W$ (syarat $f_c > W$ agar pita di $f_c$ dan $3f_c$ tidak tumpang tindih), seluruh harmonik $n \ge 3$ teredam sehingga tersisa sinyal DSB-SC murni $s_{\text{DSB-SC}}(t) = \frac{4}{\pi}m(t)\cos(2\pi f_c t)$.
+
+\subsection{Deteksi Koheren, \textit{Quadrature Null Effect}, dan \textit{Costas Loop}}
+
+Di sisi penerima, sinyal DSB-SC didemodulasi menggunakan \textbf{detektor koheren} (\textit{synchronous detector}): sinyal masukan dikalikan dengan sinyal osilator lokal (\textit{Local Oscillator}, LO) $c_{\text{LO}}(t) = 2\cos(2\pi f_c t + \theta)$, lalu dilewatkan melalui \textit{Lowpass Filter} (LPF) berlebar pita $W$. Sudut $\theta$ ($\text{rad}$) menyatakan perbedaan fasa antara pembawa pemancar dan osilator lokal penerima.
+
+\needspace{3\baselineskip}
+Hasil perkalian sebelum LPF adalah:
+\begin{equation}
+  v(t) = s_{\text{DSB-SC}}(t) \cdot 2\cos(2\pi f_c t + \theta)
+       = 2 A_c m(t)\cos(2\pi f_c t)\cos(2\pi f_c t + \theta).
+  \label{eq:coh_prod_raw}
+\end{equation}
+Terapkan identitas trigonometri perkalian dua kosinus:
+\begin{equation}
+  \cos A \cos B = \frac{1}{2}\left[\cos(A - B) + \cos(A + B)\right],
+  \label{eq:trig_coscos}
+\end{equation}
+dengan $A = 2\pi f_c t + \theta$ dan $B = 2\pi f_c t$. Maka $A - B = \theta$ dan $A + B = 4\pi f_c t + \theta$ sehingga Persamaan~\eqref{eq:coh_prod_raw} terurai secara eksak menjadi:
+\begin{align}
+  v(t) &= 2 A_c m(t) \cdot \frac{1}{2}\left[\cos(\theta) + \cos(4\pi f_c t + \theta)\right] \nonumber \\*
+       &= A_c m(t)\cos\theta + A_c m(t)\cos(4\pi f_c t + \theta).
+  \label{eq:coh_prod_exp}
+\end{align}
+Suku kedua menempati pita frekuensi $[2f_c - W, 2f_c + W]$ sehingga seluruhnya ditahan oleh LPF berfrekuensi potong $W < 2f_c - W$. Keluaran akhir LPF adalah:
+\begin{equation}
+  v_o(t) = A_c m(t)\cos\theta.
+  \label{eq:coh_output}
+\end{equation}
+
+Persamaan~\eqref{eq:coh_output} menyingkap kerentanan fundamental deteksi koheren:
+\begin{itemize}
+  \item \textbf{Redaman fasa $\cos\theta$ dan \textit{quadrature null effect}}: ketika $\theta = 0$, keluaran maksimum $v_o(t) = A_c m(t)$ tercapai. Namun, apabila osilator lokal menyimpang sebesar $\theta = \pm \pi/2\text{ rad}$ ($\pm 90^\circ$), maka $\cos(\pm\pi/2) = 0$ sehingga sinyal pesan hilang sepenuhnya ($v_o(t) = 0$). Fenomena ini dinamakan \textbf{\textit{quadrature null effect}}.
+  \item \textbf{Kesalahan frekuensi $\Delta f$}: jika osilator lokal berfrekuensi $f_c + \Delta f$ sehingga $\theta(t) = 2\pi \Delta f\, t + \theta_0$, keluaran LPF menjadi $v_o(t) = A_c m(t)\cos(2\pi \Delta f\, t + \theta_0)$, yang menimbulkan efek layangan (\textit{beating}) merusak amplitudo pesan secara periodik.
+\end{itemize}
+
+Karena sinyal DSB-SC tidak memuat garis spektrum pembawa murni pada $f = \pm f_c$, sebuah \textit{Phase-Locked Loop} (PLL) biasa tidak dapat langsung mengunci frekuensi pembawa. Solusi standar untuk memulihkan fasa pembawa secara otomatis dari sinyal DSB-SC adalah \textbf{\textit{Costas Loop}} (Gambar~\ref{fig:costas_loop}), yang menggabungkan dua cabang detektor koheren ortogonal: cabang sefasa (\textit{In-phase}, I) dan cabang kuadratur (\textit{Quadrature}, Q).
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.95]
+  % Input & split
+  \node[comm label] (IN) at (0,0) {$s_{\text{DSB-SC}}(t)$};
+  \node[branchdot] (B0) at (1.2,0) {};
+
+  % Top (I-channel) at y = +1.7
+  \node[mixer] (MI) at (3.2,1.7) {};
+  \node[dspblock, minimum width=1.55cm, minimum height=0.80cm] (LPFI) at (5.4,1.7) {LPF ($W$)};
+  \node[branchdot] (BI) at (7.1,1.7) {};
+  \node[comm label, right=0.55cm of BI] (OUT) {$v_I(t) = A_c m(t)\cos\theta$};
+
+  % Bottom (Q-channel) at y = -1.7
+  \node[mixer] (MQ) at (3.2,-1.7) {};
+  \node[dspblock, minimum width=1.55cm, minimum height=0.80cm] (LPFQ) at (5.65,-1.7) {LPF ($W$)};
+
+  % Center VCO & -90 deg phase shifter cleanly centered between y=+1.7 and y=-1.7
+  \node[dspblock accent, minimum width=1.25cm, minimum height=0.66cm] (VCO) at (3.2,0.22) {VCO};
+  \node[dspblock subtle, minimum width=1.15cm, minimum height=0.52cm, font=\scriptsize] (SHIFT) at (3.2,-0.68) {$-90^\circ$};
+
+  % Phase discriminator multiplier on right at (7.1, 0) & Loop Filter below at (5.4, -2.9)
+  \node[mixer] (MD) at (7.1,0) {};
+  \node[dspblock subtle, minimum width=2.0cm, minimum height=0.66cm] (LF) at (5.4,-2.95) {Loop Filter};
+
+  % Input splits
+  \draw[plainline] (IN) -- (B0);
+  \draw[sigarrow] (B0) |- (MI.west);
+  \draw[sigarrow] (B0) |- (MQ.west);
+
+  % I-path
+  \draw[sigarrow] (MI) -- (LPFI);
+  \draw[plainline] (LPFI) -- (BI);
+  \draw[sigarrow] (BI) -- (OUT);
+  \draw[sigarrow] (BI) -- (MD.north);
+
+  % Q-path
+  \draw[sigarrow] (MQ) -- (LPFQ);
+  \draw[sigarrow] (LPFQ.east) -| node[pos=0.72, left=2pt, slate label] {$v_Q(t)$} (MD.south);
+
+  % VCO drives I and Q mixers cleanly along x=3.2
+  \draw[sigarrow violet] (VCO.north) -- node[midway, right=3pt, violet label] {$2\cos(\omega_c t + \theta)$} (MI.south);
+  \draw[sigarrow violet] (VCO.south) -- (SHIFT.north);
+  \draw[sigarrow violet] (SHIFT.south) -- node[pos=0.35, right=3pt, violet label, align=left] {$2\sin(\omega_c t+\theta)$} (MQ.north);
+  \draw[sigarrow accent] (MD.east) -- (8.15,0) |- node[pos=0.25, right=2pt, acc label] {$v_d(t)$} (LF.east);
+  \draw[sigarrow accent] (LF.west) -- (1.85,-2.95) |- node[pos=0.72, above=2pt, acc label] {$v_e(t)$} (VCO.west);
+\end{tikzpicture}
+\caption{Diagram blok penerima \textit{Costas Loop} untuk pemulihan fasa pembawa dan demodulasi koheren DSB-SC tanpa sinyal pilot.}
+\label{fig:costas_loop}
+\end{commfig}
+
+Pada \textit{Costas Loop}, sinyal cabang I setelah LPF adalah $v_I(t) = A_c m(t)\cos\theta$, sedangkan sinyal cabang Q (dikalikan $2\sin(2\pi f_c t + \theta)$ lalu melalui LPF) menggunakan identitas $2\cos(2\pi f_c t)\sin(2\pi f_c t + \theta) = \sin(4\pi f_c t + \theta) + \sin\theta$ menghasilkan $v_Q(t) = A_c m(t)\sin\theta$ (atau $-A_c m(t)\sin\theta$ bergantung tanda penggeser fasa). Perkalian kedua keluaran cabang menghasilkan sinyal error diskriminator fasa:
+\begin{equation}
+  v_d(t) = v_I(t)\,v_Q(t) = A_c^2 m^2(t)\sin\theta\cos\theta = \frac{1}{2}A_c^2 m^2(t)\sin(2\theta).
+  \label{eq:costas_err}
+\end{equation}
+Karena faktor $m^2(t) \ge 0$ selalu nonnegatif, polaritas tegangan kendali VCO setelah \textit{loop filter} hanya ditentukan oleh tanda $\sin(2\theta) \approx 2\theta$ (untuk $\theta$ kecil) dan tidak pernah terbalik akibat perubahan tanda $m(t)$. Dengan umpan balik negatif, VCO digerakkan menuju $\theta \to 0$ (atau $\pi$, ambiguitas fasa $180^\circ$ yang tidak mengganggu sinyal audio analog) sehingga $v_I(t) \to \pm A_c m(t)$.
+
+\begin{commexample}{1.2}{Analisis Spektrum, Daya, dan Kesalahan Fasa DSB-SC Nada Tunggal}
+Sebuah sinyal pesan nada tunggal $m(t) = 2\cos(2\pi \cdot 2000\,t)\text{ V}$ dimodulasi secara DSB-SC dengan gelombang pembawa $c(t) = 10\cos(2\pi \cdot 100\,000\,t)\text{ V}$.
+(a) Tentukan ekspresi domain waktu $s(t)$, komponen frekuensi pita sisi, lebar pita transmisi $B_T$, dan daya rata-rata total $P_{\text{DSB-SC}}$.
+(b) Jika sinyal didemodulasi secara koheren memakai $2\cos(2\pi \cdot 100\,000\,t + 30^\circ)$ diikuti LPF ideal ($W = 2{,}5\kHz$), tentukan keluaran $v_o(t)$ serta rugi daya akibat kesalahan fasa $\theta = 30^\circ$ dalam desibel ($\text{dB}$).
+(c) Jelaskan dampak fisik jika osilator lokal memiliki kesalahan frekuensi $\Delta f = 50\Hz$ ($\theta_0 = 0$).
+
+\commsolution
+\textbf{(a) Ekspresi waktu, spektrum, dan daya rata-rata.}
+Substitusi $A_c = 10\text{ V}$, $A_m = 2\text{ V}$, $f_c = 100\kHz$, dan $f_m = 2\kHz$ ke Persamaan~\eqref{eq:dsbsc_time} lalu gunakan identitas $\cos A \cos B = \frac{1}{2}[\cos(A-B) + \cos(A+B)]$:
+\begin{align*}
+  s(t) &= 10 \cdot 2\cos(2\pi \cdot 2000\,t)\cos(2\pi \cdot 100\,000\,t) \\*
+       &= 10\cos\!\left[2\pi(98\,000)t\right] + 10\cos\!\left[2\pi(102\,000)t\right]\text{ V}.
+\end{align*}
+Spektrum positif terdiri atas dua garis diskret: LSB pada $f_{\text{LSB}} = 98{,}0\kHz$ dan USB pada $f_{\text{USB}} = 102{,}0\kHz$, masing-masing beramplitudo $10{,}00\text{ V}$. Lebar pita transmisi adalah $B_T = 2f_m = 4{,}0\kHz$. Daya rata-rata pesan adalah $P_m = A_m^2/2 = 2^2/2 = 2{,}0000\text{ W}$ sehingga daya rata-rata DSB-SC adalah:
+\begin{align*}
+  P_{\text{DSB-SC}} &= \frac{A_c^2}{2} P_m = \frac{10^2}{2}(2{,}0000) = 100{,}00\text{ W},
+\end{align*}
+yang tepat sama dengan jumlah daya kedua pita sisi $P_{\text{LSB}} + P_{\text{USB}} = \frac{10^2}{2} + \frac{10^2}{2} = 50{,}00 + 50{,}00 = 100{,}00\text{ W}$.
+
+\textbf{(b) Keluaran detektor koheren dengan $\theta = 30^\circ$.}
+Dari Persamaan~\eqref{eq:coh_output} dengan $\cos 30^\circ = \frac{\sqrt{3}}{2} \approx 0{,}8660$:
+\begin{align*}
+  v_o(t) &= A_c m(t)\cos 30^\circ = (10)(2\cos(2\pi \cdot 2000\,t))(0{,}866025) \\*
+         &= 17{,}3205\cos(2\pi \cdot 2000\,t)\text{ V}.
+\end{align*}
+Rasio daya keluaran terhadap kondisi sinkron sempurna ($\theta = 0$, amplitudo puncak $20{,}00\text{ V}$) adalah $\cos^2(30^\circ) = 0{,}7500$, atau dalam satuan desibel:
+\begin{equation*}
+  \text{Rugi daya} = 10\log_{10}(0{,}7500) = -1{,}2494\dB.
+\end{equation*}
+
+\textbf{(c) Dampak kesalahan frekuensi $\Delta f = 50\Hz$.}
+Dengan $\theta(t) = 2\pi(50)t$, keluaran LPF menjadi:
+\begin{align*}
+  v_o(t) &= 20\cos(2\pi \cdot 2000\,t)\cos(2\pi \cdot 50\,t) \\*
+         &= 10\cos(2\pi \cdot 1950\,t) + 10\cos(2\pi \cdot 2050\,t)\text{ V}.
+\end{align*}
+Alih-alih memulihkan nada tunggal $2000\Hz$, penerima menghasilkan dua nada pada $1950\Hz$ dan $2050\Hz$ yang berayun amplitudonya (efek layangan) dengan frekuensi $50\Hz$, merusak kejelasan sinyal secara permanen.
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 1.3: FULL AM DAN DETEKTOR SELUBUNG
+% ==============================================================================
+\section{Modulasi Amplitudo Penuh (Full AM) dan Detektor Selubung}
+
+Walaupun DSB-SC efisien secara daya, kewajiban menyediakan rangkaian pemulihan pembawa seperti \textit{Costas Loop} pada setiap pesawat penerima membuat biaya produksi penerima radio siaran komersial menjadi mahal. Pada siaran radio AM, satu pemancar melayani jutaan penerima murah. Oleh sebab itu, pemancar menyuntikkan kembali pembawa berdaya besar agar selubung gelombang termodulasi mengikuti bentuk $m(t)$ secara langsung dan dapat didemodulasi hanya memakai satu dioda, satu resistor, dan satu kapasitor.
+
+\subsection{Persamaan Full AM, Indeks Modulasi, dan \textit{Overmodulation}}
+
+Gelombang \textbf{Modulasi Amplitudo Penuh} (\textit{Full AM} atau DSB-LC, \textit{Double-Sideband Large-Carrier}) didefinisikan sebagai:
+\begin{equation}
+  s_{\text{AM}}(t) = A_c\left[1 + k_a m(t)\right]\cos(2\pi f_c t),
+  \label{eq:am_time}
+\end{equation}
+dengan $A_c$ adalah amplitudo pembawa tak termodulasi ($\text{V}$), $k_a$ adalah sensitivitas amplitudo modulator ($\text{V}^{-1}$), dan $m(t)$ adalah sinyal pesan \textit{baseband} dengan rata-rata nol ($\text{V}$). Selubung sesaat gelombang ini adalah $E(t) = A_c\left|1 + k_a m(t)\right|$. Agar selubung merupakan replika linear tanpa distorsi dari $m(t)$ (hanya bergeser DC sebesar $A_c$), dua syarat wajib dipenuhi:
+\begin{enumerate}
+  \item $|k_a m(t)| \le 1$ untuk seluruh $t$ sehingga $1 + k_a m(t) \ge 0$ tidak pernah bernilai negatif.
+  \item $f_c \gg W$ sehingga variasi selubung jauh lebih lambat dibanding osilasi pembawa.
+\end{enumerate}
+
+Jika kondisi pertama dilanggar ($|k_a m(t)| > 1$), terjadilah \textbf{\textit{overmodulation}}: faktor $1 + k_a m(t)$ melintasi nol menjadi negatif, pembawa mengalami pembalikan fasa $180^\circ$, dan detektor selubung menyearahkan bagian negatif menjadi positif (distorsi kliping selubung), seperti diperlihatkan pada Gambar~\ref{fig:m01_am_overmod_ref}.
+
+\begin{commfig}
+\includegraphics[width=0.72\linewidth]{uts_m01_am_overmod.png}
+\caption{Perbandingan gelombang Full AM dalam domain waktu: (a) sinyal pesan \textit{baseband} $m(t)$, (b) gelombang AM normal tanpa distorsi ($|k_a m(t)| < 1$), dan (c) kondisi \textit{overmodulation} ($|k_a m(t)| > 1$) yang menimbulkan pembalikan fasa $180^\circ$. Sumber: Simon Haykin, \textit{Communication Systems}, 4th Ed., Fig.~2.3(a)--(c), hlm.~91.}
+\label{fig:m01_am_overmod_ref}
+\end{commfig}
+
+Untuk sinyal pesan \textbf{nada tunggal} $m(t) = A_m \cos(2\pi f_m t)$, \textbf{indeks modulasi} (\textit{modulation index}) didefinisikan sebagai $\mu = k_a A_m$ (tak berdimensi, sering dinyatakan dalam persentase $\mu \times 100\%$). Persamaan~\eqref{eq:am_time} menjadi:
+\begin{align}
+  s_{\text{AM}}(t) &= A_c\left[1 + \mu\cos(2\pi f_m t)\right]\cos(2\pi f_c t) \nonumber \\*
+                   &= A_c\cos(2\pi f_c t) + \frac{\mu A_c}{2}\cos\!\left[2\pi(f_c + f_m)t\right] + \frac{\mu A_c}{2}\cos\!\left[2\pi(f_c - f_m)t\right].
+  \label{eq:am_tone}
+\end{align}
+Dalam praktik pengukuran osiloskop, indeks modulasi nada tunggal dapat dibaca langsung dari amplitudo selubung maksimum $A_{\max} = A_c(1 + \mu)$ dan minimum $A_{\min} = A_c(1 - \mu)$ melalui relasi:
+\begin{equation}
+  \mu = \frac{A_{\max} - A_{\min}}{A_{\max} + A_{\min}}.
+  \label{eq:am_mu_scope}
+\end{equation}
+
+Untuk sinyal pesan \textbf{multinada} $m(t) = \sum_{i=1}^{K} A_i \cos(2\pi f_i t)$ dengan indeks modulasi tiap nada $\mu_i = k_a A_i$ (frekuensi $f_i$ saling berbeda), terdapat dua besaran yang harus dibedakan secara ketat:
+\begin{itemize}
+  \item \textbf{Syarat bebas \textit{overmodulation} puncak}: nilai puncak maksimum $|k_a m(t)|_{\max}$ dapat mencapai jumlah aljabar seluruh indeks nada sehingga bebas \textit{overmodulation} dijamin bila $\sum_{i=1}^{K} \mu_i \le 1$.
+  \item \textbf{Indeks modulasi efektif (daya)}: karena komponen kosinus berfrekuensi berbeda saling ortogonal terhadap rata-rata waktu ($\langle \cos(2\pi f_i t)\cos(2\pi f_j t)\rangle = 0$ untuk $f_i \neq f_j$), daya total seluruh pita sisi ditentukan oleh indeks modulasi efektif:
+  \begin{equation}
+    \mu_t = \sqrt{\mu_1^2 + \mu_2^2 + \cdots + \mu_K^2}.
+    \label{eq:am_mu_multitone}
+  \end{equation}
+\end{itemize}
+
+\subsection{Spektrum, Distribusi Daya, dan Efisiensi Transmisi Full AM}
+
+Transformasi Fourier dari Persamaan~\eqref{eq:am_time} (menggunakan Persamaan~\eqref{eq:fourier_cos} dan~\eqref{eq:dsbsc_spec}) menghasilkan:
+\begin{equation}
+  S_{\text{AM}}(f) = \frac{A_c}{2}\left[\delta(f - f_c) + \delta(f + f_c)\right]
+                     + \frac{A_c k_a}{2}\left[M(f - f_c) + M(f + f_c)\right].
+  \label{eq:am_spec}
+\end{equation}
+Spektrum Full AM identik dengan spektrum DSB-SC ditambah sepasang impuls pembawa di $\pm f_c$. Lebar pita transmisinya tetap $B_{T,\text{AM}} = 2W$.
+
+Untuk sinyal pesan dengan rata-rata nol ($\langle m(t) \rangle = 0$) dengan daya $P_m = \langle m^2(t) \rangle$, daya rata-rata total Full AM terpecah menjadi daya pembawa $P_c$ (tidak mengandung informasi) dan daya total pita sisi $P_{\text{SB}}$ (membawa informasi):
+\begin{align}
+  P_t &= \left\langle A_c^2\left[1 + 2k_a m(t) + k_a^2 m^2(t)\right]\cos^2(2\pi f_c t) \right\rangle \nonumber \\*
+      &= \underbrace{\frac{A_c^2}{2}}_{P_c} + \underbrace{\frac{A_c^2}{2} k_a^2 P_m}_{P_{\text{SB}}}
+       = P_c\left(1 + k_a^2 P_m\right).
+  \label{eq:am_power_gen}
+\end{align}
+Untuk modulasi nada tunggal ($k_a^2 P_m = \mu^2/2$) maupun multinada ($k_a^2 P_m = \mu_t^2/2$), daya tiap pita sisi dan daya total menjadi:
+\begin{equation}
+  P_{\text{USB}} = P_{\text{LSB}} = \frac{\mu_t^2}{4} P_c, \qquad
+  P_{\text{SB}} = \frac{\mu_t^2}{2} P_c, \qquad
+  P_t = P_c\left(1 + \frac{\mu_t^2}{2}\right).
+  \label{eq:am_power_tone}
+\end{equation}
+\textbf{Efisiensi transmisi daya} $\eta$ didefinisikan sebagai perbandingan daya pita sisi pembawa informasi terhadap daya pancar total:
+\begin{equation}
+  \eta = \frac{P_{\text{SB}}}{P_t} = \frac{k_a^2 P_m}{1 + k_a^2 P_m} = \frac{\mu_t^2}{2 + \mu_t^2}.
+  \label{eq:am_eta}
+\end{equation}
+Pada modulasi nada tunggal maksimum tanpa distorsi ($\mu = 1$), efisiensi mencapai batas atas $\eta_{\max} = \frac{1}{2+1} = \frac{1}{3} \approx 33{,}33\%$. Artinya, sedikitnya dua pertiga ($66{,}67\%$) daya pemancar Full AM terbuang hanya untuk memancarkan pembawa murni. Ketergantungan nonlinear $\eta(\mu)$ ditunjukkan secara eksak pada Gambar~\ref{fig:am_efficiency}.
+
+\begin{commfig}
+\begin{tikzpicture}
+\begin{axis}[
+  comm plot,
+  comm legend top,
+  legend columns=2,
+  width=0.80\linewidth,
+  height=5.2cm,
+  xlabel={Indeks modulasi nada tunggal $\mu$ (tak berdimensi)},
+  ylabel={Efisiensi daya $\eta$ (\%)},
+  xmin=0, xmax=1.05,
+  ymin=0, ymax=38,
+  xtick={0,0.2,0.4,0.6,0.8,1.0},
+  ytick={0,10,20,33.33},
+  yticklabels={0,10,20,{33,3}}
+]
+  \addplot[curve primary, smooth] coordinates {
+    (0.00,0.00) (0.05,0.12) (0.10,0.50) (0.15,1.11) (0.20,1.96) (0.25,3.03)
+    (0.30,4.31) (0.35,5.77) (0.40,7.41) (0.45,9.19) (0.50,11.11) (0.55,13.14)
+    (0.60,15.25) (0.65,17.44) (0.70,19.68) (0.75,21.95) (0.80,24.24) (0.85,26.54)
+    (0.90,28.83) (0.95,31.09) (1.00,33.33)
+  };
+  \addlegendentry{Efisiensi Full AM $\eta = \mu^2/(2+\mu^2)$}
+
+  \addplot[curve accent, domain=0:1.0] {33.3333};
+  \addlegendentry{Batas atas nada tunggal ($33{,}33\%$)}
+
+  \addplot[symmark] coordinates {(0.50,11.11) (1.00,33.33)};
+  \node[violet label, fill=white, inner sep=1pt, anchor=south east] at (axis cs:0.49,12.2) {$(0{,}5;\;11{,}1\%)$};
+  \node[violet label, fill=white, inner sep=1pt, anchor=north east] at (axis cs:0.99,31.5) {$(1{,}0;\;33{,}3\%)$};
+\end{axis}
+\end{tikzpicture}
+\caption{Kurva efisiensi transmisi daya Full AM nada tunggal $\eta(\mu)$ terhadap indeks modulasi $\mu \in [0,1]$, menunjukkan batas maksimum teoretis $33{,}33\%$ pada $\mu = 1$.}
+\label{fig:am_efficiency}
+\end{commfig}
+
+\subsection{Detektor Selubung dan Syarat Konstanta Waktu \texorpdfstring{$RC$}{RC}}
+
+Keunggulan utama Full AM adalah kemampuannya didemodulasi secara nonkoheren menggunakan \textbf{detektor selubung} (\textit{envelope detector}) sederhana seperti pada Gambar~\ref{fig:envelope_detector}. Saat tegangan masukan $s_{\text{AM}}(t)$ naik melebihi tegangan kapasitor $v_o(t)$, dioda $D$ menghantar maju (\textit{forward-biased}) dan mengisi kapasitor $C$ dengan cepat hingga mencapai puncak positif gelombang pembawa (dengan konstanta waktu pengisian $r_f C$ sangat kecil, $r_f$ adalah resistansi maju dioda). Ketika $s_{\text{AM}}(t)$ turun di bawah puncak, dioda tersumbat balik (\textit{reverse-biased}) dan kapasitor mengosongkan muatan melalui resistor beban $R$ secara eksponensial menurut $e^{-t/(RC)}$.
+
+\begin{commfig}
+\begin{circuitikz}[scale=0.96, transform shape]
+  \draw (0,2.2) to[short, o-] (0.7,2.2)
+        to[D, l=$D$, color=CommDarkViolet] (2.6,2.2)
+        -- (3.6,2.2) coordinate (N1)
+        -- (5.0,2.2) coordinate (N2)
+        to[C, l=$C_b$ (blok DC)] (7.0,2.2)
+        to[short, -o] (7.6,2.2);
+  \draw (N1) to[C, l_=$C$, *-*] (3.6,0);
+  \draw (N2) to[R, l=$R$, *-*] (5.0,0);
+  \draw (0,0) to[short, o-] (7.6,0) to[short, -o] (7.6,0);
+  \draw (5.0,0) node[ground] {};
+  \node[comm label, left=2pt] at (0,1.1) {$s_{\text{AM}}(t)$};
+  \node[violet label, above=3pt] at (4.3,2.2) {$v_e(t)$};
+  \node[comm label, right=2pt] at (7.6,1.1) {$v_o(t) \propto m(t)$};
+\end{circuitikz}
+\caption{Rangkaian detektor selubung (\textit{envelope detector}) dengan penyearah dioda $D$, penyaring pelacak selubung $RC$, serta kapasitor pemblokir DC $C_b$.}
+\label{fig:envelope_detector}
+\end{commfig}
+
+Pemilihan konstanta waktu pengosongan $\tau = RC$ ($\text{s}$) merupakan kompromi kritis antara dua ekstrem cacat gelombang:
+\begin{itemize}
+  \item \textbf{Jika $RC$ terlalu kecil ($RC \lesssim 1/f_c$)}: kapasitor mengosong terlalu cepat di antara dua puncak pembawa berurutan sehingga tegangan $v_e(t)$ mengandung riak (\textit{ripple}) frekuensi pembawa $f_c$ yang tinggi.
+  \item \textbf{Jika $RC$ terlalu besar ($RC \gtrsim 1/W$)}: kapasitor mengosong terlalu lambat untuk mengikuti penurunan curam selubung sinyal pesan sehingga terjadi \textbf{\textit{diagonal clipping}} (pengosongan melintasi lembah selubung secara diagonal).
+\end{itemize}
+
+Secara umum, aturan rancangan praktis menuntut:
+\begin{equation}
+  \frac{1}{f_c} \ll RC \ll \frac{1}{W}.
+  \label{eq:rc_rule_of_thumb}
+\end{equation}
+Lebih teliti lagi, syarat eksak bebas \textit{diagonal clipping} untuk modulasi nada tunggal berfrekuensi $f_m$ dan indeks $\mu$ diperoleh dengan mensyaratkan laju peluruhan eksponensial kapasitor $|\frac{dv_e}{dt}| = \frac{E(t)}{RC}$ selalu melampaui laju penurunan selubung $|\frac{dE}{dt}|$:
+\begin{equation}
+  \frac{1 + \mu\cos(2\pi f_m t)}{RC} \ge 2\pi f_m \mu \sin(2\pi f_m t)
+  \quad \Longrightarrow \quad
+  RC \le \frac{\sqrt{1 - \mu^2}}{2\pi f_m \mu}.
+  \label{eq:rc_diag_clip}
+\end{equation}
+Persamaan~\eqref{eq:rc_diag_clip} memperlihatkan bahwa pada $\mu \to 1$, batas atas $RC$ menyusut menuju nol di titik lembah selubung, alasan praktis mengapa pemancar radio AM menjaga indeks modulasi puncak sedikit di bawah $100\%$. Perbandingan proses penyearahan setengah gelombang dan perataan $RC$ pada detektor selubung sinyal besar saat $m \le 1$ versus distorsi saat $m > 1$ ditunjukkan pada Gambar~\ref{fig:m01_env_smoothing_ref}.
+
+\begin{commfig}
+\includegraphics[width=0.86\linewidth]{uts_m01_env_smoothing.png}
+\caption{Operasi sinyal besar detektor selubung: penyearahan setengah gelombang oleh dioda dan perataan $RC$ untuk indeks modulasi $m \le 1$ dibandingkan distorsi selubung akibat \textit{overmodulation} ($m > 1$). Sumber: Slide Kuliah 1 EL3016 Sistem Komunikasi STEI-ITB (Emir M.\ Husni), hlm.~41.}
+\label{fig:m01_env_smoothing_ref}
+\end{commfig}
+
+\begin{commexample}{1.3}{Analisis Full AM Multinada dan Perancangan Detektor Selubung}
+Sebuah sinyal pembawa $c(t) = 20\cos(2\pi \cdot 800\,000\,t)\text{ V}$ dimodulasi secara Full AM oleh pesan dua nada ternormalisasi $k_a m(t) = 0{,}4\cos(2\pi \cdot 1000\,t) + 0{,}3\cos(2\pi \cdot 2500\,t)$.
+(a) Periksa apakah terjadi \textit{overmodulation} dan tentukan indeks modulasi efektif $\mu_t$.
+(b) Hitung daya pembawa $P_c$, daya tiap komponen pita sisi, daya total $P_t$, dan efisiensi transmisi $\eta$.
+(c) Rancang nilai kapasitor $C$ untuk detektor selubung dengan resistor beban $R = 10\text{ k}\Omega$ agar bebas riak pembawa maupun \textit{diagonal clipping} pada komponen frekuensi tertinggi $W = 2{,}5\kHz$ dengan kondisi puncak terburuk $\mu_{\text{maks}} = 0{,}7$.
+
+\commsolution
+\textbf{(a) Pemeriksaan \textit{overmodulation} dan indeks efektif $\mu_t$.}
+Nilai puncak maksimum $|k_a m(t)|_{\max}$ terjadi ketika kedua kosinus bernilai $+1$ serentak:
+\begin{equation*}
+  \mu_{\text{maks}} = \mu_1 + \mu_2 = 0{,}4 + 0{,}3 = 0{,}7000 \le 1.
+\end{equation*}
+Karena $\mu_{\text{maks}} \le 1$, tidak terjadi \textit{overmodulation}. Indeks modulasi efektif untuk perhitungan daya adalah (Persamaan~\eqref{eq:am_mu_multitone}):
+\begin{equation*}
+  \mu_t = \sqrt{\mu_1^2 + \mu_2^2} = \sqrt{0{,}4^2 + 0{,}3^2} = \sqrt{0{,}16 + 0{,}09} = \sqrt{0{,}25} = 0{,}5000.
+\end{equation*}
+
+\textbf{(b) Distribusi daya dan efisiensi transmisi.}
+Dengan $A_c = 20\text{ V}$:
+\begin{align*}
+  P_c &= \frac{A_c^2}{2} = \frac{20^2}{2} = 200{,}00\text{ W}, \\*
+  P_{\text{SB},1} &= \frac{\mu_1^2}{2} P_c = \frac{0{,}16}{2}(200) = 16{,}00\text{ W} \quad (8{,}00\text{ W di } 799\kHz \text{ dan } 8{,}00\text{ W di } 801\kHz), \\*
+  P_{\text{SB},2} &= \frac{\mu_2^2}{2} P_c = \frac{0{,}09}{2}(200) = 9{,}00\text{ W} \quad (4{,}50\text{ W di } 797{,}5\kHz \text{ dan } 4{,}50\text{ W di } 802{,}5\kHz).
+\end{align*}
+Daya total pita sisi, daya total pancar, dan efisiensi transmisi adalah:
+\begin{align*}
+  P_{\text{SB}} &= P_{\text{SB},1} + P_{\text{SB},2} = 16{,}00 + 9{,}00 = 25{,}00\text{ W}
+                 = \frac{\mu_t^2}{2}P_c = \frac{0{,}25}{2}(200) = 25{,}00\text{ W}, \\*
+  P_t &= P_c + P_{\text{SB}} = 200{,}00 + 25{,}00 = 225{,}00\text{ W}, \\*
+  \eta &= \frac{P_{\text{SB}}}{P_t} = \frac{25{,}00}{225{,}00} = \frac{1}{9} = 11{,}11\%.
+\end{align*}
+
+\textbf{(c) Perancangan kapasitor $C$ detektor selubung.}
+Periode pembawa adalah $1/f_c = 1/(800 \times 10^3) = 1{,}25\ \mu\text{s}$ dan periode pesan tercepat $1/W = 1/2500 = 400{,}0\ \mu\text{s}$. Agar riak pembawa rendah, ambil batas bawah praktis $RC \ge 10/f_c = 12{,}5\ \mu\text{s}$ sehingga $C_{\min} = 12{,}5\ \mu\text{s} / 10\text{ k}\Omega = 1{,}25\text{ nF}$. Batas atas bebas \textit{diagonal clipping} dari Persamaan~\eqref{eq:rc_diag_clip} pada $f_m = 2500\Hz$ dan $\mu_{\text{maks}} = 0{,}7$ adalah:
+\begin{align*}
+  RC_{\max} &= \frac{\sqrt{1 - 0{,}7^2}}{2\pi(2500)(0{,}7)}
+             = \frac{\sqrt{0{,}51}}{3500\pi}
+             = \frac{0{,}714143}{10\,995{,}574} = 64{,}9482\ \mu\text{s}, \\*
+  C_{\max} &= \frac{64{,}9482 \times 10^{-6}}{10 \times 10^3} = 6{,}4948\text{ nF}.
+\end{align*}
+Nilai kapasitor standar seri E12 yang aman di tengah rentang $[1{,}25;\; 6{,}49]\text{ nF}$ adalah $C = 4{,}7\text{ nF}$, menghasilkan $RC = 47{,}0\ \mu\text{s}$ yang jauh melampaui $1/f_c = 1{,}25\ \mu\text{s}$ sekaligus aman di bawah batas kliping $64{,}95\ \mu\text{s}$.
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 1.4: SSB, VSB, DAN FDM
+% ==============================================================================
+\section{Modulasi SSB, VSB, dan Multipleksing Pembagian Frekuensi}
+
+Pada DSB-SC maupun Full AM, spektrum pesan real $m(t)$ bersifat simetris Hermite ($|M(-f)| = |M(f)|$) sehingga pita sisi atas (USB) dan pita sisi bawah (LSB) membawa informasi yang persis identik. Pengiriman kedua pita sisi secara bersamaan memboroskan $50\%$ lebar pita transmisi. \textbf{Modulasi Single-Sideband} (SSB) menghilangkan pembawa sekaligus salah satu pita sisi, memangkas lebar pita transmisi menjadi $B_{T,\text{SSB}} = W$.
+
+\subsection{Pembangkitan SSB: Penyaringan Tajam vs Metode Pergeseran Fasa}
+
+Terdapat dua metode utama untuk membangkitkan sinyal SSB:
+\begin{enumerate}
+  \item \textbf{Metode Diskriminasi Frekuensi (Penyaringan)}: sinyal DSB-SC dilewatkan melalui BPF tajam yang hanya meloloskan $[f_c, f_c + W]$ (USB) atau $[f_c - W, f_c]$ (LSB). Metode ini efektif untuk sinyal suara telepon ($300\Hz$--$3{,}4\kHz$) karena celah selebar $600\Hz$ di sekitar $f_c$ memberi ruang transisi (\textit{roll-off}) bagi filter kristal atau keramik. Namun, bila $M(f)$ mengandung komponen sangat dekat DC, syarat kemiringan tak terhingga pada $f_c$ mustahil diwujudkan secara fisis.
+  \item \textbf{Metode Pergeseran Fasa (\textit{Phase-Shift / Hartley Method})}: mengandalkan \textbf{Transformasi Hilbert} $\hat{m}(t)$, yaitu keluaran filter penggeser fasa $-90^\circ$ pada seluruh frekuensi positif (dan $+90^\circ$ pada frekuensi negatif):
+  \begin{equation}
+    H_H(f) = -j\sgn(f) = \begin{cases} -j, & f > 0, \\ +j, & f < 0, \end{cases}
+    \qquad
+    \hat{m}(t) = m(t) * \frac{1}{\pi t},
+    \label{eq:hilbert_def}
+  \end{equation}
+  sehingga spektrumnya adalah $\hat{M}(f) = -j\sgn(f) M(f)$.
+\end{enumerate}
+
+Untuk membuktikan formulasi domain waktu SSB, bentuk kombinasi kuadratur pembawa:
+\begin{equation}
+  s_{\text{SSB}}(t) = \frac{A_c}{2}\left[m(t)\cos(2\pi f_c t) \mp \hat{m}(t)\sin(2\pi f_c t)\right],
+  \label{eq:ssb_time}
+\end{equation}
+dengan tanda minus ($-$) menghasilkan \textbf{USB} dan tanda plus ($+$) menghasilkan \textbf{LSB}. Transformasi Fourier Persamaan~\eqref{eq:ssb_time} menggunakan $\fourier\{\sin(2\pi f_c t)\} = \frac{1}{2j}[\delta(f - f_c) - \delta(f + f_c)]$ menghasilkan:
+\begin{align}
+  S_{\text{SSB}}(f)
+  &= \frac{A_c}{4}\left[M(f - f_c) + M(f + f_c)\right]
+     \mp \frac{A_c}{4j}\left[\hat{M}(f - f_c) - \hat{M}(f + f_c)\right] \nonumber \\*
+  &= \frac{A_c}{4}\left\{M(f - f_c)\left[1 \pm \sgn(f - f_c)\right]
+     + M(f + f_c)\left[1 \mp \sgn(f + f_c)\right]\right\},
+  \label{eq:ssb_spec_proof}
+\end{align}
+karena $-\frac{1}{j}\hat{M}(f) = j(-j\sgn(f))M(f) = \sgn(f)M(f)$. Untuk tanda atas (USB), faktor $1 + \sgn(f - f_c)$ bernilai $2$ saat $f > f_c$ dan $0$ saat $f < f_c$, sedangkan $1 - \sgn(f + f_c)$ bernilai $2$ saat $f < -f_c$ dan $0$ saat $f > -f_c$, menyisakan tepat pita sisi atas. Arsitektur modulator pergeseran fasa ditunjukkan pada Gambar~\ref{fig:ssb_phaseshift}.
+
+\begin{commfig}
+\begin{tikzpicture}[scale=0.96]
+  \node[comm label] (M) at (0,0) {$m(t)$};
+  \node[branchdot] (BM) at (0.95,0) {};
+
+  \node[mixer] (M1) at (5.1,1.45) {};
+  \node[dspblock, minimum width=1.65cm, minimum height=0.72cm] (HILB) at (2.45,-1.45) {Hilbert ($-90^\circ$)};
+  \node[mixer] (M2) at (5.1,-1.45) {};
+
+  \node[oscillator] (OSC) at (2.15,0.0) {LO};
+  \node[dspblock subtle, minimum width=1.10cm, minimum height=0.52cm, font=\scriptsize] (SH) at (3.70,0.0) {$-90^\circ$};
+
+  \node[sumjunction] (SUM) at (7.35,0.0) {$\Sigma$};
+  \node[comm label, right=0.55cm of SUM] (OUT) {$s_{\text{USB/LSB}}(t)$};
+
+  \draw[plainline] (M) -- (BM);
+  \draw[sigarrow] (BM) |- (M1.west);
+  \draw[sigarrow] (BM) |- (HILB.west);
+  \draw[sigarrow] (HILB) -- node[above=2pt, slate label] {$\hat{m}(t)$} (M2);
+
+  \draw[sigarrow violet] (OSC.north) |- node[pos=0.72, below=2pt, violet label] {$\frac{A_c}{2}\cos(\omega_c t)$} (M1.south);
+  \draw[sigarrow violet] (OSC.east) -- (SH.west);
+  \draw[sigarrow violet] (SH.east) -| node[pos=0.72, right=2pt, violet label] {$\frac{A_c}{2}\sin(\omega_c t)$} (M2.north);
+
+  \draw[sigarrow] (M1.east) -| node[pos=0.82, left=2pt, font=\scriptsize] {$+$} (SUM.north);
+  \draw[sigarrow] (M2.east) -| node[pos=0.82, left=2pt, font=\scriptsize] {$\mp$} (SUM.south);
+  \draw[sigarrow] (SUM) -- (OUT);
+\end{tikzpicture}
+\caption{Diagram blok pembangkit SSB metode pergeseran fasa (\textit{Hartley modulator}) memakai Transformasi Hilbert $\hat{m}(t)$ dan pembawa kuadratur.}
+\label{fig:ssb_phaseshift}
+\end{commfig}
+
+Demodulasi SSB juga dilakukan dengan detektor koheren $2\cos(2\pi f_c t)$ diikuti LPF. Mengalikan Persamaan~\eqref{eq:ssb_time} dengan $2\cos(2\pi f_c t)$ menggunakan identitas $2\cos^2\alpha = 1 + \cos 2\alpha$ dan $2\sin\alpha\cos\alpha = \sin 2\alpha$ menghasilkan:
+\begin{equation}
+  v(t) = \frac{A_c}{2}m(t) + \frac{A_c}{2}\left[m(t)\cos(4\pi f_c t) \mp \hat{m}(t)\sin(4\pi f_c t)\right]
+  \xrightarrow{\text{LPF }(W)} v_o(t) = \frac{A_c}{2}m(t).
+  \label{eq:ssb_demod}
+\end{equation}
+Jika terjadi kesalahan fasa $\theta$, keluaran menjadi $\frac{A_c}{2}[m(t)\cos\theta \pm \hat{m}(t)\sin\theta]$, yaitu tidak mengalami \textit{quadrature null}, tetapi mengalami distorsi fasa yang masih dapat ditoleransi oleh telinga manusia pada sinyal suara, tetapi merusak bentuk gelombang pulsa data.
+
+\subsection{Modulasi \textit{Vestigial-Sideband} (VSB) dan FDM}
+
+Untuk sinyal pita lebar yang kaya komponen DC serta frekuensi sangat rendah seperti sinyal televisi analog ($W \approx 4{,}5$--$5\MHz$), metode penyaringan SSB murni mustahil dibuat dan metode pergeseran fasa pita lebar sangat sulit menjaga akurasi $90^\circ$ di seluruh spektrum. \textbf{Modulasi Vestigial-Sideband} (VSB) berkompromi dengan melewatkan satu pita sisi secara penuh (misalnya USB) bersama sisa kecil (\textit{vestige}) dari pita sisi lainnya selebar $f_v \ll W$ sehingga lebar pita transmisi menjadi $B_{T,\text{VSB}} = W + f_v$.
+
+Agar demodulasi koheren VSB memulihkan $m(t)$ tanpa distorsi amplitudo, respons frekuensi filter pembentuk VSB $H_{\text{VSB}}(f)$ wajib memiliki \textbf{kemiringan beraturan dengan simetri ganjil} di sekitar frekuensi pembawa $f_c$:
+\begin{equation}
+  H_{\text{VSB}}(f_c + f) + H_{\text{VSB}}(f_c - f) = 2 H_{\text{VSB}}(f_c) = \text{konstan}, \qquad |f| \le W.
+  \label{eq:vsb_cond}
+\end{equation}
+Secara fisis, kehilangan energi pada tepi bawah USB di $f_c + f$ ($0 < f < f_v$) dikompensasi secara eksak oleh energi \textit{vestige} LSB pada $f_c - f$ ketika keduanya terlipat kembali ke pita dasar oleh detektor koheren.
+
+Dengan kehematan spektrum SSB ($B_T = W$), sistem telekomunikasi analog klasik menggabungkan banyak kanal suara melalui \textbf{Multipleksing Pembagian Frekuensi} (FDM). Setiap kanal pesan $m_k(t)$ dimodulasi ke subpembawa $f_{c,k}$ yang terpisah minimal $W + B_{\text{guard}}$ (pita pengaman untuk mengakomodasi transisi filter), lalu seluruh sinyal termodulasi dijumlahkan menjadi satu sinyal komposit yang ditransmisikan lewat satu kabel koaksial atau tautan gelombang mikro. Di penerima, bank BPF memisahkan kembali setiap kanal sebelum demodulasi masing-masing.
+
+\begin{commexample}{1.4}{Pembangkitan SSB Metode Pergeseran Fasa dan Rancangan Grup FDM}
+(a) Diketahui sinyal pesan dua nada $m(t) = 3\cos(2\pi \cdot 1000\,t) + 4\sin(2\pi \cdot 2500\,t)\text{ V}$ dimodulasi secara SSB menggunakan pembawa $A_c = 10\text{ V}$, $f_c = 100\kHz$. Turunkan Transformasi Hilbert $\hat{m}(t)$, ekspresi domain waktu $s_{\text{USB}}(t)$ dan $s_{\text{LSB}}(t)$, serta daya rata-rata sinyal SSB.
+(b) Dalam standar hierarki FDM ITU-T (\textit{Basic Group}), 12 kanal suara telepon ($0{,}3$--$3{,}4\kHz$) ditumpuk bersebelahan dalam slot selebar $4\kHz$ per kanal mulai frekuensi $60\kHz$. Tentukan rentang frekuensi grup dasar dan bandingkan lebar pita totalnya terhadap skema FDM berbasis DSB-SC (slot $8\kHz$ per kanal).
+
+\commsolution
+\textbf{(a) Modulasi SSB metode pergeseran fasa.}
+Transformasi Hilbert menggeser fasa setiap sinusoida sebesar $-90^\circ$ ($\cos\alpha \to \sin\alpha$ dan $\sin\alpha \to -\cos\alpha$):
+\begin{equation*}
+  \hat{m}(t) = 3\sin(2\pi \cdot 1000\,t) - 4\cos(2\pi \cdot 2500\,t)\text{ V}.
+\end{equation*}
+Substitusi $m(t)$ dan $\hat{m}(t)$ dengan $A_c/2 = 5\text{ V}$ ke Persamaan~\eqref{eq:ssb_time} memakai identitas $\cos A \cos B - \sin A \sin B = \cos(A+B)$ dan $\sin A \cos B + \cos A \sin B = \sin(A+B)$:
+\begin{align*}
+  s_{\text{USB}}(t)
+  &= 5\Big\{\left[3\cos(\omega_1 t)\cos(\omega_c t) - 3\sin(\omega_1 t)\sin(\omega_c t)\right] \\*
+  &\qquad\quad + \left[4\sin(\omega_2 t)\cos(\omega_c t) + 4\cos(\omega_2 t)\sin(\omega_c t)\right]\Big\} \\*
+  &= 15\cos\!\left[2\pi(101\,000)t\right] + 20\sin\!\left[2\pi(102\,500)t\right]\text{ V},
+\end{align*}
+dengan $\omega_1 = 2\pi(1000)\text{ rad/s}$, $\omega_2 = 2\pi(2500)\text{ rad/s}$, dan $\omega_c = 2\pi(100\,000)\text{ rad/s}$. Dengan cara serupa (tanda plus pada Persamaan~\eqref{eq:ssb_time}):
+\begin{equation*}
+  s_{\text{LSB}}(t) = 15\cos\!\left[2\pi(99\,000)t\right] - 20\sin\!\left[2\pi(97\,500)t\right]\text{ V}.
+\end{equation*}
+Daya rata-rata sinyal pesan adalah $P_m = \frac{3^2}{2} + \frac{4^2}{2} = 4{,}50 + 8{,}00 = 12{,}50\text{ W}$ sehingga daya rata-rata SSB adalah:
+\begin{equation*}
+  P_{\text{SSB}} = \frac{15^2}{2} + \frac{20^2}{2} = 112{,}50 + 200{,}00 = 312{,}50\text{ W} = \frac{A_c^2}{4}P_m.
+\end{equation*}
+
+\textbf{(b) Lebar pita FDM 12 kanal suara.}
+Dengan 12 kanal SSB masing-masing menempati slot $4{,}0\kHz$ (mencakup pita pengaman efektif $0{,}9\kHz$ antar batas sinyal $3{,}4\kHz$ dan $0{,}3\kHz$ kanal berikutnya):
+\begin{equation*}
+  B_{\text{FDM,SSB}} = 12 \times 4{,}0\kHz = 48{,}0\kHz,
+\end{equation*}
+menempati rentang standar $60\kHz$--$108\kHz$. Apabila digunakan modulasi DSB-SC (slot $8{,}0\kHz$ per kanal), lebar pita total membengkak dua kali lipat menjadi $B_{\text{FDM,DSB}} = 12 \times 8{,}0\kHz = 96{,}0\kHz$.
+\end{commexample}
+
+% ==============================================================================
+% SEKSI 1.5: PENERIMA SUPERHETERODYNE
+% ==============================================================================
+\section{Arsitektur Penerima Superheterodyne}
+
+Dalam siaran radio komersial, pesawat penerima harus mampu memilih satu stasiun sempit (misalnya lebar pita $10\kHz$ untuk radio AM) di tengah ratusan stasiun lain yang tersebar pada pita RF lebar ($535$--$1605\kHz$), sekaligus menyediakan penguatan sangat tinggi ($> 80\dB$) secara stabil. Apabila seluruh selektivitas dan penguatan dilakukan langsung di frekuensi RF yang berubah-ubah (\textit{Tuned Radio-Frequency Receiver}), filter penala harus mempertahankan lebar pita tetap $10\kHz$ sementara frekuensi resonansinya bergeser hampir tiga kali lipat. Hal ini menuntut faktor kualitas $Q = f_c / B$ berubah drastis dari $53{,}5$ hingga $160{,}5$, yang secara praktis mustahil dijaga konsisten pada rangkaian LC variabel.
+
+\textbf{Penerima Superheterodyne} (ditemukan oleh Edwin Armstrong) menyelesaikan masalah tersebut secara elegan dengan mengonversi frekuensi stasiun pilihan $f_c$ berapa pun nilainya ke satu \textbf{frekuensi antara tetap} (\textit{Intermediate Frequency}, $f_{\text{IF}}$) melalui proses pencampuran (\textit{mixing} / heterodining) dengan osilator lokal tertala $f_{\text{LO}}$ (Gambar~\ref{fig:superhet_arch}). Standar industri menetapkan $f_{\text{IF}} = 455\kHz$ untuk radio AM komersial dan $f_{\text{IF}} = 10{,}7\MHz$ untuk radio FM komersial.
+
+\begin{commfig}
+\begin{tikzpicture}[node distance=0.68cm]
+  % Antenna symbol
+  \coordinate (ANT) at (0,0);
+  \draw[line width=0.85pt, color=CommDarkViolet] (0,0.65) -- (0,0) (-0.28,0.65) -- (0,0.32) -- (0.28,0.65);
+  \node[slate label, above=1pt] at (0,0.68) {Antena};
+
+  \node[dspblock, right=0.55cm of ANT, minimum width=1.65cm] (RF) {Penguat \&\\Filter RF};
+  \node[mixer, right=0.55cm of RF] (MIX) {};
+  \node[dspblock accent, right=0.55cm of MIX, minimum width=1.75cm] (IF) {Penguat \&\\Filter IF\\($f_{\text{IF}}$ tetap)};
+  \node[dspblock, right=0.55cm of IF, minimum width=1.65cm] (DEM) {Demodulator\\(Selubung /\\Diskriminator)};
+  \node[dspblock subtle, right=0.55cm of DEM, minimum width=1.55cm] (AF) {Penguat\\Audio\\(LPF)};
+  \node[comm label, right=0.45cm of AF] (SPK) {$v_o(t)$};
+
+  \node[oscillator, below=0.95cm of MIX, minimum size=0.82cm] (LO) {LO};
+  \node[violet label, below=2pt of LO] {$f_{\text{LO}} = f_c + f_{\text{IF}}$};
+
+  \draw[sigarrow] (ANT) -- (RF);
+  \draw[sigarrow] (RF) -- node[above=2pt, slate label] {$f_c$} (MIX);
+  \draw[sigarrow] (MIX) -- node[above=2pt, slate label] {$f_{\text{IF}}$} (IF);
+  \draw[sigarrow] (IF) -- (DEM);
+  \draw[sigarrow] (DEM) -- (AF);
+  \draw[sigarrow] (AF) -- (SPK);
+  \draw[sigarrow violet] (LO) -- (MIX);
+
+  % Ganged tuning dashed line between RF and LO
+  \draw[sigarrow dashed, <->] (RF.south) |- node[pos=0.25, left=2pt, slate label, align=right] {Penalaan\\serempak\\(\textit{ganged})} (LO.west);
+\end{tikzpicture}
+\caption{Diagram blok arsitektur penerima Superheterodyne standar dengan penalaan serempak (\textit{ganged tuning}) antara tingkat RF dan osilator lokal.}
+\label{fig:superhet_arch}
+\end{commfig}
+
+\begin{commfig}
+\includegraphics[width=0.72\linewidth]{uts_m01_superhet_image.png}
+\caption{Ilustrasi spektral mekanisme interferensi frekuensi bayangan (\textit{image frequency}) pada penerima Superheterodyne untuk kasus injeksi sisi bawah (\textit{low-side injection}) maupun injeksi sisi atas (\textit{high-side injection}). Sumber: Slide Kuliah 2e EL3016 Sistem Komunikasi ITB (\textit{Superheterodyne Receiver Handout}), hlm.~4.}
+\label{fig:m01_superhet_image_ref}
+\end{commfig}
+
+Lima tahap utama penerima Superheterodyne bekerja berurutan:
+\begin{enumerate}
+  \item \textbf{Tingkat RF (\textit{RF Stage})}: menyaring sinyal antena dengan BPF tertala lebar agar meredam sinyal pengganggu pada \textit{frekuensi bayangan} sebelum memasuki \textit{mixer}, sekaligus memberi penguatan awal rendah-\textit{noise}.
+  \item \textbf{\textit{Mixer} dan Osilator Lokal (LO)}: mengalikan sinyal RF ($f_c$) dengan gelombang LO ($f_{\text{LO}}$), menghasilkan komponen jumlah $f_{\text{LO}} + f_c$ dan selisih $|f_{\text{LO}} - f_c|$. Umumnya dipilih \textbf{injeksi sisi atas} (\textit{high-side injection}):
+  \begin{equation}
+    f_{\text{LO}} = f_c + f_{\text{IF}},
+    \label{eq:superhet_lo}
+  \end{equation}
+  karena menghasilkan rasio rentang penalaan $f_{\text{LO},\max}/f_{\text{LO},\min}$ yang lebih kecil dibanding injeksi sisi bawah ($f_{\text{LO}} = f_c - f_{\text{IF}}$) sehingga kapasitor variabel lebih mudah dirancang.
+  \item \textbf{Tingkat IF (\textit{IF Stage})}: serangkaian penguat BPF berfrekuensi tengah tetap $f_{\text{IF}}$ dan lebar pita tetap $B_{\text{IF}} = B_T$ ($10\kHz$ untuk AM; $200\kHz$ untuk FM). Bagian ini menyumbang sebagian besar penguatan dan seluruh selektivitas pemisahan kanal bersebelahan (\textit{adjacent-channel selectivity}).
+  \item \textbf{Demodulator}: detektor selubung (untuk AM) atau pembatas amplitudo dan diskriminator frekuensi (untuk FM), bekerja optimal pada frekuensi tetap $f_{\text{IF}}$.
+  \item \textbf{Penguat Audio}: menyaring komponen frekuensi tinggi sisa dan menguatkan sinyal \textit{baseband} untuk pengeras suara.
+\end{enumerate}
+
+\subsection{Frekuensi Bayangan (\textit{Image Frequency})}
+
+Kelemahan bawaan pencampuran frekuensi adalah keberadaan dua frekuensi masukan berbeda yang sama-sama dipetakan oleh \textit{mixer} ke frekuensi antara $f_{\text{IF}}$, yakni memenuhi $|f - f_{\text{LO}}| = f_{\text{IF}}$. Pada injeksi sisi atas ($f_{\text{LO}} = f_c + f_{\text{IF}}$), solusi pertama adalah stasiun yang diinginkan $f = f_{\text{LO}} - f_{\text{IF}} = f_c$, sedangkan solusi kedua adalah \textbf{frekuensi bayangan} (\textit{image frequency}):
+\begin{equation}
+  f_{\text{im}} = f_{\text{LO}} + f_{\text{IF}} = f_c + 2 f_{\text{IF}} \qquad (\text{injeksi sisi atas } f_{\text{LO}} > f_c).
+  \label{eq:image_freq_high}
+\end{equation}
+Sebaliknya, apabila digunakan injeksi sisi bawah ($f_{\text{LO}} = f_c - f_{\text{IF}}$), frekuensi bayangannya terletak di bawah $f_c$, yaitu $f_{\text{im}} = f_c - 2 f_{\text{IF}}$.
+
+Apabila suatu pemancar pengganggu beroperasi pada $f_{\text{im}}$ dan tidak diredam oleh filter RF sebelum \textit{mixer}, sinyal tersebut akan turun tepat ke $f_{\text{IF}}$ dan menyatu dengan stasiun $f_c$. Begitu masuk ke tingkat IF, sinyal bayangan tidak lagi mungkin dipisahkan oleh filter IF setajam apa pun. Oleh karena itu, tugas utama filter RF (yang tertala serempak dengan LO) adalah memastikan lebar pitanya cukup sempit untuk meredam sinyal berjarak $2f_{\text{IF}}$ dari $f_c$ (\textit{image rejection}), sebagaimana diperlihatkan oleh simetri pencerminan terhadap $f_{\text{LO}}$ pada Gambar~\ref{fig:m01_superhet_image_ref}, sementara pemilihan $f_{\text{IF}}$ yang lebih tinggi menjauhkan $f_{\text{im}}$ dari $f_c$ dan mempermudah tugas filter RF.
+
+\begin{commexample}{1.5}{Analisis Penalaan dan Frekuensi Bayangan Penerima Superheterodyne AM}
+Suatu penerima Superheterodyne radio AM komersial dirancang untuk pita $f_c \in [540;\; 1600]\kHz$ memakai frekuensi antara $f_{\text{IF}} = 455\kHz$ dan injeksi sisi atas ($f_{\text{LO}} = f_c + f_{\text{IF}}$).
+(a) Tentukan rentang frekuensi kerja osilator lokal $f_{\text{LO}}$ serta rasio kapasitansi maksimum terhadap minimum $C_{\max}/C_{\min}$ yang dibutuhkan oleh rangkaian penala LC pada tingkat RF dibandingkan tingkat LO.
+(b) Hitung $f_{\text{LO}}$ dan frekuensi bayangan $f_{\text{im}}$ ketika penerima ditala ke stasiun $f_c = 1000\kHz$ dan ke stasiun $f_c = 600\kHz$. Tentukan stasiun mana yang berisiko terganggu oleh stasiun siaran AM komersial lain.
+
+\commsolution
+\textbf{(a) Rentang frekuensi LO dan rasio kapasitansi penala.}
+Dari Persamaan~\eqref{eq:superhet_lo}:
+\begin{align*}
+  f_{\text{LO},\min} &= 540 + 455 = 995\kHz, \\*
+  f_{\text{LO},\max} &= 1600 + 455 = 2055\kHz.
+\end{align*}
+Karena frekuensi resonansi rangkaian LC memenuhi $f = \frac{1}{2\pi\sqrt{LC}} \propto C^{-1/2}$, rasio kapasitansi yang diperlukan sebanding dengan kuadrat rasio frekuensi:
+\begin{align*}
+  \left.\frac{C_{\max}}{C_{\min}}\right|_{\text{RF}} &= \left(\frac{1600}{540}\right)^2 = (2{,}9630)^2 = 8{,}7791, \\*
+  \left.\frac{C_{\max}}{C_{\min}}\right|_{\text{LO}} &= \left(\frac{2055}{995}\right)^2 = (2{,}0653)^2 = 4{,}2656.
+\end{align*}
+Penggunaan injeksi sisi atas menjaga rasio kapasitansi LO jauh lebih kecil ($4{,}27:1$) daripada rasio RF ($8{,}78:1$), memudahkan realisasi kapasitor variabel serempak.
+
+\textbf{(b) Frekuensi bayangan pada $f_c = 1000\kHz$ dan $f_c = 600\kHz$.}
+Menggunakan Persamaan~\eqref{eq:image_freq_high} ($2f_{\text{IF}} = 910\kHz$):
+\begin{itemize}
+  \item Untuk $f_c = 1000\kHz$: $f_{\text{LO}} = 1000 + 455 = 1455\kHz$ dan $f_{\text{im}} = 1000 + 910 = 1910\kHz$. Frekuensi $1910\kHz$ berada di luar pita siaran AM komersial ($540$--$1600\kHz$).
+  \item Untuk $f_c = 600\kHz$: $f_{\text{LO}} = 600 + 455 = 1055\kHz$ dan $f_{\text{im}} = 600 + 910 = 1510\kHz$. Frekuensi $1510\kHz$ berada tepat di dalam pita siaran AM komersial sehingga jika terdapat stasiun kuat di $1510\kHz$, filter RF wajib memiliki redaman memadai pada $1510\kHz$ ketika ditala ke $600\kHz$.
+\end{itemize}
+\end{commexample}
+
+% ==============================================================================
+% LATIHAN TERSTRUKTUR BAB 1
+% ==============================================================================
+\section{Latihan Terstruktur}
+
+\begin{commexercise}{1.1}
+Sebuah sinyal Full AM dinyatakan oleh $s(t) = 15\left[1 + 0{,}6\cos(2\pi \cdot 1500\,t)\right]\cos(2\pi \cdot 500\,000\,t)\text{ V}$. Tentukan daya pembawa $P_c$, daya total kedua pita sisi $P_{\text{SB}}$, daya pancar total $P_t$, lebar pita transmisi $B_T$, serta efisiensi daya transmisi $\eta$.
+\commanswer{$P_c = 112{,}50\text{ W}$; $P_{\text{SB}} = 20{,}25\text{ W}$; $P_t = 132{,}75\text{ W}$; $B_T = 3{,}0\kHz$; $\eta = 15{,}25\%$.}
+\end{commexercise}
+
+\begin{commexercise}{1.2}
+Sebuah penerima koheren DSB-SC mengalami kesalahan fasa osilator lokal tetap sebesar $\theta = 45^\circ$ tanpa kesalahan frekuensi ($\Delta f = 0$). Tentukan fraksi daya keluaran sinyal pesan yang tersisa dibanding kondisi sinkron sempurna serta rugi dayanya dalam $\text{dB}$.
+\commanswer{Fraksi daya tersisa $\cos^2(45^\circ) = 0{,}5000$ ($50\%$); rugi daya $-3{,}01\dB$.}
+\end{commexercise}
+
+\begin{commexercise}{1.3}
+Suatu detektor selubung memakai resistor beban $R = 20\text{ k}\Omega$ untuk mendemodulasi sinyal Full AM dengan indeks modulasi $\mu = 0{,}8$ dan frekuensi pesan $f_m = 4\kHz$. Tentukan konstanta waktu maksimum $RC_{\max}$ dan nilai kapasitor maksimum $C_{\max}$ agar tidak terjadi \textit{diagonal clipping}.
+\commanswer{$RC_{\max} = 29{,}8416\ \mu\text{s}$; $C_{\max} = 1{,}4921\text{ nF}$.}
+\end{commexercise}
+
+\begin{commexercise}{1.4}
+Sebuah penerima Superheterodyne radio FM komersial beroperasi dengan frekuensi antara $f_{\text{IF}} = 10{,}7\MHz$ dan injeksi sisi atas ($f_{\text{LO}} > f_c$). Apabila penerima ditala ke stasiun $f_c = 98{,}5\MHz$, tentukan frekuensi osilator lokal $f_{\text{LO}}$ dan frekuensi bayangan $f_{\text{im}}$.
+\commanswer{$f_{\text{LO}} = 109{,}2\MHz$; $f_{\text{im}} = 119{,}9\MHz$.}
+\end{commexercise}
+
+\end{document}
