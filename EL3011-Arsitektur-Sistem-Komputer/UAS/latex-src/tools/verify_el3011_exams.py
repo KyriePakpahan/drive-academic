@@ -687,7 +687,103 @@ def verify_uts_fundamentals() -> None:
     assert prod_val == -7.875 and prod_dec["V"] == -7.875
     assert abs(ieee754_half_decode(0x0280)["V"] - 0.625 * (2.0 ** -14)) < 1e-12
     assert math.isinf(ieee754_half_decode(0x7C00)["V"])
-    print("    UTS Fundamentals ALL CHECKS PASSED.")
+
+    # UTS 2025 (29/10/2025) Nos. 1-5
+    # No. 1 w=5 addition
+    uts25_n1 = [
+        (0b10100, 0b10001, -12, -15, 5, True, 5, True),
+        (0b10111, 0b01000, -9, 8, 31, False, -1, False),
+        (0b00010, 0b00101, 2, 5, 7, False, 7, False),
+    ]
+    for x5, y5, xs, ys, sum_u, ov_u, sum_t, ov_t in uts25_n1:
+        assert s_bits(x5, 5) == xs and s_bits(y5, 5) == ys
+        assert u_bits(x5 + y5, 5) == sum_u and ((x5 + y5) >= 32) == ov_u
+        assert s_bits(x5 + y5, 5) == sum_t and (not (-16 <= xs + ys <= 15)) == ov_t
+    # No. 2 3-bit -> 6-bit multiplication
+    assert 0b010 * 0b111 == 14 == 0b001110
+    assert s_bits(0b010, 3) * s_bits(0b111, 3) == -2
+    assert u_bits(-2, 6) == 0b111110
+    # No. 3 shift-25
+    for w_in, e1, e2 in [(127, 127, -1), (64, 64, -64)]:
+        fun1 = s_bits(u32(w_in << 25) >> 25, 32)
+        fun2 = s_bits(u32(s_bits(w_in, 32) << 25), 32) >> 25
+        assert fun1 == e1 and fun2 == e2
+    # No. 4 16-bit Little-Endian & Half-Precision (C, D, E)
+    a25 = s_bits(0x0301, 16)
+    b25 = s_bits(0xE9FF, 16)
+    assert a25 == 769 and b25 == -5633
+    v1008 = s_bits((a25 >> 2) - (~b25), 16)
+    v100a = int(s_bits(a25 ^ b25, 16) > s_bits(a25 | b25, 16))
+    assert v1008 == -5440 and u_bits(v1008, 16) == 0xEAC0
+    assert v100a == 0
+    c25 = ieee754_half_decode(0x013C)
+    d25 = ieee754_half_decode(0x5635)
+    e25 = ieee754_half_decode(0xEAC0)
+    assert abs(c25["M"] - 79 / 256) < 1e-12 and c25["E"] == -14 and abs(c25["V"] - 79 * (2.0 ** -22)) < 1e-12
+    assert abs(d25["V"] - 99.3125) < 1e-12 and d25["E"] == 6
+    assert abs(e25["V"] - (-3456.0)) < 1e-12 and e25["E"] == 11
+    # No. 5 12-bit FP (1 sign, 5 exp bias=15, 6 frac)
+    def fp12_decode(bits: int) -> float:
+        s = (bits >> 11) & 1
+        exp = (bits >> 6) & 0x1F
+        frac = bits & 0x3F
+        if exp == 0:
+            return ((-1) ** s) * (frac / 64.0) * (2.0 ** -14)
+        return ((-1) ** s) * (1.0 + frac / 64.0) * (2.0 ** (exp - 15))
+    assert fp12_decode(0xBC0) == -1.0 and fp12_decode(0x3D0) == 1.25
+
+    # UTS Klasik Nos. 2-3
+    assert u_bits(-1, 5) == 0x1F and s_bits(0x10, 5) == -16 and s_bits(0x0F, 5) == 15
+    uts_cl_n2 = [
+        (0b10000, 0b11000, 8, 8),
+        (0b10000, 0b01000, 24, -8),
+        (0b01000, 0b00100, 12, 12),
+        (0b01000, 0b01000, 16, -16),
+    ]
+    for x5, y5, su, st in uts_cl_n2:
+        assert u_bits(x5 + y5, 5) == su and s_bits(x5 + y5, 5) == st
+    for w_in, e1, e2 in [(15, 15, 15), (16, 16, -16), (31, 31, -1), (32, 0, 0)]:
+        f1 = s_bits(u32(w_in << 27) >> 27, 32)
+        f2 = s_bits(u32(s_bits(w_in, 32) << 27), 32) >> 27
+        assert f1 == e1 and f2 == e2
+    # Mini 7-bit FP (1 sign, 4 exp bias=7, 2 frac)
+    def fp7_decode(bits: int) -> float:
+        s = (bits >> 6) & 1
+        exp = (bits >> 2) & 0xF
+        frac = bits & 0x3
+        if exp == 0xF:
+            return math.nan if frac else ((-math.inf) if s else math.inf)
+        if exp == 0:
+            return ((-1) ** s) * (frac / 4.0) * (2.0 ** -6)
+        return ((-1) ** s) * (1.0 + frac / 4.0) * (2.0 ** (exp - 7))
+    assert abs(fp7_decode(0b0001011) - 7 / 128) < 1e-12
+    assert abs(fp7_decode(0b1000100) - (-1 / 64)) < 1e-12
+    assert abs(fp7_decode(0b0000001) - 1 / 256) < 1e-12
+    assert math.isinf(fp7_decode(0b1111100)) and fp7_decode(0b1111100) < 0
+    assert fp7_decode(0b0011110) == 1.5
+    assert fp7_decode(0b0100110) == 6.0
+    assert abs(fp7_decode(0b1010011) - (-7 / 32)) < 1e-12
+    assert fp7_decode(0b0101001) == 10.0
+
+    # Theory & Architecture (Power Wall, Wafer Yield, MIPS Pitfall, SPECratio)
+    p2_pw = 50.0 * (4.0 / 2.0) * ((1.2 / 1.0) ** 2)
+    p_mc_pw = 2 * 50.0 * (2.0 / 2.0) * ((0.8 / 1.0) ** 2)
+    assert abs(p2_pw - 144.0) < 1e-12 and abs(p_mc_pw - 64.0) < 1e-12
+    yield_a = (1.0 + (0.40 * 2.5) / 2.0) ** -2
+    yield_b = (1.0 + (0.40 * 1.25) / 2.0) ** -2
+    cost_a = 4000.0 / (100.0 * yield_a)
+    cost_b = 4000.0 / (200.0 * yield_b)
+    assert abs(yield_a - 4 / 9) < 1e-12 and abs(cost_a - 90.0) < 1e-9
+    assert abs(yield_b - 16 / 25) < 1e-12 and abs(cost_b - 31.25) < 1e-9
+    t_c1 = (10e9 * 1.0) / 4e9
+    t_c2 = (5e9 * 1.5) / 4e9
+    mips_c1 = 10e9 / (t_c1 * 1e6)
+    mips_c2 = 5e9 / (t_c2 * 1e6)
+    assert abs(t_c1 - 2.5) < 1e-12 and abs(t_c2 - 1.875) < 1e-12
+    assert abs(mips_c1 - 4000.0) < 1e-9 and abs(mips_c2 - (4000.0 / 1.5)) < 1e-9
+    gm_spec = (32 / 4 * 60 / 5 * 90 / 5) ** (1 / 3)
+    assert abs(gm_spec - 12.0) < 1e-9
+    print("    UTS & Architecture Fundamentals ALL CHECKS PASSED.")
 
 
 # ---------------------------------------------------------------------------
@@ -904,6 +1000,14 @@ def verify_simulasi_uas() -> None:
     assert d1["val"] == -13.375 and d1["s"] == 1 and d1["E"] == 3 and d1["exp"] == 130
     assert d2["val"] == 0.1875 and d2["E"] == -3 and d2["M"] == 1.5
     assert d3["val"] == 2.0**-128 and d3["kind"] == "denorm" and d3["E"] == -126 and d3["M"] == 0.25
+
+    # 1D: Power Wall / Wafer Yield / SPECratio
+    yield_sim = (1.0 + (0.40 * 2.5) / 2.0) ** -2
+    cost_sim = 3200.0 / (160.0 * yield_sim)
+    spec_sim = (4 * 8 * 16) ** (1 / 3)
+    assert abs(yield_sim - 4 / 9) < 1e-12
+    assert abs(cost_sim - 45.0) < 1e-9
+    assert abs(spec_sim - 8.0) < 1e-9
 
     # Bagian B (Soal 2): RISC-V Assembly, Branching & Memori Little-Endian (25 pts)
     # 2A: Little-Endian trace

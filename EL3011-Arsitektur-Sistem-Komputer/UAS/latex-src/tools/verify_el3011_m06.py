@@ -77,9 +77,32 @@ def round_to_even_frac(val_num: int, val_den: int, frac_bits: int) -> tuple[int,
     return q, (1 << frac_bits)
 
 
-def verify_section1_cpu_performance():
-    print("[M06.1] Memeriksa Hukum Kinerja CPU (Iron Law) dan Hukum Amdahl...")
-    # Contoh 6.1: CPU A vs CPU B
+def verify_section1_power_yield_and_cpu_performance():
+    print("[M06.1-2] Memeriksa Power Wall, Yield Wafer, Iron Law, Amdahl, Jebakan MIPS, & SPECratio...")
+    # Contoh 6.1(a): Power Wall (single-core overclock vs dual-core transition)
+    p0 = 100.0
+    p_single_oc = p0 * (1.10 ** 2) * 1.25
+    p_dual = p0 * 2.0 * (0.80 ** 2) * 0.75
+    assert math.isclose(p_single_oc, 151.25, rel_tol=1e-12)
+    assert math.isclose(p_dual, 96.0, rel_tol=1e-12)
+
+    # Contoh 6.1(b): Silicon wafer yield and die cost
+    wafer_area = 700.0
+    wafer_cost = 6000.0
+    defect_density = 0.4
+    yield_a = 1.0 / ((1.0 + defect_density * 1.0 / 2.0) ** 2)
+    good_a = (wafer_area / 1.0) * yield_a
+    cost_a = wafer_cost / good_a
+    yield_b = 1.0 / ((1.0 + defect_density * 2.0 / 2.0) ** 2)
+    good_b = (wafer_area / 2.0) * yield_b
+    cost_b = wafer_cost / good_b
+    assert math.isclose(yield_a, 1.0 / 1.44, rel_tol=1e-12)
+    assert math.isclose(cost_a, 6000.0 * 1.44 / 700.0, rel_tol=1e-12)
+    assert math.isclose(yield_b, 1.0 / 1.96, rel_tol=1e-12)
+    assert math.isclose(cost_b, 33.60, rel_tol=1e-12)
+    assert cost_b / cost_a > 2.70  # superlinear cost jump
+
+    # Contoh 6.2: CPU A vs CPU B (Iron Law)
     # Program IC = 2.0e9 instructions: 50% ALU (1 cyc), 20% Load (3 cyc), 10% Store (2 cyc), 20% Branch (2 cyc)
     ic_a = 2.0e9
     cpi_a = 0.50 * 1 + 0.20 * 3 + 0.10 * 2 + 0.20 * 2
@@ -102,7 +125,7 @@ def verify_section1_cpu_performance():
     speedup_b_vs_a = t_a / t_b
     assert math.isclose(speedup_b_vs_a, 1.36 / 1.20, rel_tol=1e-12)  # 1.1333x
 
-    # Contoh 6.2: Amdahl's Law
+    # Contoh 6.3: Amdahl's Law
     # Program 100 s: 60 s FP/matmul (f=0.60), 40 s other (unaffected).
     # (a) Speedup 4x on FP: T_new = 60/4 + 40 = 55 s, S_overall = 100/55 = 20/11 = 1.818x
     t_new_4 = 60.0 / 4.0 + 40.0
@@ -114,11 +137,63 @@ def verify_section1_cpu_performance():
     s_max = 1.0 / (1.0 - 0.60)
     assert math.isclose(s_max, 2.5)
 
-    # Latihan 6.1 check
+    # Contoh 6.4(a): Jebakan MIPS
+    f_clk = 4.0e9
+    ic1 = 1.0e9 + 0.1e9 + 0.1e9
+    cyc1 = 1.0e9 * 1 + 0.1e9 * 2 + 0.1e9 * 3
+    cpi1 = cyc1 / ic1
+    t1 = cyc1 / f_clk
+    mips1 = ic1 / (t1 * 1e6)
+    ic2 = 1.5e9 + 0.1e9 + 0.1e9
+    cyc2 = 1.5e9 * 1 + 0.1e9 * 2 + 0.1e9 * 3
+    cpi2 = cyc2 / ic2
+    t2 = cyc2 / f_clk
+    mips2 = ic2 / (t2 * 1e6)
+    assert math.isclose(cpi1, 1.25) and math.isclose(t1, 0.375) and math.isclose(mips1, 3200.0)
+    assert math.isclose(t2, 0.500) and math.isclose(mips2, 3400.0)
+    assert mips2 > mips1 and t2 > t1  # paradox verified!
+
+    # Contoh 6.4(b): SPECratio Geometric Mean invariance
+    tx = (10.0, 100.0)
+    ty = (20.0, 25.0)
+    # Normalize to X:
+    rx_refx = [tx[i] / tx[i] for i in range(2)]
+    ry_refx = [tx[i] / ty[i] for i in range(2)]
+    gm_x_refx = math.sqrt(rx_refx[0] * rx_refx[1])
+    gm_y_refx = math.sqrt(ry_refx[0] * ry_refx[1])
+    am_y_refx = sum(ry_refx) / 2.0
+    # Normalize to Y:
+    rx_refy = [ty[i] / tx[i] for i in range(2)]
+    ry_refy = [ty[i] / ty[i] for i in range(2)]
+    gm_x_refy = math.sqrt(rx_refy[0] * rx_refy[1])
+    gm_y_refy = math.sqrt(ry_refy[0] * ry_refy[1])
+    am_x_refy = sum(rx_refy) / 2.0
+    assert math.isclose(gm_y_refx / gm_x_refx, math.sqrt(2.0), rel_tol=1e-12)
+    assert math.isclose(gm_y_refy / gm_x_refy, math.sqrt(2.0), rel_tol=1e-12)
+    assert am_y_refx > 1.0 and am_x_refy > 1.0  # arithmetic mean contradicts itself!
+
+    # Latihan 6.1 check (Power Wall & Yield)
+    p_lat61 = 90.0 * 2.0 * ((0.9 / 1.2) ** 2) * (2.4 / 3.0)
+    assert math.isclose(p_lat61, 81.0, rel_tol=1e-12)
+    y_lat61 = 1.0 / ((1.0 + 0.5 * 0.8 / 2.0) ** 2)
+    good_lat61 = (500.0 / 0.8) * y_lat61
+    cost_lat61 = 5000.0 / good_lat61
+    assert math.isclose(y_lat61, 1.0 / 1.44, rel_tol=1e-12)
+    assert math.isclose(cost_lat61, 5000.0 * 1.44 / 625.0, rel_tol=1e-12)
+    assert math.isclose(cost_lat61, 11.52, rel_tol=1e-12)
+
+    # Latihan 6.2 check (SPECratio)
+    gm_p = math.sqrt((100.0 / 20.0) * (160.0 / 80.0))
+    gm_q = math.sqrt((100.0 / 40.0) * (160.0 / 20.0))
+    assert math.isclose(gm_p, math.sqrt(10.0), rel_tol=1e-12)
+    assert math.isclose(gm_q, math.sqrt(20.0), rel_tol=1e-12)
+    assert math.isclose(gm_q / gm_p, math.sqrt(2.0), rel_tol=1e-12)
+
+    # Latihan 6.3 check (formerly 6.1)
     # Program 100 s: 70% vector/parallelizable (f = 0.70). Speedup vector = 5x -> T_new = 70/5 + 30 = 44 s, S = 100/44 = 2.2727x; S_max = 1/0.3 = 3.333x
     assert math.isclose(100.0 / (70.0 / 5.0 + 30.0), 25.0 / 11.0, rel_tol=1e-12)
     assert math.isclose(1.0 / 0.30, 10.0 / 3.0, rel_tol=1e-12)
-    print("  PASS M06.1: Iron Law (1.36s vs 1.20s, 1.13x), Amdahl (S=1.82x, S_max=2.5x)")
+    print("  PASS M06.1-2: PowerWall, Yield ($12.34 vs $33.60), Iron Law, Amdahl, MIPS trap, SPEC GM")
 
 
 def verify_section2_bits_and_shifts():
@@ -330,7 +405,7 @@ def verify_section4_ieee754():
 
 
 if __name__ == "__main__":
-    verify_section1_cpu_performance()
+    verify_section1_power_yield_and_cpu_performance()
     verify_section2_bits_and_shifts()
     verify_section3_integers()
     verify_section4_ieee754()

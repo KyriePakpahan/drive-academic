@@ -338,7 +338,15 @@ def verify_modul00() -> None:
     # 2D Row-Major array int M[4][5] at base 0x10000: M[2][3] = 0x10000 + (2*5 + 3)*4 = 0x10034
     assert 0x10000 + (2 * 5 + 3) * 4 == 0x10034
 
-    print("  PASS Modul 00: RV32I encoder/decoder, 0xCB9C1263 erratum, Little-Endian, stack, struct alignment.")
+    # E. RISC-V Green Card format equivalence (SB == B, UJ == J) & ABI register completeness
+    gc_formats = {"R", "I", "S", "SB", "U", "UJ"}
+    isa_formats = {"R", "I", "S", "B", "U", "J"}
+    gc_to_isa = {"R": "R", "I": "I", "S": "S", "SB": "B", "U": "U", "UJ": "J"}
+    assert {gc_to_isa[f] for f in gc_formats} == isa_formats
+    assert len({ABI_REGS[r] for r in REG_NAMES}) == 32
+    assert ABI_REGS["zero"] == 0 and ABI_REGS["ra"] == 1 and ABI_REGS["sp"] == 2 and ABI_REGS["fp"] == 8
+
+    print("  PASS Modul 00: RV32I encoder/decoder, Green Card (SB=B, UJ=J), Little-Endian, stack, struct alignment.")
 
 
 # ==============================================================================
@@ -436,9 +444,37 @@ def verify_modul01() -> None:
     assert enc_i(8, "x12", 0b010, "x14", 0b0000011) == 0x00862703     # lw x14, 8(x12)
     assert enc_s(36, "x15", "x10", 0b010) == 0x02F52223               # sw x15, 36(x10)
 
+    # E. Verifikasi 16 sinyal kontrol Datapath 5-Zona ITB (cu_*) untuk 9 kelas instruksi RV32I
+    itb_cu_signals = [
+        "cu_ALU1src", "cu_ALU2src", "cu_immtype", "cu_ALUtype",
+        "cu_adtype", "cu_gatype", "cu_shiftype", "cu_sltype",
+        "cu_loadtype", "cu_store", "cu_storetype",
+        "cu_branch", "cu_branchtype", "cu_jump",
+        "cu_rdtype", "cu_rdwrite",
+    ]
+    assert len(itb_cu_signals) == 16
+    itb_ctrl_table = {
+        "R-type":  {"cu_ALU1src": "rs1", "cu_ALU2src": "rs2", "cu_immtype": "*",    "cu_store": 0, "cu_branch": 0, "cu_jump": 0, "cu_rdtype": "ALU_out",  "cu_rdwrite": 1},
+        "I-arith": {"cu_ALU1src": "rs1", "cu_ALU2src": "imm", "cu_immtype": "I",    "cu_store": 0, "cu_branch": 0, "cu_jump": 0, "cu_rdtype": "ALU_out",  "cu_rdwrite": 1},
+        "Load":    {"cu_ALU1src": "rs1", "cu_ALU2src": "imm", "cu_immtype": "I",    "cu_store": 0, "cu_branch": 0, "cu_jump": 0, "cu_rdtype": "load_out", "cu_rdwrite": 1},
+        "Store":   {"cu_ALU1src": "rs1", "cu_ALU2src": "imm", "cu_immtype": "S",    "cu_store": 1, "cu_branch": 0, "cu_jump": 0, "cu_rdtype": "*",        "cu_rdwrite": 0},
+        "Branch":  {"cu_ALU1src": "PC",  "cu_ALU2src": "imm", "cu_immtype": "B/SB", "cu_store": 0, "cu_branch": 1, "cu_jump": 0, "cu_rdtype": "*",        "cu_rdwrite": 0},
+        "jal":     {"cu_ALU1src": "PC",  "cu_ALU2src": "imm", "cu_immtype": "J/UJ", "cu_store": 0, "cu_branch": 0, "cu_jump": 1, "cu_rdtype": "PC_4_add", "cu_rdwrite": 1},
+        "jalr":    {"cu_ALU1src": "rs1", "cu_ALU2src": "imm", "cu_immtype": "I",    "cu_store": 0, "cu_branch": 0, "cu_jump": 1, "cu_rdtype": "PC_4_add", "cu_rdwrite": 1},
+        "lui":     {"cu_ALU1src": "*",   "cu_ALU2src": "*",   "cu_immtype": "U",    "cu_store": 0, "cu_branch": 0, "cu_jump": 0, "cu_rdtype": "imm",      "cu_rdwrite": 1},
+        "auipc":   {"cu_ALU1src": "PC",  "cu_ALU2src": "imm", "cu_immtype": "U",    "cu_store": 0, "cu_branch": 0, "cu_jump": 0, "cu_rdtype": "ALU_out",  "cu_rdwrite": 1},
+    }
+    assert len(itb_ctrl_table) == 9
+    for cls, sigs in itb_ctrl_table.items():
+        # Memastikan hanya Store yang menulis DMEM, hanya Branch yang aktifkan Brancher, hanya jal/jalr yang melompat
+        assert sigs["cu_store"] == (1 if cls == "Store" else 0)
+        assert sigs["cu_branch"] == (1 if cls == "Branch" else 0)
+        assert sigs["cu_jump"] == (1 if cls in ("jal", "jalr") else 0)
+        assert sigs["cu_rdwrite"] == (0 if cls in ("Store", "Branch") else 1)
+
     print(
         f"  PASS Modul 01: CLA 16-bit (5 vs 32 langkah), Single-Cycle T_c={t_single} ps "
-        f"({f_max_single_mhz:.1f} MHz), Multicycle T_c={t_multi} ps, CPI={cpi_multi:.2f} (T_avg={t_avg_multi:.2f} ps)."
+        f"({f_max_single_mhz:.1f} MHz), Datapath 5-Zona ITB (16 cu_*), Multicycle T_c={t_multi} ps, CPI={cpi_multi:.2f}."
     )
 
 

@@ -20,127 +20,192 @@
   % #1: R-read->ALU (A=rs1) | #2: Imm->ALU (B=imm) | #3: rs2->ALU (B=rs2)
   % #4: PC->ALU (A=PC)      | #5: ALU->DMEM & DMEM   | #6: rs2->DMEM.wdata
   % #7: WB Mem->RF          | #8: WB ALU->RF         | #9: mode ('none'|'beq'|'jal')
-  \begin{tikzpicture}[scale=0.82, transform shape]
-    % --- Blok-blok Utama ---
-    \rvmuxtwo{pcsel}{0.2}{0.4}{0.52}{1.10}{0}{1}{active block}
-    \rvblock{pc}{1.55}{0.4}{0.95}{1.30}{PC}{}{active block}
-    \rvblock{add4}{2.85}{2.28}{0.88}{0.58}{+4}{}{active block}
-    \rvblock{imem}{3.65}{0.2}{1.65}{2.00}{IMEM}{}{active block}
-    \rvportL{imem}{0.20}{addr}{addr}
-    \rvportR{imem}{-0.10}{inst}{inst}
+  \begin{tikzpicture}[scale=0.735, transform shape]
+    % --- Blok-blok Utama dengan koordinat port sejajar 100% ortogonal ---
+    \rvmuxtwo{pcsel}{0.50}{0.20}{0.60}{1.20}{0}{1}{active block}
+    \rvblock{pc}{2.10}{0.20}{1.00}{1.30}{PC}{}{active block}
+    \rvblock{add4}{4.20}{2.85}{1.05}{0.65}{+4}{}{active block}
+    \rvblock{imem}{5.10}{0.20}{1.80}{2.00}{IMEM}{}{active block}
+    \rvportL{imem}{0.00}{addr}{addr}
+    \rvportR{imem}{0.00}{inst}{inst}
 
-    % RegFile, ImmGen, Branch Comp
-    \rvblock{rf}{6.75}{0.40}{2.25}{2.10}{RegFile}{}{active block}
-    \rvportL{rf}{0.42}{rd}{rd}
-    \rvportL{rf}{0.00}{rs1}{rs1}
-    \rvportL{rf}{-0.42}{rs2}{rs2}
-    \rvportL{rf}{-0.82}{wd}{wdata}
-    \rvportR{rf}{0.38}{r1}{rdata1}
-    \rvportR{rf}{-0.38}{r2}{rdata2}
+    % RegFile (tinggi 2.70 agar judul RegFile bersih di atas wdata/rdata1)
+    \rvblock{rf}{9.05}{0.35}{2.45}{2.70}{RegFile}{}{active block}
+    \rvportL{rf}{0.73}{wd}{wdata}
+    \rvportL{rf}{0.29}{rd}{rd}
+    \rvportL{rf}{-0.15}{rs1}{rs1}
+    \rvportL{rf}{-0.69}{rs2}{rs2}
+    \rvportR{rf}{0.682}{r1}{rdata1}
+    \rvportR{rf}{-0.583}{r2}{rdata2}
 
-    \rvblock{imm}{6.75}{-1.95}{1.90}{0.90}{ImmGen}{}{scblock #2}
+    \rvblock{imm}{9.05}{-2.35}{1.90}{0.85}{ImmGen}{}{scblock #2}
     \ifstrequal{#9}{beq}{%
-      \rvblock{bcomp}{9.15}{-1.15}{1.55}{0.96}{BrComp}{\tiny\code{BrEq/BrLT}}{active block}
+      \rvblock{bcomp}{11.75}{-1.25}{1.60}{0.90}{BrComp}{\tiny\code{BrEq/BrLT}}{active block}
     }{%
-      \rvblock{bcomp}{9.15}{-1.15}{1.55}{0.96}{BrComp}{\tiny\code{BrEq/BrLT}}{dim block}
+      \rvblock{bcomp}{11.75}{-1.25}{1.60}{0.90}{BrComp}{\tiny\code{BrEq/BrLT}}{dim block}
     }
 
-    % MUX ASel, BSel, dan ALU
-    \rvmuxtwo{asel}{10.55}{0.95}{0.52}{1.05}{0}{1}{active block}
-    \rvmuxtwo{bsel}{10.55}{-0.45}{0.52}{1.05}{0}{1}{active block}
-    \rvalu{alu}{12.05}{0.25}{1.30}{2.00}{ALU}{active block}
+    % MUX ASel, BSel sejajar persis dengan alu-inA (+0.8325) & alu-inB (-0.4325)
+    \rvmuxtwo{asel}{13.75}{0.8325}{0.60}{0.95}{0}{1}{active block}
+    \rvmuxtwo{bsel}{13.75}{-0.4325}{0.60}{0.95}{0}{1}{active block}
+    \rvalu{alu}{15.55}{0.20}{1.40}{2.30}{ALU}{active block}
 
-    % DMEM dan WBSel MUX
-    \rvblock{dmem}{14.45}{-0.32}{1.95}{2.08}{DMEM}{}{scblock #5}
-    \rvportL{dmem}{0.04}{addr}{\kern4pt addr}
-    \rvportL{dmem}{-0.66}{wd}{\kern4pt wdata}
-    \rvportR{dmem}{0.00}{rd}{rdata\kern4pt}
+    % DMEM (addr sejajar alu-out y=+0.20; rdata sejajar wbsel-in0 y=+0.22 di bawah judul DMEM)
+    \rvblock{dmem}{18.25}{-0.25}{2.05}{2.20}{DMEM}{}{scblock #5}
+    \rvportL{dmem}{0.45}{addr}{\kern4pt addr}
+    \rvportL{dmem}{-0.65}{wd}{\kern4pt wdata}
+    \rvportR{dmem}{0.47}{rd}{rdata\kern4pt}
 
     \ifstrequal{#6}{active}{%
-      \rvmuxthree{wbsel}{16.55}{0.30}{0.56}{1.40}{0}{1}{2}{dim block}
+      \rvmuxthree{wbsel}{20.55}{-0.20}{0.62}{1.50}{0}{1}{2}{dim block}
     }{%
       \ifstrequal{#9}{beq}{%
-        \rvmuxthree{wbsel}{16.55}{0.30}{0.56}{1.40}{0}{1}{2}{dim block}
+        \rvmuxthree{wbsel}{20.55}{-0.20}{0.62}{1.50}{0}{1}{2}{dim block}
       }{%
-        \rvmuxthree{wbsel}{16.55}{0.30}{0.56}{1.40}{0}{1}{2}{active block}
+        \rvmuxthree{wbsel}{20.55}{-0.20}{0.62}{1.50}{0}{1}{2}{active block}
       }
     }
 
-    % --- Jalur IF (selalu aktif) ---
+    % --- 1. Jalur IF (100% ortogonal, koridor y=+2.05 dan y=+3.60) ---
     \draw[active wire] (pcsel-out) -- (pc.west);
     \draw[active wire] (pc.east) -- (imem-addr);
-    \draw[active bus] (pc.east) ++(0.32,0) node[active dot]{} coordinate (pctap);
+    \coordinate (pctap) at (3.15, 0.20);
+    \node[active dot] at (pctap) {};
     \draw[active wire] (pctap) |- (add4.west);
-    \draw[active wire] (add4.east) -- ++(0.30,0) coordinate (pc4tap);
-    % PC+4 ke PCSel(0) pada y=2.82 (di atas blok +4)
-    \draw[active wire] (pc4tap) -- (pc4tap |- 0,2.82) -| ($(pcsel-in0)+(-0.35,0)$) -- (pcsel-in0);
+    \draw[active wire] (add4.east) -- (5.30, 2.85) coordinate (pc4tap);
+    \draw[active wire] (pc4tap) -- (5.30, 3.60) coordinate (pc4top);
+    \node[active dot] at (pc4top) {};
+    % PC+4 -> PCSel(0) lewat koridor y=+3.60
+    \draw[active wire] (pc4top) -- (-0.15, 3.60) |- (pcsel-in0);
 
-    % --- Jalur Decode & RegFile ---
-    \draw[active bus] (imem-inst) -- ++(0.45,0) coordinate (instbus);
-    \draw[active wire] (instbus) |- (rf-rs1);
-    \draw[active wire] (instbus) |- (rf-rs2);
+    % --- 2. Jalur Decode & RegFile (x=6.55; wdata turun di x=7.45 bebas konflik) ---
+    \coordinate (instbus) at (6.55, 0.20);
+    \draw[active bus] (imem-inst) -- (instbus);
+    \node[active dot] at (instbus) {};
+    \draw[active wire] (instbus) -- (rf-rs1);
     \draw[active wire] (instbus) |- (rf-rd);
-    \draw[scpath #2] (instbus) |- (imm.west);
+    \draw[active wire] (instbus) |- (rf-rs2);
+    \coordinate (instimm) at (6.55, -0.34);
+    \node[scblock #2, circle, inner sep=1.05pt] at (instimm) {};
+    \draw[scpath #2] (instimm) |- (imm.west);
 
-    % --- Jalur ke ASel, BSel, Branch Comp ---
-    \draw[scpath #1] (rf-r1) -- (asel-in0);
-    \draw[scpath #3] (rf-r2) -- ++(0.85,0) |- (bsel-in0);
-    \draw[scpath #2] (imm.east) -| ($(bsel-in1)+(-0.35,0)$) -- (bsel-in1);
-    % PC -> ASel(1) lewat koridor bersih y=1.72 (di antara RegFile top 1.45 dan add4 bot 1.99)
-    \draw[scpath #4] (pctap) -- (pctap |- 0,1.72) -| ($(asel-in1)+(-0.45,0)$) -- (asel-in1);
-    \ifstrequal{#9}{beq}{%
-      \draw[active wire] (rf-r1) ++(0.45,0) |- ($(bcomp.west)+(0,0.18)$);
-      \draw[active wire] (rf-r2) ++(0.30,0) |- ($(bcomp.west)+(0,-0.18)$);
-    }{%
-      \draw[dim wire] (rf-r1) ++(0.45,0) |- ($(bcomp.west)+(0,0.18)$);
-      \draw[dim wire] (rf-r2) ++(0.30,0) |- ($(bcomp.west)+(0,-0.18)$);
-    }
-
-    % --- MUX -> ALU -> DMEM / WBSel / PCSel ---
-    \draw[active wire] (asel-out) -- (alu-inA);
-    \draw[active wire] (bsel-out) -- (alu-inB);
-    \draw[active wire] (alu-out) -- ++(0.35,0) node[active dot]{} coordinate (alutap);
-    \draw[scpath #5] (alutap) |- (dmem-addr);
-    \draw[scpath #6] (rf-r2) ++(0.30,0) -- ++(0,-2.35) -| ($(dmem-wd)+(-0.45,0)$) -- (dmem-wd);
-    \draw[scpath #7] (dmem-rd) -| ($(wbsel-in0)+(-0.30,0)$) -- (wbsel-in0);
-    % ALU -> WBSel(1) dirutekan bersih DI ATAS DMEM (y=1.18) agar tidak memotong tulisan addr!
-    \draw[scpath #8] (alutap) -- ++(0,0.93) -| ($(wbsel-in1)+(-0.42,0)$) -- (wbsel-in1);
-    % PC+4 -> WBSel(2) (aktif hanya pada jal/master)
-    \ifstrequal{#9}{jal}{%
-      \draw[active wire] (pc4tap) -- (pc4tap |- 0,2.82) -| ($(wbsel-in2)+(-0.28,0)$) -- (wbsel-in2);
-    }{%
-      \ifstrequal{#9}{all}{%
-        \draw[active wire] (pc4tap) -- (pc4tap |- 0,2.82) -| ($(wbsel-in2)+(-0.28,0)$) -- (wbsel-in2);
-      }{%
-        \draw[dim wire] (pc4tap) -- (pc4tap |- 0,2.82) -| ($(wbsel-in2)+(-0.28,0)$) -- (wbsel-in2);
-      }
-    }
-
-    % --- Jalur umpan balik PCSel(1) (y=3.18) dan RegFile WriteBack (y=3.54) ---
-    \ifstrequal{#9}{none}{%
-      \ifstrequal{#8}{active}{%
-        \draw[dim wire] (alu-out) ++(0.35,0.93) -- ++(0,2.00) -| ($(pcsel-in1)+(-0.25,0)$) -- (pcsel-in1);
-      }{%
-        \draw[dim wire] (alutap) -- ++(0,2.93) -| ($(pcsel-in1)+(-0.25,0)$) -- (pcsel-in1);
-      }%
-    }{%
-      \draw[active wire] (alutap) -- ++(0,2.93) -| ($(pcsel-in1)+(-0.25,0)$) -- (pcsel-in1);
-    }
-    \ifstrequal{#6}{active}{%
-      \draw[dim wire] (wbsel-out) -- ++(0.32,0) -- ++(0,3.24) -| ($(rf-wd)+(-0.55,0)$) -- (rf-wd);
+    % --- 3. Jalur ke ASel, BSel, Branch Comp, dan DMEM.wdata (0 garis diagonal) ---
+    % Rdata1 stub aktif jika #1=active atau #9=beq
+    \coordinate (r1tap) at (10.50, 1.032);
+    \ifstrequal{#1}{active}{%
+      \draw[active bus] (rf-r1) -- (r1tap);
+      \node[active dot] at (r1tap) {};
     }{%
       \ifstrequal{#9}{beq}{%
-        \draw[dim wire] (wbsel-out) -- ++(0.32,0) -- ++(0,3.24) -| ($(rf-wd)+(-0.55,0)$) -- (rf-wd);
+        \draw[active bus] (rf-r1) -- (r1tap);
+        \node[active dot] at (r1tap) {};
       }{%
-        \draw[active wire] (wbsel-out) -- ++(0.32,0) -- ++(0,3.24) -| ($(rf-wd)+(-0.55,0)$) -- (rf-wd);
-      }
+        \draw[dim bus] (rf-r1) -- (r1tap);
+        \node[dim dot] at (r1tap) {};
+      }%
+    }
+    \draw[scpath #1] (r1tap) -- (asel-in0);
+
+    % PC -> ASel(1) lewat koridor bersih y=+2.05
+    \coordinate (pcasel) at (3.15, 2.05);
+    \node[scblock #4, circle, inner sep=1.05pt] at (pcasel) {};
+    \draw[scpath #4] (pcasel) -- (13.05, 2.05) |- (asel-in1);
+
+    % Rdata2 stub aktif jika #3=active atau #6=active atau #9=beq
+    \coordinate (r2tap) at (10.72, -0.233);
+    \ifstrequal{#3}{active}{%
+      \draw[active bus] (rf-r2) -- (r2tap);
+      \node[active dot] at (r2tap) {};
+    }{%
+      \ifstrequal{#6}{active}{%
+        \draw[active bus] (rf-r2) -- (r2tap);
+        \node[active dot] at (r2tap) {};
+      }{%
+        \ifstrequal{#9}{beq}{%
+          \draw[active bus] (rf-r2) -- (r2tap);
+          \node[active dot] at (r2tap) {};
+        }{%
+          \draw[dim bus] (rf-r2) -- (r2tap);
+          \node[dim dot] at (r2tap) {};
+        }%
+      }%
+    }
+    \draw[scpath #3] (r2tap) -- (bsel-in0);
+
+    % ImmGen -> BSel(1) lewat koridor y=-2.35 di bawah BrComp, naik di x=12.80
+    \draw[scpath #2] (imm.east) -- (12.80, -2.35) |- (bsel-in1);
+
+    % Branch Comp inputs (ortogonal dari r1tap & r2tap)
+    \ifstrequal{#9}{beq}{%
+      \draw[active wire] (r1tap) |- ($(bcomp.west)+(0, 0.17)$);
+      \draw[active wire] (r2tap) |- ($(bcomp.west)+(0,-0.17)$);
+    }{%
+      \draw[dim wire] (r1tap) |- ($(bcomp.west)+(0, 0.17)$);
+      \draw[dim wire] (r2tap) |- ($(bcomp.west)+(0,-0.17)$);
+    }
+
+    % --- 4. MUX -> ALU -> DMEM / WBSel / Koridor Umpan Balik Atas & Bawah ---
+    \draw[active wire] (asel-out) -- (alu-inA);
+    \draw[active wire] (bsel-out) -- (alu-inB);
+    \coordinate (alutap) at (16.70, 0.20);
+    \draw[active bus] (alu-out) -- (alutap);
+    \node[active dot] at (alutap) {};
+    \draw[scpath #5] (alutap) -- (dmem-addr);
+
+    % rs2 -> DMEM.wdata lewat koridor bawah y=-3.15 (bersih di bawah ImmGen)
+    \draw[scpath #6] (r2tap) -- (10.72, -3.15) -- (16.90, -3.15) |- (dmem-wd);
+
+    % DMEM.rdata -> WBSel(0) lurus horizontal y=+0.57
+    \draw[scpath #7] (dmem-rd) -- (wbsel-in0);
+
+    % ALU -> WBSel(1) lewat koridor atas DMEM y=+1.25
+    \coordinate (alutop) at (16.70, 1.25);
+    \ifstrequal{#8}{active}{%
+      \draw[active bus] (alutap) -- (alutop);
+      \node[active dot] at (alutop) {};
+    }{%
+      \ifstrequal{#9}{none}{%
+        \draw[dim bus] (alutap) -- (alutop);
+        \node[dim dot] at (alutop) {};
+      }{%
+        \draw[active bus] (alutap) -- (alutop);
+        \node[active dot] at (alutop) {};
+      }%
+    }
+    \draw[scpath #8] (alutop) -- (19.55, 1.25) |- (wbsel-in1);
+
+    % PC+4 -> WBSel(2) lewat koridor y=+3.60
+    \ifstrequal{#9}{jal}{%
+      \draw[active wire] (pc4top) -- (19.90, 3.60) |- (wbsel-in2);
+    }{%
+      \ifstrequal{#9}{all}{%
+        \draw[active wire] (pc4top) -- (19.90, 3.60) |- (wbsel-in2);
+      }{%
+        \draw[dim wire] (pc4top) -- (19.90, 3.60) |- (wbsel-in2);
+      }%
+    }
+
+    % --- 5. Umpan balik bertingkat: ALU->PCSel (y=+4.20) & WBSel->RF (y=+4.80) ---
+    \ifstrequal{#9}{none}{%
+      \draw[dim wire] (alutop) -- (16.70, 4.20) -- (-0.45, 4.20) |- (pcsel-in1);
+    }{%
+      \draw[active wire] (alutop) -- (16.70, 4.20) -- (-0.45, 4.20) |- (pcsel-in1);
+    }
+    \ifstrequal{#6}{active}{%
+      \draw[dim wire] (wbsel-out) -- (21.35, -0.20) -- (21.35, 4.80) -- (7.38, 4.80) |- (rf-wd);
+    }{%
+      \ifstrequal{#9}{beq}{%
+        \draw[dim wire] (wbsel-out) -- (21.35, -0.20) -- (21.35, 4.80) -- (7.38, 4.80) |- (rf-wd);
+      }{%
+        \draw[active wire] (wbsel-out) -- (21.35, -0.20) -- (21.35, 4.80) -- (7.38, 4.80) |- (rf-wd);
+      }%
     }
   \end{tikzpicture}%
 }
 
 \begin{document}
 
-\makearskheader{MOD-01}{Bab 1 $\cdot$ Desain Prosesor RISC-V}{Desain Prosesor RISC-V RV32I: ALU, Datapath Single-Cycle, dan Multicycle}{Referensi Utama: Materi Kuliah EL3011 ITB (\textit{Modul 9 \& 10}), D.\ A.\ Patterson \& J.\ L.\ Hennessy (\textit{COD RISC-V}), S.\ L.\ Harris \& D.\ M.\ Harris (\textit{DDCA RISC-V}), dan CS61C Reference Card v5.0.2}
+\makearskheader{MOD-01}{Bab 1 $\cdot$ Desain Prosesor RISC-V}{Desain Prosesor RISC-V RV32I: ALU, Datapath Single-Cycle, dan Multicycle}{Referensi Utama: Materi Kuliah EL3011 ITB (\textit{Modul 9--10} dan \textit{Datapath 5-Zona Single-Cycle}), D.\ A.\ Patterson \& J.\ L.\ Hennessy (\textit{COD RISC-V}), dan CS61C Reference Card v5.0.2}
 
 % ==============================================================================
 % SEKSI 1: DESAIN ALU 32-BIT DAN CARRY-LOOKAHEAD ADDER
@@ -253,12 +318,20 @@ Prosesor \textbf{\textit{Single-Cycle}} mengeksekusi setiap instruksi secara tun
 \end{arskfig}
 
 \begin{arskfig}
-\includegraphics[width=0.88\linewidth]{fig_m1_harris_rv32i_datapath.png}
-\caption{Alternatif arsitektur \textit{Datapath Single-Cycle} RV32I versi Harris \& Harris menggunakan \textit{Control Unit} terpisah serta penjumlah \code{PCTarget} khusus untuk \textit{branch}. Sumber: Handout EL3011 (Harris \& Harris, \textit{DDCA}).}
-\label{fig:sc_harris}
+\includegraphics[width=0.96\linewidth]{fig_m1_itb_single_cycle_datapath.png}
+\caption{Arsitektur lengkap \textit{Datapath Single-Cycle} RV32I 5-Zona EL3011 ITB (\code{INSTRUCTION FETCH}, \code{INSTRUCTION DECODE}, \code{EXECUTE}, \code{MEMORY ACCESS}, \code{WRITE BACK}) beserta ke-16 sinyal kendali \code{cu\_*} dari \textit{Control Unit}. Sumber: Materi Kuliah EL3011 ITB (\textit{Datapath Single-Cycle 5-Zona}).}
+\label{fig:sc_itb}
 \end{arskfig}
 
-Gambar~\ref{fig:sc_master} dan Gambar~\ref{fig:sc_harris} menampilkan dua representasi standar \textit{Datapath Single-Cycle} RV32I beserta peran lima tahapan eksekusi (\textit{stages of datapath}: \code{IF}, \code{ID}, \code{EX}, \code{MEM}, \code{WB}). Sebagai ilustrasi alur sinyal pada satu siklus penuh, perhatikan eksekusi instruksi \code{lw x13, 4(x10)} (\rvhex{0x00452683}) yang berada di alamat \rvhex{0x00005410}:
+Gambar~\ref{fig:sc_master} dan Gambar~\ref{fig:sc_itb} menampilkan dua representasi standar \textit{Datapath Single-Cycle} RV32I beserta peran lima tahapan eksekusi (\textit{stages of datapath}: \code{IF}, \code{ID}, \code{EX}, \code{MEM}, \code{WB}). Pada desain kuliah EL3011 ITB (Gambar~\ref{fig:sc_itb}), keseluruhan rangkaian dipetakan eksplisit ke dalam lima zona fungsional berwarna dengan \code{GLOBAL CLOCK} dan \code{GLOBAL RESET}:
+\begin{itemize}
+  \item \textbf{Zona 1: \code{INSTRUCTION FETCH} (\code{IF}).} Terdiri atas \code{2-to-1 Mux} (selektor \code{cu\_jump} memilih \code{PC\_4\_add} versus \code{PC\_jump} menjadi \code{PC\_new}), blok \code{Brancher} (menerima \code{PC\_new}, \code{PC\_branch}, kedua operan \code{rs1}/\code{rs2} dari bank register, serta kontrol \code{cu\_branch} dan \code{cu\_branchtype} untuk memutuskan alamat \code{PC\_in}), register \code{Program Counter} (berpemicu \code{GLOBAL CLOCK} dan \code{GLOBAL RESET}, mengeluarkan \code{PC\_out}), \code{4-Adder} (menghitung \code{PC\_4\_add} $= \code{PC\_old} + 4$), dan \code{Instruction Memory} (membaca kata instruksi 32-bit \code{instr}).
+  \item \textbf{Zona 2: \code{INSTRUCTION DECODE} (\code{ID}).} Terdiri atas \code{Control Unit} (mendekode bidang \code{opcode [6:0]}, \code{funct3 [14:12]}, dan \code{funct7 [31:25]} menjadi 16 sinyal kendali \code{cu\_*}), bank \code{Register} (port alamat \code{rs1\_addr [19:15]}, \code{rs2\_addr [24:20]}, \code{rd\_addr [11:7]}, port tulis \code{rd\_in}, kendali \code{cu\_rdwrite}, serta keluaran \code{rs1} dan \code{rs2}), unit \code{Immediate Selector} (menyusun \code{imm} 32-bit dari \code{trimmed\_instr [31:7]} berdasarkan \code{cu\_immtype}), serta dua buah \code{2-to-1 Mux} pemilih operan ALU: atas (\code{cu\_ALU1src}: \code{rs1} versus \code{PC}) dan bawah (\code{cu\_ALU2src}: \code{rs2} versus \code{imm}).
+  \item \textbf{Zona 3: \code{EXECUTE} (\code{EX}).} Terdiri atas satu unit \code{ALU} berport masukan \code{in1} dan \code{in2}, pemilih grup operasi \code{cu\_ALUtype} di puncak blok, serta empat pemilih sub-mode di sisi bawah (\code{cu\_adtype}, \code{cu\_gatype}, \code{cu\_shiftype}, \code{cu\_sltype}). Keluaran \code{ALU.out} dipancarkan serempak menuju \code{Data Memory.dmem\_addr}, \code{4-to-1 Mux.ALU\_out}, \code{Brancher.PC\_branch}, dan \code{2-to-1 Mux IF.PC\_jump}.
+  \item \textbf{Zona 4: \code{MEMORY ACCESS} (\code{MEM}).} Terdiri atas \code{Data Memory} (menerima \code{dmem\_addr}, data tulis \code{rs2}, \code{GLOBAL CLOCK}, kendali tulis \code{cu\_store}, serta lebar tulis \code{cu\_storetype} untuk \code{sb/sh/sw}, menghasilkan \code{dmem\_out}) dan unit \code{Load Selector} (dikendalikan \code{cu\_loadtype} untuk mengekstrak byte/halfword/word serta memperluas tanda atau nol bagi \code{lb/lh/lw/lbu/lhu} menjadi \code{load\_out}).
+  \item \textbf{Zona 5: \code{WRITE BACK} (\code{WB}).} Terdiri atas satu \code{4-to-1 Mux} (dikendalikan \code{cu\_rdtype}) yang memilih salah satu dari empat sumber penulisan balik (\code{ALU\_out}, \code{load\_out}, \code{PC\_4\_add}, atau jalur langsung \code{imm} untuk \code{lui}) menuju port \code{Register.rd\_in}.
+\end{itemize}
+Dibandingkan dengan versi CS61C (Gambar~\ref{fig:sc_master}), Datapath 5-Zona ITB juga memisahkan evaluasi kondisi percabangan dari ALU (lewat \code{Brancher} di zona \code{IF} sehingga ALU bebas menghitung \textit{branch target}), tetapi menyertakan jalur langsung \code{imm} pada \code{4-to-1 Mux} untuk \code{lui} dan memodelkan sub-unit seleksi muat/simpan (\code{Load Selector} dan \code{cu\_storetype}) secara eksplisit. Sebagai ilustrasi alur sinyal pada satu siklus penuh (notasi CS61C Gambar~\ref{fig:sc_master}), perhatikan eksekusi instruksi \code{lw x13, 4(x10)} (\rvhex{0x00452683}) yang berada di alamat \rvhex{0x00005410}:
 \begin{enumerate}
   \item \textbf{Tahap 1: Pengambilan Instruksi (\code{IF}: \code{PC}, \code{+4}, \code{IMEM}).} Register \code{PC} mengumpankan alamat \rvhex{0x00005410} ke \code{IMEM} untuk membaca kata instruksi 32-bit \code{inst[31:0] = 0x00452683}, sementara penjumlah \code{+4} menghitung alamat sekuensial \code{PC + 4 = 0x00005414} menuju masukan port \code{0} pada \code{PCSel}.
   \item \textbf{Tahap 2: Dekode dan Baca Register (\code{ID}: \code{RegFile}, \code{ImmGen}, \code{BrComp}).} Bidang \code{rs1 = inst[19:15] = 10} dibaca dari \code{RegFile} ke \code{rdata1} (berisi \code{R[x10]}), bidang tujuan \code{rd = inst[11:7] = 13} (\code{x13}) disiapkan ke port tulis \code{rd}, dan unit \code{ImmGen} (pada mode \code{ImmSel = I}) memperluas tanda konstanta 12-bit \rvhex{0x004} menjadi $+4$ (\rvhex{0x00000004}). Unit \code{BrComp} membaca \code{rs1/rs2} secara pasif tanpa memengaruhi kontrol cabang.
@@ -268,7 +341,7 @@ Gambar~\ref{fig:sc_master} dan Gambar~\ref{fig:sc_harris} menampilkan dua repres
 \end{enumerate}
 
 \begin{auditnote}{Audit Gambar 3 Handout Kuliah: Perbandingan Datapath MIPS versus RV32I}
-Pada handout resmi \textit{Latihan RISC-V Datapath and Control} (hal.~2), diagram berjudul ``RISC-V Datapath versi Patterson and Hennessy'' (Gambar~\ref{fig:handout_cod_mips_audit}) sejatinya berasal dari arsitektur \textbf{MIPS} (\textit{COD Ed.~5, Fig.~4.17}), terlihat jelas dari bidang \texttt{Instruction [31-26]}, \texttt{[25-21]}, \texttt{[20-16]}, \texttt{[15-11]}, \textit{multiplexer} \code{RegDst}, blok \code{16->32 Sign-extend}, blok \code{Shift left 2}, dan strobo baca \code{MemRead}. Pada prosesor \textbf{RV32I sejati} (Gambar~\ref{fig:sc_master} dan Gambar~\ref{fig:sc_harris}): (i) posisi \code{rd = inst[11:7]} selalu tetap sehingga \code{RegDst} tidak diperlukan; (ii) \code{ImmGen}/\code{Extend} menyusun konstanta 32-bit secara langsung dari format I/S/B/U/J dengan \code{imm[0]=0} implisit pada cabang sehingga blok \code{Shift left 2} dihapus; dan (iii) pembanding cabang CS61C (\code{BrComp}) membebaskan ALU agar tetap dipakai menghitung $\text{PC} + \text{imm}_B$.
+Pada handout resmi \textit{Latihan RISC-V Datapath and Control} (hal.~2), diagram berjudul ``RISC-V Datapath versi Patterson and Hennessy'' (Gambar~\ref{fig:handout_cod_mips_audit}) sejatinya berasal dari arsitektur \textbf{MIPS} (\textit{COD Ed.~5, Fig.~4.17}), terlihat jelas dari bidang \texttt{Instruction [31-26]}, \texttt{[25-21]}, \texttt{[20-16]}, \texttt{[15-11]}, \textit{multiplexer} \code{RegDst}, blok \code{16->32 Sign-extend}, blok \code{Shift left 2}, dan strobo baca \code{MemRead}. Pada prosesor \textbf{RV32I sejati} (Gambar~\ref{fig:sc_master} dan Gambar~\ref{fig:sc_itb}): (i) posisi \code{rd = inst[11:7]} selalu tetap sehingga \code{RegDst} tidak diperlukan; (ii) \code{ImmGen}/\code{Immediate Selector} menyusun konstanta 32-bit secara langsung dari format I/S/B/U/J dengan \code{imm[0]=0} implisit pada cabang sehingga blok \code{Shift left 2} dihapus; dan (iii) pembanding cabang mandiri (\code{BrComp} pada CS61C maupun \code{Brancher} pada Datapath 5-Zona ITB) membebaskan ALU agar tetap dipakai menghitung $\text{PC} + \text{imm}_B$.
 \end{auditnote}
 
 \begin{arskfig}
@@ -282,7 +355,7 @@ Pada handout resmi \textit{Latihan RISC-V Datapath and Control} (hal.~2), diagra
 % ==============================================================================
 \section{Unit Kontrol dan Penelusuran Jalur Aktif Instruksi}
 
-Unit Kontrol bersifat murni kombinasional: menerima \code{opcode}, \code{funct3}, \code{funct7[5]} (\code{inst[30]}), serta umpan balik kondisi percabangan (\code{BrEq}/\code{BrLT} dari \code{BrComp} pada versi CS61C, atau \code{Zero} dari ALU pada versi Harris \& Harris), lalu menyetel sinyal kontrol datapath untuk siklus berjalan. Tabel~\ref{tab:sc_ctrl_cs61c} merangkum nilai kesembilan sinyal kontrol CS61C (Gambar~\ref{fig:sc_master}), Tabel~\ref{tab:sc_ctrl_harris} menyajikan tujuh sinyal kontrol Harris \& Harris (Gambar~\ref{fig:sc_harris}), sedangkan Tabel~\ref{tab:two_level_decoder} memperlihatkan rancangan \textit{Main Decoder + ALU Decoder} dua tingkat untuk memetakan \code{ALUOp} ke \code{ALUControl[2:0]}/\code{ALUSel}.
+Unit Kontrol bersifat murni kombinasional: menerima \code{opcode}, \code{funct3}, dan \code{funct7[5]} (\code{inst[30]}), lalu membangkitkan sinyal kendali datapath untuk siklus berjalan (dengan umpan balik evaluasi cabang \code{BrEq}/\code{BrLT} di \code{BrComp} pada CS61C, atau perbandingan \code{rs1} versus \code{rs2} secara langsung di blok \code{Brancher} pada Datapath 5-Zona ITB). Tabel~\ref{tab:sc_ctrl_cs61c} merangkum nilai kesembilan sinyal kontrol CS61C (Gambar~\ref{fig:sc_master}), Tabel~\ref{tab:sc_ctrl_itb} merangkum seluruh 16 sinyal kontrol \code{cu\_*} pada Datapath 5-Zona ITB (Gambar~\ref{fig:sc_itb}), sedangkan Tabel~\ref{tab:two_level_decoder} memperlihatkan rancangan \textit{Main Decoder + ALU Decoder} dua tingkat untuk memetakan \code{ALUOp} ke \code{ALUSel} dan grup kendali ALU ITB.
 
 \begin{arsktable}
   \caption{Tabel kebenaran sinyal kontrol \textit{Single-Cycle} RV32I (\textit{CS61C Reference Card v5.0.2}, Gambar~\ref{fig:sc_master}). Tanda \code{*} menyatakan \textit{don't care}.}
@@ -309,40 +382,51 @@ Unit Kontrol bersifat murni kombinasional: menerima \code{opcode}, \code{funct3}
 \end{arsktable}
 
 \begin{arsktable}
-  \caption{Tabel kebenaran Unit Kontrol Harris \& Harris (\textit{DDCA RISC-V} / Handout Gambar~2, merujuk Gambar~\ref{fig:sc_harris}). Pada rancangan ini \code{PCSrc = Branch \& Zero}, sedangkan penambahan instruksi \code{jal} memperluas \code{ResultSrc} menjadi 2 bit (\code{10} memilih \code{PCPlus4}) dengan \code{ImmSrc=11}.}
-  \label{tab:sc_ctrl_harris}
+  \caption{Tabel kebenaran ke-16 sinyal kontrol \code{cu\_*} beserta zona aktifnya pada Datapath 5-Zona EL3011 ITB (Gambar~\ref{fig:sc_itb}). Tanda \code{*} menyatakan \textit{don't care}.}
+  \label{tab:sc_ctrl_itb}
   \scriptsize
-  \setlength{\tabcolsep}{3.0pt}
-  \begin{tabularx}{\linewidth}{@{}ll*{7}{c}>{\centering\arraybackslash}X@{}}
+  \setlength{\tabcolsep}{1.5pt}
+  \begin{tabularx}{\linewidth}{@{}l*{9}{>{\centering\arraybackslash}X}@{}}
     \toprule
-    \textbf{Instruksi} & \textbf{\code{op[6:0]}} & \textbf{\code{RegWrite}} & \textbf{\code{ImmSrc[1:0]}} & \textbf{\code{ALUSrc}} & \textbf{\code{MemWrite}} & \textbf{\code{ResultSrc}} & \textbf{\code{Branch}} & \textbf{\code{ALUOp}} & \textbf{\code{PCSrc}} \\
+    \textbf{Sinyal \code{cu\_*} (Zona)} & \textbf{R-type} & \textbf{I-alu} & \textbf{Load} & \textbf{Store} & \textbf{Branch} & \textbf{\code{jal}} & \textbf{\code{jalr}} & \textbf{\code{lui}} & \textbf{\code{auipc}} \\
     \midrule
-    \code{lw} & \code{0000011} & \code{1} & \code{00 (I)} & \code{1} & \code{0} & \code{1 (Mem)} & \code{0} & \code{00} & \code{0} \\
-    \code{sw} & \code{0100011} & \code{0} & \code{01 (S)} & \code{1} & \code{1} & \code{*} & \code{0} & \code{00} & \code{0} \\
-    R-type & \code{0110011} & \code{1} & \code{**} & \code{0} & \code{0} & \code{0 (ALU)} & \code{0} & \code{10} & \code{0} \\
-    \code{I-arith} (\code{addi/...}) & \code{0010011} & \code{1} & \code{00 (I)} & \code{1} & \code{0} & \code{0 (ALU)} & \code{0} & \code{10} & \code{0} \\
-    \code{beq} & \code{1100011} & \code{0} & \code{10 (B)} & \code{0} & \code{0} & \code{*} & \code{1} & \code{01} & \code{Zero} \\
+    \code{cu\_ALU1src} (\code{ID}) & \code{rs1} & \code{rs1} & \code{rs1} & \code{rs1} & \code{PC} & \code{PC} & \code{rs1} & \code{*} & \code{PC} \\
+    \code{cu\_ALU2src} (\code{ID}) & \code{rs2} & \code{imm} & \code{imm} & \code{imm} & \code{imm} & \code{imm} & \code{imm} & \code{*} & \code{imm} \\
+    \code{cu\_immtype} (\code{ID}) & \code{*} & \code{I} & \code{I} & \code{S} & \code{B/SB} & \code{J/UJ} & \code{I} & \code{U} & \code{U} \\
+    \code{cu\_ALUtype} (\code{EX}) & \code{f3/f7} & \code{f3/f7} & \code{Add} & \code{Add} & \code{Add} & \code{Add} & \code{Add} & \code{*} & \code{Add} \\
+    \code{cu\_adtype} (\code{EX}) & \code{add/sub} & \code{add} & \code{add} & \code{add} & \code{add} & \code{add} & \code{add} & \code{*} & \code{add} \\
+    \code{cu\_gatype} (\code{EX}) & \shortstack{\code{xor/or/}\\\code{and}} & \shortstack{\code{xor/or/}\\\code{and}} & \code{*} & \code{*} & \code{*} & \code{*} & \code{*} & \code{*} & \code{*} \\
+    \code{cu\_shiftype} (\code{EX}) & \shortstack{\code{sll/}\\\code{srl/sra}} & \shortstack{\code{sll/}\\\code{srl/sra}} & \code{*} & \code{*} & \code{*} & \code{*} & \code{*} & \code{*} & \code{*} \\
+    \code{cu\_sltype} (\code{EX}) & \shortstack{\code{slt/}\\\code{sltu}} & \shortstack{\code{slt/}\\\code{sltu}} & \code{*} & \code{*} & \code{*} & \code{*} & \code{*} & \code{*} & \code{*} \\
+    \code{cu\_loadtype} (\code{MEM}) & \code{*} & \code{*} & \code{lb..lhu} & \code{*} & \code{*} & \code{*} & \code{*} & \code{*} & \code{*} \\
+    \code{cu\_store} (\code{MEM}) & \code{0} & \code{0} & \code{0} & \code{1} & \code{0} & \code{0} & \code{0} & \code{0} & \code{0} \\
+    \code{cu\_storetype} (\code{MEM}) & \code{*} & \code{*} & \code{*} & \shortstack{\code{sb/sh/}\\\code{sw}} & \code{*} & \code{*} & \code{*} & \code{*} & \code{*} \\
+    \code{cu\_branch} (\code{IF}) & \code{0} & \code{0} & \code{0} & \code{0} & \code{1} & \code{0} & \code{0} & \code{0} & \code{0} \\
+    \code{cu\_branchtype} (\code{IF}) & \code{*} & \code{*} & \code{*} & \code{*} & \shortstack{\code{beq..}\\\code{bgeu}} & \code{*} & \code{*} & \code{*} & \code{*} \\
+    \code{cu\_jump} (\code{IF}) & \code{0} & \code{0} & \code{0} & \code{0} & \code{0} & \code{1} & \code{1} & \code{0} & \code{0} \\
+    \code{cu\_rdtype} (\code{WB}) & \code{ALU\_out} & \code{ALU\_out} & \code{load\_out} & \code{*} & \code{*} & \code{PC\_4\_add} & \code{PC\_4\_add} & \code{imm} & \code{ALU\_out} \\
+    \code{cu\_rdwrite} (\code{ID}) & \code{1} & \code{1} & \code{1} & \code{0} & \code{0} & \code{1} & \code{1} & \code{1} & \code{1} \\
     \bottomrule
   \end{tabularx}
 \end{arsktable}
 
-Sebagai aplikasi langsung Handout Soal~2 pada Gambar~\ref{fig:sc_harris}: untuk \code{addi x15, x1, -50} (\code{0xFCE08793}), blok \code{Extend} menghasilkan \code{ImmExt = -50} dengan \code{ImmSrc=00}, \code{ALUSrc=1}, \code{ALUControl=000 (add)}, \code{ResultSrc=0}, \code{RegWrite=1}; untuk \code{lw x14, 8(x12)} (\code{0x00862703}), \code{ImmExt = +8}, \code{ResultSrc=1}, \code{RegWrite=1}; untuk \code{sw x15, 36(x10)} (\code{0x02F52223}), \code{ImmSrc=01}, \code{MemWrite=1}, \code{RegWrite=0}; dan untuk \code{beq x19, x10, L2}, \code{ImmSrc=10}, \code{ALUSrc=0}, \code{ALUControl=001 (sub)} sehingga \code{PCSrc = Zero}.
+Sebagai aplikasi langsung pada Datapath 5-Zona ITB (Gambar~\ref{fig:sc_itb}) sekaligus pembanding terhadap CS61C (Gambar~\ref{fig:sc_master}): untuk \code{addi x15, x1, -50} (\rvhex{0xFCE08793}), blok \code{Immediate Selector} menghasilkan \code{imm = -50} dengan \code{cu\_immtype = I}, \code{cu\_ALU1src = rs1}, \code{cu\_ALU2src = imm}, \code{cu\_ALUtype = Add}, \code{cu\_rdtype = ALU\_out}, \code{cu\_rdwrite = 1} (\code{ASel=0, BSel=1, ALUSel=Add, WBSel=1, RegWEn=1}); untuk \code{lw x14, 8(x12)} (\rvhex{0x00862703}), \code{imm = +8}, \code{cu\_loadtype = lw}, \code{cu\_rdtype = load\_out}, \code{cu\_rdwrite = 1}; untuk \code{sw x15, 36(x10)} (\rvhex{0x02F52223}), \code{cu\_immtype = S}, \code{cu\_store = 1}, \code{cu\_storetype = sw}, \code{cu\_rdwrite = 0}; dan untuk \code{beq x19, x10, L2}, \code{cu\_immtype = B}, \code{cu\_ALU1src = PC}, \code{cu\_ALU2src = imm}, \code{cu\_branch = 1}, \code{cu\_branchtype = beq} sehingga \code{Brancher} membandingkan \code{rs1} versus \code{rs2} secara langsung sementara ALU menghitung alamat target \code{PC\_branch = PC + imm}.
 
 \begin{arsktable}
-  \caption{Dekode dua tingkat (\textit{Main Decoder} menghasilkan \code{ALUOp}, diikuti \textit{ALU Decoder} memetakan ke \code{ALUControl[2:0]} pada Harris \& Harris maupun \code{ALUSel} pada CS61C).}
+  \caption{Dekode dua tingkat (\textit{Main Decoder} menghasilkan \code{ALUOp}, diikuti \textit{ALU Decoder} memetakan ke \code{ALUSel} pada CS61C maupun grup sinyal ALU pada Datapath 5-Zona ITB).}
   \label{tab:two_level_decoder}
   \small
-  \begin{tabularx}{\linewidth}{@{}cclclX@{}}
+  \begin{tabularx}{\linewidth}{@{}cclllX@{}}
     \toprule
-    \textbf{\code{ALUOp}} & \textbf{\code{funct3}} & \textbf{\code{op[5], f7[5]}} & \textbf{\code{ALUControl}} & \textbf{\code{ALUSel}} & \textbf{Keterangan Pemetaan} \\
+    \textbf{\code{ALUOp}} & \textbf{\code{funct3}} & \textbf{\code{op[5], f7[5]}} & \textbf{\code{ALUSel} (CS61C)} & \textbf{Kontrol ALU ITB (\code{cu\_*})} & \textbf{Keterangan Pemetaan} \\
     \midrule
-    \code{00} & \code{***} & \code{*, *} & \code{000} & \code{Add} & Dipakai \code{lw}, \code{sw}, dan hitung target pada CS61C \\
-    \code{01} & \code{***} & \code{*, *} & \code{001} & \code{Sub} & Dipakai \code{beq} pada datapath Harris \& Harris untuk uji \code{Zero} \\
-    \code{10} & \code{000} & \code{1, 1} & \code{001} & \code{Sub} & \code{sub} (baik \code{op[5]=1} maupun \code{funct7[5]=1} aktif) \\
-    \code{10} & \code{000} & selain \code{1, 1} & \code{000} & \code{Add} & \code{add} dan \code{addi} (\code{op[5]=0} mencegah \code{imm[10]} memicu \code{Sub}) \\
-    \code{10} & \code{010} & \code{*, *} & \code{101} & \code{SLT} & \code{slt}, \code{slti} \\
-    \code{10} & \code{110} & \code{*, *} & \code{011} & \code{OR} & \code{or}, \code{ori} \\
-    \code{10} & \code{111} & \code{*, *} & \code{010} & \code{AND} & \code{and}, \code{andi} \\
+    \code{00} & \code{***} & \code{*, *} & \code{Add} & \code{ALUtype=Add, adtype=add} & Dipakai \code{lw}, \code{sw}, serta hitung target \code{branch}/\code{jal}/\code{auipc} \\
+    \code{01} & \code{***} & \code{*, *} & \code{Sub} & \code{ALUtype=Add, adtype=sub} & Pengurangan standar untuk uji kesamaan operand atau \code{sub} \\
+    \code{10} & \code{000} & \code{1, 1} & \code{Sub} & \code{ALUtype=Add, adtype=sub} & \code{sub} (baik \code{op[5]=1} maupun \code{funct7[5]=1} aktif) \\
+    \code{10} & \code{000} & selain \code{1, 1} & \code{Add} & \code{ALUtype=Add, adtype=add} & \code{add} dan \code{addi} (\code{op[5]=0} mencegah \code{imm[10]} memicu \code{Sub}) \\
+    \code{10} & \code{010} & \code{*, *} & \code{SLT} & \code{ALUtype=SLT, sltype=slt} & \code{slt}, \code{slti} \\
+    \code{10} & \code{110} & \code{*, *} & \code{OR} & \code{ALUtype=Gate, gatype=or} & \code{or}, \code{ori} \\
+    \code{10} & \code{111} & \code{*, *} & \code{AND} & \code{ALUtype=Gate, gatype=and} & \code{and}, \code{andi} \\
     \bottomrule
   \end{tabularx}
 \end{arsktable}
@@ -440,47 +524,108 @@ Kelemahan arsitektur \textit{Single-Cycle} terletak pada kewajiban menggandakan 
 \end{enumerate}
 
 \begin{arskfig}
-\subcaptionbox{Datapath \textit{Multicycle} dengan satu unit memori gabungan, satu ALU, dan register antara (\code{IR, MDR, A, B, ALUOut}).\label{fig:multi_dp}}[0.96\linewidth]{%
-\begin{tikzpicture}[scale=0.92, transform shape]
-  \rvblock{mpc}{0.65}{1.85}{0.85}{1.10}{PC}{}{active block}
-  \rvmuxtwo{madr}{2.05}{1.85}{0.48}{0.95}{0}{1}{std block}
-  \rvblock{mmem}{3.45}{1.85}{1.55}{1.45}{Memori}{Gabungan}{active block}
-  \rvblock{mir}{5.10}{2.65}{0.95}{0.68}{IR}{}{std block}
-  \rvblock{mmdr}{5.10}{1.10}{0.95}{0.68}{MDR}{}{std block}
-  \rvblock{mrf}{6.80}{2.05}{1.45}{1.35}{RegFile}{}{std block}
-  \rvblock{ma}{8.45}{2.40}{0.82}{0.62}{A}{}{std block}
-  \rvblock{mb}{8.45}{1.50}{0.82}{0.62}{B}{}{std block}
-  \rvalu{malu}{9.85}{1.95}{1.10}{1.55}{ALU}{active block}
-  \rvblock{maluout}{11.85}{1.95}{1.50}{0.75}{ALUOut}{}{std block}
+\subcaptionbox{Datapath \textit{Multicycle} berjarak lapang dengan satu unit memori gabungan, satu ALU, MUX selektor operan/hasil, serta register antara (\code{IR, MDR, A, B, ALUOut}); jalur kontrol/umpan balik dirutekan ortogonal bertingkat.\label{fig:multi_dp}}[0.98\linewidth]{%
+\begin{tikzpicture}[scale=0.76, transform shape]
+  % --- Blok Utama (terentang renggang selebar 0..21 satuan, 100% port sejajar) ---
+  \rvblock{mpc}{1.10}{0.20}{1.00}{1.25}{PC}{}{active block}
+  \rvmuxtwo{madr}{2.80}{-0.031}{0.60}{1.10}{0}{1}{std block}
+  \rvblock{mmem}{5.05}{-0.05}{2.05}{2.50}{Memori}{Gabungan}{active block}
+  \rvportL{mmem}{0.019}{addr}{addr}
+  \rvportL{mmem}{-0.85}{wd}{wdata}
+  \rvportR{mmem}{0.05}{rd}{rdata}
 
+  \rvblock{mir}{7.75}{1.15}{1.05}{0.80}{IR}{}{std block}
+  \rvblock{mmdr}{7.75}{-0.23}{1.05}{0.80}{MDR}{}{std block}
+  \rvmuxtwo{mwbmux}{9.45}{-0.45}{0.58}{1.05}{0}{1}{std block}
+
+  \rvblock{mrf}{11.45}{0.30}{2.00}{2.85}{RegFile}{}{std block}
+  \rvportL{mrf}{0.85}{rs1}{rs1}
+  \rvportL{mrf}{0.45}{rs2}{rs2}
+  \rvportL{mrf}{0.05}{rd}{rd}
+  \rvportL{mrf}{-0.75}{wd}{wdata}
+  \rvportR{mrf}{0.422}{r1}{rdata1}
+  \rvportR{mrf}{-0.451}{r2}{rdata2}
+
+  \rvblock{mimm}{11.40}{-1.75}{1.40}{0.72}{ImmGen}{}{std block}
+
+  \rvblock{ma}{13.75}{0.722}{0.90}{0.68}{A}{}{std block}
+  \rvblock{mb}{13.75}{-0.151}{0.90}{0.68}{B}{}{std block}
+
+  \rvmuxtwo{msrca}{16.05}{0.915}{0.60}{0.92}{0}{1}{std block}
+  \rvmuxthree{msrcb}{16.05}{-0.515}{0.62}{1.30}{0}{1}{2}{std block}
+  \rvalu{malu}{18.00}{0.20}{1.45}{2.60}{ALU}{active block}
+  \rvblock{maluout}{20.35}{0.20}{1.35}{0.80}{ALUOut}{}{std block}
+
+  % --- Jalur Maju Utama (100% horizontal / ortogonal) ---
   \draw[active wire] (mpc.east) -- (madr-in0);
-  \draw[active wire] (madr-out) -- (mmem.west);
-  \draw[std wire] (mmem.east) |- (mir.west);
-  \draw[std wire] (mmem.east) |- (mmdr.west);
-  \draw[std wire] (mir.east) -- (mir.east -| mrf.west);
-  \draw[std wire] (mrf.east) ++(0,0.35) -- (ma.west);
-  \draw[std wire] (mrf.east) ++(0,-0.35) -- (mb.west);
-  \draw[std wire] (ma.east) -- (malu-inA);
-  \draw[std wire] (mb.east) -- (malu-inB);
+  \draw[active wire] (madr-out) -- (mmem-addr);
+  \coordinate (mrdtap) at (6.55, 0.00);
+  \draw[std bus] (mmem-rd) -- (mrdtap);
+  \node[std dot] at (mrdtap) {};
+  \draw[std wire] (mrdtap) |- (mir.west);
+  \draw[std wire] (mrdtap) |- (mmdr.west);
+
+  % IR -> RegFile & ImmGen
+  \coordinate (mirtap) at (8.80, 1.15);
+  \draw[std bus] (mir.east) -- (mirtap);
+  \node[std dot] at (mirtap) {};
+  \draw[std wire] (mirtap) -- (mrf-rs1);
+  \draw[std wire] (mirtap) |- (mrf-rs2);
+  \draw[std wire] (mirtap) |- (mrf-rd);
+  \draw[std wire] (8.58, 1.15) node[std dot]{} -- (8.58, -1.75) -- (mimm.west);
+
+  % MDR -> Mux -> RegFile.wdata (100% horizontal!)
+  \draw[std wire] (mmdr.east) -- (mwbmux-in0);
+  \draw[std wire] (mwbmux-out) -- (mrf-wd);
+
+  % RegFile -> A/B -> Mux -> ALU -> ALUOut (100% horizontal!)
+  \draw[std wire] (mrf-r1) -- (ma.west);
+  \draw[std wire] (mrf-r2) -- (mb.west);
+  \draw[std wire] (ma.east) -- (msrca-in1);
+  \draw[std wire] (mb.east) -- (msrcb-in0);
+  \node[font=\ttfamily\scriptsize, text=ArskSlate, anchor=east] at (15.30, -0.515) {\code{4}};
+  \draw[std wire] (15.30, -0.515) -- (msrcb-in1);
+  \draw[std wire] (mimm.east) -- (15.10, -1.75) |- (msrcb-in2);
+
+  \draw[active wire] (msrca-out) -- (malu-inA);
+  \draw[active wire] (msrcb-out) -- (malu-inB);
+  \coordinate (malutap) at (19.15, 0.20);
   \draw[active wire] (malu-out) -- (maluout.west);
-  % Jalur umpan balik keluar bersih dari bawah ALUOut dan dari tap kanan ALU tanpa melintasi tulisan
-  \draw[ctrl wire] (maluout.south) -- (11.85, 0.65) -| (madr-in1);
-  \draw[ctrl wire] (malu-out) ++(0.28,0) -- ++(0,-1.70) -| (mpc.south);
+  \node[active dot] at (malutap) {};
+
+  % --- Jalur Umpan Balik Ortogonal Bertingkat ---
+  % (1) PC -> ALUSrcA(0) di koridor atas y=+2.35
+  \coordinate (mpctap) at (1.92, 0.20);
+  \node[active dot] at (mpctap) {};
+  \draw[ctrl wire] (mpctap) -- (1.92, 2.35) -- (15.10, 2.35) |- (msrca-in0);
+
+  % (2) ALU -> PC di koridor paling atas y=+3.05 (jarak 0.70 di atas PC->ALUSrcA)
+  \draw[active ctrl] (malutap) -- (19.15, 3.05) -- (0.15, 3.05) |- (mpc.west);
+
+  % (3) B -> Memori.wdata di koridor bawah y=-2.45 (bersih di bawah ImmGen)
+  \coordinate (mbtap) at (14.55, -0.151);
+  \node[std dot] at (mbtap) {};
+  \draw[std wire] (mbtap) -- (14.55, -2.45) -- (3.55, -2.45) |- (mmem-wd);
+
+  % (4) ALUOut -> Mux (ResultMux & AdrSrc) di koridor paling bawah y=-3.05 (jarak 0.60 di bawah B->wdata)
+  \draw[ctrl wire] (maluout.south) -- (20.35, -3.05) -- (2.15, -3.05) |- (madr-in1);
+  \node[acc dot] at (8.90, -3.05) {};
+  \draw[ctrl wire] (8.90, -3.05) |- (mwbmux-in1);
 \end{tikzpicture}%
 }
-\par\vspace{8pt}
-\subcaptionbox{Diagram keadaan FSM kontrol \textit{Multicycle}: semua instruksi berbagi tahap \code{S0 (Fetch)} dan \code{S1 (Decode)} lalu bercabang sesuai kelas instruksi.\label{fig:multi_fsm}}[0.96\linewidth]{%
-\begin{tikzpicture}[scale=0.88, transform shape]
-  \node[fsm active] (s0) at (0.85,  0.00) {\textbf{S0}\\Fetch};
-  \node[fsm active] (s1) at (3.00,  0.00) {\textbf{S1}\\Decode};
-  \node[fsm state]  (s2) at (5.65,  1.45) {\textbf{S2}\\MemAdr};
-  \node[fsm state]  (s3) at (8.35,  2.10) {\textbf{S3}\\MemRd};
-  \node[fsm state]  (s4) at (11.05, 2.10) {\textbf{S4}\\MemWB};
-  \node[fsm state]  (s5) at (8.35,  0.75) {\textbf{S5}\\MemWr};
-  \node[fsm state]  (s6) at (5.65, -0.15) {\textbf{S6}\\Exec R/I};
-  \node[fsm state]  (s7) at (8.35, -0.55) {\textbf{S7}\\ALUWB};
-  \node[fsm state]  (s8) at (5.65, -1.60) {\textbf{S8}\\Branch};
-  \node[fsm state]  (s9) at (3.00, -1.75) {\textbf{S9}\\JAL};
+\par\vspace{10pt}
+\subcaptionbox{Diagram keadaan FSM kontrol \textit{Multicycle}: semua instruksi berbagi tahap \code{S0 (Fetch)} dan \code{S1 (Decode)} lalu bercabang sesuai kelas instruksi.\label{fig:multi_fsm}}[0.98\linewidth]{%
+\begin{tikzpicture}[scale=0.80, transform shape]
+  \node[fsm active] (s0) at (0.90,  0.00) {\textbf{S0}\\Fetch};
+  \node[fsm active] (s1) at (3.40,  0.00) {\textbf{S1}\\Decode};
+  \node[fsm state]  (s2) at (6.45,  1.60) {\textbf{S2}\\MemAdr};
+  \node[fsm state]  (s3) at (9.65,  2.30) {\textbf{S3}\\MemRd};
+  \node[fsm state]  (s4) at (12.85, 2.30) {\textbf{S4}\\MemWB};
+  \node[fsm state]  (s5) at (9.65,  0.75) {\textbf{S5}\\MemWr};
+  \node[fsm state]  (s6) at (6.45, -0.15) {\textbf{S6}\\Exec R/I};
+  \node[fsm state]  (s7) at (9.65, -0.75) {\textbf{S7}\\ALUWB};
+  \node[fsm state]  (s8) at (6.45, -1.85) {\textbf{S8}\\Branch};
+  \node[fsm state]  (s9) at (3.40, -1.95) {\textbf{S9}\\JAL};
 
   \draw[fsm edge] (s0) -- (s1);
   \draw[fsm edge] (s1) -- node[above left, font=\tiny\sffamily]{\code{lw/sw}} (s2);
@@ -492,12 +637,12 @@ Kelemahan arsitektur \textit{Single-Cycle} terletak pada kewajiban menggandakan 
   \draw[fsm edge] (s3) -- (s4);
   \draw[fsm edge] (s6) -- (s7);
 
-  % Jalur kembali ke S0 dirutekan rapi di rel atas (y=3.00) dan rel bawah (y=-2.65) tanpa menabrak blok lain
-  \draw[ctrl wire] (s4.north) -- (11.05, 3.00) -| (s0.north);
-  \draw[ctrl wire] (s5.east) -- (12.15, 0.75) -- (12.15, 3.00) -| (s0.north);
-  \draw[ctrl wire] (s7.east) -- (12.55, -0.55) -- (12.55, 3.00) -| (s0.north);
-  \draw[ctrl wire] (s8.south) -- (5.65, -2.60) -| (s0.south);
-  \draw[ctrl wire] (s9.south) -- (3.00, -2.60) -| (s0.south);
+  % Rel kembali ke S0 bertingkat ortogonal rapi di atas (y=3.35, 3.70, 4.05) dan bawah (y=-2.90, -3.25)
+  \draw[ctrl wire] (s4.north) -- (12.85, 3.35) -| (s0.north);
+  \draw[ctrl wire] (s5.east) -- (14.20, 0.75) -- (14.20, 3.70) -| ($(s0.north)+(-0.18,0)$);
+  \draw[ctrl wire] (s7.east) -- (14.70, -0.75) -- (14.70, 4.05) -| ($(s0.north)+(0.18,0)$);
+  \draw[ctrl wire] (s8.south) -- (6.45, -2.90) -| ($(s0.south)+(0.15,0)$);
+  \draw[ctrl wire] (s9.south) -- (3.40, -3.25) -| ($(s0.south)+(-0.15,0)$);
 \end{tikzpicture}%
 }
 \caption{Arsitektur prosesor \textit{Multicycle} (a) yang membagi ulang satu unit memori dan satu ALU melewati register antara (\code{IR, MDR, A, B, ALUOut}), beserta FSM kontrolnya (b) yang menghabiskan $3$ siklus untuk \code{beq}/\code{jal}, $4$ siklus untuk R-type/\code{sw}, dan $5$ siklus untuk \code{lw}.}

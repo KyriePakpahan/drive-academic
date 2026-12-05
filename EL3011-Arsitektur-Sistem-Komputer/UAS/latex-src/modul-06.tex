@@ -5,36 +5,149 @@
 
 \begin{document}
 
-\makearskheader{MOD-06}{Bab 6 $\cdot$ Teori Dasar Komputer}{Suplemen Kisi-Kisi UAS: Abstraksi Sistem, Kinerja CPU, Integer, dan IEEE-754}{Referensi Utama: Materi Kuliah EL3011 ITB (Tugas 2--4, Kuis 01, Tutorial 2026), R.\ E.\ Bryant \& D.\ R.\ O'Hallaron (\textit{CS:APP3e}), serta D.\ A.\ Patterson \& J.\ L.\ Hennessy (\textit{COD})}
+\makearskheader{MOD-06}{Bab 6 $\cdot$ Sejarah \& Teori Dasar Komputer}{Suplemen Kisi-Kisi UAS: Sejarah Arsitektur, 8 Great Ideas, Power Wall, Yield Wafer, Kinerja CPU, Integer, dan IEEE-754}{Referensi Utama: Materi Kuliah EL3011 ITB (\textit{01--02}, \textit{Bab01}, Tugas 2--4, Kuis 01, Tutorial 2026), R.\ E.\ Bryant \& D.\ R.\ O'Hallaron (\textit{CS:APP3e}), serta D.\ A.\ Patterson \& J.\ L.\ Hennessy (\textit{COD})}
 
 % ==============================================================================
-% SEKSI 1: ABSTRAKSI KOMPUTER, ALUR KOMPILASI C, DAN KINERJA CPU
+% SEKSI 1: SEJARAH ARSITEKTUR KOMPUTER, 8 GREAT IDEAS, FLYNN, DAN CISC VS RISC
 % ==============================================================================
-\section{Abstraksi Sistem Komputer, Alur Kompilasi C, dan Kinerja CPU}
+\section{Sejarah Arsitektur Komputer, \textit{8 Great Ideas}, dan Taksonomi Sistem}
 
-Meskipun ujian akhir semester EL3011 berfokus utama pada bahasa rakitan RISC-V, pengkodean format instruksi, dan datapath \textit{single-cycle}, pemahaman terhadap teori dasar komputer merupakan fondasi wajib karena soal singkat pengayaan serta analisis biner/perangkat keras kerap memadukan prinsip dasar tersebut ke dalam persoalan prosesor. Bagian pembuka ini menyatukan arsitektur dasar komputer, perjalanan kode C hingga dieksekusi prosesor, serta hukum-hukum kuantitatif kinerja CPU.
+Meskipun ujian akhir semester EL3011 berfokus utama pada bahasa rakitan RISC-V, pengkodean format instruksi, dan datapath \textit{single-cycle}, pemahaman terhadap sejarah evolusi perangkat keras serta teori dasar komputer merupakan fondasi wajib karena soal singkat pengayaan maupun analisis biner kerap memadukan prinsip dasar pra-UTS ke dalam persoalan prosesor. Bagian pembuka ini merangkum perjalanan evolusi arsitektur komputer dari mesin mekanik hingga era akselerator modern, delapan gagasan inti perancangan komputer, klasifikasi Flynn dan kelas komputer, serta filosofi CISC versus RISC.
 
-\subsection{Tujuh Lapis Abstraksi, Arsitektur Von Neumann vs Harvard, dan Organisasi Dasar}
+\subsection{Evolusi Arsitektur Komputer: Mesin Mekanik hingga Era Akselerator Modern}
 
-Sistem komputer modern dikelola melalui prinsip \textbf{abstraksi berlapis} agar perancang pada suatu lapisan tidak perlu terbebani oleh detail fisik di bawahnya:
+Secara etimologis, kata \textit{komputer} berasal dari bahasa Latin \textit{computare} (``menghitung'') dan merujuk pada mesin elektronik otomatis yang menerima masukan digital, mengeksekusi instruksi program yang tersimpan di dalam memori, menyimpan hasil olahan, serta menghasilkan keluaran informasi. Perkembangan arsitektur komputer melintasi lima era utama berikut (Tabel~\ref{tab:hist_evolution}):
+
+\begin{arsktable}
+  \caption{Ringkasan evolusi arsitektur komputer dari mesin mekanik hingga akselerator spesifik-domain.}
+  \label{tab:hist_evolution}
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\linewidth}{@{}lllX@{}}
+    \toprule
+    \textbf{Era / Generasi} & \textbf{Teknologi Inti} & \textbf{Sistem Kunci} & \textbf{Terobosan Arsitektur} \\
+    \midrule
+    Pra-Elektronik (1820-an) & Roda gigi mekanik & Babbage \& Lovelace & Pemisahan \textit{mill} (ALU) vs \textit{store} (memori); konsep algoritma/program pertama. \\
+    Gen 1 (1940--1950-an) & Tabung vakum & ENIAC, EDVAC/IAS, UNIVAC I & Transisi dari kabel \textit{plugboard} ke konsep \textbf{\textit{stored-program}} Von Neumann. \\
+    Gen 2 (1955--1964) & Transistor diskret & IBM 7090, CDC & Ukuran menyusut, lebih dingin, rasio kinerja/biaya $\approx 35\times$ tabung vakum. \\
+    Gen 3 (1964--1970-an) & \textit{Integrated Circuit} (IC) & IBM System/360, DEC PDP & Pemisahan tegas \textbf{ISA} vs \textbf{Implementasi} (\textit{binary compatibility}); rasio $\approx 900\times$. \\
+    Gen 4 (1971--2004) & Mikroprosesor VLSI & Intel 4004/8086, RISC-I/MIPS & CPU keping tunggal; revolusi PC (x86 CISC) dan lahirnya filosofi \textbf{RISC}. \\
+    Era Modern (2005--kini) & \textit{Multicore} \& ULSI & Core i5/i7, RISC-V, TPU & Terbenturnya \textbf{\textit{Power Wall}}; peralihan ke \textit{multicore}, PMD/Cloud, dan akselerator AI. \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+Terdapat empat titik balik konseptual dalam sejarah tersebut yang membentuk rancangan prosesor modern:
 \begin{enumerate}
-  \item \textbf{Lapisan Perangkat Keras Bawah:} Fisika semikonduktor dan transistor menyusun gerbang logika kombinasional serta sekuensial, yang kemudian membentuk register, ALU, dan modul memori.
-  \item \textbf{Mikroarsitektur (\textit{Microarchitecture}):} Organisasi konkret jalur data (\textit{datapath}) dan unit kendali (\textit{control unit}) yang mengimplementasikan suatu set instruksi (misalnya prosesor \textit{single-cycle}, \textit{multicycle}, atau \textit{pipeline} lima tahap).
-  \item \textbf{Arsitektur Set Instruksi (\textit{Instruction Set Architecture}, ISA):} Antarmuka kontrak antara perangkat keras dan perangkat lunak (seperti RV32I) yang menetapkan daftar instruksi mesin, jumlah serta lebar register, mode pengalamatan, dan tata letak memori.
-  \item \textbf{Lapisan Perangkat Lunak Sistem:} Sistem operasi (mengelola \textit{virtual memory}, proses, dan interupsi) beserta rantai kompilator yang menerjemahkan bahasa tingkat tinggi menjadi instruksi mesin.
+  \item \textbf{Mesin Mekanik ke \textit{Stored-Program} (1837--1946):} Charles Babbage merancang \textit{Difference Engine} (1822) dan \textit{Analytical Engine} (1837) yang sudah memisahkan unit hitung (\textit{mill}) dari penyimpan (\textit{store}), sementara Ada Lovelace menulis gagasan algoritma pertama bagi mesin tersebut. Pada Generasi 1, \textbf{ENIAC} (1945/1946, Eckert \& Mauchly) yang memakai sekitar $18\,000$ tabung vakum seberat $30$ ton masih harus diprogram ulang secara fisik dengan memindahkan kabel \textit{plugboard} dan sakelar. Terobosan besar muncul pada rancangan \textbf{EDVAC} dan komputer \textbf{IAS} oleh John von Neumann (1945/1946): gagasan \textbf{\textit{stored-program computer}} yang menempatkan instruksi dan data biner bersama-sama di dalam satu memori utama sehingga CPU cukup menjalankan siklus ambil-dekode-eksekusi (\textit{fetch-decode-execute}) secara otomatis melalui register \texttt{PC}.
+  \item \textbf{Transistor, IC, dan Terobosan IBM System/360 (1950-an--1964):} Penemuan transistor semikonduktor (Bell Labs, 1947) melahirkan komputer Generasi 2 yang jauh lebih andal dan hemat daya daripada tabung vakum, disusul integrasi banyak transistor pada satu keping silikon (\textit{Integrated Circuit}, IC) di Generasi 3. Pada tahun 1964, \textbf{IBM System/360} mencatat terobosan konseptual paling berpengaruh: untuk pertama kalinya \textbf{Arsitektur (ISA)} dipisahkan secara tegas dari \textbf{Implementasi/Organisasi}. Seluruh model System/360 dari mesin hemat hingga \textit{mainframe} berkecepatan tinggi menjalankan program biner yang identik (\textit{binary compatibility}) di atas organisasi perangkat keras yang berbeda jauh.
+  \item \textbf{Mikroprosesor VLSI dan Lahirnya Filosofi RISC (1971--1980-an):} Integrasi berskala besar (\textit{Very-Large-Scale Integration}, VLSI) melahirkan mikroprosesor keping tunggal pertama \textbf{Intel 4004} (1971, $4\text{-bit}$, $\sim 2300$ transistor) dan \textbf{Intel 8086} (1978, $16\text{-bit}$) yang menjadi cikal bakal keluarga CISC \textbf{x86}. Pada dekade 1980-an, kemajuan kompilator mendorong David Patterson (\textbf{UC Berkeley RISC-I/II}) dan John Hennessy (\textbf{Stanford MIPS}) membuktikan bahwa set instruksi sederhana berukuran seragam $32\text{ bit}$ jauh lebih cepat dieksekusi dengan \textit{pipeline} dibandingkan instruksi kompleks berpanjang variabel. Filosofi RISC tersebut berlanjut ke SPARC, ARM, dan standar terbuka modern \textbf{RISC-V} (UC Berkeley, 2010), dan mengantarkan Patterson serta Hennessy meraih \textit{ACM A.\ M.\ Turing Award} tahun 2017.
+  \item \textbf{Era \textit{Multicore}, \textit{Post-PC}, dan Akselerator Spesifik-Domain (2005--Sekarang):} Sekitar tahun 2004--2005, keterbatasan disipasi panas (\textit{Power Wall}) menghentikan kenaikan frekuensi \textit{clock} prosesor tunggal sehingga industri beralih ke prosesor \textbf{\textit{multicore}} untuk menjaga pertumbuhan kinerja melalui paralelisme. Sejak dekade 2010-an (Gambar~\ref{fig:domain_eras}), beban komputasi bercabang ke perangkat bergerak (\textit{Personal Mobile Devices}) dan komputasi awan (\textit{Cloud}), diikuti gelombang \textbf{komputasi spesifik-domain} yang memadukan inti CPU \textit{multicore} dengan GPU, NPU, serta akselerator AI khusus (seperti Apple M1 dan Google Cloud TPU Pods).
 \end{enumerate}
 
-Pada tingkat makro organisasi komputer (Gambar~\ref{fig:hw_org_csapp}), seluruh instruksi maupun data mengalir antara CPU (\textit{Program Counter}, \textit{Register File}, ALU, dan antarmuka bus), \textit{I/O Bridge}, \textit{Main Memory} (DRAM), serta pengontrol I/O (USB, layar grafis, disk penyimpanan). Secara klasik terdapat dua model penyimpanan memori utama:
+\begin{arskfig}
+  \includegraphics[width=0.72\linewidth]{fig_m6_domain_specific_eras.png}
+  \caption{Gelombang evolusi era komputasi 1970--2030: transisi dari \textit{Mainframes} menuju komputer personal dan web, lalu perangkat bergerak/aplikasi, hingga era \textit{Domain-Specific Computing} dan \textit{Cloud}. Sumber: Slide Kuliah EL3011 ITB (\textit{02 Great Ideas in Computer Architecture}, hal.~31).}
+  \label{fig:domain_eras}
+\end{arskfig}
+
+\subsection{Delapan Gagasan Besar (\textit{8 Great Ideas}) dalam Arsitektur Komputer}
+
+Perancangan sistem komputer selama lebih dari setengah abad dipandu oleh delapan prinsip utama yang dirangkum pada Gambar~\ref{fig:eight_ideas_icons}:
+\begin{enumerate}
+  \item \textbf{\textit{Design for Moore's Law}:} Gordon Moore (1965) mengamati bahwa kerapatan transistor pada keping silikon berlipat ganda kira-kira setiap $18\text{--}24$ bulan. Karena siklus desain cip memakan waktu tahunan, arsitek komputer wajib merancang sistem untuk kemampuan silikon saat cip kelak dirilis, bukan saat perancangan dimulai.
+  \item \textbf{\textit{Use Abstraction to Simplify Design}:} Kerumitan jutaan hingga miliaran transistor disembunyikan melalui lapisan abstraksi berjenjang sehingga perancang bahasa tingkat tinggi atau sistem operasi cukup berinteraksi lewat antarmuka ISA tanpa memikirkan detail rangkaian fisik.
+  \item \textbf{\textit{Make the Common Case Fast}:} Mempercepat operasi yang paling sering muncul jauh lebih efektif dan hemat biaya daripada mengoptimalkan kasus langka (sejalan langsung dengan Hukum Amdahl), misalnya mengoptimalkan jalur aritmetika register dan \textit{cache hit} pada RISC-V.
+  \item \textbf{\textit{Performance via Parallelism}:} Alih-alih mempercepat satu pekerjaan secara sekuensial tanpa henti, banyak tugas, utas, atau elemen data vektor dijalankan serempak pada beberapa unit eksekusi (\textit{multicore}, SIMD, klaster server).
+  \item \textbf{\textit{Performance via Pipelining}:} Pola paralelisme jalur perakitan (\textit{assembly line}) yang memecah eksekusi instruksi menjadi beberapa tahap berurutan (\code{IF-ID-EX-MEM-WB}) agar beberapa instruksi berbeda tumpang-tindih diproses pada siklus \textit{clock} yang sama.
+  \item \textbf{\textit{Performance via Prediction}:} Ketika menunggu kepastian hasil memakan waktu lama (seperti kondisi percabangan \code{beq/bne} atau pencarian data), prosesor menebak arah eksekusi lebih awal dan mengeksekusi secara spekulatif karena biaya pemulihan bila salah tebak rata-rata lebih murah daripada selalu menunggu.
+  \item \textbf{\textit{Hierarchy of Memories}:} Pemrogram menginginkan memori berukuran besar, sangat cepat, dan murah. Kebutuhan yang saling bertolak belakang itu diselesaikan dengan menyusun piramida memori: paling atas kecil-cepat-mahal (Register dan \textit{L1/L2/L3 Cache} SRAM), sedangkan bagian bawah besar-murah-lambat (DRAM dan SSD/Disk), memanfaatkan prinsip lokalitas temporal dan spasial.
+  \item \textbf{\textit{Dependability via Redundancy}:} Karena perangkat keras fisik rentan mengalami kegagalan komponen atau gangguan bit, keandalan dibangun lewat komponen cadangan, seperti bit koreksi kesalahan memori (\textit{Error-Correcting Code}, ECC), array disk RAID, pemungutan suara mayoritas tiga modul (\textit{Triple Modular Redundancy}), dan replikasi pusat data.
+\end{enumerate}
+
+\begin{arskfig}
+  \includegraphics[width=0.76\linewidth]{fig_m6_eight_ideas_icons.png}
+  \caption{Delapan gagasan besar (\textit{Eight Great Ideas}) dalam arsitektur komputer. Catatan kurikulum ITB: sebagian slide kuliah meringkas gagasan ke-4, ke-5, dan ke-6 ke dalam kelompok paralelisme/kinerja sehingga tampil sebagai enam gagasan besar (versi CS61C Berkeley). Sumber: Patterson \& Hennessy, \textit{COD} Ed.~5, \S1.2.}
+  \label{fig:eight_ideas_icons}
+\end{arskfig}
+
+\subsection{Taksonomi Flynn, Lima Kelas Komputer, dan Filosofi CISC versus RISC}
+
+Untuk mengklasifikasikan komputer berdasarkan struktur pemrosesannya, Michael Flynn (1966) membagi arsitektur berdasarkan banyaknya aliran instruksi (\textit{Instruction Streams}) dan aliran data (\textit{Data Streams}) yang diproses serempak (Tabel~\ref{tab:flynn_taxonomy}). Pada sistem \textbf{MIMD} modern (\textit{multicore} maupun klaster), model pemrograman yang paling sering dipakai adalah \textbf{SPMD} (\textit{Single Program, Multiple Data}), yakni satu kode program identik dijalankan oleh banyak prosesor pada potongan data yang berbeda.
+
+\begin{arsktable}
+  \caption{Taksonomi Flynn berdasarkan jumlah aliran instruksi dan aliran data.}
+  \label{tab:flynn_taxonomy}
+  \small
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\linewidth}{@{}lllp{4.7cm}X@{}}
+    \toprule
+    \textbf{Kategori} & \textbf{Aliran Instruksi} & \textbf{Aliran Data} & \textbf{Mekanisme} & \textbf{Contoh Implementasi} \\
+    \midrule
+    \textbf{SISD} & Tunggal & Tunggal & Uniprosesor sekuensial klasik & Prosesor inti tunggal lawas (Intel 8086, Pentium 4). \\
+    \textbf{SIMD} & Tunggal & Jamak & Satu instruksi mengolah vektor data serempak & Ekstensi vektor x86 SSE/AVX, GPU (\textit{data-level parallelism}). \\
+    \textbf{MISD} & Jamak & Tunggal & Banyak unit instruksi memproses satu aliran data & Sangat langka secara komersial; arsitektur \textit{systolic}/kendali penerbangan redundan. \\
+    \textbf{MIMD} & Jamak & Jamak & Banyak inti/prosesor mengeksekusi instruksi independen & CPU \textit{multicore} modern (Core i7, server, superkomputer); model \textbf{SPMD}. \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+Dari sudut pandang aplikasi dan skala sistem, perangkat komputasi modern terbagi atas \textbf{lima kelas utama}: (1) \textbf{\textit{Personal Computers} (PC)} yang menekankan rasio harga/kinerja bagi pengguna tunggal; (2) \textbf{\textit{Servers}} berkeandalan tinggi (\textit{dependability}) dengan kapasitas I/O dan jaringan besar untuk layanan multi-pengguna; (3) \textbf{\textit{Supercomputers}} berbiaya puluhan hingga ratusan juta dolar untuk komputasi ilmiah dan prakiraan cuaca berskala masif; (4) \textbf{\textit{Embedded Computers}} sebagai kelas bervolume produksi terbesar di dunia (pengendali otomotif, avionik, perangkat medis, dan IoT) dengan batas ketat biaya, daya, serta waktu nyata; serta (5) pasangan era \textit{Post-PC}, yakni \textbf{\textit{Personal Mobile Devices} (PMD)} berbasis baterai seperti ponsel pintar/tablet yang bertumpu pada pusat data raksasa \textbf{\textit{Warehouse-Scale Computers} (WSC / \textit{Cloud})} berisikan ratusan ribu peladen.
+
+Pada tingkat desain ISA, perdebatan klasik \textbf{CISC} (\textit{Complex Instruction Set Computer}) versus \textbf{RISC} (\textit{Reduced Instruction Set Computer}) berpuncak pada rancangan prosesor modern seperti dirangkum pada Tabel~\ref{tab:cisc_vs_risc}.
+
+\begin{arsktable}
+  \caption{Perbandingan filosofi arsitektur CISC versus RISC.}
+  \label{tab:cisc_vs_risc}
+  \small
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabularx}{\linewidth}{@{}lXX@{}}
+    \toprule
+    \textbf{Aspek Rancangan} & \textbf{CISC (\textit{Complex Instruction Set})} & \textbf{RISC (\textit{Reduced Instruction Set})} \\
+    \midrule
+    Panjang instruksi & Bervariasi (mis.\ x86 $1\text{--}15$ byte); hemat ukuran kode. & Seragam dan tetap (mis.\ RV32I $32\text{ bit} = 4\text{ byte}$). \\
+    Model akses memori & \textit{Register-memory}: instruksi aritmetika boleh langsung mengakses memori. & \textbf{\textit{Load-store}}: aritmetika hanya antar-register; memori khusus via \code{load}/\code{store}. \\
+    Jumlah \& kompleksitas instruksi & Ratusan instruksi kompleks; kerap diterjemahkan via \textit{microcode}. & Set instruksi inti kecil dan sederhana; dieksekusi langsung oleh \textit{hardware}. \\
+    Kesesuaian \textit{pipelining} & Sulit karena dekode dan durasi tiap instruksi tidak seragam. & Sangat ideal untuk \textit{pipeline} karena posisi \code{opcode/rs1/rs2/rd} tetap. \\
+    Jumlah register umum & Relatif sedikit (x86 32-bit hanya $8$ register umum). & Banyak (RV32I memiliki $32$ register umum \code{x0}--\code{x31}). \\
+    Contoh keluarga & IBM System/360, DEC VAX, Intel x86 (IA-32 / x86-64). & UC Berkeley RISC, Stanford MIPS, ARM, dan \textbf{RISC-V}. \\
+    \bottomrule
+  \end{tabularx}
+\end{arsktable}
+
+% ==============================================================================
+% SEKSI 2: ABSTRAKSI KOMPUTER, ALUR KOMPILASI C, POWER WALL, YIELD, DAN KINERJA CPU
+% ==============================================================================
+\section{Abstraksi Sistem, Alur Kompilasi C, \textit{Power Wall}, \textit{Yield}, dan Kinerja CPU}
+
+Bagian ini menghubungkan konsep abstraksi arsitektur terhadap perangkat keras fisik, meliputi pemisahan ISA vs mikroarsitektur, perjalanan program C menuju eksekusi CPU, batasan fisis \textit{Power Wall} serta biaya produksi silikon (\textit{wafer yield}), hingga hukum kuantitatif kinerja prosesor.
+
+\subsection{Lapisan Abstraksi, ISA vs Mikroarsitektur, dan Von Neumann vs Harvard}
+
+Sistem komputer modern dikelola melalui prinsip \textbf{abstraksi berlapis} agar perancang pada suatu lapisan tidak perlu terbebani oleh detail fisik di bawahnya (Gambar~\ref{fig:abstraction_layers}):
+\begin{enumerate}
+  \item \textbf{Lapisan Perangkat Keras Bawah (\textit{Transistor, Circuit, Digital Design}):} Fisika semikonduktor dan transistor menyusun gerbang logika kombinasional serta sekuensial, yang kemudian membentuk register, ALU, dan modul memori.
+  \item \textbf{Mikroarsitektur / Organisasi Komputer ($\mu$\textit{arch}):} Unit operasional fisik serta interkoneksi \textit{datapath} dan \textit{control unit} yang tersembunyi dari pemrogram (misalnya rancangan \textit{single-cycle}, \textit{multicycle}, atau \textit{pipeline}, organisasi \textit{cache}, serta ada-tidaknya pengali perangkat keras khusus).
+  \item \textbf{Arsitektur Set Instruksi (\textit{Instruction Set Architecture}, ISA):} Antarmuka kontrak antara perangkat lunak sistem dan perangkat keras yang tampak langsung bagi pemrogram atau kompilator (daftar instruksi RV32I, jumlah register, mode pengalamatan, lebar \textit{word}, dan mekanisme I/O). Satu ISA tunggal dapat diwujudkan oleh beragam mikroarsitektur berbeda biaya dan kecepatan sambil mempertahankan kompatibilitas biner.
+  \item \textbf{Lapisan Perangkat Lunak Sistem dan Aplikasi:} Sistem operasi (mengelola \textit{virtual memory}, proses, dan interupsi) beserta kompilator/assembler menerjemahkan aplikasi tingkat tinggi menjadi instruksi mesin di atas batas ISA.
+\end{enumerate}
+
+\begin{arskfig}
+  \subcaptionbox{Lapisan abstraksi perangkat lunak--perangkat keras dengan batas ISA sebagai kontrak antarmuka. Sumber: Slide Kuliah EL3011 ITB (\textit{01 Intro to Computer Architecture}, hal.~18).\label{fig:abstraction_layers}}[0.52\linewidth]{%
+    \includegraphics[width=0.98\linewidth]{fig_m6_computer_abstraction.png}%
+  }\hfill
+  \subcaptionbox{Organisasi perangkat keras dasar: inti CPU (\texttt{PC}, \textit{Register File}, \texttt{ALU}), \textit{I/O Bridge}, DRAM, dan perangkat I/O. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~1.4.\label{fig:hw_org_csapp}}[0.45\linewidth]{%
+    \includegraphics[width=0.98\linewidth]{fig_m6_system_hw_organization.png}%
+  }
+  \caption{Hierarki abstraksi sistem komputer (a) dan organisasi perangkat keras dasar lima komponen klasik: masukan, keluaran, memori utama, pengendali (\textit{control}), serta jalur data (\textit{datapath}) yang terhubung melalui bus sistem (b).}
+  \label{fig:hw_org_and_abs}
+\end{arskfig}
+
+Pada tingkat makro organisasi perangkat keras (Gambar~\ref{fig:hw_org_and_abs}(b)), seluruh instruksi maupun data mengalir antara CPU (\textit{Program Counter}, \textit{Register File}, ALU, dan antarmuka bus), \textit{I/O Bridge}, \textit{Main Memory} (DRAM), serta pengontrol I/O (USB, layar grafis, disk penyimpanan). Secara klasik terdapat dua model penyimpanan memori utama:
 \begin{itemize}
   \item \textbf{Arsitektur Von Neumann:} Memori fisik tunggal dan bus tunggal menampung instruksi program sekaligus data. Desain ini menyederhanakan rangkaian sistem memori utama, tetapi memunculkan \textbf{\textit{Von Neumann bottleneck}} karena CPU tidak dapat mengambil instruksi dan membaca/menulis data dalam siklus bus yang bersamaan.
   \item \textbf{Arsitektur Harvard (dan \textit{Modified Harvard}):} Memori instruksi (\texttt{IMEM}) dan memori data (\texttt{DMEM}) dipisahkan secara fisik melalui dua bus independen sehingga pengambilan instruksi dan akses data berjalan serempak. Prosesor modern seperti RISC-V ber-\textit{pipeline} menerapkan model \textbf{\textit{Modified Harvard}}: DRAM utama tetap terpadu secara logis (mengikuti Von Neumann), sedangkan pada tingkat terdekat ke inti prosesor terdapat \texttt{L1 I-Cache} dan \texttt{L1 D-Cache} yang terpisah secara fisik.
 \end{itemize}
-
-\begin{arskfig}
-  \includegraphics[width=0.68\linewidth]{fig_m6_system_hw_organization.png}
-  \caption{Organisasi perangkat keras komputer dasar yang menghubungkan inti CPU (\texttt{PC}, \textit{Register File}, \texttt{ALU}), \textit{I/O Bridge}, memori utama DRAM, dan perangkat I/O melalui bus sistem. Sumber: Bryant \& O'Hallaron, \textit{CS:APP} Ed.~3, Fig.~1.4.}
-  \label{fig:hw_org_csapp}
-\end{arskfig}
 
 \subsection{Alur Kompilasi Bahasa C: \textit{Preprocessor} hingga \textit{Loader}}
 
@@ -57,7 +170,56 @@ Sebelum sebuah program bahasa C (misalnya \code{hello.c}) dapat dijalankan pada 
 \label{fig:c_comp_flow}
 \end{arskfig}
 
-\subsection{Hukum Kinerja CPU (\textit{Iron Law}) dan Hukum Amdahl}
+\subsection{Dinding Daya (\textit{Power Wall}), Berakhirnya \textit{Dennard Scaling}, serta Biaya \& \textit{Yield} Wafer}
+
+Selama tiga dekade pertama era mikroprosesor (1974--2004), pengecilan ukuran transistor mengikuti aturan penskalaan Robert Dennard (\textbf{\textit{Dennard scaling}}): ketika dimensi transistor menyusut, tegangan catu $V$ dapat ikut diturunkan secara proporsional sehingga kerapatan daya relatif stabil meskipun frekuensi kerja naik ribuan kali lipat. Daya dinamis utama pada rangkaian digital CMOS ditentukan oleh pengisian dan pengosongan kapasitansi beban $C$ pada frekuensi $f$:
+\begin{equation}
+  P_{\text{dyn}} = \frac{1}{2}\,C\,V^2\,f. \label{eq:power_wall}
+\end{equation}
+Seperti tampak pada Gambar~\ref{fig:power_wall_trends}, sejak sekitar tahun 2004--2005 tegangan $V$ tidak dapat diturunkan lagi mendekati batas tegangan ambang transistor tanpa memicu lonjakan arus bocor statis (\textit{leakage power}). Akibat berakhirnya \textit{Dennard scaling} tersebut, peningkatan frekuensi $f$ secara langsung menabrak batas disipasi termal dan pendinginan ekonomis ($\sim 100\text{--}130\text{ W}$ per keping) yang dikenal sebagai \textbf{\textit{Power Wall}} (terlihat pada puncak Pentium~4 Prescott $3600\text{ MHz} / 103\text{ W}$ pada Gambar~\ref{fig:power_wall_trends}(b)). Industri pun menghentikan lomba frekuensi tunggal dan beralih ke arsitektur \textbf{\textit{multicore}} agar kinerja tetap meningkat melalui paralelisme pada daya terkendali.
+
+\begin{arskfig}
+  \subcaptionbox{Tren 40 tahun mikroprosesor: jumlah transistor terus eksponensial, sementara frekuensi dan daya melandai sejak 2005 dan jumlah \textit{core} melonjak. Sumber: Slide Kuliah EL3011 ITB (\textit{02 Great Ideas}, hal.~30).\label{fig:power_wall_40yr}}[0.52\linewidth]{%
+    \includegraphics[width=0.98\linewidth]{fig_m6_power_wall.png}%
+  }\hfill
+  \subcaptionbox{Frekuensi \textit{clock} dan daya delapan generasi prosesor Intel x86: lonjakan daya hingga $103\text{ W}$ memicu transisi ke generasi \textit{multicore}. Sumber: Patterson \& Hennessy, \textit{COD} Ed.~5, Fig.~1.16.\label{fig:intel_power_wall}}[0.45\linewidth]{%
+    \includegraphics[width=0.98\linewidth]{fig_m6_intel_power_wall.png}%
+  }
+  \caption{Fenomena \textit{Power Wall} dan berakhirnya \textit{Dennard scaling}: (a) grafik jangka panjang transistor, frekuensi, daya, dan jumlah inti; (b) kurva daya prosesor Intel x86 (1982--2012).}
+  \label{fig:power_wall_trends}
+\end{arskfig}
+
+Selain batasan daya, perancang prosesor terikat oleh ekonomi manufaktur semikonduktor. Batang silikon (\textit{ingot}) diiris menjadi keping bundar (\textit{wafer}), dicetak melalui puluhan tahap fotolitografi, diuji, lalu dipotong (\textit{dicing}) menjadi ratusan keping cip (\textit{dies}) sebelum dikemas. Apabila fraksi cip yang lolos uji tanpa cacat disebut \textbf{\textit{Yield}}, biaya satuan per cip dihitung melalui tiga persamaan empiris berikut:
+\begin{equation}
+  \text{Cost per die} = \frac{\text{Cost per wafer}}{\text{Dies per wafer} \times \text{Yield}}, \qquad
+  \text{Dies per wafer} \approx \frac{\text{Wafer area}}{\text{Die area}}, \label{eq:wafer_cost}
+\end{equation}
+\begin{equation}
+  \text{Yield} = \frac{1}{\left(1 + \text{Defects per area} \times \dfrac{\text{Die area}}{2}\right)^2}. \label{eq:wafer_yield}
+\end{equation}
+Pada perhitungan geometris wafer bundar berdiameter $d$, jumlah \textit{die} efektif kadang dikoreksi terhadap sisa tepi lengkung melalui $\text{Dies/wafer} \approx \frac{\pi (d/2)^2}{A_{\text{die}}} - \frac{\pi d}{\sqrt{2 A_{\text{die}}}}$. Persamaan~\eqref{eq:wafer_cost} dan~\eqref{eq:wafer_yield} menunjukkan konsekuensi penting: memperbesar luas \textit{die} ($A_{\text{die}}$) melambungkan biaya produksi secara \textbf{superlinear} karena jumlah \textit{die} per wafer menyusut sekaligus \textit{yield} anjlok akibat peluang mengenai cacat kristal meningkat. Sebaliknya, produksi bervolume sangat tinggi menekan harga satuan lewat amortisasi biaya masker litografi dan penyetelan proses untuk menaikkan \textit{yield}.
+
+\begin{arskexample}{6.1}{Analisis Kuantitatif \textit{Power Wall} dan Biaya/\textit{Yield} Die Silikon}
+\textbf{(a) Transisi \textit{Multicore}:} Sebuah prosesor inti tunggal mengonsumsi daya dinamis $P_0 = 100\text{ W}$ pada tegangan $V_0$ dan frekuensi $f_0$. Bandingkan konsumsi daya dinamis antara (i) menaikkan frekuensi inti tunggal ke $1{,}25 f_0$ yang memaksa kenaikan tegangan ke $1{,}10 V_0$ (kapasitansi tetap $C_0$), dengan (ii) rancangan \textit{dual-core} yang memakai dua inti identik ($C_{\text{total}} = 2 C_0$) pada frekuensi diturunkan ke $0{,}75 f_0$ dan tegangan diturunkan ke $0{,}80 V_0$.\\
+\textbf{(b) Biaya \& \textit{Yield} Wafer:} Suatu \textit{wafer} silikon berluas $A_{\text{wafer}} = 700\text{ cm}^2$ berharga $\$6\,000$ per keping dengan rapat cacat $D = 0{,}4\text{ cacat/cm}^2$. Hitung \textit{yield} dan biaya per \textit{die} untuk cip A ($A_{\text{die}} = 1{,}0\text{ cm}^2$) serta cip B ($A_{\text{die}} = 2{,}0\text{ cm}^2$) menggunakan pendekatan $\text{Dies/wafer} \approx A_{\text{wafer}}/A_{\text{die}}$.
+\arsksolution
+\textbf{Langkah 1 (Evaluasi Daya Dinamis Persamaan~\eqref{eq:power_wall}):}
+\begin{itemize}
+  \item \textbf{Inti tunggal $1{,}25 f_0$, $1{,}10 V_0$:} $P_{\text{single}} = P_0 \cdot (1{,}10)^2 \cdot (1{,}25) = 100 \times 1{,}21 \times 1{,}25 = \mathbf{151{,}25\text{ W}}$ (daya melonjak $+51{,}25\%$ hanya demi kenaikan frekuensi $+25\%$, melampaui batas pendinginan).
+  \item \textbf{\textit{Dual-core} $0{,}75 f_0$, $0{,}80 V_0$:} $P_{\text{dual}} = P_0 \cdot 2 \cdot (0{,}80)^2 \cdot (0{,}75) = 100 \times 2 \times 0{,}64 \times 0{,}75 = \mathbf{96{,}0\text{ W}}$ (lebih hemat daya daripada $100\text{ W}$ sekaligus memberi kapasitas \textit{throughput} paralel teoretis $2 \times 0{,}75 = 1{,}50\times$).
+\end{itemize}
+
+\noindent\textbf{Langkah 2 (Evaluasi \textit{Yield} dan Biaya per \textit{Die} Persamaan~\eqref{eq:wafer_yield}):}
+\begin{itemize}
+  \item \textbf{Cip A ($1{,}0\text{ cm}^2$):} $\text{Dies/wafer} = 700/1{,}0 = 700$; $\text{Yield}_A = [1 + 0{,}4 \times 1{,}0 / 2]^{-2} = (1{,}2)^{-2} = 1/1{,}44 \approx \mathbf{69{,}44\%}$. Jumlah \textit{die} baik $700 \times 0{,}6944 \approx 486{,}11$ sehingga biaya per \textit{die} $= \$6\,000 / 486{,}11 \approx \mathbf{\$12{,}34}$.
+  \item \textbf{Cip B ($2{,}0\text{ cm}^2$):} $\text{Dies/wafer} = 700/2{,}0 = 350$; $\text{Yield}_B = [1 + 0{,}4 \times 2{,}0 / 2]^{-2} = (1{,}4)^{-2} = 1/1{,}96 \approx \mathbf{51{,}02\%}$. Jumlah \textit{die} baik $350 \times 0{,}5102 \approx 178{,}57$ sehingga biaya per \textit{die} $= \$6\,000 / 178{,}57 = \mathbf{\$33{,}60}$.
+\end{itemize}
+Menggandakan luas cip ($2\times$) menaikkan biaya per \textit{die} menjadi $\$33{,}60/\$12{,}34 \approx \mathbf{2{,}72\times}$ lebih mahal.
+\end{arskexample}
+
+\subsection{Metrik Kinerja CPU: \textit{Latency} vs \textit{Throughput}, \textit{Iron Law}, Hukum Amdahl, Jebakan \textit{MIPS}, dan \textit{SPECratio}}
+
+Dalam mengevaluasi sistem komputer, terdapat dua metrik utama yang berbeda makna: \textbf{\textit{Response Time} (\textit{Execution Time} / \textit{Latency})} adalah selang waktu dari mulai hingga selesainya satu tugas tunggal, sedangkan \textbf{\textit{Throughput} (\textit{Bandwidth})} adalah banyaknya pekerjaan yang diselesaikan per satuan waktu. Bagi perancang arsitektur CPU, kinerja suatu mesin $X$ didefinisikan sebagai kebalikan waktu eksekusi $\text{Performance}_X = 1 / T_{\text{exec}, X}$ sehingga pernyataan ``$X$ lebih cepat $n$ kali daripada $Y$'' berarti $T_{\text{exec}, Y} / T_{\text{exec}, X} = n$.
 
 Waktu eksekusi nyata (\textit{CPU execution time}) sebuah program bergantung secara serempak pada tiga parameter arsitektural yang dikenal sebagai \textbf{\textit{Iron Law of CPU Performance}}:
 \begin{equation}
@@ -69,7 +231,7 @@ dengan $\text{IC}$ (\textit{Instruction Count}) adalah jumlah total instruksi ya
 \end{equation}
 Mengukur kinerja semata-mata dari frekuensi clock $f_{\text{clk}}$ (\textit{GHz myth}) atau semata-mata dari $\text{IC}$ sangat menyesatkan, sebab prosesor berfrekuensi tinggi dapat menjadi lebih lambat jika $\text{CPI}_{\text{avg}}$-nya membengkak akibat jalur pipeline terlalu dalam atau \textit{cache miss}. Percepatan relatif suatu sistem B terhadap sistem patokan A didefinisikan sebagai rasio $S = T_{\text{CPU},A} / T_{\text{CPU},B}$.
 
-\begin{arskexample}{6.1}{Perbandingan Dua Rancangan CPU via \textit{Iron Law} dan $\text{CPI}$ Berbobot}
+\begin{arskexample}{6.2}{Perbandingan Dua Rancangan CPU via \textit{Iron Law} dan $\text{CPI}$ Berbobot}
 Sebuah program acuan pada \textbf{Prosesor A} ($f_{\text{clk},A} = 2{,}5\text{ GHz}$) mengeksekusi $\text{IC}_A = 2{,}0 \times 10^9$ instruksi dengan komposisi: $50\%$ instruksi ALU ($1$ siklus), $20\%$ \code{load} ($3$ siklus), $10\%$ \code{store} ($2$ siklus), dan $20\%$ \code{branch} ($2$ siklus). Sebuah kompilator baru untuk \textbf{Prosesor B} ($f_{\text{clk},B} = 3{,}0\text{ GHz}$) berhasil memangkas jumlah instruksi ALU sebesar $20\%$ tanpa mengubah jumlah kelas instruksi lainnya, tetapi kenaikan frekuensi memaksa biaya siklus \code{load} pada Prosesor B naik menjadi $4$ siklus (kelas lain tetap). Hitung waktu eksekusi kedua prosesor serta percepatan (\textit{speedup}) Prosesor B terhadap A.
 \arsksolution
 \textbf{Langkah 1 (Evaluasi Prosesor A):}
@@ -98,7 +260,7 @@ Ketika arsitek hanya mempercepat satu subsistem (misalnya unit \textit{floating-
 \end{equation}
 Walaupun komponen yang ditingkatkan dibuat berkecepatan tak hingga ($s \to \infty$), sisa waktu tak tersentuh $(1 - f_{\text{enh}})$ tidak pernah hilang sehingga batas atas absolut percepatan adalah $S_{\max} = \frac{1}{1 - f_{\text{enh}}}$.
 
-\begin{arskexample}{6.2}{Batas Peningkatan Kinerja dengan Hukum Amdahl}
+\begin{arskexample}{6.3}{Batas Peningkatan Kinerja dengan Hukum Amdahl}
 Sebuah program simulasi berjalan selama $100\text{ detik}$, dengan $60\text{ detik}$ habis di unit \textit{floating-point} ($f_{\text{enh}} = 0{,}60$) dan $40\text{ detik}$ sisanya berupa kontrol serta akses I/O. (a) Hitung waktu eksekusi baru dan percepatan total jika unit \textit{floating-point} dipercepat $s = 4\times$. (b) Apakah target percepatan keseluruhan $3\times$ mungkin dicapai hanya dengan mempercepat unit \textit{floating-point}?
 \arsksolution
 \textbf{Langkah 1 (Percepatan $s = 4\times$):}
@@ -108,8 +270,41 @@ Dengan Persamaan~\eqref{eq:amdahl}, $T_{\text{improved}} = 60/4 + 40 = 15 + 40 =
 Batas maksimum teoritis apabila waktu \textit{floating-point} ditekan menjadi $0\text{ detik}$ adalah $S_{\max} = 1/(1 - 0{,}60) = 1/0{,}40 = \mathbf{2{,}50\times}$. Karena $2{,}50\times < 3{,}00\times$, target percepatan keseluruhan $3\times$ \textbf{mustahil dicapai} tanpa ikut mempercepat bagian lain di luar unit \textit{floating-point}.
 \end{arskexample}
 
+Selain \textit{Iron Law} dan Hukum Amdahl, evaluasi kinerja profesional wajib menghindari dua kekeliruan metrik klasik berikut:
+\begin{enumerate}
+  \item \textbf{Jebakan \textit{MIPS} (\textit{Million Instructions Per Second}):} Didefinisikan sebagai laju eksekusi instruksi per detik:
+  \begin{equation}
+    \text{MIPS} = \frac{\text{IC}}{T_{\text{CPU}} \times 10^6} = \frac{f_{\text{clk}}}{\text{CPI}_{\text{avg}} \times 10^6}. \label{eq:mips_pitfall}
+  \end{equation}
+  Metrik MIPS sangat menyesatkan karena tiga alasan: (i) tidak memperhitungkan daya kerja tiap instruksi lintas ISA (satu instruksi x86 dapat setara beberapa instruksi RISC-V); (ii) bervariasi antarprogram pada komputer yang sama; dan (iii) dapat \textbf{berlawanan arah} dengan waktu eksekusi nyata apabila kompilator menyisipkan banyak instruksi sederhana ber-CPI rendah sehingga rata-rata CPI turun dan MIPS melonjak meskipun total siklus serta waktu eksekusi justru bertambah.
+  \item \textbf{Benchmark SPEC dan Rata-Rata Geometrik (\textit{SPECratio}):} Untuk meringkas hasil uji beberapa program \textit{benchmark} ($i = 1, \dots, n$) sekaligus, skor masing-masing \textit{benchmark} dinormalisasi terhadap komputer referensi:
+  \begin{equation}
+    \text{SPECratio}_i = \frac{T_{\text{ref}, i}}{T_{\text{uji}, i}}, \qquad
+    \text{SPEC}_{\text{GM}} = \left(\prod_{i=1}^{n} \text{SPECratio}_i\right)^{1/n}. \label{eq:spec_geom}
+  \end{equation}
+  Ringkasan SPEC wajib memakai \textbf{rata-rata geometrik}, bukan rata-rata aritmetika, sebab sifat $\dfrac{\text{GM}(A)}{\text{GM}(B)} = \left(\prod_{i=1}^n \dfrac{T_{B,i}}{T_{A,i}}\right)^{1/n}$ menjamin perbandingan kinerja antara dua mesin bersifat \textbf{invarian} (konsisten $100\%$) tanpa bergantung pada mesin mana yang dipilih sebagai referensi.
+\end{enumerate}
+
+\begin{arskexample}{6.4}{Paradoks Jebakan \textit{MIPS} dan Invariansi Rata-Rata Geometrik \textit{SPECratio}}
+\textbf{(a) Jebakan \textit{MIPS}:} Prosesor $4{,}0\text{ GHz}$ menjalankan program yang dikompilasi dua cara berbeda. \textbf{Kompilasi 1} menghasilkan $1{,}0\times 10^9$ instruksi kelas A ($\text{CPI}=1$), $1{,}0\times 10^8$ kelas B ($\text{CPI}=2$), dan $1{,}0\times 10^8$ kelas C ($\text{CPI}=3$). \textbf{Kompilasi 2} menambahkan banyak instruksi murah menjadi $1{,}5\times 10^9$ kelas A ($\text{CPI}=1$), dengan kelas B dan C tetap ($1{,}0\times 10^8$ masing-masing). Hitung $T_{\text{CPU}}$ dan skor MIPS keduanya.\\
+\textbf{(b) \textit{SPECratio}:} Dua komputer X dan Y diuji pada dua \textit{benchmark}: pada uji 1, $T_{X,1}=10\text{ s}$ dan $T_{Y,1}=20\text{ s}$; pada uji 2, $T_{X,2}=100\text{ s}$ dan $T_{Y,2}=25\text{ s}$. Bandingkan kesimpulan rata-rata aritmetika versus rata-rata geometrik apabila komputer patokan diganti dari X menjadi Y.
+\arsksolution
+\textbf{Langkah 1 (Evaluasi Kompilasi 1 vs Kompilasi 2):}
+\begin{itemize}
+  \item \textbf{Kompilasi 1:} $\text{IC}_1 = 1{,}2\times 10^9$; total siklus $= 1{,}0\times 10^9(1) + 0{,}1\times 10^9(2) + 0{,}1\times 10^9(3) = 1{,}5\times 10^9$; $\text{CPI}_1 = 1{,}25$; $T_1 = 1{,}5\times 10^9 / (4{,}0\times 10^9) = \mathbf{0{,}375\text{ s}}$. Skor $\text{MIPS}_1 = 4000 / 1{,}25 = \mathbf{3200\text{ MIPS}}$.
+  \item \textbf{Kompilasi 2:} $\text{IC}_2 = 1{,}7\times 10^9$; total siklus $= 1{,}5\times 10^9(1) + 0{,}2\times 10^9 + 0{,}3\times 10^9 = 2{,}0\times 10^9$; $\text{CPI}_2 = 2{,}0/1{,}7 \approx 1{,}176$; $T_2 = 2{,}0\times 10^9 / (4{,}0\times 10^9) = \mathbf{0{,}500\text{ s}}$. Skor $\text{MIPS}_2 = 1{,}7\times 10^9 / (0{,}500\times 10^6) = \mathbf{3400\text{ MIPS}}$.
+\end{itemize}
+Kompilasi 2 memiliki skor MIPS lebih tinggi ($3400 > 3200$), padahal waktu eksekusinya $33{,}3\%$ lebih lambat ($0{,}500\text{ s} > 0{,}375\text{ s}$).
+
+\noindent\textbf{Langkah 2 (Invariansi Rata-Rata Geometrik vs Kontradiksi Aritmetika):}
+\begin{itemize}
+  \item \textbf{Patokan = X:} rasio $(1, 1)$ untuk X dan $(10/20,\, 100/25) = (0{,}5,\, 4{,}0)$ untuk Y. Rata-rata aritmetika memberi $\text{AM}_X = 1{,}00$ vs $\text{AM}_Y = 2{,}25$ (Y seolah $2{,}25\times$ lebih cepat). Sebaliknya, rata-rata geometrik memberi $\text{GM}_X = 1{,}00$ dan $\text{GM}_Y = \sqrt{0{,}5 \times 4{,}0} = \sqrt{2} \approx \mathbf{1{,}414}$.
+  \item \textbf{Patokan = Y:} rasio $(20/10,\, 25/100) = (2{,}0,\, 0{,}25)$ untuk X dan $(1, 1)$ untuk Y. Rata-rata aritmetika berbalik menjadi $\text{AM}_X = 1{,}125$ vs $\text{AM}_Y = 1{,}00$ (kini X diklaim $1{,}125\times$ lebih cepat dari Y, berkontradiksi total). Sementara rata-rata geometrik menghasilkan $\text{GM}_X = \sqrt{2{,}0 \times 0{,}25} = \sqrt{0{,}5} \approx 0{,}7071$ terhadap $\text{GM}_Y = 1{,}00$, yakni $\text{GM}_Y / \text{GM}_X = 1/\sqrt{0{,}5} = \sqrt{2} \approx \mathbf{1{,}414}$ (tetap konsisten $100\%$).
+\end{itemize}
+\end{arskexample}
+
 % ==============================================================================
-% SEKSI 2: BINER, HEKSADESIMAL, BITWISE VS LOGIKA, SHIFTING, DAN ENDIANNESS
+% SEKSI 3: BINER, HEKSADESIMAL, BITWISE VS LOGIKA, SHIFTING, DAN ENDIANNESS
 % ==============================================================================
 \section{Representasi Bit, Heksadesimal, Operasi Logika/Bitwise, dan \textit{Shifting}}
 
@@ -150,7 +345,7 @@ Kesalahan paling umum pada soal C sistem tingkat rendah adalah tertukarnya opera
 
 Dalam organisasi memori \textbf{\textit{Little-Endian}} (bawaan RISC-V dan x86-64), byte paling tidak berarti (LSB) dari suatu \textit{halfword} ($2\text{ byte}$) atau \textit{word} ($4\text{ byte}$) disimpan pada alamat memori terendah (misalnya byte \code{0xF4} di alamat \rvhex{0x2000} dan \code{0x01} di \rvhex{0x2001} membentuk bilangan $16\text{-bit}$ \rvhex{0x01F4} $= 500$).
 
-\begin{arskexample}{6.3}{Aritmetika Heksadesimal, Operasi \textit{Bitwise}/Logika, dan Jebakan \textit{Casting Shift}}
+\begin{arskexample}{6.5}{Aritmetika Heksadesimal, Operasi \textit{Bitwise}/Logika, dan Jebakan \textit{Casting Shift}}
 Selesaikan tiga evaluasi perangkat lunak tingkat rendah berikut tanpa alat bantu hitung:
 (a) hitung \rvhex{0x503C - 0x40} dan \rvhex{0x503C + 64} langsung dalam heksadesimal;
 (b) diketahui byte 8-bit $x = \rvhex{0xC3}$ ($\code{1100\_0011}_2$), tentukan hasil 8-bit dalam hex untuk \code{x << 3}, \code{x >> 2} (\textit{logical}), dan \code{x >> 2} (\textit{arithmetic}); serta
@@ -182,7 +377,7 @@ Menggeser kiri $27$ bit pada register $32\text{-bit}$ mendorong $5$ bit terbawah
 \end{arskexample}
 
 % ==============================================================================
-% SEKSI 3: INTEGER UNSIGNED, TWO'S COMPLEMENT, OVERFLOW, DAN CASTING
+% SEKSI 4: INTEGER UNSIGNED, TWO'S COMPLEMENT, OVERFLOW, DAN CASTING
 % ==============================================================================
 \section{Integer \textit{Unsigned}, \textit{Two's Complement}, \textit{Overflow}, dan Perkalian Modular}
 
@@ -241,7 +436,7 @@ Saat nilai lebar kecil dipindahkan ke register yang lebih lebar, \textbf{\textit
   \label{fig:twos_ovf_surface}
 \end{arskfig}
 
-\begin{arskexample}{6.4}{Evaluasi 4-Bit, Penjumlahan \textit{Overflow} 5-Bit, dan Perkalian 3-Bit}
+\begin{arskexample}{6.6}{Evaluasi 4-Bit, Penjumlahan \textit{Overflow} 5-Bit, dan Perkalian 3-Bit}
 Selesaikan dua persoalan klasik kuis dan tutorial berikut:
 (a) pada tipe $w = 4\text{ bit}$, tentukan keluaran dalam Biner, \textit{Unsigned}, dan \textit{Two's Complement} untuk operasi: (i) \code{(y \& x) + (\textasciitilde x)} dengan $x = \code{1111}_2, y = \code{0100}_2$, (ii) \code{x \&\& (y - x)} dengan $x = \code{1000}_2, y = \code{0000}_2$, dan (iii) \code{x * (\textasciitilde y)} dengan $x = \code{0110}_2, y = \code{0011}_2$; serta
 (b) untuk $w = 5\text{ bit}$, hitung $x +_5^u y$ dan $x +_5^t y$ beserta tanda bintang (\code{*}) jika terjadi \textit{overflow} bagi pasangan $(x, y) = (\code{11010}_2, \code{10110}_2)$ dan $(\code{01101}_2, \code{00110}_2)$.
@@ -261,7 +456,7 @@ Selesaikan dua persoalan klasik kuis dan tutorial berikut:
 \end{arskexample}
 
 % ==============================================================================
-% SEKSI 4: FLOATING POINT IEEE 754 DAN ROUND-TO-EVEN
+% SEKSI 5: FLOATING POINT IEEE 754 DAN ROUND-TO-EVEN
 % ==============================================================================
 \section{Bilangan \textit{Floating-Point} IEEE 754 dan Aturan \textit{Round-to-Even}}
 
@@ -306,7 +501,7 @@ Bergantung pada pola bit di bidang $exp$ (Gambar~\ref{fig:ieee_categories}), def
   \label{fig:ieee_categories}
 \end{arskfig}
 
-\begin{arskexample}{6.5}{Konversi dan Kasus Ekstrem IEEE 754 \textit{Single Precision} (Acuan Tugas 4)}
+\begin{arskexample}{6.7}{Konversi dan Kasus Ekstrem IEEE 754 \textit{Single Precision} (Acuan Tugas 4)}
 Dengan menggunakan format IEEE 754 32-bit ($k=8$, $n=23$, $\text{Bias}=127$), tentukan nilai $s$, $M$, $E$, serta kode heksadesimal 32-bit lengkap bagi delapan kasus klasik Tugas 4 berikut:
 (a) \textit{Smallest Positive Value $> 1$}, (b) \textit{Smallest Positive Value $> 0$}, (c) \textit{Largest Positive Denormalized}, (d) \textit{Largest Positive Normalized}, (e) $-2^{-68}$, (f) $1536$, (g) $-3{,}75$, dan (h) $2^{-128}$.
 \arsksolution
@@ -351,7 +546,7 @@ Karena lebar bidang pecahan terbatas $n$ bit, bilangan riil yang jatuh di antara
   \item Jika sisa bit bernilai \textbf{tepat di titik tengah} ($= \frac{1}{2}\text{ ULP}$, pola ekor $\code{1000...}_2$ persis), bulatkan ke arah nilai yang membuat \textbf{bit paling kanan hasil akhir bernilai genap (\texttt{0})}: biarkan tetap jika LSB $= 0$, dan tambahkan $1$ ULP jika LSB $= 1$.
 \end{itemize}
 
-\begin{arskexample}{6.6}{Pembulatan \textit{Round-to-Even} Biner dan Perkalian \textit{Half Precision}}
+\begin{arskexample}{6.8}{Pembulatan \textit{Round-to-Even} Biner dan Perkalian \textit{Half Precision}}
 (a) Bulatkan dua bilangan biner $\code{10.10100}_2$ ($2\frac{5}{8}$) dan $\code{10.11100}_2$ ($2\frac{7}{8}$) ke $2\text{ bit}$ pecahan di kanan titik biner memakai aturan \textit{Round-to-Even}.
 (b) Pada format 16-bit \textit{Half Precision} ($k=5$, $n=10$, $\text{Bias}=15$), dekodekan $C = \rvhex{0xC540}$ dan $D = \rvhex{0x3E00}$, lalu tentukan kode hex hasil kali $C \times D$.
 \arsksolution
@@ -371,23 +566,26 @@ Batas pemotongan terletak di dua bit di kanan titik biner:
 \end{arskexample}
 
 % ==============================================================================
-% SEKSI 5: RANGKUMAN RUMUS DAN LATIHAN MANDIRI
+% SEKSI 6: RANGKUMAN RUMUS DAN LATIHAN MANDIRI
 % ==============================================================================
 \section{Rangkuman Persamaan Dasar dan Latihan Mandiri}
 
-Tabel~\ref{tab:m06_summary} menghimpun seluruh persamaan inti kinerja CPU, batasan integer $w$-bit, aturan \textit{overflow}, serta klasifikasi standar IEEE 754 yang wajib dikuasai.
+Tabel~\ref{tab:m06_summary} menghimpun seluruh persamaan inti \textit{Power Wall}, biaya/\textit{yield} wafer, kinerja CPU, batasan integer $w$-bit, aturan \textit{overflow}, serta klasifikasi standar IEEE 754 yang wajib dikuasai.
 
 \begin{arsktable}
-  \caption{Rangkuman rumus kinerja CPU, representasi integer $w$-bit, dan standar IEEE 754.}
+  \caption{Rangkuman rumus \textit{Power Wall}, \textit{yield} wafer, kinerja CPU, integer $w$-bit, dan standar IEEE 754.}
   \label{tab:m06_summary}
   \small
-  \renewcommand{\arraystretch}{1.38}
+  \renewcommand{\arraystretch}{1.18}
   \begin{tabularx}{\linewidth}{@{}llX@{}}
     \toprule
     \textbf{Konsep} & \textbf{Persamaan / Definisi} & \textbf{Catatan Kritis Ujian} \\
     \midrule
+    \textit{Power Wall} & $P_{\text{dyn}} = \frac{1}{2} C V^2 f$ & Berakhirnya \textit{Dennard scaling} ($\Delta V \approx 0$) memicu transisi ke \textit{multicore}. \\
+    \textit{Yield} \& Biaya & $\text{Yield} = (1 + D\cdot A_{\text{die}}/2)^{-2}$ & $\text{Cost/die} = \text{Cost}_{\text{wafer}} / (\text{Dies/wafer}\times \text{Yield})$; naik superlinear terhadap $A_{\text{die}}$. \\
     \textit{Iron Law} CPU & $T_{\text{CPU}} = \text{IC}\cdot\text{CPI}_{\text{avg}}/f_{\text{clk}}$ & Gunakan $\text{CPI}_{\text{avg}} = \sum f_i\text{CPI}_i$; jangan tertipu GHz saja. \\
     Hukum Amdahl & $S = \big[(1 - f_{\text{enh}}) + f_{\text{enh}}/s\big]^{-1}$ & Batas asimtotik absolut $S_{\max} = 1/(1 - f_{\text{enh}})$. \\
+    \textit{MIPS} \& \textit{SPEC} & $\text{MIPS} = \frac{f_{\text{clk}}}{\text{CPI}\cdot 10^6}$;\; $\text{GM} = (\prod r_i)^{1/n}$ & MIPS mengecoh lintas kompilator/ISA; SPEC wajib rata-rata geometrik. \\
     Batas $w$-Bit & $U\text{Max} = 2^w-1$; $T\text{Min} = -2^{w-1}$ & $-1$ sama pola bit dengan $U\text{Max}$; $|T\text{Min}| = T\text{Max} + 1$. \\
     \textit{Overflow} $w$-Bit & Unsigned: $s < x$; Signed: tanda sama berbalik & Tanda berlawanan pada $x +_w^t y$ tidak pernah \textit{overflow}. \\
     \textit{Shift} \& Cast & \code{unsigned >> k} logika; \code{signed >> k} aritmetika & Promosi campuran memaksa komparasi ke \code{unsigned}. \\
@@ -397,31 +595,53 @@ Tabel~\ref{tab:m06_summary} menghimpun seluruh persamaan inti kinerja CPU, batas
   \end{tabularx}
 \end{arsktable}
 
+\vspace{-4pt}
 \subsection*{Latihan Mandiri}
+\tcbset{before skip=4.5pt plus 1pt, after skip=4.5pt plus 1pt}
 
-\begin{arskexercise}{6.1 (Analisis Gabungan \textit{Iron Law} dan Hukum Amdahl)}
+\begin{arskexercise}{6.1 (\textit{Power Wall} dan Biaya/\textit{Yield} Die Silikon)}
+(a) Suatu cip bertegangan $1{,}2\text{ V}$ dan frekuensi $3{,}0\text{ GHz}$ memiliki daya dinamis $90\text{ W}$. Jika rancangan baru menggandakan kapasitansi aktif (jumlah inti menjadi $2\times$), menurunkan tegangan ke $0{,}9\text{ V}$, dan menurunkan frekuensi ke $2{,}4\text{ GHz}$, berapakah daya dinamis totalnya? (b) Sebuah wafer berluas $500\text{ cm}^2$ seharga $\$5\,000$ memiliki rapat cacat $D = 0{,}5\text{ cacat/cm}^2$. Hitung \textit{yield} dan biaya per \textit{die} untuk keping berukuran $A_{\text{die}} = 0{,}8\text{ cm}^2$.
+\arskanswer{(a) $P_{\text{baru}} = 90 \times 2 \times (0{,}9/1{,}2)^2 \times (2{,}4/3{,}0) = 90 \times 2 \times 0{,}5625 \times 0{,}8 = 81{,}0\text{ W}$. (b) $\text{Dies/wafer} \approx 500/0{,}8 = 625$; $\text{Yield} = (1 + 0{,}5 \times 0{,}8/2)^{-2} = (1{,}2)^{-2} \approx 69{,}44\%$; jumlah \textit{die} baik $625/1{,}44 \approx 434{,}03$ sehingga biaya per \textit{die} $\approx \$5\,000 / 434{,}03 = \$11{,}52$.}
+\end{arskexercise}
+
+\begin{arskexercise}{6.2 (Jebakan \textit{MIPS} dan Rata-Rata Geometrik \textit{SPECratio})}
+Pada dua \textit{benchmark}, waktu eksekusi Mesin P adalah $(20\text{ s},\, 80\text{ s})$ sedangkan Mesin Q adalah $(40\text{ s},\, 20\text{ s})$, terhadap mesin referensi $(100\text{ s},\, 160\text{ s})$. Hitung \textit{SPECratio} masing-masing dan rata-rata geometrik Mesin P serta Mesin Q, lalu tentukan mesin mana yang lebih cepat dan berapa rasio kecepatannya.
+\arskanswer{$\text{SPECratio}_P = (100/20,\, 160/80) = (5,\, 2) \implies \text{GM}_P = \sqrt{5 \times 2} = \sqrt{10} \approx 3{,}162$. $\text{SPECratio}_Q = (100/40,\, 160/20) = (2{,}5,\, 8) \implies \text{GM}_Q = \sqrt{2{,}5 \times 8} = \sqrt{20} \approx 4{,}472$. Jadi Mesin Q lebih cepat sebesar $\text{GM}_Q/\text{GM}_P = \sqrt{20/10} = \sqrt{2} \approx 1{,}414\times$.}
+\end{arskexercise}
+
+\begin{arskexercise}{6.3 (Analisis Gabungan \textit{Iron Law} dan Hukum Amdahl)}
 Sebuah program berjalan selama $100\text{ detik}$, dengan $70\%$ waktunya dihabiskan pada unit komputasi vektor yang dipercepat sebesar $5\times$ oleh prosesor baru. Hitung waktu eksekusi baru, \textit{speedup} totalnya, serta batas \textit{speedup} maksimum teoritis apabila bagian vektor dibuat tak terhingga cepatnya.
 \arskanswer{Dengan Persamaan~\eqref{eq:amdahl}, $T_{\text{improved}} = 70/5 + 30 = 14 + 30 = 44\text{ detik}$ sehingga $S_{\text{overall}} = 100/44 = 25/11 \approx 2{,}27\times$. Batas maksimum asimtotik ($s \to \infty$) hanyalah $S_{\max} = 1/(1 - 0{,}70) = 10/3 \approx 3{,}33\times$.}
 \end{arskexercise}
 
-\begin{arskexercise}{6.2 (\textit{Bitwise}, Logika C, dan Penafsiran Memori \textit{Little-Endian})}
+\begin{arskexercise}{6.4 (\textit{Bitwise}, Logika C, dan Penafsiran Memori \textit{Little-Endian})}
 Memori \textit{Little-Endian} di alamat $\rvhex{0x2000}$--$\rvhex{0x2003}$ berturut-turut menyimpan empat byte $\rvhex{0xF4}, \rvhex{0x01}, \rvhex{0x38}, \rvhex{0xFF}$. Jika \code{A} adalah \code{short} ($16\text{-bit}$ \textit{signed}) di \rvhex{0x2000} dan \code{B} adalah \code{short} di \rvhex{0x2002}, hitung dalam desimal dan heksadesimal 16-bit untuk: (a) \code{(A >> 2) + (\textasciitilde B)}, (b) \code{A \& B}, dan (c) \code{(A \^{} B) < (A | B)}.
 \arskanswer{Dalam \textit{Little-Endian}, $A = \rvhex{0x01F4} = +500$ dan $B = \rvhex{0xFF38} = -200$. (a) $A \gg 2 = 125$ (\rvhex{0x007D}) dan $\text{\textasciitilde} B = -B - 1 = 199$ (\rvhex{0x00C7}) sehingga jumlahnya $324 = \rvhex{0x0144}$ (disimpan di memori sebagai \rvhex{0x44}, lalu \rvhex{0x01}); (b) $\rvhex{0x01F4} \& \rvhex{0xFF38} = \rvhex{0x0130} = 304$; (c) $A \oplus B = \rvhex{0xFECC} = -308$ dan $A \mid B = \rvhex{0xFFFC} = -4$; karena $-308 < -4$ bernilai benar, hasilnya $1 = \rvhex{0x0001}$.}
 \end{arskexercise}
 
-\begin{arskexercise}{6.3 (Aritmetika 5-Bit \textit{Overflow} dan \textit{Shifting} 26-Bit)}
+\begin{arskexercise}{6.5 (Aritmetika 5-Bit \textit{Overflow} dan \textit{Shifting} 26-Bit)}
 (a) Untuk $w = 5\text{ bit}$, hitung $x +_5^u y$ dan $x +_5^t y$ bagi $x = \code{10110}_2$ dan $y = \code{10101}_2$ beserta identifikasi jenis \textit{overflow}-nya. (b) Pada mesin 32-bit, tentukan \code{fun1(100) = (int)((w << 26) >> 26)} dan \code{fun2(100) = ((int)w << 26) >> 26} untuk input \code{unsigned w = 100}.
 \arskanswer{(a) Pola $\code{10110}_2$ bernilai $22$ (\textit{unsigned}) / $-10$ (\textit{signed}), dan $\code{10101}_2$ bernilai $21$ / $-11$. Jumlah bit $22 + 21 = 43 \equiv 11$ ($\code{01011}_2$ mod $32$). Secara \textit{unsigned}, $43 \ge 32$ memicu \textit{overflow} ($11^*$); secara \textit{signed}, $-10 + (-11) = -21 < -16$ membungkus menjadi $+11^*$ (\textbf{\textit{negative overflow}}). (b) Karena $100 = \code{0110\_0100}_2$, $6$ bit terbawahnya adalah $\code{100100}_2$ ($36$ dengan MSB ke-$5 = 1$): \code{fun1(100)} menggeser logika menghasilkan $36$, sedangkan \code{fun2(100)} melakukan \textit{sign extension} dari bit ke-5 menghasilkan $36 - 64 = -28$.}
 \end{arskexercise}
 
-\begin{arskexercise}{6.4 (Konversi IEEE 754 32-Bit \textit{Single Precision})}
+\begin{arskexercise}{6.6 (Konversi IEEE 754 32-Bit \textit{Single Precision})}
 Ubah bilangan desimal $-3{,}75$ dan $2^{-128}$ ke kode heksadesimal IEEE 754 32-bit lengkap, lalu tentukan kategori serta nilai eksak dari kode heksadesimal $\rvhex{0x9D800000}$.
 \arskanswer{$-3{,}75 = -\code{11.11}_2 = -\code{1.111}_2 \times 2^1$ ($s=1$, $exp = 128$, $frac = \rvhex{0x700000}$) memberi $\rvhex{0xC0700000}$. Nilai $2^{-128}$ memiliki eksponen $< -126$ sehingga termasuk \textbf{\textit{denormalized}} ($exp = 0, E = -126, M = 0{,}25 = \code{0.01}_2$) dengan kode $\rvhex{0x00200000}$. Kode $\rvhex{0x9D800000}$ bernilai $s = 1$, $exp = \code{00111011}_2 = 59$ ($E = 59 - 127 = -68$), $frac = 0$ ($M = 1{,}0$) sehingga mewakili bilangan \textit{normalized} $-1{,}0 \times 2^{-68} = -2^{-68}$.}
 \end{arskexercise}
 
-\begin{arskexercise}{6.5 (Format \textit{Floating-Point} Kustom 8-Bit dan \textit{Round-to-Even})}
+\begin{arskexercise}{6.7 (Format \textit{Floating-Point} Kustom 8-Bit dan \textit{Round-to-Even})}
 Suatu format 8-bit ala IEEE 754 menggunakan $1$ bit tanda, $k = 4$ bit eksponen ($\text{Bias} = 7$), dan $n = 3$ bit pecahan. (a) Dekodekan pola bit \rvhex{0x5A}, \rvhex{0xCA}, dan \rvhex{0x05}. (b) Bulatkan nilai $\code{1.101100}_2$ dan $\code{1.100100}_2$ ke $3$ bit pecahan memakai aturan \textit{Round-to-Even}.
 \arskanswer{(a) $\rvhex{0x5A} = \code{0\_1011\_010}_2$: $s=0, exp=11$ ($E=4$), $M = 1 + 2/8 = 1{,}25 \implies V = +20{,}0$. $\rvhex{0xCA} = \code{1\_1001\_010}_2$: $s=1, exp=9$ ($E=2$), $M = 1{,}25 \implies V = -5{,}0$. $\rvhex{0x05} = \code{0\_0000\_101}_2$: \textit{denormalized} ($exp=0, E = 1-7 = -6$), $M = 5/8 \implies V = (5/8) \times 2^{-6} = 5/512$. (b) Pada $n=3$ bit pecahan, $\code{1.101|100}_2$ berada di titik tengah dengan LSB pecahan $= 1$ sehingga dibulatkan naik menjadi $\code{1.110}_2$ ($1{,}75$); sedangkan $\code{1.100|100}_2$ memiliki LSB pecahan $= 0$ (genap) sehingga dibulatkan turun menjadi $\code{1.100}_2$ ($1{,}5$).}
+\end{arskexercise}
+
+\begin{arskexercise}{6.8 (Sejarah Arsitektur Komputer dan \textit{8 Great Ideas})}
+(a) Apa terobosan konseptual utama rancangan \textbf{EDVAC/IAS} (Von Neumann) dibandingkan \textbf{ENIAC}, dan apa terobosan \textbf{IBM System/360} pada Generasi 3? (b) Hubungkan masing-masing skenario berikut ke gagasan tepat dari \textit{8 Great Ideas}: (i) memisahkan \texttt{L1 Cache}, \texttt{L2 Cache}, dan DRAM; (ii) memakai unit prediksi arah cabang \code{beq}; (iii) menyimpan bit paritas ECC di DRAM.
+\arskanswer{(a) EDVAC/IAS memperkenalkan konsep \textit{stored-program} (instruksi dan data biner disimpan bersama di memori utama sehingga eksekusi tidak lagi memerlukan pemasangan ulang kabel \textit{plugboard} seperti ENIAC); IBM System/360 memisahkan secara tegas \textbf{ISA} dari \textbf{Implementasi/Organisasi} sehingga satu keluarga mesin berbeda kecepatan tetap kompatibel secara biner. (b) (i) \textit{Hierarchy of Memories}; (ii) \textit{Performance via Prediction}; (iii) \textit{Dependability via Redundancy}.}
+\end{arskexercise}
+
+\begin{arskexercise}{6.9 (Taksonomi Flynn dan Filosofi CISC vs RISC)}
+(a) Klasifikasikan sistem berikut menurut Taksonomi Flynn: (i) prosesor vektor GPU yang menerapkan satu instruksi perkalian ke $1024$ elemen data serempak; (ii) CPU \textit{quad-core} yang menjalankan empat proses berbeda secara independen. (b) Jelaskan dua alasan teknis mengapa format instruksi RISC-V RV32I mempermudah desain \textit{pipeline} dibandingkan ISA CISC seperti x86.
+\arskanswer{(a) (i) \textbf{SIMD} (\textit{Single Instruction, Multiple Data}); (ii) \textbf{MIMD} (\textit{Multiple Instruction, Multiple Data}, umumnya diprogram dengan model \textbf{SPMD}). (b) Panjang instruksi RV32I seragam $32\text{ bit}$ ($4\text{ byte}$) dan posisi bidang \code{opcode}, \code{rs1}, \code{rs2}, \code{rd} terkunci tetap di seluruh format sehingga \textit{fetch} dan pembacaan register berlangsung paralel tanpa pendekodean panjang variabel maupun akses aritmetika langsung ke memori (\textit{load-store}).}
 \end{arskexercise}
 
 \end{document}

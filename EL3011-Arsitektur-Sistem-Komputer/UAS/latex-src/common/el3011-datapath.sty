@@ -237,6 +237,33 @@
   \node[font=\ttfamily\tiny, text=ArskSlate, anchor=west, inner sep=1pt] at (#1-in2) {#8};
 }
 
+% 4:1 Trapezoid MUX (inputs left, output right)
+% \rvmuxfour{name}{cx}{cy}{w}{h}{labels_csv_unused_use_args_1_to_4_via_helper}
+\newcommand{\rvmuxfour}[5]{%
+  \pgfmathsetmacro{\mfx}{#2}%
+  \pgfmathsetmacro{\mfy}{#3}%
+  \pgfmathsetmacro{\mfw}{0.5*#4}%
+  \pgfmathsetmacro{\mfh}{0.5*#5}%
+  \pgfmathsetmacro{\mftap}{0.12*#5}%
+  \path[std block]
+    ({\mfx-\mfw}, {\mfy+\mfh}) --
+    ({\mfx+\mfw}, {\mfy+\mfh-\mftap}) --
+    ({\mfx+\mfw}, {\mfy-\mfh+\mftap}) --
+    ({\mfx-\mfw}, {\mfy-\mfh}) -- cycle;
+  \coordinate (#1-in0) at ({\mfx-\mfw}, {\mfy+0.64*\mfh});
+  \coordinate (#1-in1) at ({\mfx-\mfw}, {\mfy+0.21*\mfh});
+  \coordinate (#1-in2) at ({\mfx-\mfw}, {\mfy-0.21*\mfh});
+  \coordinate (#1-in3) at ({\mfx-\mfw}, {\mfy-0.64*\mfh});
+  \coordinate (#1-out) at ({\mfx+\mfw}, {\mfy});
+  \coordinate (#1-selT) at ({\mfx}, {\mfy+\mfh-0.5*\mftap});
+  \coordinate (#1-selB) at ({\mfx}, {\mfy-\mfh+0.5*\mftap});
+}
+
+% Junction dot helper: \rvdot{coord}{dot_style}
+\newcommand{\rvdot}[2]{%
+  \node[#2] at (#1) {};%
+}
+
 % Pipeline Register Vertical Bar: \rvpipereg{name}{cx}{cy}{w}{h}{label}
 \newcommand{\rvpipereg}[6]{%
   \node[pipe reg, minimum width=#4cm, minimum height=#5cm] (#1) at (#2,#3) {#6};
